@@ -100,3 +100,37 @@ export function getCurrentRoster() {
   });
   return currentRoster;
 }
+
+export async function handleFactoryReset() {
+  if (!confirm("Are you sure you want to hard reset to the default roster? This will overwrite your current data.")) return;
+  
+  try {
+    const response = await fetch('roster.xlsx');
+    if (!response.ok) throw new Error("Could not find default roster.xlsx");
+    
+    const arrayBuffer = await response.arrayBuffer();
+    const data = new Uint8Array(arrayBuffer);
+    const workbook = window.XLSX.read(data, { type: 'array' });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rawData = window.XLSX.utils.sheet_to_json(worksheet);
+
+    if (!rawData || rawData.length === 0) throw new Error("Default data is empty.");
+
+    const cleanedData = rawData.map(row => {
+      const cleaned = {};
+      Object.keys(row).forEach(key => {
+        if (key) cleaned[key.trim()] = row[key];
+      });
+      return cleaned;
+    });
+    
+    setGlobalData(cleanedData);
+    alert("Successfully reset to default roster.");
+    renderApp();
+    renderIngredientIconGrid();
+    setupTableSortListeners();
+  } catch (err) {
+    console.error(err);
+    alert("Error performing factory reset: " + err.message);
+  }
+}

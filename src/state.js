@@ -257,7 +257,33 @@ export function getEffectiveSpeciesCandy(familyId, pokemonType) {
 
 // Global UI / Filter States
 export let globalData = [];
-export function setGlobalData(data) { globalData = data; }
+export function setGlobalData(data) { 
+  globalData = data; 
+  saveRoster();
+}
+
+export function loadRoster() {
+  const saved = localStorage.getItem('pkmn_sleep_roster');
+  if (saved) {
+    try {
+      globalData = JSON.parse(saved);
+    } catch (e) {
+      console.error("Failed to parse saved roster", e);
+      globalData = [];
+    }
+  } else {
+    globalData = [];
+  }
+}
+
+export function saveRoster() {
+  localStorage.setItem('pkmn_sleep_roster', JSON.stringify(globalData));
+}
+
+export function clearRoster() {
+  globalData = [];
+  localStorage.removeItem('pkmn_sleep_roster');
+}
 
 export let activeHighlights = new Set();
 export function clearActiveHighlights() { activeHighlights.clear(); }

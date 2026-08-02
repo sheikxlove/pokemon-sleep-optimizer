@@ -3,14 +3,15 @@
 // Entry Point and Event Binding
 // ============================================================================
 
-import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile } from './state.js';
-import { handleFileSelect } from './excelParser.js';
+import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData } from './state.js';
+import { handleFileSelect, handleFactoryReset } from './excelParser.js';
 import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
   closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
-  clearSlot, openMonPickerModal
+  clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
+  openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster
 } from './ui.js';
 
 function bindEvent(id, event, fn) {
@@ -20,6 +21,16 @@ function bindEvent(id, event, fn) {
 
 document.addEventListener('DOMContentLoaded', () => {
   initInventoryState();
+  loadRoster();
+  renderApp();
+  renderIngredientIconGrid();
+  setupTableSortListeners();
+
+  bindEvent('add-mon-btn', 'click', openAddMonModal);
+  bindEvent('close-add-modal-btn', 'click', closeAddMonModal);
+  bindEvent('save-new-mon-btn', 'click', handleSaveNewMon);
+  bindEvent('clear-roster-btn', 'click', handleClearRoster);
+  bindEvent('factory-reset-btn', 'click', handleFactoryReset);
 
   bindEvent('excel-upload', 'change', handleFileSelect);
   bindEvent('status-filter', 'change', handleFilterChange);
@@ -39,15 +50,15 @@ document.addEventListener('DOMContentLoaded', () => {
   setupToggleGroup('meal-category-toggles', renderRecipeGrid);
   setupToggleGroup('meal-batch-toggles');
   setupToggleGroup('meal-strategy-toggles');
-  setupToggleGroup('rec-pot-toggles');
-  setupToggleGroup('rec-batch-toggles');
-  setupToggleGroup('rec-strategy-toggles');
+  setupToggleGroup('rec-pot-toggles', runRecipeRecommender);
+  setupToggleGroup('rec-batch-toggles', runRecipeRecommender);
+  setupToggleGroup('rec-strategy-toggles', runRecipeRecommender);
 
   for (let i = 1; i <= 5; i++) {
     setupToggleGroup(`slot-status-toggles-${i}`, () => updateSlotDisplay(i));
   }
-  setupToggleGroup('custom-pot-toggles');
-  setupToggleGroup('custom-batch-toggles');
+  setupToggleGroup('custom-pot-toggles', runAnchorOptimizer);
+  setupToggleGroup('custom-batch-toggles', runAnchorOptimizer);
   bindEvent('calculate-custom-team-btn', 'click', runAnchorOptimizer);
 
   bindEvent('close-modal-btn', 'click', closeMonPickerModal);

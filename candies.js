@@ -127,3 +127,6 @@ const DEFAULT_ITEM_INVENTORY = {
     "steel": { "s": 5, "m": 0, "totalCandies": 20 }
   }
 };
+
+window.DEFAULT_CANDY_INVENTORY = DEFAULT_CANDY_INVENTORY;
+window.DEFAULT_ITEM_INVENTORY = DEFAULT_ITEM_INVENTORY;

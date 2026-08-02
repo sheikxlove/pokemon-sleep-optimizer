@@ -285,14 +285,14 @@ main {
 .track-line-wrapper {
   flex: 1;
   position: relative;
-  height: 64px;
+  height: 190px;
   display: flex;
   align-items: center;
 }
 
 .scale-ticks {
   position: absolute;
-  top: 0;
+  top: 2px;
   left: 0;
   right: 0;
   display: flex;
@@ -322,14 +322,17 @@ main {
   align-items: center;
   cursor: pointer;
   z-index: 2;
+  transition: top 0.2s ease, left 0.2s ease;
 }
 
-.pokemon-node.tier-high { top: 2px; }
-.pokemon-node.tier-low { top: 22px; }
+.pokemon-node.tier-1 { top: 16px; z-index: 6; }
+.pokemon-node.tier-2 { top: 60px; z-index: 5; }
+.pokemon-node.tier-3 { top: 104px; z-index: 4; }
+.pokemon-node.tier-4 { top: 148px; z-index: 3; }
 
 .node-sprite {
-  width: 38px !important;
-  height: 38px !important;
+  width: 36px !important;
+  height: 36px !important;
   object-fit: contain;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.15));
 }
@@ -337,13 +340,34 @@ main {
 .node-identifier-box {
   background: rgba(15, 23, 42, 0.85);
   color: #ffffff;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.65rem;
   font-weight: 800;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 60px;
+  overflow: hidden;
+  line-height: 1.1;
+}
+
+.node-nickname {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.node-amount {
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ============================================================================
@@ -517,11 +541,13 @@ main {
 .priority-bar-base {
   background: #2563eb;
   height: 100%;
+  transition: width 0.3s ease;
 }
 
 .priority-bar-added {
   background: #10b981;
   height: 100%;
+  transition: width 0.3s ease;
 }
 
 .priority-stat-row {
@@ -819,4 +845,634 @@ main {
 .modal-mon-card:hover {
   border-color: #2563eb;
   background: #f0f9ff;
+}
+
+.modal-ing-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.modal-ing-row img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* ============================================================================
+   FALLBACK UI PROMPT (EMPTY ROSTER)
+   ============================================================================ */
+.empty-roster-prompt {
+  background: #ffffff;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 32px 20px;
+  text-align: center;
+  color: #64748b;
+  margin: 16px 0;
+}
+
+.empty-roster-prompt h3 {
+  font-size: 1.1rem;
+  color: #334155;
+  margin: 8px 0 4px;
+}
+
+.empty-roster-prompt p {
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+/* ============================================================================
+   TAB 3: MEAL TEAM BUILDER STYLES
+   ============================================================================ */
+.recipe-selection-block {
+  margin-bottom: 20px;
+}
+
+.recipe-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.recipe-icon-btn {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.recipe-icon-btn:hover {
+  border-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+.recipe-icon-btn.active {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+}
+
+.recipe-icon-btn img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.recipe-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.recipe-card-img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.recipe-card-info h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #0f172a;
+}
+
+.recipe-meta {
+  font-size: 0.85rem;
+  color: #475569;
+  margin: 4px 0 8px;
+}
+
+.recipe-ingredients-flex {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recipe-ing-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  border: 1px solid #e2e8f0;
+}
+
+.recipe-ing-chip img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.solver-controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  background: #ffffff;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.toggle-group {
+  display: flex;
+  gap: 4px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+.toggle-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.toggle-btn:hover {
+  color: #0f172a;
+}
+
+.toggle-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.solve-btn {
+  margin-left: auto;
+}
+
+.team-results-container {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.time-badge {
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.team-members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.solver-card {
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 12px;
+}
+
+.solver-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.solver-mon-sprite {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.solver-mon-meta {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.efficiency-chart-container {
+  margin-top: 20px;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+}
+
+.efficiency-chart-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.chart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chart-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.chart-ing-icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.stacked-bar-bg {
+  width: 100%;
+  height: 16px;
+  background: #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+}
+
+.stacked-segment {
+  height: 100%;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-color-box {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ============================================================================
+   TAB 4: TOP RECIPE RECOMMENDER STYLES
+   ============================================================================ */
+.recommender-controls {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 20px;
+  background: #ffffff;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.recommender-results {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.recommender-chart-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.recommender-chart-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recommender-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recommender-bar-label {
+  width: 100px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.recommender-bar-label img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.recommender-bar-track {
+  flex: 1;
+  height: 24px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.recommender-bar-fill {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transition: width 0.4s ease;
+}
+
+.recommender-lists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.category-list-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.category-list-box h3 {
+  font-size: 1rem;
+  color: #0f172a;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 8px;
+  margin: 0;
+}
+
+.top-recipe-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+
+.top-recipe-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.top-recipe-info h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-recipe-stats {
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.top-recipe-team {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.mini-team-sprite {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  padding: 2px;
+}
+
+.mini-team-sprite.anchor-sprite {
+  border: 2px solid #2563eb;
+  background: #dbeafe;
+}
+
+.efficiency-score-badge {
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.efficiency-score-badge span {
+  font-size: 0.6rem;
+  opacity: 0.9;
+}
+
+/* ============================================================================
+   TAB 5: ANCHOR TEAM SANDBOX STYLES
+   ============================================================================ */
+.sandbox-section {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.sandbox-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.slot-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.slot-card:hover {
+  border-color: #2563eb;
+}
+
+.slot-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.clear-slot-btn {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.clear-slot-btn:hover {
+  text-decoration: underline;
+}
+
+.slot-sprite {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  margin: 8px 0;
+}
+
+.select-mon-btn {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #2563eb;
+  color: #2563eb;
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 8px;
+  transition: all 0.15s ease;
+}
+
+.select-mon-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.mini-toggles {
+  scale: 0.95;
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.slot-ing-readout {
+  width: 100%;
+  min-height: 48px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.slot-ing-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot-ing-item img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.locked-ing {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.sandbox-controls {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 16px;
+  background: #f8fafc;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
 }

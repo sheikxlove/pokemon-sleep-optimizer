@@ -19,7 +19,9 @@ import {
   setActiveModalSlot,
   draftCandyList,
   isDraftDirty,
-  updateCandyCountDraft
+  updateCandyCountDraft,
+  setGlobalData,
+  clearRoster
 } from './state.js';
 
 import { slugify, getVal, getSpriteFromMonData } from './excelParser.js';
@@ -55,10 +57,10 @@ export function switchTab(targetId) {
   if (targetContent) targetContent.classList.add('active-tab');
 
   if (targetId === 'bag-tab') renderCandyBagTab();
-  if (targetId === 'ingredient-tab' && globalData.length > 0) renderIngredientIconGrid();
+  if (targetId === 'ingredient-tab') renderIngredientIconGrid();
   if (targetId === 'meal-tab') renderRecipeGrid();
-  if (targetId === 'recommender-tab' && globalData.length > 0) runRecipeRecommender();
-  if (targetId === 'custom-team-tab' && globalData.length > 0) runAnchorOptimizer();
+  if (targetId === 'recommender-tab') runRecipeRecommender();
+  if (targetId === 'custom-team-tab') runAnchorOptimizer();
 }
 
 export function toggleMainView() {
@@ -214,7 +216,13 @@ export function renderCandyBagTab() {
 export function renderIngredientIconGrid() {
   const grid = document.getElementById('ingredient-icon-grid');
   const valInput = document.getElementById('selected-ingredient-val');
-  if (!grid || !globalData || globalData.length === 0) return;
+  if (!grid) return;
+
+  if (!globalData || globalData.length === 0) {
+    grid.innerHTML = '';
+    runIngredientOptimizer();
+    return;
+  }
 
   grid.innerHTML = '';
   const ingredientsSet = new Set();
@@ -362,6 +370,16 @@ export function renderModalMonGrid() {
     if (query && !textToSearch.includes(query)) return;
 
     const sprite = getSpriteFromMonData(mon);
+    const ingA = getVal(mon, 'Ingredient A') || '';
+    const ingB = getVal(mon, 'Ingredient B') || '';
+    const ingC = getVal(mon, 'Ingredient C') || '';
+
+    let ingHTML = '<div class="modal-ing-row">';
+    if (ingA) ingHTML += `<img src="assets/ingredients/${slugify(ingA)}.png" title="${ingA}" onerror="this.src='https://via.placeholder.com/20'">`;
+    if (ingB) ingHTML += `<img src="assets/ingredients/${slugify(ingB)}.png" title="${ingB}" onerror="this.src='https://via.placeholder.com/20'">`;
+    if (ingC) ingHTML += `<img src="assets/ingredients/${slugify(ingC)}.png" title="${ingC}" onerror="this.src='https://via.placeholder.com/20'">`;
+    ingHTML += '</div>';
+
     const card = document.createElement('div');
     card.className = 'modal-mon-card';
     card.innerHTML = `
@@ -370,6 +388,7 @@ export function renderModalMonGrid() {
       <span class="modal-mon-nick">${nick}</span>
       <span class="modal-mon-species">${species}</span>
       ${spec ? `<span class="modal-mon-spec">${spec}</span>` : ''}
+      ${ingHTML}
     `;
 
     card.addEventListener('click', () => selectMonForSlot(nick));
@@ -512,7 +531,6 @@ export function renderTrackMap(data) {
   if (!container) return;
   container.innerHTML = '';
   const ingredientMap = {};
-  let peakProduction = 0;
 
   data.forEach(mon => {
     const species = getVal(mon, 'Pokemon') || 'Mon'; 
@@ -524,7 +542,6 @@ export function renderTrackMap(data) {
       if (ingName && amt > 0) { 
         if (!ingredientMap[ingName]) ingredientMap[ingName] = []; 
         ingredientMap[ingName].push({ nickname, species, amount: amt, monRef: mon }); 
-        if (amt > peakProduction) peakProduction = amt; 
       }
     });
   });
@@ -533,13 +550,17 @@ export function renderTrackMap(data) {
   if (activeHighlights.size > 0) uniqueIngredients = uniqueIngredients.filter(ing => activeHighlights.has(ing));
   if (uniqueIngredients.length === 0) { container.innerHTML = '<p>No matching tracks.</p>'; return; }
 
-  const maxScale = Math.max(Math.ceil(peakProduction / 25) * 25, 50); 
-  const step = maxScale / 4; 
-  const tickValues = [0, Math.round(step), Math.round(step * 2), Math.round(step * 3), maxScale];
+  const tiers = ['tier-1', 'tier-2', 'tier-3', 'tier-4'];
 
   uniqueIngredients.forEach(ingName => {
     const producers = ingredientMap[ingName]; 
     producers.sort((a, b) => a.amount - b.amount);
+
+    // Dynamic Scale Calculation per Ingredient Track
+    const trackPeakYield = Math.max(...producers.map(p => p.amount), 0);
+    const maxScale = Math.max(Math.ceil(trackPeakYield / 10) * 10, 10);
+    const step = maxScale / 4;
+    const tickValues = [0, Math.round(step), Math.round(step * 2), Math.round(step * 3), maxScale];
 
     const ingIcon = `assets/ingredients/${slugify(ingName)}.png`;
     const rowElem = document.createElement('div'); 
@@ -553,14 +574,26 @@ export function renderTrackMap(data) {
         <div class="scale-ticks">${tickValues.map(t => `<span>${t}</span>`).join('')}</div>
         <div class="track-line"></div>`;
 
-    producers.forEach((p, idx) => {
+    let lastPos = -100;
+    let currentTierIdx = 0;
+
+    producers.forEach(p => {
       const percentPos = Math.min((p.amount / maxScale) * 100, 98); 
       const monSprite = getSpriteFromMonData(p.monRef);
-      const tierClass = idx % 2 === 0 ? 'tier-high' : 'tier-low';
+
+      // Node collision prevention by checking distance to previous node
+      if (Math.abs(percentPos - lastPos) < 5) {
+        currentTierIdx = (currentTierIdx + 1) % tiers.length;
+      } else {
+        currentTierIdx = 0;
+      }
+      lastPos = percentPos;
+
+      const tierClass = tiers[currentTierIdx];
 
       rowHTML += `
-        <div class="pokemon-node ${tierClass}" style="left: ${percentPos}%;" title="${p.nickname}: ${p.amount.toFixed(1)}/day">
-          <img src="${monSprite}" class="node-sprite" onerror="this.src='https://via.placeholder.com/42?text=Mon'">
+        <div class="pokemon-node ${tierClass}" style="left: ${percentPos.toFixed(1)}%;" title="${p.nickname}: ${p.amount.toFixed(1)}/day">
+          <img src="${monSprite}" class="node-sprite" onerror="this.src='https://via.placeholder.com/36?text=Mon'">
           <div class="node-identifier-box">
             <span class="node-nickname">${p.nickname}</span>
             <span class="node-amount">${p.amount.toFixed(1)}/d</span>
@@ -623,4 +656,65 @@ export function exportInfographic() {
     link.href = canvas.toDataURL('image/png'); 
     link.click(); 
   }); 
+}
+
+export function openAddMonModal() {
+  const m = document.getElementById('add-mon-modal');
+  if (m) m.style.display = 'flex';
+}
+
+export function closeAddMonModal() {
+  const m = document.getElementById('add-mon-modal');
+  if (m) m.style.display = 'none';
+}
+
+export function handleSaveNewMon() {
+  const species = document.getElementById('add-mon-species').value.trim();
+  const nick = document.getElementById('add-mon-nick').value.trim() || species;
+  const level = parseInt(document.getElementById('add-mon-level').value) || 30;
+  const spec = document.getElementById('add-mon-spec').value;
+  const ingA = document.getElementById('add-mon-ingA').value.trim();
+  const amtA = parseFloat(document.getElementById('add-mon-amtA').value) || 0;
+  const ingB = document.getElementById('add-mon-ingB').value.trim();
+  const amtB = parseFloat(document.getElementById('add-mon-amtB').value) || 0;
+  const ingC = document.getElementById('add-mon-ingC').value.trim();
+  const amtC = parseFloat(document.getElementById('add-mon-amtC').value) || 0;
+
+  if (!species || !ingA) {
+    alert("Species and Ingredient A are required.");
+    return;
+  }
+
+  const newMon = {
+    'Pokemon': species,
+    'Nickname': nick,
+    'Level': level,
+    'Specialty': spec,
+    'Ingredient A': ingA,
+    'Amount A': amtA,
+    'Ingredient B': ingB,
+    'Amount B': amtB,
+    'Ingredient C': ingC,
+    'Amount C': amtC,
+    'Status': 'Current'
+  };
+
+  const newData = [...globalData, newMon];
+  setGlobalData(newData);
+
+  closeAddMonModal();
+  renderApp();
+  // Clear inputs
+  document.getElementById('add-mon-species').value = '';
+  document.getElementById('add-mon-nick').value = '';
+  document.getElementById('add-mon-ingA').value = '';
+  document.getElementById('add-mon-ingB').value = '';
+  document.getElementById('add-mon-ingC').value = '';
+}
+
+export function handleClearRoster() {
+  if (confirm("Are you sure you want to clear your entire roster? This cannot be undone.")) {
+    clearRoster();
+    renderApp();
+  }
 }

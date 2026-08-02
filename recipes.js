@@ -281,3 +281,5 @@ const RECIPES_DATA = [
     ingredients: { "Greengrass Corn": 15, "Pure Oil": 14, "Moomoo Milk": 7 }
   }
 ];
+
+window.RECIPES_DATA = RECIPES_DATA;
