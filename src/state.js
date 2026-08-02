@@ -1,0 +1,284 @@
+// ============================================================================
+// src/state.js
+// 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
+// ============================================================================
+
+export const EVOLUTION_FAMILY_MAP = {
+  // Gen 1
+  "bulbasaur": "bulbasaur_family", "ivysaur": "bulbasaur_family", "venusaur": "bulbasaur_family",
+  "charmander": "charmander_family", "charmeleon": "charmander_family", "charizard": "charmander_family",
+  "squirtle": "squirtle_family", "wartortle": "squirtle_family", "blastoise": "squirtle_family",
+  "caterpie": "caterpie_family", "metapod": "caterpie_family", "butterfree": "caterpie_family",
+  "rattata": "rattata_family", "raticate": "rattata_family",
+  "ekans": "ekans_family", "arbok": "ekans_family",
+  "pichu": "pikachu_family", "pikachu": "pikachu_family", "raichu": "pikachu_family",
+  "sandshrew": "sandshrew_family", "sandslash": "sandshrew_family",
+  "cleffa": "clefairy_family", "clefairy": "clefairy_family", "clefable": "clefairy_family",
+  "vulpix": "vulpix_family", "ninetales": "vulpix_family",
+  "igglybuff": "jigglypuff_family", "jigglypuff": "jigglypuff_family", "wigglytuff": "jigglypuff_family",
+  "diglett": "diglett_family", "dugtrio": "diglett_family",
+  "meowth": "meowth_family", "persian": "meowth_family",
+  "psyduck": "psyduck_family", "golduck": "psyduck_family",
+  "mankey": "mankey_family", "primeape": "mankey_family", "annihilape": "mankey_family",
+  "growlithe": "growlithe_family", "arcanine": "growlithe_family",
+  "bellsprout": "bellsprout_family", "weepinbell": "bellsprout_family", "victreebel": "bellsprout_family",
+  "geodude": "geodude_family", "graveler": "geodude_family", "golem": "geodude_family",
+  "slowpoke": "slowpoke_family", "slowbro": "slowpoke_family", "slowking": "slowpoke_family",
+  "magnemite": "magnemite_family", "magneton": "magnemite_family", "magnezone": "magnemite_family",
+  "farfetchd": "farfetchd_family",
+  "doduo": "doduo_family", "dodrio": "doduo_family",
+  "gastly": "gastly_family", "haunter": "gastly_family", "gengar": "gastly_family",
+  "onix": "onix_family", "steelix": "onix_family",
+  "cubone": "cubone_family", "marowak": "cubone_family",
+  "happiny": "chansey_family", "chansey": "chansey_family", "blissey": "chansey_family",
+  "kangaskhan": "kangaskhan_family",
+  "mimejr": "mr_mime_family", "mrmime": "mr_mime_family",
+  "pinsir": "pinsir_family",
+  "ditto": "ditto_family",
+  "eevee": "eevee_family", "vaporeon": "eevee_family", "jolteon": "eevee_family", "flareon": "eevee_family", 
+  "espeon": "eevee_family", "umbreon": "eevee_family", "leafeon": "eevee_family", "glaceon": "eevee_family", "sylveon": "eevee_family",
+  "dratini": "dratini_family", "dragonair": "dratini_family", "dragonite": "dratini_family",
+  "mew": "mew_family",
+
+  // Gen 2
+  "chikorita": "chikorita_family", "bayleef": "chikorita_family", "meganium": "chikorita_family",
+  "cyndaquil": "cyndaquil_family", "quilava": "cyndaquil_family", "typhlosion": "cyndaquil_family",
+  "totodile": "totodile_family", "croconaw": "totodile_family", "feraligatr": "totodile_family",
+  "togepi": "togepi_family", "togetic": "togepi_family", "togekiss": "togepi_family",
+  "natu": "natu_family", "xatu": "natu_family",
+  "mareep": "mareep_family", "flaaffy": "mareep_family", "ampharos": "mareep_family",
+  "bonsly": "sudowoodo_family", "sudowoodo": "sudowoodo_family",
+  "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family",
+  "murkrow": "murkrow_family", "honchkrow": "murkrow_family",
+  "wobbuffet": "wobbuffet_family", "wynaut": "wobbuffet_family",
+  "shuckle": "shuckle_family",
+  "heracross": "heracross_family",
+  "sneasel": "sneasel_family", "weavile": "sneasel_family",
+  "delibird": "delibird_family",
+  "houndour": "houndour_family", "houndoom": "houndour_family",
+  "raikou": "raikou_family", "entei": "entei_family", "suicune": "suicune_family",
+  "larvitar": "larvitar_family", "pupitar": "larvitar_family", "tyranitar": "larvitar_family",
+
+  // Gen 3
+  "treecko": "treecko_family", "grovyle": "treecko_family", "sceptile": "treecko_family",
+  "torchic": "torchic_family", "combusken": "torchic_family", "blaziken": "torchic_family",
+  "mudkip": "mudkip_family", "marshtomp": "mudkip_family", "swampert": "mudkip_family",
+  "ralts": "ralts_family", "kirlia": "ralts_family", "gardevoir": "ralts_family", "gallade": "ralts_family",
+  "slakoth": "slakoth_family", "vigoroth": "slakoth_family", "slaking": "slakoth_family",
+  "sableye": "sableye_family",
+  "mawile": "mawile_family",
+  "aron": "aron_family", "lairon": "aron_family", "aggron": "aron_family",
+  "plusle": "plusle_family", "minun": "minun_family",
+  "gulpin": "gulpin_family", "swalot": "gulpin_family",
+  "trapinch": "trapinch_family", "vibrava": "trapinch_family", "flygon": "trapinch_family",
+  "swablu": "swablu_family", "altaria": "swablu_family",
+  "shuppet": "shuppet_family", "banette": "shuppet_family",
+  "absol": "absol_family",
+  "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
+  "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
+  "latias": "latias_family", "latios": "latios_family",
+
+  // Gen 4
+  "turtwig": "turtwig_family", "grotle": "turtwig_family", "torterra": "turtwig_family",
+  "chimchar": "chimchar_family", "monferno": "chimchar_family", "infernape": "chimchar_family",
+  "piplup": "piplup_family", "prinplup": "piplup_family", "empoleon": "piplup_family",
+  "shinx": "shinx_family", "luxio": "shinx_family", "luxray": "shinx_family",
+  "riolu": "lucario_family", "lucario": "lucario_family",
+  "drifloon": "drifloon_family", "drifblim": "drifloon_family",
+  "spiritomb": "spiritomb_family",
+  "croagunk": "croagunk_family", "toxicroak": "croagunk_family",
+  "snover": "snover_family", "abomasnow": "snover_family",
+  "cresselia": "cresselia_family", "darkrai": "darkrai_family",
+
+  // Gen 5+
+  "munna": "munna_family", "musharna": "munna_family",
+  "dwebble": "dwebble_family", "crustle": "dwebble_family",
+  "rufflet": "rufflet_family", "braviary": "rufflet_family",
+  "tyrunt": "tyrunt_family", "tyrantrum": "tyrunt_family",
+  "dedenne": "dedenne_family",
+  "pumpkaboo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family",
+  "noibat": "noibat_family", "noivern": "noibat_family",
+  "grubbin": "grubbin_family", "charjabug": "grubbin_family", "vikavolt": "grubbin_family",
+  "cutiefly": "cutiefly_family", "ribombee": "cutiefly_family",
+  "stufful": "stufful_family", "bewear": "stufful_family",
+  "comfey": "comfey_family",
+  "togedemaru": "togedemaru_family",
+  "mimikyu": "mimikyu_family",
+  "drampa": "drampa_family", "cramorant": "cramorant_family",
+  "toxel": "toxel_family", "toxtricity": "toxel_family",
+  "sprigatito": "sprigatito_family", "floragato": "sprigatito_family", "meowscarada": "sprigatito_family",
+  "fuecoco": "fuecoco_family", "crocalor": "fuecoco_family", "skeledirge": "fuecoco_family",
+  "quaxly": "quaxly_family", "quaxwell": "quaxly_family", "quaquaval": "quaxly_family",
+  "pawmi": "pawmi_family", "pawmo": "pawmi_family", "pawmot": "pawmi_family",
+  "cetoddle": "cetoddle_family", "cetitan": "cetoddle_family"
+};
+
+export const COST_TABLE = {
+  50: { candy: 721, shards: 143660, index: 1.0 },
+  60: { candy: 1581, shards: 515678, index: 2.2 },
+  70: { candy: 2807, shards: 1656593, index: 5.5 }
+};
+export const TEAM_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+
+// ============================================================================
+// 2. IN-MEMORY DRAFT & LOCALSTORAGE STATE MANAGER
+// ============================================================================
+
+export let draftCandyList = [];
+export let isDraftDirty = false;
+
+import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js';
+
+export function setIsDraftDirty(val) {
+  isDraftDirty = val;
+}
+
+export function initInventoryState() {
+  if (!localStorage.getItem('candy_inventory')) {
+    localStorage.setItem('candy_inventory', JSON.stringify({
+      current: typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [],
+      history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Bag Import" }]
+    }));
+  }
+
+  if (!localStorage.getItem('item_inventory')) {
+    localStorage.setItem('item_inventory', JSON.stringify({
+      current: typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {},
+      history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Item Stash Import" }]
+    }));
+  }
+
+  reloadDraftFromLocalStorage();
+}
+
+export function reloadDraftFromLocalStorage() {
+  const store = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[]}');
+  const baseList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
+  draftCandyList = JSON.parse(JSON.stringify(store.current || baseList));
+  isDraftDirty = false;
+  updateDraftStatusBanner();
+}
+
+export function updateCandyCountDraft(familyId, newCount) {
+  const item = draftCandyList.find(i => i.familyId === familyId);
+  if (item) {
+    item.count = Math.max(0, newCount);
+    isDraftDirty = true;
+    updateDraftStatusBanner();
+  }
+}
+
+export function commitBagDraft() {
+  const store = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[],"history":[]}');
+  const oldList = store.current || [];
+  const timestamp = new Date().toISOString();
+  const logs = [];
+
+  draftCandyList.forEach(newItem => {
+    const oldItem = oldList.find(o => o.familyId === newItem.familyId);
+    const oldQty = oldItem ? oldItem.count : 0;
+    const diff = newItem.count - oldQty;
+
+    if (diff !== 0) {
+      logs.push({
+        timestamp,
+        familyId: newItem.familyId,
+        species: newItem.species,
+        change: diff,
+        oldTotal: oldQty,
+        newTotal: newItem.count,
+        source: "Explicit User Save"
+      });
+    }
+  });
+
+  store.current = JSON.parse(JSON.stringify(draftCandyList));
+  store.history = [...(store.history || []), ...logs];
+
+  localStorage.setItem('candy_inventory', JSON.stringify(store));
+  isDraftDirty = false;
+  updateDraftStatusBanner();
+  alert("✅ Bag changes saved successfully!");
+  renderCandyBagTab();
+}
+
+export function discardBagDraft() {
+  reloadDraftFromLocalStorage();
+  renderCandyBagTab();
+  alert("🔄 Temporary test edits discarded. Restored last saved inventory.");
+}
+
+export function exportDataJSFile() {
+  const candyStore = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[]}');
+  const list = candyStore.current || draftCandyList;
+  const jsonStr = JSON.stringify(list, null, 2);
+
+  const blob = new Blob([`const DEFAULT_CANDY_INVENTORY = ${jsonStr};`], { type: "application/javascript" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "candies.js";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function getFamilyIdFromSpecies(speciesName) {
+  if (!speciesName) return "default_family";
+  const slug = speciesName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return EVOLUTION_FAMILY_MAP[slug] || `${slug}_family`;
+}
+
+export function getEffectiveSpeciesCandy(familyId, pokemonType) {
+  const fallbackList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
+  const list = draftCandyList.length > 0 ? draftCandyList : fallbackList;
+  const itemStore = JSON.parse(localStorage.getItem('item_inventory') || '{"current":{}}');
+  const items = itemStore.current || (typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {});
+
+  const speciesEntry = list.find(i => i.familyId === familyId);
+  const directSpecies = speciesEntry ? speciesEntry.count : 0;
+
+  const typeKey = (pokemonType || '').toLowerCase();
+  const typeCandyObj = items.type_candies?.[typeKey];
+  const typeReserves = typeCandyObj ? typeCandyObj.totalCandies : 0;
+
+  const handyCandies = items.handy_candies || {};
+  const universalReserves = (handyCandies.handy_candy_s?.totalCandies || 0) +
+                            (handyCandies.handy_candy_m?.totalCandies || 0) +
+                            (handyCandies.handy_candy_l?.totalCandies || 0);
+
+  return {
+    directSpecies,
+    typeReserves,
+    universalReserves,
+    combinedDedicated: directSpecies + typeReserves,
+    totalWithUniversal: directSpecies + typeReserves + universalReserves
+  };
+}
+
+// Global UI / Filter States
+export let globalData = [];
+export function setGlobalData(data) { globalData = data; }
+
+export let activeHighlights = new Set();
+export function clearActiveHighlights() { activeHighlights.clear(); }
+export function toggleActiveHighlight(ingName) {
+  if (activeHighlights.has(ingName)) {
+    activeHighlights.delete(ingName);
+  } else {
+    activeHighlights.add(ingName);
+  }
+}
+
+export let currentView = 'table';
+export function toggleCurrentView() {
+  currentView = currentView === 'table' ? 'track' : 'table';
+}
+
+export let sortColumn = 'dex';
+export let sortDirection = 'asc';
+export function setSortColumn(col) { sortColumn = col; }
+export function setSortDirection(dir) { sortDirection = dir; }
+export function toggleSortDirection() { sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; }
+
+export let activeModalSlot = 1;
+export function setActiveModalSlot(slot) { activeModalSlot = slot; }

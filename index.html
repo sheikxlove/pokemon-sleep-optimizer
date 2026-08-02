@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Sleep Production & Investment Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <h1>💤 Pokémon Sleep Optimization Engine</h1>
+      <div class="upload-box">
+        <label for="excel-upload" class="upload-label">📁 Upload Roster Spreadsheet (.xlsx)</label>
+        <input type="file" id="excel-upload" accept=".xlsx, .xls" />
+        <span id="upload-status" class="upload-status">No file loaded yet</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS (Visible by Default) -->
+  <nav class="app-nav" id="app-nav">
+    <button class="tab-btn active" data-target="dashboard-tab">📊 Visual Dashboard</button>
+    <button class="tab-btn" data-target="ingredient-tab">🍬 Investment Priority Optimizer</button>
+    <button class="tab-btn" data-target="meal-tab">🍳 Meal Team Builder</button>
+    <button class="tab-btn" data-target="recommender-tab">🏆 Top Recipe Recommender</button>
+    <button class="tab-btn" data-target="custom-team-tab">🛠️ Anchor Team Sandbox</button>
+    <button class="tab-btn" data-target="bag-tab">🎒 Candy & Item Bag</button>
+  </nav>
+
+  <main id="app-main">
+    
+    <!-- TAB 1: VISUAL DASHBOARD -->
+    <div id="dashboard-tab" class="tab-content active-tab">
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="status-filter">Display Roster Level Benchmark:</label>
+          <select id="status-filter">
+            <option value="Current">Current Active Box Members</option>
+            <option value="Potential_50">Potential @ Lv. 50 Benchmarks</option>
+            <option value="Potential_60" selected>Potential @ Lv. 60 Benchmarks</option>
+            <option value="Potential_70">Potential @ Lv. 70 Benchmarks</option>
+            <option value="ALL">Show All Spreadsheet Rows</option>
+          </select>
+        </div>
+        <div class="action-buttons">
+          <button id="view-toggle-btn" class="secondary-btn">📈 Switch to Track Map View</button>
+          <button id="export-btn" class="primary-btn">📸 Export Visual Infographic</button>
+        </div>
+      </div>
+
+      <div id="filter-section" class="filter-section" style="display: none;">
+        <span>Filter Tracks by Ingredient:</span>
+        <div id="ingredient-filter-chips" class="chips-container"></div>
+        <button id="clear-filters-btn" class="text-btn">Clear Filter</button>
+      </div>
+
+      <div id="infographic-container" class="infographic-container" style="display: none;">
+        <div id="production-tracks-container" class="tracks-wrapper"></div>
+      </div>
+
+      <section id="roster-table-section" class="roster-table-section">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th class="sortable-th" data-sort-col="dex">Dex # <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="species">Species <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="nickname">Nickname <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="level">Level <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="status">Status <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="amtA">Ingredient A <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="amtB">Ingredient B <span class="sort-icon">↕</span></th>
+              <th class="sortable-th" data-sort-col="amtC">Ingredient C <span class="sort-icon">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="roster-table-body">
+            <tr><td colspan="8" style="text-align: center; padding: 20px; color: #64748b;">Please upload your <strong>roster.xlsx</strong> file above to populate your Pokémon data.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- TAB 2: INVESTMENT PRIORITY OPTIMIZER -->
+    <div id="ingredient-tab" class="tab-content">
+      <section class="optimizer-section">
+        <div class="solver-header">
+          <h2>🍬 Investment Priority Engine</h2>
+          <p>Evaluates slot yield efficiency, 2-slot team combination stacks, and real candy inventory shortfalls to rank your top level-up candidates.</p>
+        </div>
+
+        <div class="ingredient-selector-block">
+          <h3>Select Target Ingredient Focus:</h3>
+          <div id="ingredient-icon-grid" class="ingredient-icon-grid"></div>
+          <input type="hidden" id="selected-ingredient-val" value="GLOBAL_ALL" />
+        </div>
+
+        <div id="optimizer-results" class="priority-results-grid"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: MEAL TEAM BUILDER -->
+    <div id="meal-tab" class="tab-content">
+      <section class="solver-section">
+        <div class="solver-header">
+          <h2>🍳 Meal Team Builder</h2>
+          <p>Select a recipe to solve the fastest, most slot-efficient team from your box.</p>
+        </div>
+
+        <div class="recipe-selection-block">
+          <div id="meal-category-toggles" class="toggle-group">
+            <button class="toggle-btn active" data-val="ALL">All Categories</button>
+            <button class="toggle-btn" data-val="Curry">Curries</button>
+            <button class="toggle-btn" data-val="Salad">Salads</button>
+            <button class="toggle-btn" data-val="Dessert">Desserts</button>
+          </div>
+          <div id="recipe-icon-grid" class="recipe-icon-grid"></div>
+          <input type="hidden" id="selected-recipe-val" />
+        </div>
+
+        <div id="selected-recipe-card" class="recipe-card" style="display: none;"></div>
+
+        <div class="solver-controls">
+          <div class="control-block">
+            <label>Meal Target Duration:</label>
+            <div id="meal-batch-toggles" class="toggle-group">
+              <button class="toggle-btn active" data-val="3">1 Day (3 Cooks)</button>
+              <button class="toggle-btn" data-val="9">3 Days (9 Cooks)</button>
+              <button class="toggle-btn" data-val="21">Full Week (21 Cooks)</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>Team Optimization Strategy:</label>
+            <div id="meal-strategy-toggles" class="toggle-group">
+              <button class="toggle-btn active" data-val="speed">⚡ Max Production Speed</button>
+              <button class="toggle-btn" data-val="efficiency">🎯 Minimal Slots Used</button>
+            </div>
+          </div>
+          <button id="solve-meal-btn" class="primary-btn solve-btn">⚡ Build Best Team</button>
+        </div>
+
+        <div id="meal-team-results" class="team-results-container" style="display: none;">
+          <div class="results-header">
+            <h3>Optimal Assigned Roster</h3>
+            <span id="team-total-time" class="time-badge"></span>
+          </div>
+          <div id="team-members-grid" class="team-members-grid"></div>
+          
+          <div class="efficiency-chart-container">
+            <h4>Ingredient Production Coverage</h4>
+            <div id="efficiency-chart-body" class="efficiency-chart-body"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: TOP RECIPE RECOMMENDER -->
+    <div id="recommender-tab" class="tab-content">
+      <section class="recommender-section">
+        <div class="solver-header">
+          <h2>🏆 Top Recipe Recommender</h2>
+          <p>Scans every meal in the game against your active box to find the highest-power dishes your roster can sustainably produce.</p>
+        </div>
+
+        <div class="recommender-controls">
+          <div class="control-block">
+            <label>Max Cooking Pot Capacity:</label>
+            <div id="rec-pot-toggles" class="toggle-group">
+              <button class="toggle-btn" data-val="57">57 (Standard Max)</button>
+              <button class="toggle-btn active" data-val="81">81 (Expanded)</button>
+              <button class="toggle-btn" data-val="115">115 (Late Game)</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>Target Farming Window:</label>
+            <div id="rec-batch-toggles" class="toggle-group">
+              <button class="toggle-btn active" data-val="3">1 Day (3 Cooks)</button>
+              <button class="toggle-btn" data-val="9">3 Days (9 Cooks)</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>Scoring Metric:</label>
+            <div id="rec-strategy-toggles" class="toggle-group">
+              <button class="toggle-btn active" data-val="speed">⚡ Highest Power / Hour</button>
+              <button class="toggle-btn" data-val="efficiency">🎯 Best Slot Efficiency</button>
+            </div>
+          </div>
+          <button id="run-recommender-btn" class="primary-btn solve-btn">🔍 Find Best Recipes</button>
+        </div>
+
+        <div id="recommender-results" class="recommender-results" style="display: none;">
+          <div class="recommender-chart-box">
+            <h3>Top Dish Comparison Across Categories</h3>
+            <div id="recommender-chart-body" class="recommender-chart-body"></div>
+          </div>
+          <div id="recommender-lists-container" class="recommender-lists-grid"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 5: ANCHOR TEAM SANDBOX -->
+    <div id="custom-team-tab" class="tab-content">
+      <section class="sandbox-section">
+        <div class="solver-header">
+          <h2>🛠️ Anchor Team Sandbox</h2>
+          <p>Lock in 1 to 4 anchor Pokémon and let the engine auto-fill remaining team slots to find the best dishes you can make.</p>
+        </div>
+
+        <div class="sandbox-slots-grid">
+          <div class="slot-card" id="sandbox-slot-1">
+            <div class="slot-header">
+              <span>Slot 1</span>
+              <button class="clear-slot-btn" onclick="clearSlot(1)">✕ Clear</button>
+            </div>
+            <img src="assets/pokemon/default.png" id="slot-sprite-1" class="slot-sprite" onerror="this.src='https://via.placeholder.com/60?text=Open'">
+            <button class="select-mon-btn" onclick="openMonPickerModal(1)"><span id="slot-name-display-1">-- Open Slot --</span></button>
+            <input type="hidden" id="slot-mon-val-1" />
+            <div id="slot-status-toggles-1" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="Current">Current</button>
+              <button class="toggle-btn" data-val="50">Lv.50</button>
+              <button class="toggle-btn" data-val="60">Lv.60</button>
+            </div>
+            <div id="slot-ing-readout-1" class="slot-ing-readout"></div>
+          </div>
+
+          <div class="slot-card" id="sandbox-slot-2">
+            <div class="slot-header">
+              <span>Slot 2</span>
+              <button class="clear-slot-btn" onclick="clearSlot(2)">✕ Clear</button>
+            </div>
+            <img src="assets/pokemon/default.png" id="slot-sprite-2" class="slot-sprite" onerror="this.src='https://via.placeholder.com/60?text=Open'">
+            <button class="select-mon-btn" onclick="openMonPickerModal(2)"><span id="slot-name-display-2">-- Open Slot --</span></button>
+            <input type="hidden" id="slot-mon-val-2" />
+            <div id="slot-status-toggles-2" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="Current">Current</button>
+              <button class="toggle-btn" data-val="50">Lv.50</button>
+              <button class="toggle-btn" data-val="60">Lv.60</button>
+            </div>
+            <div id="slot-ing-readout-2" class="slot-ing-readout"></div>
+          </div>
+
+          <div class="slot-card" id="sandbox-slot-3">
+            <div class="slot-header">
+              <span>Slot 3</span>
+              <button class="clear-slot-btn" onclick="clearSlot(3)">✕ Clear</button>
+            </div>
+            <img src="assets/pokemon/default.png" id="slot-sprite-3" class="slot-sprite" onerror="this.src='https://via.placeholder.com/60?text=Open'">
+            <button class="select-mon-btn" onclick="openMonPickerModal(3)"><span id="slot-name-display-3">-- Open Slot --</span></button>
+            <input type="hidden" id="slot-mon-val-3" />
+            <div id="slot-status-toggles-3" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="Current">Current</button>
+              <button class="toggle-btn" data-val="50">Lv.50</button>
+              <button class="toggle-btn" data-val="60">Lv.60</button>
+            </div>
+            <div id="slot-ing-readout-3" class="slot-ing-readout"></div>
+          </div>
+
+          <div class="slot-card" id="sandbox-slot-4">
+            <div class="slot-header">
+              <span>Slot 4</span>
+              <button class="clear-slot-btn" onclick="clearSlot(4)">✕ Clear</button>
+            </div>
+            <img src="assets/pokemon/default.png" id="slot-sprite-4" class="slot-sprite" onerror="this.src='https://via.placeholder.com/60?text=Open'">
+            <button class="select-mon-btn" onclick="openMonPickerModal(4)"><span id="slot-name-display-4">-- Open Slot --</span></button>
+            <input type="hidden" id="slot-mon-val-4" />
+            <div id="slot-status-toggles-4" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="Current">Current</button>
+              <button class="toggle-btn" data-val="50">Lv.50</button>
+              <button class="toggle-btn" data-val="60">Lv.60</button>
+            </div>
+            <div id="slot-ing-readout-4" class="slot-ing-readout"></div>
+          </div>
+
+          <div class="slot-card" id="sandbox-slot-5">
+            <div class="slot-header">
+              <span>Slot 5</span>
+              <button class="clear-slot-btn" onclick="clearSlot(5)">✕ Clear</button>
+            </div>
+            <img src="assets/pokemon/default.png" id="slot-sprite-5" class="slot-sprite" onerror="this.src='https://via.placeholder.com/60?text=Open'">
+            <button class="select-mon-btn" onclick="openMonPickerModal(5)"><span id="slot-name-display-5">-- Open Slot --</span></button>
+            <input type="hidden" id="slot-mon-val-5" />
+            <div id="slot-status-toggles-5" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="Current">Current</button>
+              <button class="toggle-btn" data-val="50">Lv.50</button>
+              <button class="toggle-btn" data-val="60">Lv.60</button>
+            </div>
+            <div id="slot-ing-readout-5" class="slot-ing-readout"></div>
+          </div>
+        </div>
+
+        <div class="sandbox-controls">
+          <div class="control-block">
+            <label>Pot Capacity:</label>
+            <div id="custom-pot-toggles" class="toggle-group">
+              <button class="toggle-btn" data-val="57">57</button>
+              <button class="toggle-btn active" data-val="81">81</button>
+              <button class="toggle-btn" data-val="115">115</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>Farming Target:</label>
+            <div id="custom-batch-toggles" class="toggle-group">
+              <button class="toggle-btn active" data-val="3">1 Day (3 Cooks)</button>
+              <button class="toggle-btn" data-val="9">3 Days (9 Cooks)</button>
+            </div>
+          </div>
+          <button id="calculate-custom-team-btn" class="primary-btn solve-btn">⚡ Auto-Fill & Calculate Meals</button>
+        </div>
+
+        <div id="custom-team-results" class="custom-team-results" style="display: none;">
+          <h3>Top Synergistic Dishes for your Combination</h3>
+          <div id="custom-top-recipes-list" class="recommender-lists-grid"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 6: CANDY & ITEM BAG -->
+    <div id="bag-tab" class="tab-content">
+      <section class="bag-section">
+        <div class="solver-header">
+          <h2>🎒 Pokémon Candies & Item Inventory Bag</h2>
+          <p>Test edits in draft mode. Click <strong>Save Changes</strong> when you are ready to update your real saved inventory.</p>
+        </div>
+
+        <div class="bag-action-bar">
+          <button id="bag-save-btn" class="primary-btn bag-action-btn" onclick="commitBagDraft()">💾 Save Changes</button>
+          <button id="bag-discard-btn" class="secondary-btn bag-action-btn" onclick="discardBagDraft()">🔄 Discard Test Edits</button>
+          <button id="bag-export-btn" class="secondary-btn bag-action-btn" onclick="exportDataJSFile()">📥 Export Updated JS Data File</button>
+          <span id="bag-status-banner" class="bag-status-clean">✓ Inventory is Saved</span>
+        </div>
+
+        <div class="bag-summary-container" style="margin-top: 20px;">
+          <h3>✨ Wildcard & Type Candy Reserves</h3>
+          <div id="bag-items-grid" class="bag-items-grid"></div>
+        </div>
+
+        <div class="bag-candies-container" style="margin-top: 24px;">
+          <div class="bag-candies-header">
+            <h3>🍬 Species Candies Inventory</h3>
+            <div class="bag-filter-controls">
+              <input type="text" id="bag-candy-search" placeholder="🔍 Search species or Dex #..." />
+              <select id="bag-sort-select" onchange="renderCandyBagTab()">
+                <option value="dex-asc">Sort by Pokédex # (1 ➔ 999)</option>
+                <option value="dex-desc">Sort by Pokédex # (999 ➔ 1)</option>
+                <option value="count-desc" selected>Sort by Candies (Highest First)</option>
+                <option value="count-asc">Sort by Candies (Lowest First)</option>
+                <option value="name-asc">Sort by Name (A ➔ Z)</option>
+                <option value="name-desc">Sort by Name (Z ➔ A)</option>
+              </select>
+            </div>
+          </div>
+          <div id="bag-candies-grid" class="bag-candies-grid"></div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <div id="mon-picker-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Select Pokémon for Slot <span id="modal-slot-num">1</span></h3>
+        <button id="close-modal-btn" class="modal-close-btn">✕</button>
+      </div>
+      <input type="text" id="modal-mon-search" placeholder="🔍 Search species, nickname, or Dex #..." class="modal-search-input" />
+      <div id="modal-mon-grid" class="modal-mon-grid"></div>
+    </div>
+  </div>
+
+  <script src="recipes.js"></script>
+  <script src="candies.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>

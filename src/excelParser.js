@@ -1,0 +1,102 @@
+// ============================================================================
+// src/excelParser.js
+// 4. ROBUST NULL-SAFE EXCEL FILE PARSER
+// ============================================================================
+
+import { globalData, setGlobalData } from './state.js';
+import { renderApp, renderIngredientIconGrid, setupTableSortListeners } from './ui.js';
+
+export function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const workbook = window.XLSX.read(data, { type: 'array' });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawData = window.XLSX.utils.sheet_to_json(worksheet);
+
+      if (!rawData || rawData.length === 0) return alert("No data found.");
+
+      const cleanedData = rawData.map(row => {
+        const cleaned = {};
+        Object.keys(row).forEach(key => {
+          if (key) cleaned[key.trim()] = row[key];
+        });
+        return cleaned;
+      });
+      
+      setGlobalData(cleanedData);
+
+      const uploadStatus = document.getElementById('upload-status');
+      if (uploadStatus) uploadStatus.textContent = `✅ Loaded ${cleanedData.length} rows.`;
+      
+      renderApp();
+      renderIngredientIconGrid();
+      setupTableSortListeners();
+    } catch (err) { 
+      console.error(err); 
+      alert("Error reading Excel file."); 
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+export function getVal(mon, keyName) {
+  if (!mon || !keyName) return undefined;
+  const targetKey = keyName.trim().toLowerCase();
+  const foundKey = Object.keys(mon).find(k => k.trim().toLowerCase() === targetKey);
+  const val = foundKey ? mon[foundKey] : undefined;
+  
+  if (val === null || val === undefined || (typeof val === 'number' && isNaN(val))) return undefined;
+  return val;
+}
+
+export function slugify(text) {
+  return text ? text.toString().toLowerCase().trim().replace(/[^a-z0-9]/g, '') : 'default';
+}
+
+export function getSpriteFromMonData(mon) {
+  const rawDex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex');
+  if (rawDex) {
+    const dexNum = String(rawDex).trim().replace(/[^0-9]/g, '');
+    if (dexNum) return `assets/pokemon/${dexNum.padStart(3, '0')}.png`;
+  }
+  return `assets/pokemon/${slugify(getVal(mon, 'Pokemon') || 'default')}.png`;
+}
+
+export function formatTime(hours) {
+  if (hours === Infinity) return "Shortfall (Missing)";
+  const d = Math.floor(hours / 24);
+  const h = Math.floor(hours % 24);
+  const m = Math.round((hours % 1) * 60);
+  return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
+}
+
+export function getYield(mon, targetName) {
+  let sum = 0;
+  ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(k => {
+    if (getVal(mon, k) === targetName) {
+      const amtKey = k.replace('Ingredient', 'Amount');
+      sum += parseFloat(getVal(mon, amtKey)) || 0;
+    }
+  });
+  return sum;
+}
+
+export function getCurrentRoster() {
+  const currentRoster = [];
+  const monGroupMap = {};
+  globalData.forEach(mon => {
+    const nickname = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim();
+    if (!monGroupMap[nickname]) monGroupMap[nickname] = [];
+    monGroupMap[nickname].push(mon);
+  });
+  Object.keys(monGroupMap).forEach(nick => {
+    const entries = monGroupMap[nick];
+    let currentEntry = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries.find(e => parseInt(getVal(e, 'Level')) === 30) || entries[0];
+    currentRoster.push(currentEntry);
+  });
+  return currentRoster;
+}
