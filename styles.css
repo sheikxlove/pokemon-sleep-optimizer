@@ -1476,3 +1476,213 @@ main {
   border-radius: 10px;
   border: 1px solid #e2e8f0;
 }
+
+/* Subskill Dashboard UI */
+.subskill-dash-btn {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  background: #ffffff;
+  transition: all 0.15s ease;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.subskill-dash-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.subskill-dash-btn.active {
+  color: #ffffff;
+  border: none;
+}
+
+.subskill-dash-btn.active.gold {
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+}
+.subskill-dash-btn.active.blue {
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+}
+.subskill-dash-btn.active.white {
+  background: linear-gradient(135deg, #9ca3af, #4b5563);
+}
+
+.subskill-badge {
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-weight: 800;
+}
+/* Sleek Action Buttons for Roster Table */
+.action-btn {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  color: #475569;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+.action-btn:hover {
+  background: white;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.action-btn.delete-btn:hover {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .app-header h1 {
+    font-size: 1.2rem;
+  }
+  .app-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    flex: 1 1 45%;
+    text-align: center;
+  }
+  .roster-table th, .roster-table td {
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+  .primary-btn, .secondary-btn {
+    padding: 10px 14px; /* Larger tap targets */
+    width: 100%;
+    margin-bottom: 5px;
+  }
+  .upload-box {
+    justify-content: center !important;
+  }
+  .ingredient-grid, .recipe-grid {
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 10px;
+  }
+}
+
+/* Add Pokemon Modal Styles */
+.nature-chip {
+  padding: 4px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  text-align: center;
+  cursor: pointer;
+  color: #475569;
+}
+.nature-chip:hover { background: #e2e8f0; }
+.nature-chip.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #2563eb;
+  font-weight: bold;
+}
+
+.subskill-slot {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.subskill-slot.active-slot {
+  border: 2px solid #3b82f6;
+  background: #eff6ff;
+}
+.subskill-slot .sub-lvl {
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: #64748b;
+  width: 45px;
+}
+.subskill-slot .sub-name {
+  flex: 1;
+  font-size: 0.85rem;
+  color: #475569;
+}
+.subskill-slot.has-skill .sub-name {
+  color: #0f172a;
+  font-weight: 500;
+}
+.subskill-slot .sub-clear {
+  color: #ef4444;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.subskill-slot .sub-clear:hover { background: #fee2e2; border-radius:4px; }
+
+.sub-chip {
+  padding: 4px 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  color: #334155;
+  border: 1px solid transparent;
+}
+.sub-chip:hover { background: #cbd5e1; }
+.sub-chip.selected {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border: 1px dashed #cbd5e1;
+  cursor: not-allowed;
+}
+
+.ing-slot-box.active-slot {
+  border: 2px solid #3b82f6 !important;
+  background: #eff6ff !important;
+}
+.ing-opt-chip {
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:8px; background:white; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer;
+  width:60px;
+}
+.ing-opt-chip:hover { background:#f1f5f9; }
+
+.evo-btn, .seed-btn {
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #475569;
+}
+.evo-btn:hover, .seed-btn:hover {
+  background: #e2e8f0;
+}
+.evo-btn.active, .seed-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #2563eb;
+}

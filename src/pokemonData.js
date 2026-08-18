@@ -1,0 +1,5298 @@
+// ============================================================================
+// src/pokemonData.js
+// Sourced from Pokemon Information.js (Grok Data)
+// ============================================================================
+
+export const POKEMON_BASE_STATS = {
+  "venusaur": {
+    "id": 3,
+    "dex": 3,
+    "name": "Venusaur",
+    "specialty": "Ingredients",
+    "berry": "Durin",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.266,
+    "base_skill_rate": 0.021,
+    "base_inventory": 27,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 6
+        },
+        {
+          "name": "Honey",
+          "count": 7
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "charizard": {
+    "id": 6,
+    "dex": 6,
+    "name": "Charizard",
+    "specialty": "Ingredients",
+    "berry": "Leppa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.224,
+    "base_skill_rate": 0.016,
+    "base_inventory": 29,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 6
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 7
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "blastoise": {
+    "id": 9,
+    "dex": 9,
+    "name": "Blastoise",
+    "specialty": "Ingredients",
+    "berry": "Oran",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.275,
+    "base_skill_rate": 0.021,
+    "base_inventory": 27,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 5
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 7
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "butterfree": {
+    "id": 12,
+    "dex": 12,
+    "name": "Butterfree",
+    "specialty": "Berries",
+    "berry": "Lum",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.197,
+    "base_skill_rate": 0.014,
+    "base_inventory": 31,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Honey",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "raticate": {
+    "id": 20,
+    "dex": 20,
+    "name": "Raticate",
+    "specialty": "Berries",
+    "berry": "Persim",
+    "base_freq_s": 2950,
+    "base_ing_rate": 0.237,
+    "base_skill_rate": 0.03,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 3
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "arbok": {
+    "id": 24,
+    "dex": 24,
+    "name": "Arbok",
+    "specialty": "Berries",
+    "berry": "Chesto",
+    "base_freq_s": 3400,
+    "base_ing_rate": 0.264,
+    "base_skill_rate": 0.057,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "raichu": {
+    "id": 26,
+    "dex": 26,
+    "name": "Raichu",
+    "specialty": "Berries",
+    "berry": "Grepa",
+    "base_freq_s": 2200,
+    "base_ing_rate": 0.224,
+    "base_skill_rate": 0.032,
+    "base_inventory": 31,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "sandslash": {
+    "id": 28,
+    "dex": 28,
+    "name": "Sandslash",
+    "specialty": "Skills",
+    "berry": "Figy",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.108,
+    "base_skill_rate": 0.043,
+    "base_inventory": 22,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 51,
+    "main_skill": "Ingredient Draw S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 6
+        },
+        {
+          "name": "Soft Potato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "clefable": {
+    "id": 36,
+    "dex": 36,
+    "name": "Clefable",
+    "specialty": "Berries",
+    "berry": "Pecha",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.168,
+    "base_skill_rate": 0.036,
+    "base_inventory": 34,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Metronome",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Honey",
+          "count": 2
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 3
+        },
+        {
+          "name": "Honey",
+          "count": 3
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "wigglytuff": {
+    "id": 40,
+    "dex": 40,
+    "name": "Wigglytuff",
+    "specialty": "Skills",
+    "berry": "Pecha",
+    "base_freq_s": 2750,
+    "base_ing_rate": 0.191,
+    "base_skill_rate": 0.04,
+    "base_inventory": 32,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 52,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "dugtrio": {
+    "id": 51,
+    "dex": 51,
+    "name": "Dugtrio",
+    "specialty": "Ingredients",
+    "berry": "Figy",
+    "base_freq_s": 2650,
+    "base_ing_rate": 0.19,
+    "base_skill_rate": 0.02,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "persian": {
+    "id": 53,
+    "dex": 53,
+    "name": "Persian",
+    "specialty": "Skills",
+    "berry": "Persim",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.169,
+    "base_skill_rate": 0.044,
+    "base_inventory": 17,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 51,
+    "main_skill": "Dream Shard Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "golduck": {
+    "id": 55,
+    "dex": 55,
+    "name": "Golduck",
+    "specialty": "Skills",
+    "berry": "Oran",
+    "base_freq_s": 3400,
+    "base_ing_rate": 0.162,
+    "base_skill_rate": 0.125,
+    "base_inventory": 19,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 42,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 6
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "primeape": {
+    "id": 57,
+    "dex": 57,
+    "name": "Primeape",
+    "specialty": "Berries",
+    "berry": "Cheri",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.2,
+    "base_skill_rate": 0.024,
+    "base_inventory": 22,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "arcanine": {
+    "id": 59,
+    "dex": 59,
+    "name": "Arcanine",
+    "specialty": "Skills",
+    "berry": "Leppa",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.136,
+    "base_skill_rate": 0.049,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 57,
+    "main_skill": "Extra Helpful S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "victreebel": {
+    "id": 71,
+    "dex": 71,
+    "name": "Victreebel",
+    "specialty": "Ingredients",
+    "berry": "Durin",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.233,
+    "base_skill_rate": 0.039,
+    "base_inventory": 27,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 6
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "golem": {
+    "id": 76,
+    "dex": 76,
+    "name": "Golem",
+    "specialty": "Ingredients",
+    "berry": "Sitrus",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.28,
+    "base_skill_rate": 0.052,
+    "base_inventory": 26,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "slowbro": {
+    "id": 80,
+    "dex": 80,
+    "name": "Slowbro",
+    "specialty": "Skills",
+    "berry": "Oran",
+    "base_freq_s": 3800,
+    "base_ing_rate": 0.197,
+    "base_skill_rate": 0.08,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 38,
+    "main_skill": "Energizing Cheer S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Slowpoke Tail",
+          "count": 1
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Slowpoke Tail",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "farfetch'd": {
+    "id": 83,
+    "dex": 83,
+    "name": "Farfetch'd",
+    "specialty": "Ingredients",
+    "berry": "Pamtre",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.16,
+    "base_skill_rate": 0.043,
+    "base_inventory": 18,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Large Leek",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Large Leek",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 8
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 12
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 13
+        },
+        {
+          "name": "Large Leek",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "dodrio": {
+    "id": 85,
+    "dex": 85,
+    "name": "Dodrio",
+    "specialty": "Berries",
+    "berry": "Pamtre",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.184,
+    "base_skill_rate": 0.02,
+    "base_inventory": 26,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "gengar": {
+    "id": 94,
+    "dex": 94,
+    "name": "Gengar",
+    "specialty": "Ingredients",
+    "berry": "Bluk",
+    "base_freq_s": 2200,
+    "base_ing_rate": 0.161,
+    "base_skill_rate": 0.024,
+    "base_inventory": 28,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 4
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 6
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 7
+        },
+        {
+          "name": "Pure Oil",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "onix": {
+    "id": 95,
+    "dex": 95,
+    "name": "Onix",
+    "specialty": "Berries",
+    "berry": "Sitrus",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.132,
+    "base_skill_rate": 0.023,
+    "base_inventory": 22,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "marowak": {
+    "id": 105,
+    "dex": 105,
+    "name": "Marowak",
+    "specialty": "Berries",
+    "berry": "Figy",
+    "base_freq_s": 3300,
+    "base_ing_rate": 0.225,
+    "base_skill_rate": 0.045,
+    "base_inventory": 20,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "chansey": {
+    "id": 113,
+    "dex": 113,
+    "name": "Chansey",
+    "specialty": "Ingredients",
+    "berry": "Persim",
+    "base_freq_s": 3300,
+    "base_ing_rate": 0.236,
+    "base_skill_rate": 0.023,
+    "base_inventory": 20,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 7
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 7
+        },
+        {
+          "name": "Honey",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "kangaskhan": {
+    "id": 115,
+    "dex": 115,
+    "name": "Kangaskhan",
+    "specialty": "Ingredients",
+    "berry": "Persim",
+    "base_freq_s": 2650,
+    "base_ing_rate": 0.222,
+    "base_skill_rate": 0.032,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 6
+        },
+        {
+          "name": "Soft Potato",
+          "count": 7
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "mr_mime": {
+    "id": 122,
+    "dex": 122,
+    "name": "Mr. Mime",
+    "specialty": "Ingredients",
+    "berry": "Mago",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.216,
+    "base_skill_rate": 0.039,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Mimic (Skill Copy)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 6
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "pinsir": {
+    "id": 127,
+    "dex": 127,
+    "name": "Pinsir",
+    "specialty": "Ingredients",
+    "berry": "Lum",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.216,
+    "base_skill_rate": 0.031,
+    "base_inventory": 24,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Honey",
+          "count": 5
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Honey",
+          "count": 7
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "ditto": {
+    "id": 132,
+    "dex": 132,
+    "name": "Ditto",
+    "specialty": "Ingredients",
+    "berry": "Persim",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.201,
+    "base_skill_rate": 0.036,
+    "base_inventory": 17,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Transform (Skill Copy)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Slowpoke Tail",
+          "count": 3
+        },
+        {
+          "name": "Large Leek",
+          "count": 5
+        },
+        {
+          "name": "Pure Oil",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "vaporeon": {
+    "id": 134,
+    "dex": 134,
+    "name": "Vaporeon",
+    "specialty": "Skills",
+    "berry": "Oran",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.212,
+    "base_skill_rate": 0.061,
+    "base_inventory": 18,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 46,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "jolteon": {
+    "id": 135,
+    "dex": 135,
+    "name": "Jolteon",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2200,
+    "base_ing_rate": 0.151,
+    "base_skill_rate": 0.039,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 65,
+    "main_skill": "Extra Helpful S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "flareon": {
+    "id": 136,
+    "dex": 136,
+    "name": "Flareon",
+    "specialty": "Skills",
+    "berry": "Leppa",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.185,
+    "base_skill_rate": 0.052,
+    "base_inventory": 19,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 53,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "dragonite": {
+    "id": 149,
+    "dex": 149,
+    "name": "Dragonite",
+    "specialty": "Ingredients",
+    "berry": "Yache",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.264,
+    "base_skill_rate": 0.026,
+    "base_inventory": 30,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 7
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 7
+        },
+        {
+          "name": "Pure Oil",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "meganium": {
+    "id": 154,
+    "dex": 154,
+    "name": "Meganium",
+    "specialty": "Berries",
+    "berry": "Durin",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.175,
+    "base_skill_rate": 0.046,
+    "base_inventory": 30,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        },
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Honey",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "typhlosion": {
+    "id": 157,
+    "dex": 157,
+    "name": "Typhlosion",
+    "specialty": "Berries",
+    "berry": "Leppa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.208,
+    "base_skill_rate": 0.039,
+    "base_inventory": 33,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "feraligatr": {
+    "id": 160,
+    "dex": 160,
+    "name": "Feraligatr",
+    "specialty": "Berries",
+    "berry": "Oran",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.257,
+    "base_skill_rate": 0.055,
+    "base_inventory": 29,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "xatu": {
+    "id": 178,
+    "dex": 178,
+    "name": "Xatu",
+    "specialty": "Berries",
+    "berry": "Mago",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.191,
+    "base_skill_rate": 0.025,
+    "base_inventory": 24,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "ampharos": {
+    "id": 181,
+    "dex": 181,
+    "name": "Ampharos",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.13,
+    "base_skill_rate": 0.047,
+    "base_inventory": 25,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 57,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "sudowoodo": {
+    "id": 185,
+    "dex": 185,
+    "name": "Sudowoodo",
+    "specialty": "Skills",
+    "berry": "Sitrus",
+    "base_freq_s": 4000,
+    "base_ing_rate": 0.217,
+    "base_skill_rate": 0.072,
+    "base_inventory": 21,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 36,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "quagsire": {
+    "id": 195,
+    "dex": 195,
+    "name": "Quagsire",
+    "specialty": "Ingredients",
+    "berry": "Oran",
+    "base_freq_s": 3400,
+    "base_ing_rate": 0.19,
+    "base_skill_rate": 0.032,
+    "base_inventory": 21,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 6
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 8
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 7
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 10
+        }
+      ]
+    }
+  },
+  "espeon": {
+    "id": 196,
+    "dex": 196,
+    "name": "Espeon",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.164,
+    "base_skill_rate": 0.044,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "umbreon": {
+    "id": 197,
+    "dex": 197,
+    "name": "Umbreon",
+    "specialty": "Skills",
+    "berry": "Wiki",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.219,
+    "base_skill_rate": 0.101,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 45,
+    "main_skill": "Moonlight (Charge Energy S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "slowking": {
+    "id": 199,
+    "dex": 199,
+    "name": "Slowking",
+    "specialty": "Skills",
+    "berry": "Oran",
+    "base_freq_s": 3400,
+    "base_ing_rate": 0.166,
+    "base_skill_rate": 0.087,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 42,
+    "main_skill": "Energizing Cheer S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Slowpoke Tail",
+          "count": 1
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Slowpoke Tail",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "wobbuffet": {
+    "id": 202,
+    "dex": 202,
+    "name": "Wobbuffet",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.211,
+    "base_skill_rate": 0.082,
+    "base_inventory": 21,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 41,
+    "main_skill": "Energizing Cheer S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "steelix": {
+    "id": 208,
+    "dex": 208,
+    "name": "Steelix",
+    "specialty": "Berries",
+    "berry": "Belue",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.154,
+    "base_skill_rate": 0.032,
+    "base_inventory": 30,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "shuckle": {
+    "id": 213,
+    "dex": 213,
+    "name": "Shuckle",
+    "specialty": "Skills",
+    "berry": "Lum",
+    "base_freq_s": 3600,
+    "base_ing_rate": 0.205,
+    "base_skill_rate": 0.059,
+    "base_inventory": 16,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 40,
+    "main_skill": "Berry Juice (Energy for Everyone S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "heracross": {
+    "id": 214,
+    "dex": 214,
+    "name": "Heracross",
+    "specialty": "Skills",
+    "berry": "Lum",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.158,
+    "base_skill_rate": 0.047,
+    "base_inventory": 20,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 62,
+    "main_skill": "Bulk Up (Cooking Assist S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        },
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "delibird": {
+    "id": 225,
+    "dex": 225,
+    "name": "Delibird",
+    "specialty": "Ingredients",
+    "berry": "Pamtre",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.188,
+    "base_skill_rate": 0.03,
+    "base_inventory": 20,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Present (Ingredient Magnet S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 6
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 9
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "houndour": {
+    "id": 228,
+    "dex": 228,
+    "name": "Houndour",
+    "specialty": "Berries",
+    "berry": "Wiki",
+    "base_freq_s": 4900,
+    "base_ing_rate": 0.201,
+    "base_skill_rate": 0.037,
+    "base_inventory": 10,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "houndoom": {
+    "id": 229,
+    "dex": 229,
+    "name": "Houndoom",
+    "specialty": "Berries",
+    "berry": "Wiki",
+    "base_freq_s": 3300,
+    "base_ing_rate": 0.203,
+    "base_skill_rate": 0.04,
+    "base_inventory": 21,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "blissey": {
+    "id": 242,
+    "dex": 242,
+    "name": "Blissey",
+    "specialty": "Ingredients",
+    "berry": "Persim",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.238,
+    "base_skill_rate": 0.023,
+    "base_inventory": 31,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 7
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 7
+        },
+        {
+          "name": "Honey",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "raikou": {
+    "id": 243,
+    "dex": 243,
+    "name": "Raikou",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2100,
+    "base_ing_rate": 0.192,
+    "base_skill_rate": 0.019,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 68,
+    "main_skill": "Helper Boost",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 2
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "entei": {
+    "id": 244,
+    "dex": 244,
+    "name": "Entei",
+    "specialty": "Skills",
+    "berry": "Leppa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.187,
+    "base_skill_rate": 0.023,
+    "base_inventory": 19,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Helper Boost",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        },
+        {
+          "name": "Pure Oil",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "suicune": {
+    "id": 245,
+    "dex": 245,
+    "name": "Suicune",
+    "specialty": "Skills",
+    "berry": "Oran",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.277,
+    "base_skill_rate": 0.026,
+    "base_inventory": 17,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 53,
+    "main_skill": "Helper Boost",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "tyranitar": {
+    "id": 248,
+    "dex": 248,
+    "name": "Tyranitar",
+    "specialty": "Ingredients",
+    "berry": "Wiki",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.266,
+    "base_skill_rate": 0.052,
+    "base_inventory": 29,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 5
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 8
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "sceptile": {
+    "id": 254,
+    "dex": 254,
+    "name": "Sceptile",
+    "specialty": "Skills",
+    "berry": "Durin",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.107,
+    "base_skill_rate": 0.03,
+    "base_inventory": 27,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 62,
+    "main_skill": "Berry Burst",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        },
+        {
+          "name": "Large Leek",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 2
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "blaziken": {
+    "id": 257,
+    "dex": 257,
+    "name": "Blaziken",
+    "specialty": "Berries",
+    "berry": "Cheri",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.153,
+    "base_skill_rate": 0.049,
+    "base_inventory": 32,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 6
+        },
+        {
+          "name": "Pure Oil",
+          "count": 5
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "swampert": {
+    "id": 260,
+    "dex": 260,
+    "name": "Swampert",
+    "specialty": "Berries",
+    "berry": "Figy",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.146,
+    "base_skill_rate": 0.034,
+    "base_inventory": 30,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Tasty Chance S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Corn",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "gardevoir": {
+    "id": 282,
+    "dex": 282,
+    "name": "Gardevoir",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.144,
+    "base_skill_rate": 0.042,
+    "base_inventory": 28,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "slaking": {
+    "id": 289,
+    "dex": 289,
+    "name": "Slaking",
+    "specialty": "Berries",
+    "berry": "Persim",
+    "base_freq_s": 3600,
+    "base_ing_rate": 0.339,
+    "base_skill_rate": 0.067,
+    "base_inventory": 26,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Honey",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "sableye": {
+    "id": 302,
+    "dex": 302,
+    "name": "Sableye",
+    "specialty": "Skills",
+    "berry": "Wiki",
+    "base_freq_s": 3600,
+    "base_ing_rate": 0.188,
+    "base_skill_rate": 0.068,
+    "base_inventory": 16,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 40,
+    "main_skill": "Dream Shard Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "mawile": {
+    "id": 303,
+    "dex": 303,
+    "name": "Mawile",
+    "specialty": "Ingredients",
+    "berry": "Belue",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.204,
+    "base_skill_rate": 0.038,
+    "base_inventory": 17,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Hyper Cutter (Ingredient Draw S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        },
+        {
+          "name": "Pure Oil",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Corn",
+          "count": 6
+        },
+        {
+          "name": "Pure Oil",
+          "count": 7
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "aggron": {
+    "id": 306,
+    "dex": 306,
+    "name": "Aggron",
+    "specialty": "Ingredients",
+    "berry": "Belue",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.285,
+    "base_skill_rate": 0.052,
+    "base_inventory": 28,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 8
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "plusle": {
+    "id": 311,
+    "dex": 311,
+    "name": "Plusle",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.103,
+    "base_skill_rate": 0.049,
+    "base_inventory": 16,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Plus (Ingredient Magnet S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Rousing Coffee",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "minun": {
+    "id": 312,
+    "dex": 312,
+    "name": "Minun",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.174,
+    "base_skill_rate": 0.049,
+    "base_inventory": 16,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Minus (Cooking Power-Up S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Honey",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Honey",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "swalot": {
+    "id": 317,
+    "dex": 317,
+    "name": "Swalot",
+    "specialty": "Skills",
+    "berry": "Chesto",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.21,
+    "base_skill_rate": 0.07,
+    "base_inventory": 24,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 41,
+    "main_skill": "Dream Shard Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "flygon": {
+    "id": 330,
+    "dex": 330,
+    "name": "Flygon",
+    "specialty": "Ingredients",
+    "berry": "Figy",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.172,
+    "base_skill_rate": 0.039,
+    "base_inventory": 27,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Glossy Avocado",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Glossy Avocado",
+          "count": 5
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 6
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 12
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 7
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 9
+        }
+      ]
+    }
+  },
+  "altaria": {
+    "id": 334,
+    "dex": 334,
+    "name": "Altaria",
+    "specialty": "Berries",
+    "berry": "Yache",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.258,
+    "base_skill_rate": 0.061,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "banette": {
+    "id": 354,
+    "dex": 354,
+    "name": "Banette",
+    "specialty": "Berries",
+    "berry": "Bluk",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.179,
+    "base_skill_rate": 0.033,
+    "base_inventory": 24,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "absol": {
+    "id": 359,
+    "dex": 359,
+    "name": "Absol",
+    "specialty": "Ingredients",
+    "berry": "Wiki",
+    "base_freq_s": 2950,
+    "base_ing_rate": 0.178,
+    "base_skill_rate": 0.038,
+    "base_inventory": 21,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 8
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 6
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 10
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "walrein": {
+    "id": 365,
+    "dex": 365,
+    "name": "Walrein",
+    "specialty": "Berries",
+    "berry": "Rawst",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.223,
+    "base_skill_rate": 0.022,
+    "base_inventory": 28,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "salamence": {
+    "id": 373,
+    "dex": 373,
+    "name": "Salamence",
+    "specialty": "Berries",
+    "berry": "Yache",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.217,
+    "base_skill_rate": 0.034,
+    "base_inventory": 32,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "latias": {
+    "id": 380,
+    "dex": 380,
+    "name": "Latias",
+    "specialty": "Skills",
+    "berry": "Yache",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.114,
+    "base_skill_rate": 0.049,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 51,
+    "main_skill": "Heal Pulse (Energizing Cheer S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        },
+        {
+          "name": "Plump Pumpkin",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "latios": {
+    "id": 381,
+    "dex": 381,
+    "name": "Latios",
+    "specialty": "Skills",
+    "berry": "Yache",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.198,
+    "base_skill_rate": 0.03,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 51,
+    "main_skill": "Draco Meteor (Berry Burst)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "torterra": {
+    "id": 389,
+    "dex": 389,
+    "name": "Torterra",
+    "specialty": "Skills",
+    "berry": "Figy",
+    "base_freq_s": 2900,
+    "base_ing_rate": 0.156,
+    "base_skill_rate": 0.048,
+    "base_inventory": 27,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 49,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "infernape": {
+    "id": 392,
+    "dex": 392,
+    "name": "Infernape",
+    "specialty": "Skills",
+    "berry": "Cheri",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.106,
+    "base_skill_rate": 0.033,
+    "base_inventory": 28,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 60,
+    "main_skill": "Berry Burst",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "empoleon": {
+    "id": 395,
+    "dex": 395,
+    "name": "Empoleon",
+    "specialty": "Berries",
+    "berry": "Belue",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.168,
+    "base_skill_rate": 0.038,
+    "base_inventory": 28,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Extra Helpful S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "luxray": {
+    "id": 405,
+    "dex": 405,
+    "name": "Luxray",
+    "specialty": "Ingredients",
+    "berry": "Grepa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.2,
+    "base_skill_rate": 0.023,
+    "base_inventory": 31,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 6
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 5
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "drifblim": {
+    "id": 426,
+    "dex": 426,
+    "name": "Drifblim",
+    "specialty": "Skills",
+    "berry": "Bluk",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.128,
+    "base_skill_rate": 0.063,
+    "base_inventory": 22,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 57,
+    "main_skill": "Stockpile (Charge Strength S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Corn",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "honchkrow": {
+    "id": 430,
+    "dex": 430,
+    "name": "Honchkrow",
+    "specialty": "Skills",
+    "berry": "Wiki",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.143,
+    "base_skill_rate": 0.067,
+    "base_inventory": 23,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 45,
+    "main_skill": "Super Luck (Ingredient Draw S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Rousing Coffee",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 6
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "spiritomb": {
+    "id": 442,
+    "dex": 442,
+    "name": "Spiritomb",
+    "specialty": "Ingredients",
+    "berry": "Wiki",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.198,
+    "base_skill_rate": 0.036,
+    "base_inventory": 27,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Extra Helpful S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 3
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 6
+        },
+        {
+          "name": "Plump Pumpkin",
+          "count": 5
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "lucario": {
+    "id": 448,
+    "dex": 448,
+    "name": "Lucario",
+    "specialty": "Skills",
+    "berry": "Cheri",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.15,
+    "base_skill_rate": 0.051,
+    "base_inventory": 19,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 55,
+    "main_skill": "Dream Shard Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "toxicroak": {
+    "id": 454,
+    "dex": 454,
+    "name": "Toxicroak",
+    "specialty": "Ingredients",
+    "berry": "Chesto",
+    "base_freq_s": 3400,
+    "base_ing_rate": 0.229,
+    "base_skill_rate": 0.043,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 7
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "abomasnow": {
+    "id": 460,
+    "dex": 460,
+    "name": "Abomasnow",
+    "specialty": "Ingredients",
+    "berry": "Rawst",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.25,
+    "base_skill_rate": 0.044,
+    "base_inventory": 26,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 5
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 7
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "weavile": {
+    "id": 461,
+    "dex": 461,
+    "name": "Weavile",
+    "specialty": "Berries",
+    "berry": "Wiki",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.251,
+    "base_skill_rate": 0.018,
+    "base_inventory": 26,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Tasty Chance S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Pure Oil",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "magnezone": {
+    "id": 462,
+    "dex": 462,
+    "name": "Magnezone",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.179,
+    "base_skill_rate": 0.062,
+    "base_inventory": 23,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 46,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "togekiss": {
+    "id": 468,
+    "dex": 468,
+    "name": "Togekiss",
+    "specialty": "Skills",
+    "berry": "Pecha",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.158,
+    "base_skill_rate": 0.053,
+    "base_inventory": 26,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 55,
+    "main_skill": "Metronome",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "leafeon": {
+    "id": 470,
+    "dex": 470,
+    "name": "Leafeon",
+    "specialty": "Skills",
+    "berry": "Durin",
+    "base_freq_s": 3000,
+    "base_ing_rate": 0.205,
+    "base_skill_rate": 0.069,
+    "base_inventory": 18,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 48,
+    "main_skill": "Energizing Cheer S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "glaceon": {
+    "id": 471,
+    "dex": 471,
+    "name": "Glaceon",
+    "specialty": "Skills",
+    "berry": "Rawst",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.219,
+    "base_skill_rate": 0.063,
+    "base_inventory": 17,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 45,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "gallade": {
+    "id": 475,
+    "dex": 475,
+    "name": "Gallade",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.147,
+    "base_skill_rate": 0.054,
+    "base_inventory": 29,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 60,
+    "main_skill": "Extra Helpful S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "cresselia": {
+    "id": 488,
+    "dex": 488,
+    "name": "Cresselia",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.239,
+    "base_skill_rate": 0.041,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 62,
+    "main_skill": "Lunar Blessing (Energy for Everyone S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 5
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "darkrai": {
+    "id": 491,
+    "dex": 491,
+    "name": "Darkrai",
+    "specialty": "All",
+    "berry": "Wiki",
+    "base_freq_s": 2900,
+    "base_ing_rate": 0.192,
+    "base_skill_rate": 0.023,
+    "base_inventory": 28,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 49,
+    "main_skill": "Bad Dreams (Charge Strength M)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "musharna": {
+    "id": 518,
+    "dex": 518,
+    "name": "Musharna",
+    "specialty": "Berries",
+    "berry": "Mago",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.188,
+    "base_skill_rate": 0.041,
+    "base_inventory": 29,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Dream Shard Magnet S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "crustle": {
+    "id": 558,
+    "dex": 558,
+    "name": "Crustle",
+    "specialty": "Skills",
+    "berry": "Sitrus",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.239,
+    "base_skill_rate": 0.064,
+    "base_inventory": 22,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 45,
+    "main_skill": "Ingredient Draw S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Glossy Avocado",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Glossy Avocado",
+          "count": 2
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 5
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "braviary": {
+    "id": 628,
+    "dex": 628,
+    "name": "Braviary",
+    "specialty": "Skills",
+    "berry": "Pamtre",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.121,
+    "base_skill_rate": 0.035,
+    "base_inventory": 23,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 60,
+    "main_skill": "Berry Burst",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Bean Sausage",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "tyrantrum": {
+    "id": 697,
+    "dex": 697,
+    "name": "Tyrantrum",
+    "specialty": "Berries",
+    "berry": "Yache",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.178,
+    "base_skill_rate": 0.029,
+    "base_inventory": 28,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Warming Ginger",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "sylveon": {
+    "id": 700,
+    "dex": 700,
+    "name": "Sylveon",
+    "specialty": "Skills",
+    "berry": "Pecha",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.178,
+    "base_skill_rate": 0.04,
+    "base_inventory": 20,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 55,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Egg",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "dedenne": {
+    "id": 702,
+    "dex": 702,
+    "name": "Dedenne",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.177,
+    "base_skill_rate": 0.045,
+    "base_inventory": 19,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 57,
+    "main_skill": "Tasty Chance S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "gourgeist": {
+    "id": 711,
+    "dex": 711,
+    "name": "Gourgeist",
+    "specialty": "Ingredients",
+    "berry": "Bluk",
+    "base_freq_s": 3200,
+    "base_ing_rate": 0.13,
+    "base_skill_rate": 0.049,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Plump Pumpkin",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 11
+        },
+        {
+          "name": "Plump Pumpkin",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 15
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 18
+        },
+        {
+          "name": "Plump Pumpkin",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "noivern": {
+    "id": 715,
+    "dex": 715,
+    "name": "Noivern",
+    "specialty": "Skills",
+    "berry": "Yache",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.195,
+    "base_skill_rate": 0.048,
+    "base_inventory": 23,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 53,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Large Leek",
+          "count": 1
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "vikavolt": {
+    "id": 738,
+    "dex": 738,
+    "name": "Vikavolt",
+    "specialty": "Ingredients",
+    "berry": "Lum",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.194,
+    "base_skill_rate": 0.051,
+    "base_inventory": 29,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 5
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Honey",
+          "count": 8
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 7
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "ribombee": {
+    "id": 743,
+    "dex": 743,
+    "name": "Ribombee",
+    "specialty": "Ingredients",
+    "berry": "Pecha",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.194,
+    "base_skill_rate": 0.025,
+    "base_inventory": 24,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Ingredient Draw S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Honey",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 5
+        },
+        {
+          "name": "Honey",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "bewear": {
+    "id": 760,
+    "dex": 760,
+    "name": "Bewear",
+    "specialty": "Ingredients",
+    "berry": "Cheri",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.229,
+    "base_skill_rate": 0.013,
+    "base_inventory": 25,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Corn",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 6
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Corn",
+          "count": 7
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 10
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "comfey": {
+    "id": 764,
+    "dex": 764,
+    "name": "Comfey",
+    "specialty": "Ingredients",
+    "berry": "Pecha",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.167,
+    "base_skill_rate": 0.035,
+    "base_inventory": 20,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Energizing Cheer S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Warming Ginger",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 9
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 7
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "togedemaru": {
+    "id": 777,
+    "dex": 777,
+    "name": "Togedemaru",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.169,
+    "base_skill_rate": 0.055,
+    "base_inventory": 18,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 53,
+    "main_skill": "Nuzzle (Energizing Cheer S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Moomoo Milk",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 1
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "mimikyu": {
+    "id": 778,
+    "dex": 778,
+    "name": "Mimikyu",
+    "specialty": "Skills",
+    "berry": "Bluk",
+    "base_freq_s": 2500,
+    "base_ing_rate": 0.153,
+    "base_skill_rate": 0.035,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 57,
+    "main_skill": "Disguise (Berry Burst)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "drampa": {
+    "id": 780,
+    "dex": 780,
+    "name": "Drampa",
+    "specialty": "Ingredients",
+    "berry": "Yache",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.294,
+    "base_skill_rate": 0.046,
+    "base_inventory": 25,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Tasty Chance S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Glossy Avocado",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 7
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "cramorant": {
+    "id": 845,
+    "dex": 845,
+    "name": "Cramorant",
+    "specialty": "Ingredients",
+    "berry": "Oran",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.165,
+    "base_skill_rate": 0.039,
+    "base_inventory": 19,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Tasty Chance S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 5
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 8
+        },
+        {
+          "name": "Pure Oil",
+          "count": 7
+        },
+        {
+          "name": "Soft Potato",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "toxtricity_amped": {
+    "id": 849,
+    "dex": 849,
+    "name": "Toxtricity Amped",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.239,
+    "base_skill_rate": 0.064,
+    "base_inventory": 23,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 46,
+    "main_skill": "Plus (Ingredient Magnet S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "toxtricity_low_key": {
+    "id": 849,
+    "dex": 849,
+    "name": "Toxtricity Low Key",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.239,
+    "base_skill_rate": 0.064,
+    "base_inventory": 23,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 46,
+    "main_skill": "Minus (Cooking Power-Up S)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "meowscarada": {
+    "id": 908,
+    "dex": 908,
+    "name": "Meowscarada",
+    "specialty": "Ingredients",
+    "berry": "Durin",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.19,
+    "base_skill_rate": 0.022,
+    "base_inventory": 28,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Cooking Power-Up S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Moomoo Milk",
+          "count": 6
+        },
+        {
+          "name": "Soft Potato",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Warming Ginger",
+          "count": 7
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 8
+        },
+        {
+          "name": "Soft Potato",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "skeledirge": {
+    "id": 911,
+    "dex": 911,
+    "name": "Skeledirge",
+    "specialty": "Ingredients",
+    "berry": "Leppa",
+    "base_freq_s": 2700,
+    "base_ing_rate": 0.268,
+    "base_skill_rate": 0.062,
+    "base_inventory": 29,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fancy Apple",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 6
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 7
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "quaquaval": {
+    "id": 914,
+    "dex": 914,
+    "name": "Quaquaval",
+    "specialty": "Ingredients",
+    "berry": "Cheri",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.232,
+    "base_skill_rate": 0.024,
+    "base_inventory": 29,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 5
+        },
+        {
+          "name": "Large Leek",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Large Leek",
+          "count": 4
+        },
+        {
+          "name": "Pure Oil",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 7
+        }
+      ]
+    }
+  },
+  "pawmot": {
+    "id": 923,
+    "dex": 923,
+    "name": "Pawmot",
+    "specialty": "Skills",
+    "berry": "Grepa",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.141,
+    "base_skill_rate": 0.039,
+    "base_inventory": 28,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 60,
+    "main_skill": "Energy for Everyone S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fancy Egg",
+          "count": 5
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 4
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "cetitan": {
+    "id": 975,
+    "dex": 975,
+    "name": "Cetitan",
+    "specialty": "Ingredients",
+    "berry": "Rawst",
+    "base_freq_s": 2800,
+    "base_ing_rate": 0.209,
+    "base_skill_rate": 0.042,
+    "base_inventory": 30,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 6
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Bean Sausage",
+          "count": 8
+        },
+        {
+          "name": "Soft Potato",
+          "count": 7
+        },
+        {
+          "name": "Plump Pumpkin",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "clodsire": {
+    "id": 980,
+    "dex": 980,
+    "name": "Clodsire",
+    "specialty": "Ingredients",
+    "berry": "Chesto",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.208,
+    "base_skill_rate": 0.055,
+    "base_inventory": 25,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 5
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Rousing Coffee",
+          "count": 6
+        },
+        {
+          "name": "Soft Potato",
+          "count": 10
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 7
+        }
+      ]
+    }
+  }
+};
+
+export function getPokemonStats(name) {
+  if (!name) return null;
+  const normInput = name.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const targetKey = Object.keys(POKEMON_BASE_STATS).find(
+    k => k.replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput
+  );
+  return targetKey ? POKEMON_BASE_STATS[targetKey] : null;
+}
+
+export const MAIN_SKILL_VALUES = {
+  "Ingredient Magnet S": { type: "items", vals: [0, 6, 8, 11, 14, 17, 21, 21] },
+  "Charge Energy S": { type: "energy", vals: [0, 12, 16, 21, 27, 34, 43, 43] },
+  "Charge Strength S": { type: "strength", vals: [0, 400, 569, 785, 1083, 1496, 2066, 3000] },
+  "Charge Strength M": { type: "strength", vals: [0, 880, 1251, 1726, 2383, 3290, 4546, 6409] },
+  "Dream Shard Magnet S": { type: "shards", vals: [0, 240, 340, 480, 670, 920, 1260, 1800] },
+  "Energizing Cheer S": { type: "energy", vals: [0, 14, 17, 22, 28, 38, 51, 51] },
+  "Energy for Everyone S": { type: "energy", vals: [0, 5, 7, 9, 11, 15, 18, 18] },
+  "Extra Helpful S": { type: "helps", vals: [0, 4, 5, 6, 7, 8, 9, 10] },
+  "Ingredient Draw S": { type: "items", vals: [0, 6, 8, 11, 14, 17, 21, 21] },
+  "Metronome": { type: "varies", vals: [0, 0, 0, 0, 0, 0, 0, 0] },
+  "Cooking Power-Up S": { type: "pot size", vals: [0, 7, 10, 12, 17, 22, 27, 27] },
+  "Tasty Chance S": { type: "chance %", vals: [0, 4, 5, 6, 7, 8, 10, 10] },
+  "Helper Boost": { type: "helps", vals: [0, 2, 3, 4, 5, 6, 7, 8] }
+};

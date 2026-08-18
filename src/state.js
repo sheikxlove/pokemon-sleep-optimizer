@@ -1,3 +1,5 @@
+import { calcProduction } from "./calculator.js?v=4";
+import { getPokemonStats } from "./pokemonData.js?v=4";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -127,7 +129,7 @@ export const TEAM_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444
 export let draftCandyList = [];
 export let isDraftDirty = false;
 
-import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js';
+import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js?v=4';
 
 export function setIsDraftDirty(val) {
   isDraftDirty = val;
@@ -217,7 +219,7 @@ export function exportDataJSFile() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "candies.js";
+  a.download = "candies.js?v=4";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -262,11 +264,83 @@ export function setGlobalData(data) {
   saveRoster();
 }
 
-export function loadRoster() {
-  const saved = localStorage.getItem('pkmn_sleep_roster');
+export async function loadRoster() {
+  let saved = null;
+  try {
+    const hostname = window.location.hostname || 'localhost';
+    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
+    const res = await fetch(`${apiBase}/api/roster`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.length > 0) {
+        saved = JSON.stringify(data);
+      }
+    } else {
+      console.error(`API returned ${res.status}, falling back to localStorage`);
+    }
+  } catch(e) {
+    console.error('Server unreachable, falling back to localStorage:', e);
+  }
+
+  if (!saved) {
+    saved = localStorage.getItem('pkmn_sleep_roster');
+  }
+
   if (saved) {
     try {
       globalData = JSON.parse(saved);
+      
+      // Migration: Verify ingredient validity and fix duplicated Yield amounts
+      let requiresSave = false;
+      globalData.forEach(mon => {
+        const stats = getPokemonStats(mon.Pokemon);
+        if (stats) {
+          const ingA = mon['Ingredient A'];
+          const ingB = mon['Ingredient B'];
+          const ingC = mon['Ingredient C'];
+          
+          if (ingB && !stats.ingredients.lvl30.some(i => i.name === ingB)) { mon['Ingredient B'] = ingA; requiresSave = true; }
+          if (ingC && !stats.ingredients.lvl60.some(i => i.name === ingC)) { mon['Ingredient C'] = ingA; requiresSave = true; }
+          
+          // Subskill level migration (75 -> 70, 100 -> 80)
+          const rawSub = mon['Subskills'];
+          let parsedSub = [];
+          if (rawSub) {
+            try {
+              parsedSub = JSON.parse(rawSub);
+              let changed = false;
+              parsedSub.forEach(sk => {
+                if (parseInt(sk.level) === 75) { sk.level = 70; changed = true; }
+                if (parseInt(sk.level) === 100) { sk.level = 80; changed = true; }
+              });
+              if (changed) { mon['Subskills'] = JSON.stringify(parsedSub); requiresSave = true; }
+            } catch(e) {}
+          }
+
+          // Recalculate Yields to fix old duplicate amount bugs
+          const lvl = parseInt(mon['Level']) || 30;
+          const nature = mon['Nature'] || 'Hardy';
+          const evos = parseInt(mon['Evolutions']) || 0;
+          const seeds = parseInt(mon['Skill Seeds']) || 0;
+          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds);
+          
+          if (res && !res.error && res.slotYields) {
+            const newA = res.slotYields[0] ? parseFloat(res.slotYields[0].amount.toFixed(2)) : 0;
+            const newB = res.slotYields[1] ? parseFloat(res.slotYields[1].amount.toFixed(2)) : 0;
+            const newC = res.slotYields[2] ? parseFloat(res.slotYields[2].amount.toFixed(2)) : 0;
+            
+            if (mon['Amount A'] !== newA || mon['Amount B'] !== newB || mon['Amount C'] !== newC) {
+              mon['Amount A'] = newA;
+              mon['Amount B'] = newB;
+              mon['Amount C'] = newC;
+              requiresSave = true;
+            }
+          }
+        }
+      });
+      if (requiresSave) {
+        saveRoster();
+      }
     } catch (e) {
       console.error("Failed to parse saved roster", e);
       globalData = [];
@@ -276,13 +350,34 @@ export function loadRoster() {
   }
 }
 
-export function saveRoster() {
-  localStorage.setItem('pkmn_sleep_roster', JSON.stringify(globalData));
+export async function saveRoster() {
+  const dataStr = JSON.stringify(globalData);
+  localStorage.setItem('pkmn_sleep_roster', dataStr);
+  try {
+    const hostname = window.location.hostname || 'localhost';
+    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
+    await fetch(`${apiBase}/api/roster`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: dataStr
+    });
+  } catch(e) {
+    console.error('Failed to save to server API:', e);
+  }
 }
 
-export function clearRoster() {
+export async function clearRoster() {
   globalData = [];
   localStorage.removeItem('pkmn_sleep_roster');
+  try {
+    const hostname = window.location.hostname || 'localhost';
+    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
+    await fetch(`${apiBase}/api/roster`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '[]'
+    });
+  } catch(e) {}
 }
 
 export let activeHighlights = new Set();

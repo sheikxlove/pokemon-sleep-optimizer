@@ -3,9 +3,10 @@
 // 6. TAB 2: ROSTER-WIDE INVESTMENT PRIORITY ENGINE & TAB 3/4/5 SOLVERS
 // ============================================================================
 
-import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS } from './state.js';
-import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js';
-import { getToggleVal } from './ui.js';
+import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS } from './state.js?v=4';
+import { calcProduction } from './calculator.js?v=4';
+import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=4';
+import { getToggleVal } from './ui.js?v=4';
 
 export function getRecipeDemandMap() {
   const demand = {};
@@ -20,6 +21,30 @@ export function getRecipeDemandMap() {
     }
   });
   return demand;
+}
+
+export function simulateEntry(baseEntry, targetLvl) {
+  if (!baseEntry) return null;
+  const species = getVal(baseEntry, 'Pokemon') || 'Mon';
+  const nature = getVal(baseEntry, 'Nature') || 'Hardy';
+  let subskills = [];
+  try {
+    const rawSub = getVal(baseEntry, 'Subskills');
+    if (rawSub) subskills = JSON.parse(rawSub);
+  } catch(e) {}
+  const evos = parseInt(getVal(baseEntry, 'Evolutions')) || 0;
+  const seeds = parseInt(getVal(baseEntry, 'Skill Seeds')) || 0;
+  const ingB = getVal(baseEntry, 'Ingredient B');
+  const ingC = getVal(baseEntry, 'Ingredient C');
+  
+  const res = calcProduction(species, targetLvl, nature, subskills, ingB, ingC, evos, seeds);
+  if (!res || res.error) return null;
+
+  const mockEntry = { ...baseEntry, 'Level': targetLvl };
+  mockEntry['Amount A'] = res.slotYields[0] ? parseFloat(res.slotYields[0].amount.toFixed(2)) : 0;
+  mockEntry['Amount B'] = res.slotYields[1] ? parseFloat(res.slotYields[1].amount.toFixed(2)) : 0;
+  mockEntry['Amount C'] = res.slotYields[2] ? parseFloat(res.slotYields[2].amount.toFixed(2)) : 0;
+  return mockEntry;
 }
 
 export function runIngredientOptimizer() {
@@ -54,6 +79,8 @@ export function runIngredientOptimizer() {
     return { topMon, topYield };
   };
 
+
+
   const candidateUpgrades = [];
   let ingredientsToEval = focusIng === 'GLOBAL_ALL' ? 
     Array.from(new Set(globalData.flatMap(m => ['Ingredient A', 'Ingredient B', 'Ingredient C'].map(k => getVal(m, k)).filter(Boolean)))) : 
@@ -70,16 +97,17 @@ export function runIngredientOptimizer() {
       const baseEntry = entries.find(e => parseInt(getVal(e, 'Level')) === 30) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
       const baseLevel = parseInt(getVal(baseEntry, 'Level')) || 30;
 
-      [50, 60, 70].forEach(targetLvl => {
-        const targetEntry = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl);
-        if (!targetEntry || targetLvl <= baseLevel) return;
+      [30, 50, 60, 70].forEach(targetLvl => {
+        if (targetLvl <= baseLevel) return;
+        const targetEntry = simulateEntry(baseEntry, targetLvl);
+        if (!targetEntry) return;
 
         ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach((ingKey, idx) => {
           if (getVal(targetEntry, ingKey) !== ingName) return;
           if (idx === 1 && targetLvl < 30) return;
           if (idx === 2 && targetLvl < 60) return;
 
-          const targetAmt = parseFloat(getVal(targetEntry, ingKey.replace('Ingredient', 'Amount'))) || 0;
+          const targetAmt = getYield(targetEntry, ingName);
           const baseAmt = getYield(baseEntry, ingName);
           const yieldGain = targetAmt - baseAmt;
 
@@ -95,8 +123,8 @@ export function runIngredientOptimizer() {
 
           // Check diminishing return threshold for Lv. 70 over Lv. 60 benchmark
           if (targetLvl === 70) {
-            const entry60 = entries.find(e => parseInt(getVal(e, 'Level')) === 60);
-            const amt60 = entry60 ? (parseFloat(getVal(entry60, ingKey.replace('Ingredient', 'Amount'))) || 0) : 0;
+            const entry60 = simulateEntry(baseEntry, 60);
+            const amt60 = entry60 ? getYield(entry60, ingName) : 0;
             if (amt60 > 0) {
               const gainOver60Pct = ((targetAmt - amt60) / amt60) * 100;
               if (gainOver60Pct <= 15.0) return;
@@ -257,13 +285,17 @@ export function findBestTeam(roster, targetIngs, strategy = 'speed', timeLimit =
     Object.keys(targetIngs).forEach(ing => daily[ing] = 0);
     t.forEach(mon => Object.keys(targetIngs).forEach(ing => daily[ing] += getYield(mon, ing)));
     let missingCount = 0, maxHours = 0;
+    let totalDeficit = 0;
     Object.keys(targetIngs).forEach(ing => {
-      if (targetIngs[ing] > 0) {
+      const req = targetIngs[ing];
+      if (req > 0) {
         if (daily[ing] === 0) { missingCount++; maxHours = Infinity; }
-        else maxHours = Math.max(maxHours, targetIngs[ing] / (daily[ing] / 24));
+        else maxHours = Math.max(maxHours, req / (daily[ing] / 24));
+        // Calculate deficit from the 24-hour target
+        totalDeficit += Math.max(0, req - daily[ing]);
       }
     });
-    return { missingCount, maxHours, daily };
+    return { missingCount, maxHours, daily, totalDeficit };
   };
 
   let team = [...lockedAnchors];
@@ -277,7 +309,9 @@ export function findBestTeam(roster, targetIngs, strategy = 'speed', timeLimit =
     for (let i = 0; i < availableRoster.length; i++) {
       if (team.includes(availableRoster[i])) continue;
       let test = [...team, availableRoster[i]], metric = evaluate(test);
-      if (metric.missingCount < bestMetric.missingCount || (metric.missingCount === bestMetric.missingCount && metric.maxHours < bestMetric.maxHours)) {
+      
+      // Prefer lowest total deficit (covers base requirements first). If deficit is tied, prefer fastest maxHours
+      if (metric.totalDeficit < bestMetric.totalDeficit || (metric.totalDeficit === bestMetric.totalDeficit && metric.maxHours < bestMetric.maxHours)) {
         bestMetric = metric; bestMon = availableRoster[i];
       }
     }
@@ -294,7 +328,7 @@ export function findBestTeam(roster, targetIngs, strategy = 'speed', timeLimit =
         if (team.includes(availableRoster[j])) continue;
         let testTeam = [...team]; testTeam[i] = availableRoster[j];
         let metric = evaluate(testTeam);
-        if (metric.missingCount < currentMetric.missingCount || (metric.missingCount === currentMetric.missingCount && metric.maxHours < currentMetric.maxHours)) {
+        if (metric.totalDeficit < currentMetric.totalDeficit || (metric.totalDeficit === currentMetric.totalDeficit && metric.maxHours < currentMetric.maxHours)) {
           team = testTeam; currentMetric = metric; improved = true; break;
         }
       }
@@ -311,7 +345,7 @@ export function findBestTeam(roster, targetIngs, strategy = 'speed', timeLimit =
     if (strategy === 'efficiency') {
       if (metric.missingCount > 0 || metric.maxHours > timeLimit) prunedTeam.push(team[i]);
     } else {
-      if (metric.missingCount > finalMetric.missingCount || metric.maxHours > finalMetric.maxHours) prunedTeam.push(team[i]); 
+      if (metric.missingCount > finalMetric.missingCount || metric.maxHours > finalMetric.maxHours || metric.totalDeficit > finalMetric.totalDeficit) prunedTeam.push(team[i]); 
     }
   }
   
@@ -410,22 +444,40 @@ export function solveSelectedMeal() {
 
     // Level-Up Investment Simulation
     const opps = [];
-    baseResult.team.forEach((mon, idx) => {
+    currentRoster.forEach((mon) => {
       const nickname = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon')).trim();
       const currentLvl = parseInt(getVal(mon, 'Level')) || 0;
-      const entries = globalData.filter(e => (getVal(e, 'Nickname') || getVal(e, 'Pokemon')).trim() === nickname);
-      [30, 50, 60].forEach(targetLvl => {
+      
+      [30, 50, 60, 70].forEach(targetLvl => {
         if (targetLvl <= currentLvl) return;
-        const targetEntry = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl);
+        
+        let targetEntry = simulateEntry(mon, targetLvl);
         if (!targetEntry) return;
         
-        const hypoTeam = [...baseResult.team];
-        hypoTeam[idx] = targetEntry;
-        const hypoResult = findBestTeam(currentRoster, targetIngs, strategy, Infinity, hypoTeam);
-        const timeSaved = baseResult.metric.maxHours - hypoResult.metric.maxHours;
+        const hypoRoster = currentRoster.map(m => m === mon ? targetEntry : m);
+        const hypoResult = findBestTeam(hypoRoster, targetIngs, strategy, Infinity);
         
+        const wasPicked = hypoResult.team.some(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')).trim() === nickname && parseInt(getVal(m, 'Level')) === targetLvl);
+        if (!wasPicked) return;
+
+        let isUnlock = false;
+        let timeSaved = 0;
+        let deficitSaved = 0;
+        
+        if (baseResult.metric.missingCount > 0) {
+          if (hypoResult.metric.missingCount < baseResult.metric.missingCount) {
+            isUnlock = true;
+            timeSaved = 9999;
+          } else if (hypoResult.metric.totalDeficit < baseResult.metric.totalDeficit) {
+            deficitSaved = baseResult.metric.totalDeficit - hypoResult.metric.totalDeficit;
+            timeSaved = 5000 + deficitSaved; 
+          }
+        } else if (hypoResult.metric.missingCount === 0 && baseResult.metric.maxHours !== Infinity) {
+          timeSaved = baseResult.metric.maxHours - hypoResult.metric.maxHours;
+        }
+
         if (timeSaved > 0 && isFinite(timeSaved)) {
-          opps.push({ nickname, targetLvl, timeSaved, sprite: getSpriteFromMonData(targetEntry) });
+          opps.push({ nickname, targetLvl, timeSaved, deficitSaved, isUnlock, sprite: getSpriteFromMonData(targetEntry) });
         }
       });
     });
@@ -438,7 +490,13 @@ export function solveSelectedMeal() {
       oppsHTML += '<h4 style="margin:0 0 10px; color:#1e293b; font-size:1rem;">📈 Investment Opportunities</h4>';
       oppsHTML += '<ul style="margin:0; padding-left:0px; list-style:none; color:#334155; font-size:0.85rem; line-height:1.6;">';
       topOpps.forEach(opp => {
-        oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ Saves <strong>${formatTime(opp.timeSaved)}</strong> on ${batchMultiplier}-Meal Target</span></li>`;
+        if (opp.isUnlock) {
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ <span style="color:#10b981; font-weight:bold;">Unlocks missing ingredient!</span></span></li>`;
+        } else if (opp.deficitSaved > 0) {
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ <span style="color:#0284c7; font-weight:bold;">Reduces deficit by ${opp.deficitSaved.toFixed(1)}/day</span></span></li>`;
+        } else {
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ Saves <strong>${formatTime(opp.timeSaved)}</strong> on ${batchMultiplier}-Meal Target</span></li>`;
+        }
       });
       oppsHTML += '</ul></div>';
       chartBody.innerHTML += oppsHTML;

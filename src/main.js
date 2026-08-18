@@ -3,25 +3,25 @@
 // Entry Point and Event Binding
 // ============================================================================
 
-import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData } from './state.js';
-import { handleFileSelect, handleFactoryReset } from './excelParser.js';
-import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js';
+import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData } from './state.js?v=4';
+import { handleFileSelect, handleFactoryReset } from './excelParser.js?v=4';
+import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=4';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
   closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
   clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
   openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster
-} from './ui.js';
+} from './ui.js?v=4';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
   if (el) el.addEventListener(event, fn);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   initInventoryState();
-  loadRoster();
+  await loadRoster();
   renderApp();
   renderIngredientIconGrid();
   setupTableSortListeners();
