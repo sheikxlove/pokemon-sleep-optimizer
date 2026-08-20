@@ -1686,3 +1686,167 @@ main {
   color: white;
   border-color: #2563eb;
 }
+
+/* NEW TRIGGER CARDS AND MODALS */
+.trigger-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  transition: all 0.2s ease;
+  min-height: 52px;
+}
+.trigger-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+  border-color: #94a3b8;
+}
+#active-island-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.island-info, .meal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.island-info span, .meal-info span {
+  font-weight: bold;
+  font-size: 0.95rem;
+  color: #1e293b;
+}
+.island-berry-slots {
+  display: flex;
+  gap: 4px;
+}
+.island-berry-slots img {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.2));
+}
+.active-meal-icons {
+  display: flex;
+  gap: 6px;
+}
+.meal-slot-preview {
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  color: #475569;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.meal-slot-preview img {
+  width: 16px;
+  height: 16px;
+}
+
+/* Modal Grids */
+.island-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+}
+.island-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+.island-card img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.island-card:hover {
+  transform: scale(1.05);
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+.island-card.active {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+.island-card .island-name {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #334155;
+}
+
+.recipe-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.modal-recipe-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.modal-recipe-card:hover {
+  border-color: #10b981;
+  background: #ecfdf5;
+  transform: translateY(-2px);
+}
+.modal-recipe-card img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 4px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.modal-recipe-card .recipe-name {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #1e293b;
+  min-height: 2.4em;
+}
+.modal-recipe-card .recipe-power {
+  font-size: 0.75rem;
+  color: #ef4444;
+  font-weight: bold;
+}
+.modal-recipe-card .recipe-ings {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.modal-recipe-card .recipe-ings img {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}

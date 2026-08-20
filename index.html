@@ -52,39 +52,28 @@
         </div>
         <div class="control-group">
           <label>Target Island / Area Bonus:</label>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <select id="island-selector" style="padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-weight:bold; background:white; color:#334155; cursor:pointer;">
-              <option value="Greengrass Isle">Greengrass Isle</option>
-              <option value="Cyan Beach">Cyan Beach</option>
-              <option value="Taupe Hollow">Taupe Hollow</option>
-              <option value="Snowdrop Tundra">Snowdrop Tundra</option>
-              <option value="Lapis Lakeside">Lapis Lakeside</option>
-              <option value="Old Gold Power Plant">Old Gold Power Plant</option>
-              <option value="Amber Canyon">Amber Canyon</option>
-              <option disabled>──────────</option>
-              <option value="Greengrass Expert">Greengrass Expert</option>
-              <option value="Cyan Expert">Cyan Expert</option>
-            </select>
-            <input type="number" id="area-bonus-input" min="0" max="85" value="0" placeholder="%" style="width: 50px; padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-weight:bold; background:white; color:#334155; text-align:right;">
-            <span style="font-size: 0.9rem; font-weight: bold; color: #475569;">%</span>
-            <div id="island-berry-slots" style="display:flex; align-items:center; gap:4px; padding-left:4px; border-left:2px solid #e2e8f0;">
-              <!-- Dynamic berry icons or dropdowns will go here -->
+          <div id="island-trigger-card" class="trigger-card" onclick="openIslandModal()">
+            <img id="active-island-img" src="assets/Islands/Greengrass_Isle.png" alt="Greengrass Isle">
+            <div class="island-info">
+              <span id="active-island-name">Greengrass Isle</span>
+              <div id="island-berry-slots" class="island-berry-slots">
+                <!-- Berries injected here -->
+              </div>
             </div>
           </div>
         </div>
         
         <div class="control-group" style="flex: 1 1 100%;">
           <label>Meal Plan (Recipe Synergy):</label>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
-            <select id="meal-category" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1;">
-              <option value="None">No Meal Plan</option>
-              <option value="Curry">Curries & Stews</option>
-              <option value="Salad">Salads</option>
-              <option value="Dessert">Desserts & Drinks</option>
-            </select>
-            <select id="meal-slot-1" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1;" disabled><option>Breakfast</option></select>
-            <select id="meal-slot-2" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1;" disabled><option>Lunch</option></select>
-            <select id="meal-slot-3" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1;" disabled><option>Dinner</option></select>
+          <div id="meal-trigger-card" class="trigger-card" onclick="openMealModal()">
+            <div class="meal-info">
+              <span>🍽️ Plan Meals</span>
+              <div id="active-meal-icons" class="active-meal-icons">
+                <div class="meal-slot-preview" id="preview-slot-1">Breakfast: None</div>
+                <div class="meal-slot-preview" id="preview-slot-2">Lunch: None</div>
+                <div class="meal-slot-preview" id="preview-slot-3">Dinner: None</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -158,6 +147,60 @@
               <button onclick="resetAllFilters(); closeFilterModal();" style="padding:8px 16px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; font-weight:bold;">Reset All</button>
               <button onclick="applyFilters(); closeFilterModal();" style="padding:8px 20px; border-radius:8px; border:none; background:#3b82f6; color:white; cursor:pointer; font-weight:bold;">Apply Filters</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Island Picker Modal -->
+        <div id="island-picker-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+          <div style="background:white; border-radius:16px; padding:24px; max-width:700px; width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3 style="margin:0; font-size:1.3rem; color:#1e293b;">🏝️ Select Active Island</h3>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-weight:bold; color:#475569; font-size:0.9rem;">Area Bonus:</label>
+                <input type="number" id="modal-area-bonus-input" min="0" max="85" value="0" style="width:60px; padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-weight:bold; background:white; text-align:right;">
+                <span style="font-weight:bold; color:#475569;">%</span>
+              </div>
+              <button onclick="closeIslandModal()" style="border:none; background:none; font-size:1.4rem; cursor:pointer; color:#64748b;">✕</button>
+            </div>
+            
+            <div id="greengrass-berry-picker" style="display:none; padding:16px; background:#f8fafc; border-radius:12px; margin-bottom:16px; border:1px solid #e2e8f0;">
+              <div style="font-size:0.9rem; font-weight:bold; margin-bottom:8px; color:#334155;">Greengrass Isle: Select 3 Favorite Berries</div>
+              <div id="gg-berry-grid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+
+            <div id="island-grid" class="island-grid"></div>
+          </div>
+        </div>
+
+        <!-- Meal Picker Modal -->
+        <div id="meal-picker-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+          <div style="background:white; border-radius:16px; padding:24px; max-width:800px; width:95vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3 style="margin:0; font-size:1.3rem; color:#1e293b;">🍽️ Plan Meals</h3>
+              <button onclick="closeMealModal()" style="border:none; background:none; font-size:1.4rem; cursor:pointer; color:#64748b;">✕</button>
+            </div>
+
+            <!-- Summary Bar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:12px; border-radius:12px; margin-bottom:16px;">
+              <div style="display:flex; gap:16px;" id="modal-meal-summary">
+                <div id="modal-summary-slot-1" style="font-size:0.9rem; color:#475569;"><strong>B:</strong> None</div>
+                <div id="modal-summary-slot-2" style="font-size:0.9rem; color:#475569;"><strong>L:</strong> None</div>
+                <div id="modal-summary-slot-3" style="font-size:0.9rem; color:#475569;"><strong>D:</strong> None</div>
+              </div>
+              <button id="modal-clear-all-meals-btn" style="background:transparent; border:1px solid #cbd5e1; color:#ef4444; border-radius:6px; padding:4px 8px; font-size:0.8rem; cursor:pointer; font-weight:bold;">Clear All</button>
+            </div>
+
+            <!-- Category Switcher -->
+            <div style="margin-bottom:16px;">
+              <div style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; margin-bottom:8px;">Category</div>
+              <div id="meal-modal-categories" class="toggle-group" style="width:100%;">
+                <button class="toggle-btn active" data-cat="Curry" style="flex:1;">Curries</button>
+                <button class="toggle-btn" data-cat="Salad" style="flex:1;">Salads</button>
+                <button class="toggle-btn" data-cat="Dessert" style="flex:1;">Desserts</button>
+              </div>
+            </div>
+
+            <div id="meal-recipe-grid" class="recipe-card-grid"></div>
           </div>
         </div>
         

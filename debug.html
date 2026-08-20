@@ -1,0 +1,9 @@
+<script>
+window.onerror = function(msg, url, lineNo, columnNo, error) {
+  document.body.innerHTML += '<div style="color:red;z-index:9999;position:absolute;top:0;">' + msg + ' ' + lineNo + '</div>';
+  return false;
+};
+window.addEventListener("unhandledrejection", function(e) {
+  document.body.innerHTML += '<div style="color:red;z-index:9999;position:absolute;top:20px;">' + e.reason + '</div>';
+});
+</script>

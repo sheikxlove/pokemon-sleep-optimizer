@@ -395,8 +395,8 @@ export function toggleCurrentView() {
   currentView = currentView === 'table' ? 'track' : 'table';
 }
 
-export let sortColumn = 'dex';
-export let sortDirection = 'asc';
+export let sortColumn = 'totalStr';
+export let sortDirection = 'desc';
 export function setSortColumn(col) { sortColumn = col; }
 export function setSortDirection(dir) { sortDirection = dir; }
 export function toggleSortDirection() { sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; }

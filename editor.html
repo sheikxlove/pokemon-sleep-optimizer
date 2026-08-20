@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Sleep Database Editor</title>
+  <link rel="stylesheet" href="editor.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <i data-lucide="database" class="logo-icon"></i>
+      <h1>PokéSleep DB Editor</h1>
+    </div>
+    
+    <div class="header-actions">
+      <input type="text" id="searchInput" class="search-bar" placeholder="Search Pokémon or Dex #..." />
+      <button id="themeToggle" class="btn-icon" title="Toggle Theme">
+        <i data-lucide="sun"></i>
+      </button>
+      <button id="resetBtn" class="btn" style="background:transparent; border:1px solid var(--accent-primary); color:var(--accent-primary);">
+        <i data-lucide="refresh-cw"></i> Reset to Default
+      </button>
+      <button id="exportBtn" class="btn btn-primary">
+        <i data-lucide="download"></i> Export Data
+      </button>
+    </div>
+  </header>
+
+  <section class="filters-container">
+    <div class="filter-group">
+      <label style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase; font-weight:bold;">Specialty</label>
+      <div class="chip-group" id="filter-specialty">
+        <div class="chip active" data-value="all">All</div>
+        <div class="chip" data-value="berry">Berries</div>
+        <div class="chip" data-value="ingredient">Ingredients</div>
+        <div class="chip" data-value="skill">Skills</div>
+      </div>
+    </div>
+    
+    <div class="filter-group">
+      <label style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase; font-weight:bold;">Sleep Type</label>
+      <div class="chip-group" id="filter-sleep">
+        <div class="chip active" data-value="all">All</div>
+        <div class="chip" data-value="dozing">Dozing</div>
+        <div class="chip" data-value="snoozing">Snoozing</div>
+        <div class="chip" data-value="slumbering">Slumbering</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase; font-weight:bold;">Main Skill</label>
+      <div class="chip-group" id="filter-mainskill">
+        <div class="chip active" data-value="all">All</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase; font-weight:bold;">Ingredient</label>
+      <div class="chip-group" id="filter-ingredient">
+        <div class="chip active" data-value="all">All</div>
+      </div>
+    </div>
+
+    <div style="margin-left:auto; color:var(--text-secondary); font-size:0.85rem;" id="countDisplay">
+      Loading...
+    </div>
+  </section>
+
+  <main class="grid-container" id="pokemonGrid"></main>
+
+    <div class="modal-overlay" id="editorModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="modalTitle">Edit Pokémon</h2>
+          <button class="btn-icon" id="closeModalBtn"><i data-lucide="x"></i></button>
+        </div>
+        
+        <div class="modal-body">
+          
+          <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+              <label>Main Skill</label>
+              <input type="text" id="editMainSkill" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Berry</label>
+              <input type="text" id="editBerry" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Specialty</label>
+              <select id="editSpecialty" style="padding:0.75rem; border-radius:8px; background:rgba(0,0,0,0.2); border:1px solid var(--card-border); color:var(--text-primary); outline:none;">
+                <option value="Ingredients">Ingredients</option>
+                <option value="Berries">Berries</option>
+                <option value="Skills">Skills</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="display:flex; gap:10px; margin-top:10px;">
+            <div class="form-group" style="flex:1;"><label>Frequency (s)</label><input type="number" id="editFreq" /></div>
+            <div class="form-group" style="flex:1;"><label>Carry Limit</label><input type="number" id="editCarry" /></div>
+            <div class="form-group" style="flex:1;"><label>Ing. Rate (%)</label><input type="number" id="editIngRate" step="0.1" /></div>
+            <div class="form-group" style="flex:1;"><label>Skill Rate (%)</label><input type="number" id="editSkillRate" step="0.1" /></div>
+          </div>
+          
+          <h3 style="margin: 1.5rem 0 1rem 0; font-size:1rem;">Ingredients Pool</h3>
+          <div id="modalIngredients" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+          
+          <div class="ingredient-grid" id="ingredientPicker" style="display:none; margin-top:1rem; position:relative;">
+            <h4 style="grid-column: 1 / -1; margin-bottom: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom:0.5rem;">Select Ingredient</h4>
+            <div id="pickerGrid" style="display:contents;"></div>
+            <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; margin-top:1rem;">
+              <div>
+                <label>Quantity: </label>
+                <input type="number" id="pickerQty" value="1" min="1" max="15" style="width:60px; padding:0.25rem; border-radius:4px; background:rgba(0,0,0,0.5); color:white; border:1px solid var(--card-border); outline:none;">
+              </div>
+              <button class="btn btn-primary" id="applyIngredientBtn">Apply Selection</button>
+            </div>
+          </div>
+          
+        </div>
+        
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button class="btn btn-primary" id="saveModalBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Action Bar -->
+    <div id="bulkActionBar" class="bulk-action-bar">
+      <div style="font-weight:bold; margin-right:1rem;"><span id="bulkCount">0</span> Selected</div>
+      <button class="btn btn-primary" id="btnBulkSkill">Bulk Edit Skill</button>
+      <button class="btn btn-primary" id="btnBulkIngredient">Bulk Edit Ingredient</button>
+      <button class="btn btn-secondary" id="btnBulkClear" style="margin-left:auto;">Clear</button>
+    </div>
+
+    <!-- Bulk Edit Modal -->
+    <div class="modal-overlay" id="bulkModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="bulkModalTitle">Bulk Edit</h2>
+          <button class="btn-icon" id="closeBulkModalBtn"><i data-lucide="x"></i></button>
+        </div>
+        
+        <div class="modal-body" id="bulkModalBody">
+          <!-- Populated dynamically by JS -->
+        </div>
+        
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelBulkModalBtn">Cancel</button>
+          <button class="btn btn-primary" id="saveBulkModalBtn">Apply to Selected</button>
+        </div>
+      </div>
+    </div>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

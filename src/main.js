@@ -11,8 +11,8 @@ import {
   switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
   closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
   clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
-  openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandSelector,
-  setupMaxSkillToggle, setupMealPlanUI
+  openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandModal,
+  setupMaxSkillToggle, setupMealModal, openIslandModal, closeIslandModal, openMealModal, closeMealModal
 } from './ui.js?v=6';
 
 function bindEvent(id, event, fn) {
@@ -23,9 +23,9 @@ function bindEvent(id, event, fn) {
 document.addEventListener('DOMContentLoaded', async () => {
   initInventoryState();
   await loadRoster();
-  setupIslandSelector();
+  setupIslandModal();
   setupMaxSkillToggle();
-  setupMealPlanUI();
+  setupMealModal();
   renderApp();
   renderIngredientIconGrid();
   setupTableSortListeners();
@@ -83,3 +83,7 @@ window.commitBagDraft = commitBagDraft;
 window.discardBagDraft = discardBagDraft;
 window.exportDataJSFile = exportDataJSFile;
 window.renderCandyBagTab = renderCandyBagTab;
+window.openIslandModal = openIslandModal;
+window.closeIslandModal = closeIslandModal;
+window.openMealModal = openMealModal;
+window.closeMealModal = closeMealModal;

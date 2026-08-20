@@ -42,30 +42,6 @@ import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=6";
 import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from "./pokemonData.js?v=6";
 import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
 
-export function setupIslandSelector() {
-  const select = document.getElementById('island-selector');
-  if (!select) return;
-
-  select.value = currentIsland;
-  
-  select.addEventListener('change', (e) => {
-    setCurrentIsland(e.target.value);
-    renderIslandBerrySlots();
-    renderApp();
-  });
-
-  const bonusInput = document.getElementById('area-bonus-input');
-  if (bonusInput) {
-    bonusInput.value = currentAreaBonus;
-    bonusInput.addEventListener('input', (e) => {
-      setAreaBonus(e.target.value);
-      renderApp();
-    });
-  }
-
-  renderIslandBerrySlots();
-}
-
 export function setupMaxSkillToggle() {
   const toggle = document.getElementById('max-skill-toggle');
   if (!toggle) return;
@@ -76,33 +52,204 @@ export function setupMaxSkillToggle() {
   });
 }
 
-function updateMealDropdown(selectElement, recipes) {
-  selectElement.innerHTML = '<option value="">(None)</option>';
-  recipes.forEach(r => {
-    const opt = document.createElement('option');
-    opt.value = r.name;
-    opt.textContent = `${r.name} (${r.basePower} Pwr)`;
-    selectElement.appendChild(opt);
+export function setupIslandModal() {
+  const bonusInput = document.getElementById('modal-area-bonus-input');
+  if (bonusInput) {
+    bonusInput.value = currentAreaBonus;
+    bonusInput.addEventListener('input', (e) => {
+      setAreaBonus(e.target.value);
+      renderApp();
+    });
+  }
+  updateIslandTriggerCard();
+}
+
+function updateIslandTriggerCard() {
+  const nameEl = document.getElementById('active-island-name');
+  const imgEl = document.getElementById('active-island-img');
+  const berriesEl = document.getElementById('island-berry-slots');
+  if (!nameEl || !imgEl || !berriesEl) return;
+
+  nameEl.textContent = currentIsland;
+  imgEl.src = `assets/Islands/${currentIsland.replace(/ /g, '_')}.png`;
+  
+  berriesEl.innerHTML = '';
+  const berries = getActiveFavoriteBerries();
+  berries.forEach(b => {
+    berriesEl.innerHTML += `<img src="assets/items/${slugify(b)}berry.png" title="${b}">`;
   });
 }
 
+export function openIslandModal() {
+  document.getElementById('island-picker-modal').style.display = 'flex';
+  renderIslandGrid();
+}
+
+export function closeIslandModal() {
+  document.getElementById('island-picker-modal').style.display = 'none';
+}
+
+function renderIslandGrid() {
+  const grid = document.getElementById('island-grid');
+  const ggPicker = document.getElementById('greengrass-berry-picker');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const islands = [
+    "Greengrass Isle", "Cyan Beach", "Taupe Hollow", "Snowdrop Tundra", 
+    "Lapis Lakeside", "Old Gold Power Plant", "Amber Canyon",
+    "Greengrass Expert", "Cyan Expert"
+  ];
+
+  islands.forEach(island => {
+    const card = document.createElement('div');
+    card.className = `island-card ${currentIsland === island ? 'active' : ''}`;
+    card.innerHTML = `
+      <img src="assets/Islands/${island.replace(/ /g, '_')}.png" alt="${island}" onerror="this.src='assets/Islands/Greengrass_Isle.png'">
+      <span class="island-name">${island}</span>
+    `;
+    card.addEventListener('click', () => {
+      setCurrentIsland(island);
+      renderIslandGrid();
+      updateIslandTriggerCard();
+      renderApp();
+    });
+    grid.appendChild(card);
+  });
+
+  if (currentIsland === 'Greengrass Isle' || currentIsland === 'Greengrass Expert') {
+    ggPicker.style.display = 'block';
+    renderGGBerryPicker();
+  } else {
+    ggPicker.style.display = 'none';
+  }
+}
+
+function renderGGBerryPicker() {
+  const grid = document.getElementById('gg-berry-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const allBerries = [
+    "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
+    "Figy", "Sitrus", "Leppa", "Pamtre", "Mago", "Durin", "Bluk", "Belue", "Yache"
+  ];
+  allBerries.forEach(b => {
+    const isFav = customFavoriteBerries.includes(b);
+    const div = document.createElement('div');
+    div.style.cursor = 'pointer';
+    div.style.padding = '4px';
+    div.style.borderRadius = '8px';
+    div.style.background = isFav ? '#dbeafe' : 'transparent';
+    div.style.border = isFav ? '2px solid #3b82f6' : '2px solid transparent';
+    div.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:28px;height:28px;" title="${b}">`;
+    div.addEventListener('click', () => {
+      let newFavs = [...customFavoriteBerries];
+      if (isFav) {
+        newFavs = newFavs.filter(fav => fav !== b);
+      } else {
+        if (newFavs.length < 3) newFavs.push(b);
+        else { newFavs.shift(); newFavs.push(b); }
+      }
+      setCustomFavoriteBerry(newFavs[0]||'', newFavs[1]||'', newFavs[2]||'');
+      renderGGBerryPicker();
+      updateIslandTriggerCard();
+      renderApp();
+    });
+    grid.appendChild(div);
+  });
+}
+
+// ---------------------------------------------------------
+// MEAL MODAL LOGIC
+// ---------------------------------------------------------
+
+export function recipeSlugify(name) {
+  return name ? name.toString().replace(/[^a-zA-Z0-9]/g, '').toLowerCase() : 'default';
+}
+
+let activeMealSlots = {
+  1: null,
+  2: null,
+  3: null
+};
+
+let mealModalActiveSlot = 1;
+let mealModalActiveCat = 'Curry';
+let isMealGridBuilt = false;
+
+export function setupMealModal() {
+  updateMealTriggerCard();
+  updateModalMealSummary();
+
+  document.querySelectorAll('#meal-modal-categories .toggle-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('#meal-modal-categories .toggle-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      mealModalActiveCat = e.target.dataset.cat;
+      if (isMealGridBuilt) updateMealRecipeVisibility();
+    });
+  });
+
+  const clearAllBtn = document.getElementById('modal-clear-all-meals-btn');
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', () => {
+      activeMealSlots[1] = null;
+      activeMealSlots[2] = null;
+      activeMealSlots[3] = null;
+      computeActiveMealIngredients();
+      updateMealTriggerCard();
+      updateModalMealSummary();
+      if (isMealGridBuilt) updateMealRecipeVisibility();
+      renderApp();
+    });
+  }
+}
+
+function updateModalMealSummary() {
+  for (let i=1; i<=3; i++) {
+    const el = document.getElementById(`modal-summary-slot-${i}`);
+    if (!el) continue;
+    const m = activeMealSlots[i];
+    const p = i===1?'B':i===2?'L':'D';
+    if (!m) {
+      el.innerHTML = `<strong>${p}:</strong> None`;
+    } else {
+      el.innerHTML = `<strong>${p}:</strong> ${m.name}`;
+    }
+  }
+}
+
+function updateMealTriggerCard() {
+  for (let i=1; i<=3; i++) {
+    const p = document.getElementById(`preview-slot-` + i);
+    if (!p) continue;
+    const m = activeMealSlots[i];
+    const prefix = i===1?'Breakfast':i===2?'Lunch':'Dinner';
+    if (!m) {
+      p.innerHTML = `${prefix}: None`;
+      p.style.background = '#f1f5f9';
+      p.style.color = '#475569';
+    } else {
+      p.innerHTML = `<img src="assets/recipes/${recipeSlugify(m.name)}.png" onerror="this.src='assets/items/apple.png'">${prefix}: ${m.name}`;
+      p.style.background = '#dbeafe';
+      p.style.color = '#1d4ed8';
+    }
+  }
+}
+
 function computeActiveMealIngredients() {
-  const slots = ['meal-slot-1', 'meal-slot-2', 'meal-slot-3'];
   const newActive = {};
-  
-  slots.forEach(slotId => {
-    const select = document.getElementById(slotId);
-    if (!select || !select.value) return;
+  [1, 2, 3].forEach(slotId => {
+    const recipeName = activeMealSlots[slotId]?.name;
+    if (!recipeName) return;
     
-    const recipeName = select.value;
     const recipe = window.RECIPES_DATA.find(r => r.name === recipeName);
     if (recipe) {
-      // Calculate multiplier: Recipe Base Power / Sum of Raw Ingredient Base Strength
       let totalIngStr = 0;
       Object.entries(recipe.ingredients).forEach(([name, count]) => {
         totalIngStr += count * (INGREDIENT_BASE_STRENGTH[name] || 90);
       });
-      const multiplier = totalIngStr > 0 ? (recipe.basePower / totalIngStr) : 1;
+      const multiplier = totalIngStr > 0 ? (recipe.maxPower / totalIngStr) : 1;
       
       Object.keys(recipe.ingredients).forEach(ing => {
         if (!newActive[ing] || multiplier > newActive[ing]) {
@@ -115,42 +262,110 @@ function computeActiveMealIngredients() {
   setActiveMealIngredients(newActive);
 }
 
-export function setupMealPlanUI() {
-  const categorySelect = document.getElementById('meal-category');
-  const slot1 = document.getElementById('meal-slot-1');
-  const slot2 = document.getElementById('meal-slot-2');
-  const slot3 = document.getElementById('meal-slot-3');
-  if (!categorySelect || !slot1) return;
+export function openMealModal() {
+  document.getElementById('meal-picker-modal').style.display = 'flex';
+  if (!isMealGridBuilt) {
+    buildMealRecipeGrid();
+  }
+  updateMealRecipeVisibility();
+}
 
-  const updateMealIngredients = () => {
-    computeActiveMealIngredients();
-    renderApp();
-  };
+export function closeMealModal() {
+  document.getElementById('meal-picker-modal').style.display = 'none';
+}
 
-  categorySelect.addEventListener('change', (e) => {
-    const cat = e.target.value;
-    if (cat === "None") {
-      slot1.disabled = true; slot2.disabled = true; slot3.disabled = true;
-      slot1.innerHTML = '<option value="">Breakfast</option>';
-      slot2.innerHTML = '<option value="">Lunch</option>';
-      slot3.innerHTML = '<option value="">Dinner</option>';
-      setActiveMealIngredients({});
-      renderApp();
-      return;
-    }
+function buildMealRecipeGrid() {
+  const grid = document.getElementById('meal-recipe-grid');
+  if (!grid || !window.RECIPES_DATA) return;
+  grid.innerHTML = '';
 
-    slot1.disabled = false; slot2.disabled = false; slot3.disabled = false;
-    const recipes = window.RECIPES_DATA.filter(r => r.category === cat);
-    updateMealDropdown(slot1, recipes);
-    updateMealDropdown(slot2, recipes);
-    updateMealDropdown(slot3, recipes);
-    
-    updateMealIngredients();
+  window.RECIPES_DATA.forEach(r => {
+    const card = document.createElement('div');
+    card.className = `modal-recipe-card recipe-card-item`;
+    card.dataset.category = r.category;
+    card.dataset.name = r.name;
+
+    const ingsHtml = Object.entries(r.ingredients).map(([name, count]) => 
+      `<div style="display:flex; align-items:center; font-size:0.7rem; color:#64748b;">
+         <img src="assets/ingredients/${slugify(name)}.png" title="${name}"> x${count}
+       </div>`
+    ).join('');
+
+    card.innerHTML = `
+      <img src="assets/recipes/${recipeSlugify(r.name)}.png" onerror="this.src='assets/items/apple.png'">
+      <div class="recipe-name">${r.name}</div>
+      <div class="recipe-power">⚡ ${r.maxPower.toLocaleString()} Pwr (Lv. 70)</div>
+      <div class="recipe-ings">${ingsHtml}</div>
+      <div style="display:flex; gap:4px; margin-top:8px; justify-content:center; width:100%;" class="meal-slot-chips">
+        <button class="slot-chip" data-slot="1" style="flex:1; padding:4px 0; border:1px solid #cbd5e1; background:white; color:#64748b; border-radius:4px; cursor:pointer; font-size:0.8rem; font-weight:bold; transition:all 0.15s ease;">B</button>
+        <button class="slot-chip" data-slot="2" style="flex:1; padding:4px 0; border:1px solid #cbd5e1; background:white; color:#64748b; border-radius:4px; cursor:pointer; font-size:0.8rem; font-weight:bold; transition:all 0.15s ease;">L</button>
+        <button class="slot-chip" data-slot="3" style="flex:1; padding:4px 0; border:1px solid #cbd5e1; background:white; color:#64748b; border-radius:4px; cursor:pointer; font-size:0.8rem; font-weight:bold; transition:all 0.15s ease;">D</button>
+        <button class="slot-chip" data-slot="all" style="flex:1; padding:4px 0; border:1px solid #cbd5e1; background:white; color:#64748b; border-radius:4px; cursor:pointer; font-size:0.8rem; font-weight:bold; transition:all 0.15s ease;">All</button>
+      </div>
+    `;
+
+    const chips = card.querySelectorAll('.slot-chip');
+    chips.forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const slot = chip.dataset.slot;
+        if (slot === 'all') {
+          activeMealSlots[1] = r;
+          activeMealSlots[2] = r;
+          activeMealSlots[3] = r;
+        } else {
+          if (activeMealSlots[slot]?.name === r.name) {
+            activeMealSlots[slot] = null;
+          } else {
+            activeMealSlots[slot] = r;
+          }
+        }
+        computeActiveMealIngredients();
+        updateMealTriggerCard();
+        updateModalMealSummary();
+        updateMealRecipeVisibility();
+        renderApp();
+      });
+    });
+    grid.appendChild(card);
   });
+  isMealGridBuilt = true;
+}
 
-  slot1.addEventListener('change', updateMealIngredients);
-  slot2.addEventListener('change', updateMealIngredients);
-  slot3.addEventListener('change', updateMealIngredients);
+function updateMealRecipeVisibility() {
+  const cards = document.querySelectorAll('.recipe-card-item');
+  cards.forEach(card => {
+    if (card.dataset.category === mealModalActiveCat) {
+      card.style.display = 'flex';
+      const rName = card.dataset.name;
+      
+      const chips = card.querySelectorAll('.slot-chip');
+      chips.forEach(chip => {
+        const slot = chip.dataset.slot;
+        if (slot === 'all') return;
+        if (activeMealSlots[slot]?.name === rName) {
+          chip.style.background = '#3b82f6';
+          chip.style.color = 'white';
+          chip.style.borderColor = '#3b82f6';
+        } else {
+          chip.style.background = 'white';
+          chip.style.color = '#64748b';
+          chip.style.borderColor = '#cbd5e1';
+        }
+      });
+      
+      const hasSlot = [1,2,3].some(s => activeMealSlots[s]?.name === rName);
+      if (hasSlot) {
+        card.style.borderColor = '#3b82f6';
+        card.style.background = '#eff6ff';
+      } else {
+        card.style.borderColor = '#e2e8f0';
+        card.style.background = '#ffffff';
+      }
+    } else {
+      card.style.display = 'none';
+    }
+  });
 }
 
 function renderIslandBerrySlots() {
@@ -449,7 +664,7 @@ export function renderRecipeGrid() {
     btn.className = 'recipe-icon-btn';
     btn.title = `${recipe.name} (${recipe.potSize} Pot)`;
     btn.dataset.val = recipe.name;
-    btn.innerHTML = `<img src="assets/recipes/${recipe.image}" >`;
+    btn.innerHTML = `<img src="assets/recipes/${recipeSlugify(recipe.name)}.png" onerror="this.src='assets/items/apple.png'">`;
     btn.addEventListener('click', () => {
       document.querySelectorAll('.recipe-icon-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -977,17 +1192,21 @@ export function renderRosterTable(data) {
         if (!sy || sy.amount <= 0) return;
         if (!aggIngs[sy.name]) aggIngs[sy.name] = { amount: 0, strength: 0 };
         aggIngs[sy.name].amount += sy.amount;
-        aggIngs[sy.name].strength += sy.amount * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0);
+        const mult = activeMealIngredients[sy.name] || 1;
+        aggIngs[sy.name].strength += sy.amount * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0) * mult;
       });
     }
 
     let ingHTML = `<div style="display:flex; flex-direction:column; gap:4px;">`;
     if (Object.keys(aggIngs).length > 0) {
       Object.entries(aggIngs).forEach(([iName, iData]) => {
+        const isMatched = !!activeMealIngredients[iName];
+        const glowStyle = isMatched ? `box-shadow: 0 0 6px 2px rgba(16,185,129,0.4); background: #ecfdf5; border-color: #34d399;` : `background:#f8fafc; border:1px solid #e2e8f0;`;
+        const valColor = isMatched ? `color:#059669;` : ``;
         ingHTML += `
-          <div style="display:flex; align-items:center; gap:6px; font-size:0.85rem; background:#f8fafc; padding:2px 6px; border-radius:6px; border:1px solid #e2e8f0; width:fit-content;">
+          <div style="display:flex; align-items:center; gap:6px; font-size:0.85rem; padding:2px 6px; border-radius:6px; border:1px solid transparent; width:fit-content; ${glowStyle}">
             <img src="assets/ingredients/${slugify(iName)}.png" style="width:26px;height:26px;" />
-            <strong style="width:32px;">${iData.amount.toFixed(1)}</strong>
+            <strong style="width:32px; ${valColor}">${iData.amount.toFixed(1)}</strong>
             <span style="font-size:0.75rem; color:#d97706; font-weight:bold; margin-left:8px;">+${Math.floor(iData.strength).toLocaleString()}</span>
           </div>
         `;
