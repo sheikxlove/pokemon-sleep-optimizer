@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=4";
-import { getPokemonStats } from "./pokemonData.js?v=4";
+import { calcProduction } from "./calculator.js?v=6";
+import { getPokemonStats } from "./pokemonData.js?v=6";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -129,7 +129,7 @@ export const TEAM_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444
 export let draftCandyList = [];
 export let isDraftDirty = false;
 
-import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js?v=4';
+import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js?v=6';
 
 export function setIsDraftDirty(val) {
   isDraftDirty = val;
@@ -219,7 +219,7 @@ export function exportDataJSFile() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "candies.js?v=4";
+  a.download = "candies.js?v=6";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -322,7 +322,7 @@ export async function loadRoster() {
           const nature = mon['Nature'] || 'Hardy';
           const evos = parseInt(mon['Evolutions']) || 0;
           const seeds = parseInt(mon['Skill Seeds']) || 0;
-          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds);
+          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds, customFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
           
           if (res && !res.error && res.slotYields) {
             const newA = res.slotYields[0] ? parseFloat(res.slotYields[0].amount.toFixed(2)) : 0;
@@ -403,3 +403,64 @@ export function toggleSortDirection() { sortDirection = sortDirection === 'asc' 
 
 export let activeModalSlot = 1;
 export function setActiveModalSlot(slot) { activeModalSlot = slot; }
+
+// ============================================================================
+// 2. ISLAND DATABASE & FAVORITE BERRIES
+// ============================================================================
+export const ISLAND_DB = {
+  "Greengrass Isle": { type: "custom", defaultBerries: ["Oran", "Leppa", "Pecha"] },
+  "Cyan Beach": { type: "fixed", berries: ["Oran", "Pecha", "Pamtre"] },
+  "Taupe Hollow": { type: "fixed", berries: ["Figy", "Leppa", "Sitrus"] },
+  "Snowdrop Tundra": { type: "fixed", berries: ["Wiki", "Persim", "Rawst"] },
+  "Lapis Lakeside": { type: "fixed", berries: ["Mago", "Durin", "Cheri"] },
+  "Old Gold Power Plant": { type: "fixed", berries: ["Grepa", "Bluk", "Belue"] },
+  "Amber Canyon": { type: "fixed", berries: ["Chesto", "Lum", "Yache"] },
+  "Greengrass Expert": { type: "custom", defaultBerries: ["Oran", "Leppa", "Pecha"], expertBonus: true },
+  "Cyan Expert": { type: "fixed", berries: ["Oran", "Pecha", "Pamtre"], expertBonus: true }
+};
+
+export let currentIsland = "Greengrass Isle";
+export let customFavoriteBerries = [...ISLAND_DB["Greengrass Isle"].defaultBerries];
+export let currentAreaBonus = 0;
+
+export function setAreaBonus(bonus) {
+  currentAreaBonus = Math.max(0, Math.min(85, parseInt(bonus) || 0));
+}
+
+export function setCurrentIsland(islandName) {
+  if (ISLAND_DB[islandName]) {
+    currentIsland = islandName;
+    if (ISLAND_DB[islandName].type === "custom") {
+      // Keep existing custom berries if switching between custom islands, or reset if they are empty
+      if (customFavoriteBerries.length !== 3) {
+        customFavoriteBerries = [...ISLAND_DB[islandName].defaultBerries];
+      }
+    }
+  }
+}
+
+export function setCustomFavoriteBerry(index, berryName) {
+  if (index >= 0 && index < 3) {
+    customFavoriteBerries[index] = berryName;
+  }
+}
+
+export function getActiveFavoriteBerries() {
+  const island = ISLAND_DB[currentIsland];
+  if (!island) return [];
+  return island.type === "fixed" ? island.berries : customFavoriteBerries;
+}
+
+// ============================================================================
+// 3. MAX SKILL SEEDS & MEAL PLANNING STATE
+// ============================================================================
+
+export let isMaxSkillInvestment = false;
+export function setMaxSkillInvestment(val) {
+  isMaxSkillInvestment = !!val;
+}
+
+export let activeMealIngredients = {}; // Map of { "Ingredient Name": multiplier }
+export function setActiveMealIngredients(map) {
+  activeMealIngredients = map;
+}

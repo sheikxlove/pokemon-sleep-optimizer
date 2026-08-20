@@ -2,6 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js';
 
 export const POKEMON_BASE_STATS = {
   "venusaur": {
@@ -3308,7 +3309,7 @@ export const POKEMON_BASE_STATS = {
     "berry": "Yache",
     "base_freq_s": 2800,
     "base_ing_rate": 0.198,
-    "base_skill_rate": 0.03,
+    "base_skill_rate": 0.038,
     "base_inventory": 19,
     "sleep_type": "Dozing",
     "pity_proc_count": 51,
@@ -3680,7 +3681,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 19,
     "sleep_type": "Slumbering",
     "pity_proc_count": 55,
-    "main_skill": "Dream Shard Magnet S",
+    "main_skill": "Aura Sphere (Dream Shard Magnet S)",
     "ingredients": {
       "lvl1": [
         {
@@ -4033,7 +4034,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 475,
     "name": "Gallade",
     "specialty": "Skills",
-    "berry": "Mago",
+    "berry": "Cheri",
     "base_freq_s": 2400,
     "base_ing_rate": 0.147,
     "base_skill_rate": 0.054,
@@ -5281,18 +5282,12 @@ export function getPokemonStats(name) {
   return targetKey ? POKEMON_BASE_STATS[targetKey] : null;
 }
 
-export const MAIN_SKILL_VALUES = {
-  "Ingredient Magnet S": { type: "items", vals: [0, 6, 8, 11, 14, 17, 21, 21] },
-  "Charge Energy S": { type: "energy", vals: [0, 12, 16, 21, 27, 34, 43, 43] },
-  "Charge Strength S": { type: "strength", vals: [0, 400, 569, 785, 1083, 1496, 2066, 3000] },
-  "Charge Strength M": { type: "strength", vals: [0, 880, 1251, 1726, 2383, 3290, 4546, 6409] },
-  "Dream Shard Magnet S": { type: "shards", vals: [0, 240, 340, 480, 670, 920, 1260, 1800] },
-  "Energizing Cheer S": { type: "energy", vals: [0, 14, 17, 22, 28, 38, 51, 51] },
-  "Energy for Everyone S": { type: "energy", vals: [0, 5, 7, 9, 11, 15, 18, 18] },
-  "Extra Helpful S": { type: "helps", vals: [0, 4, 5, 6, 7, 8, 9, 10] },
-  "Ingredient Draw S": { type: "items", vals: [0, 6, 8, 11, 14, 17, 21, 21] },
-  "Metronome": { type: "varies", vals: [0, 0, 0, 0, 0, 0, 0, 0] },
-  "Cooking Power-Up S": { type: "pot size", vals: [0, 7, 10, 12, 17, 22, 27, 27] },
-  "Tasty Chance S": { type: "chance %", vals: [0, 4, 5, 6, 7, 8, 10, 10] },
-  "Helper Boost": { type: "helps", vals: [0, 2, 3, 4, 5, 6, 7, 8] }
-};
+export const MAIN_SKILLS_DB = {};
+if (typeof MAIN_SKILLS_DATA !== 'undefined') {
+  MAIN_SKILLS_DATA.forEach(skill => {
+    if (!MAIN_SKILLS_DB[skill.skill_name]) {
+      MAIN_SKILLS_DB[skill.skill_name] = [];
+    }
+    MAIN_SKILLS_DB[skill.skill_name].push(skill);
+  });
+}

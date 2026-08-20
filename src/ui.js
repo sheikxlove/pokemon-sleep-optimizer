@@ -22,13 +22,180 @@ import {
   updateCandyCountDraft,
   setGlobalData,
   clearRoster,
-  EVOLUTION_FAMILY_MAP
-} from './state.js?v=4';
+  EVOLUTION_FAMILY_MAP,
+  ISLAND_DB,
+  currentIsland,
+  setCurrentIsland,
+  setCustomFavoriteBerry,
+  getActiveFavoriteBerries,
+  customFavoriteBerries,
+  currentAreaBonus,
+  setAreaBonus,
+  isMaxSkillInvestment,
+  setMaxSkillInvestment,
+  activeMealIngredients,
+  setActiveMealIngredients
+} from './state.js?v=6';
 
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=4';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=4";
-import { POKEMON_BASE_STATS, getPokemonStats } from "./pokemonData.js?v=4";
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=4';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=6';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=6";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from "./pokemonData.js?v=6";
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
+
+export function setupIslandSelector() {
+  const select = document.getElementById('island-selector');
+  if (!select) return;
+
+  select.value = currentIsland;
+  
+  select.addEventListener('change', (e) => {
+    setCurrentIsland(e.target.value);
+    renderIslandBerrySlots();
+    renderApp();
+  });
+
+  const bonusInput = document.getElementById('area-bonus-input');
+  if (bonusInput) {
+    bonusInput.value = currentAreaBonus;
+    bonusInput.addEventListener('input', (e) => {
+      setAreaBonus(e.target.value);
+      renderApp();
+    });
+  }
+
+  renderIslandBerrySlots();
+}
+
+export function setupMaxSkillToggle() {
+  const toggle = document.getElementById('max-skill-toggle');
+  if (!toggle) return;
+  toggle.checked = isMaxSkillInvestment;
+  toggle.addEventListener('change', (e) => {
+    setMaxSkillInvestment(e.target.checked);
+    renderApp();
+  });
+}
+
+function updateMealDropdown(selectElement, recipes) {
+  selectElement.innerHTML = '<option value="">(None)</option>';
+  recipes.forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = r.name;
+    opt.textContent = `${r.name} (${r.basePower} Pwr)`;
+    selectElement.appendChild(opt);
+  });
+}
+
+function computeActiveMealIngredients() {
+  const slots = ['meal-slot-1', 'meal-slot-2', 'meal-slot-3'];
+  const newActive = {};
+  
+  slots.forEach(slotId => {
+    const select = document.getElementById(slotId);
+    if (!select || !select.value) return;
+    
+    const recipeName = select.value;
+    const recipe = window.RECIPES_DATA.find(r => r.name === recipeName);
+    if (recipe) {
+      // Calculate multiplier: Recipe Base Power / Sum of Raw Ingredient Base Strength
+      let totalIngStr = 0;
+      Object.entries(recipe.ingredients).forEach(([name, count]) => {
+        totalIngStr += count * (INGREDIENT_BASE_STRENGTH[name] || 90);
+      });
+      const multiplier = totalIngStr > 0 ? (recipe.basePower / totalIngStr) : 1;
+      
+      Object.keys(recipe.ingredients).forEach(ing => {
+        if (!newActive[ing] || multiplier > newActive[ing]) {
+          newActive[ing] = multiplier;
+        }
+      });
+    }
+  });
+  
+  setActiveMealIngredients(newActive);
+}
+
+export function setupMealPlanUI() {
+  const categorySelect = document.getElementById('meal-category');
+  const slot1 = document.getElementById('meal-slot-1');
+  const slot2 = document.getElementById('meal-slot-2');
+  const slot3 = document.getElementById('meal-slot-3');
+  if (!categorySelect || !slot1) return;
+
+  const updateMealIngredients = () => {
+    computeActiveMealIngredients();
+    renderApp();
+  };
+
+  categorySelect.addEventListener('change', (e) => {
+    const cat = e.target.value;
+    if (cat === "None") {
+      slot1.disabled = true; slot2.disabled = true; slot3.disabled = true;
+      slot1.innerHTML = '<option value="">Breakfast</option>';
+      slot2.innerHTML = '<option value="">Lunch</option>';
+      slot3.innerHTML = '<option value="">Dinner</option>';
+      setActiveMealIngredients({});
+      renderApp();
+      return;
+    }
+
+    slot1.disabled = false; slot2.disabled = false; slot3.disabled = false;
+    const recipes = window.RECIPES_DATA.filter(r => r.category === cat);
+    updateMealDropdown(slot1, recipes);
+    updateMealDropdown(slot2, recipes);
+    updateMealDropdown(slot3, recipes);
+    
+    updateMealIngredients();
+  });
+
+  slot1.addEventListener('change', updateMealIngredients);
+  slot2.addEventListener('change', updateMealIngredients);
+  slot3.addEventListener('change', updateMealIngredients);
+}
+
+function renderIslandBerrySlots() {
+  const container = document.getElementById('island-berry-slots');
+  if (!container) return;
+  
+  container.innerHTML = '';
+  const island = ISLAND_DB[currentIsland];
+  if (!island) return;
+
+  if (island.type === 'fixed') {
+    island.berries.forEach(b => {
+      container.innerHTML += `<img src="assets/items/${slugify(b)}berry.png" style="width:24px;height:24px;background:#f1f5f9;border-radius:50%;padding:2px;" title="${b} Berry">`;
+    });
+  } else {
+    const allBerries = [...new Set(Object.values(POKEMON_BASE_STATS).map(p => p.berry).filter(Boolean))].sort();
+    
+    for (let i = 0; i < 3; i++) {
+      const selectHtml = document.createElement('select');
+      selectHtml.style.cssText = "width:32px; height:32px; border-radius:50%; border:1px solid #cbd5e1; background:white; cursor:pointer; color:transparent; -webkit-appearance:none; padding:0;";
+      
+      selectHtml.style.backgroundImage = `url('assets/items/${slugify(customFavoriteBerries[i])}berry.png')`;
+      selectHtml.style.backgroundPosition = 'center';
+      selectHtml.style.backgroundSize = '22px';
+      selectHtml.style.backgroundRepeat = 'no-repeat';
+      
+      allBerries.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        opt.style.color = 'black';
+        if (b === customFavoriteBerries[i]) opt.selected = true;
+        selectHtml.appendChild(opt);
+      });
+      
+      selectHtml.addEventListener('change', (e) => {
+        setCustomFavoriteBerry(i, e.target.value);
+        selectHtml.style.backgroundImage = `url('assets/items/${slugify(e.target.value)}berry.png')`;
+        renderApp();
+      });
+      
+      container.appendChild(selectHtml);
+    }
+  }
+}
 
 export function getToggleVal(groupId) {
   const group = document.getElementById(groupId);
@@ -609,6 +776,25 @@ export function renderTrackMap(data) {
   });
 }
 
+export function getInferedEvolutions(mon) {
+  let evos = parseInt(getVal(mon, 'Evolutions'));
+  if (isNaN(evos)) evos = parseInt(getVal(mon, 'Prior Evolutions'));
+  if (!isNaN(evos)) return evos;
+  
+  const species = getVal(mon, 'Pokemon');
+  const slug = (species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const familyId = EVOLUTION_FAMILY_MAP[slug];
+  if (!familyId) return 0;
+  
+  if (familyId === 'eevee_family') return slug === 'eevee' ? 0 : 1;
+  if (familyId === 'slowpoke_family') return slug === 'slowpoke' ? 0 : 1;
+  if (familyId === 'ralts_family') return slug === 'ralts' ? 0 : (slug === 'kirlia' ? 1 : 2);
+  
+  const familyMembers = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId);
+  const stage = familyMembers.indexOf(slug);
+  return stage > 0 ? stage : 0;
+}
+
 export function renderRosterTable(data) {
   const tbody = document.getElementById('roster-table-body'); 
   if (!tbody) return;
@@ -617,6 +803,42 @@ export function renderRosterTable(data) {
   
   let baseFiltered = data;
   if (activeHighlights.size > 0) baseFiltered = data.filter(mon => activeHighlights.has(getVal(mon, 'Ingredient A')) || activeHighlights.has(getVal(mon, 'Ingredient B')) || activeHighlights.has(getVal(mon, 'Ingredient C')));
+
+  // Apply multi-category filters
+  if (hasActiveFilters()) {
+    baseFiltered = baseFiltered.filter(mon => {
+      const ingA = getVal(mon,'Ingredient A'), ingB = getVal(mon,'Ingredient B'), ingC = getVal(mon,'Ingredient C');
+      if (activeFilters.ingredients.size > 0) {
+        const hasIng = [...activeFilters.ingredients].every(f => ingA === f || ingB === f || ingC === f);
+        if (!hasIng) return false;
+      }
+      if (activeFilters.skills.size > 0) {
+        let sk = getVal(mon, 'Main Skill');
+        if (!sk) {
+          const stats = getPokemonStats(getVal(mon,'Pokemon') || '');
+          sk = stats?.main_skill || '';
+        }
+        if (typeof sk === 'object') sk = sk.name || '';
+        sk = typeof sk === 'string' ? sk : '';
+        const base = sk.includes('(') ? sk.substring(0, sk.indexOf('(')).trim() : sk.trim();
+        const matchFound = [...activeFilters.skills].some(f => f.toLowerCase() === base.toLowerCase());
+        if (!matchFound) return false;
+      }
+      if (activeFilters.types.size > 0) {
+        // Berry-based Sleep type lookup
+        const stats = getPokemonStats(getVal(mon,'Pokemon') || '');
+        const berryType = stats?.berry ? BERRY_SLEEP_TYPE[stats.berry] : null;
+        if (!berryType) return false;
+        const matchFound = [...activeFilters.types].some(t => t.toLowerCase() === berryType.toLowerCase());
+        if (!matchFound) return false;
+      }
+      if (activeFilters.specialties.size > 0) {
+        const spec = getVal(mon,'Specialty') || mon._stats?.specialty || mon.stats?.specialty || '';
+        if (!activeFilters.specialties.has(spec)) return false;
+      }
+      return true;
+    });
+  }
   
   let filteredDataRows = baseFiltered.map((mon, idx) => {
     const species = getVal(mon, 'Pokemon') || '';
@@ -634,7 +856,7 @@ export function renderRosterTable(data) {
     
     let sim;
     if (stats) {
-      sim = calcProduction(species, simLvl, nature, subskills, getVal(mon, 'Ingredient B'), getVal(mon, 'Ingredient C'), parseInt(getVal(mon, 'Evolutions')) || 0, parseInt(getVal(mon, 'Skill Seeds')) || 0);
+      sim = calcProduction(species, simLvl, nature, subskills, getVal(mon, 'Ingredient B'), getVal(mon, 'Ingredient C'), getInferedEvolutions(mon), parseInt(getVal(mon, 'Skill Seeds')) || 0, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
     }
     
     return {
@@ -656,7 +878,11 @@ export function renderRosterTable(data) {
       ingredientCount: sim ? sim.slotYields.reduce((sum, slot) => sum + (slot ? slot.amount : 0), 0) : 0,
       dailyIngStr: sim ? sim.dailyIngredientStrength : 0,
       strNum: sim ? (sim.dailyBerryStrength + sim.dailyIngredientStrength + sim.dailySkillStrength) : 0,
-      simulatedSlotYields: sim ? sim.slotYields : []
+      simulatedSlotYields: sim ? sim.slotYields : [],
+      skillLevel: sim ? sim.skillLevel : 1,
+      skillType: sim ? sim.skillType : '',
+      dailySkillYield: sim ? sim.dailySkillYield : 0,
+      skillYields: sim ? sim.skillYields : []
     };
   });
 
@@ -672,6 +898,7 @@ export function renderRosterTable(data) {
       case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
       case 'totalStr': valA = a.strNum; valB = b.strNum; break;
       case 'ingredientCount': valA = a.ingredientCount; valB = b.ingredientCount; break;
+      case 'level': valA = a.level; valB = b.level; break;
       default: valA = a.dex; valB = b.dex;
     }
     if (valA < valB) return sortDirection === 'asc' ? -1 : 1; if (valA > valB) return sortDirection === 'asc' ? 1 : -1; return 0;
@@ -693,10 +920,17 @@ export function renderRosterTable(data) {
   filteredDataRows.forEach(row => {
     // Berry Column
     const berryName = row.stats ? row.stats.berry : '';
+    const isFavorite = getActiveFavoriteBerries().includes(berryName);
+    const highlightStyle = isFavorite ? `box-shadow: 0 0 0 2px #fbbf24, 0 0 8px #f59e0b; border-radius:50%; background:#fffbeb;` : ``;
+    const starBadge = isFavorite ? `<span style="position:absolute; top:-6px; right:-6px; font-size:0.75rem; line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.3));">⭐</span>` : ``;
+    
     const berryHTML = `
       <div style="display:flex; flex-direction:column; gap:2px; font-size:0.85rem;">
-        <div style="display:flex; align-items:center; gap:4px;">
-          <img src="assets/items/${slugify(berryName)}berry.png" style="width:20px;height:20px;" onerror="this.src='assets/items/sitrusberry.png'" />
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div style="position:relative; ${highlightStyle}">
+            <img src="assets/items/${slugify(berryName)}berry.png" style="width:26px;height:26px; display:block;" onerror="this.src='assets/items/sitrusberry.png'" />
+            ${starBadge}
+          </div>
           <strong>${row.calcBerries > 0 ? row.calcBerries.toFixed(1) : '---'}</strong>
         </div>
         <span style="font-size:0.8rem; color:#16a34a; font-weight:bold;">+${Math.floor(row.dailyBerryStr).toLocaleString()} Str</span>
@@ -705,21 +939,25 @@ export function renderRosterTable(data) {
 
     // Main Skill Column
     let cleanSkillName = row.stats ? row.stats.main_skill : '';
-    if (cleanSkillName && cleanSkillName.includes("(")) {
-      const match = cleanSkillName.match(/\((.*?)\)/);
-      if (match) cleanSkillName = match[1];
-    }
+    // Extract the base skill name (everything BEFORE the parenthesis)
+    const parenIdx = cleanSkillName.indexOf('(');
+    if (parenIdx > 0) cleanSkillName = cleanSkillName.substring(0, parenIdx).trim();
     const skillLvl = row.skillLevel || 1;
     let skillYieldStr = '';
     
-    if (row.skillValue > 0) {
-      if (row.skillType === "strength") {
-        skillYieldStr = `<span style="font-size:0.8rem; color:#0ea5e9; font-weight:bold;">+${Math.floor(row.dailySkillStr).toLocaleString()} Str</span>`;
-      } else {
-        skillYieldStr = `<span style="font-size:0.8rem; color:#10b981; font-weight:bold;">Yield: ${row.skillValue} ${row.skillType}</span>`;
-      }
+    if (row.skillYields && row.skillYields.length > 0) {
+      skillYieldStr = row.skillYields.map(sy => {
+        let color = '#64748b';
+        if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
+        if (sy.formatted.includes('Ing/day')) color = '#10b981';
+        if (sy.formatted.includes('Energy')) color = '#f59e0b';
+        if (sy.formatted.includes('Shards')) color = '#8b5cf6';
+        if (sy.formatted.includes('Pot/day')) color = '#ef4444';
+        if (sy.formatted.includes('Crit Rate')) color = '#ec4899';
+        return `<div style="font-size:0.8rem; color:${color}; font-weight:bold;">${sy.formatted}</div>`;
+      }).join('');
     } else {
-       skillYieldStr = `<span style="font-size:0.8rem; color:#64748b; font-weight:bold;">Varies</span>`;
+       skillYieldStr = `<div style="font-size:0.8rem; color:#64748b; font-weight:bold;">Varies</div>`;
     }
 
     const skillHTML = `
@@ -748,7 +986,7 @@ export function renderRosterTable(data) {
       Object.entries(aggIngs).forEach(([iName, iData]) => {
         ingHTML += `
           <div style="display:flex; align-items:center; gap:6px; font-size:0.85rem; background:#f8fafc; padding:2px 6px; border-radius:6px; border:1px solid #e2e8f0; width:fit-content;">
-            <img src="assets/ingredients/${slugify(iName)}.png" style="width:20px;height:20px;" />
+            <img src="assets/ingredients/${slugify(iName)}.png" style="width:26px;height:26px;" />
             <strong style="width:32px;">${iData.amount.toFixed(1)}</strong>
             <span style="font-size:0.75rem; color:#d97706; font-weight:bold; margin-left:8px;">+${Math.floor(iData.strength).toLocaleString()}</span>
           </div>
@@ -768,7 +1006,7 @@ export function renderRosterTable(data) {
     slots.forEach(slot => {
        const isLocked = row.simLvl < slot.lvl;
        const filter = isLocked ? `opacity:0.35; filter:grayscale(100%);` : ``;
-       ingPreviewHTML += `<img src="assets/ingredients/${slugify(slot.name)}.png" style="width:22px;height:22px; ${filter}" title="${slot.name} (Lv ${slot.lvl})" />`;
+       ingPreviewHTML += `<img src="assets/ingredients/${slugify(slot.name)}.png" style="width:26px;height:26px; ${filter}" title="${slot.name} (Lv ${slot.lvl})" />`;
     });
     ingPreviewHTML += `</div>`;
 
@@ -797,7 +1035,6 @@ export function renderRosterTable(data) {
 
     htmlStr += `
       <tr>
-        <td>#${String(row.dex).padStart(3, '0')}</td>
         <td>
           <div style="display:flex; align-items:center; gap:10px;">
             <img src="${getSpriteFromMonData(row.mon)}" class="table-mon-icon" style="width:36px;height:36px;" >
@@ -820,6 +1057,7 @@ export function renderRosterTable(data) {
           </div>
         </td>
         <td>${berryHTML}</td>
+        <td>${ingHTML}</td>
         <td>${skillHTML}</td>
         <td>
           <div style="display:flex; flex-direction:column; min-width:80px;">
@@ -827,7 +1065,6 @@ export function renderRosterTable(data) {
             ${gaugeHTML}
           </div>
         </td>
-        <td>${ingHTML}</td>
         <td style="text-align:right;">
           <div style="display:inline-flex; gap:6px; align-items:center;">
             <a href="#" onclick="openEditMonModal(${row.globalIdx}); return false;" style="color:#2563eb; font-size:0.8rem; text-decoration:none; font-weight:bold;">Edit</a>
@@ -871,6 +1108,318 @@ function updateActiveSortLabel() {
   const dirName = sortDirection === 'desc' ? '(High to Low)' : '(Low to High)';
   label.textContent = `Sorted by: ${colName} ${dirName}`;
 }
+
+// ============================================================================
+// FILTER SYSTEM
+// ============================================================================
+
+// Type mapping for Pokémon (slug → type(s))
+const POKEMON_TYPES = {
+  bulbasaur:'Grass', ivysaur:'Grass', venusaur:'Grass', charmander:'Fire', charmeleon:'Fire', charizard:'Fire',
+  squirtle:'Water', wartortle:'Water', blastoise:'Water', rattata:'Normal', raticate:'Normal',
+  pikachu:'Electric', raichu:'Electric', sandshrew:'Ground', sandslash:'Ground', clefairy:'Fairy', clefable:'Fairy',
+  vulpix:'Fire', ninetales:'Fire', jigglypuff:'Normal', wigglytuff:'Normal', psyduck:'Water', golduck:'Water',
+  mankey:'Fighting', primeape:'Fighting', growlithe:'Fire', arcanine:'Fire', poliwag:'Water', poliwhirl:'Water', poliwrath:'Water',
+  abra:'Psychic', kadabra:'Psychic', alakazam:'Psychic', machop:'Fighting', machoke:'Fighting', machamp:'Fighting',
+  geodude:'Rock', graveler:'Rock', golem:'Rock', slowpoke:'Water', slowbro:'Water', slowking:'Water',
+  magnemite:'Electric', magneton:'Electric', magnezone:'Electric', doduo:'Normal', dodrio:'Normal',
+  seel:'Water', dewgong:'Water', gengar:'Ghost', drowzee:'Psychic', hypno:'Psychic', voltorb:'Electric', electrode:'Electric',
+  exeggcute:'Grass', exeggutor:'Grass', cubone:'Ground', marowak:'Ground', lickitung:'Normal', lickilicky:'Normal',
+  chansey:'Normal', blissey:'Normal', kangaskhan:'Normal', mr_mime:'Psychic', mrmime:'Psychic',
+  scyther:'Bug', scizor:'Bug', jynx:'Ice', electabuzz:'Electric', electivire:'Electric',
+  magmar:'Fire', magmortar:'Fire', pinsir:'Bug', tauros:'Normal', gyarados:'Water',
+  lapras:'Water', eevee:'Normal', vaporeon:'Water', jolteon:'Electric', flareon:'Fire',
+  espeon:'Psychic', umbreon:'Dark', leafeon:'Grass', glaceon:'Ice', sylveon:'Fairy',
+  porygon:'Normal', porygon2:'Normal', porygonz:'Normal', snorlax:'Normal', dragonite:'Dragon',
+  mew:'Psychic', mewtwo:'Psychic', chikorita:'Grass', bayleef:'Grass', meganium:'Grass',
+  cyndaquil:'Fire', quilava:'Fire', typhlosion:'Fire', totodile:'Water', croconaw:'Water', feraligatr:'Water',
+  hoothoot:'Normal', noctowl:'Normal', togepy:'Fairy', togetic:'Fairy', togekiss:'Fairy',
+  mareep:'Electric', flaaffy:'Electric', ampharos:'Electric', bellossom:'Grass', sudowoodo:'Rock',
+  politoed:'Water', jumpluff:'Grass', aipom:'Normal', ambipom:'Normal', sunflora:'Grass',
+  wooper:'Water', quagsire:'Water', murkrow:'Dark', misdreavus:'Ghost', mismagius:'Ghost',
+  girafarig:'Normal', dunsparce:'Normal', dudunsparce:'Normal', snubbull:'Fairy', granbull:'Fairy',
+  heracross:'Bug', teddiursa:'Normal', ursaring:'Normal', ursaluna:'Normal',
+  swinub:'Ice', piloswine:'Ice', mamoswine:'Ice', delibird:'Ice', houndour:'Dark', houndoom:'Dark',
+  larvitar:'Rock', pupitar:'Rock', tyranitar:'Rock', lugia:'Psychic', ho_oh:'Fire', hooh:'Fire',
+  celebi:'Grass', treecko:'Grass', grovyle:'Grass', sceptile:'Grass', torchic:'Fire', combusken:'Fire', blaziken:'Fire',
+  mudkip:'Water', marshtomp:'Water', swampert:'Water', gardevoir:'Psychic', kirlia:'Psychic', ralts:'Psychic', gallade:'Psychic',
+  masquerain:'Bug', breloom:'Grass', slakoth:'Normal', vigoroth:'Normal', slaking:'Normal',
+  ninjask:'Bug', shedinja:'Bug', makuhita:'Fighting', hariyama:'Fighting', skitty:'Normal', delcatty:'Normal',
+  mawile:'Fairy', aggron:'Steel', meditite:'Fighting', medicham:'Fighting', manectric:'Electric',
+  plusle:'Electric', minun:'Electric', volbeat:'Bug', illumise:'Bug', roselia:'Grass', roserade:'Grass',
+  wailmer:'Water', wailord:'Water', numel:'Fire', camerupt:'Fire', torkoal:'Fire',
+  spoink:'Psychic', grumpig:'Psychic', trapinch:'Ground', vibrava:'Dragon', flygon:'Dragon',
+  cacnea:'Grass', cacturne:'Grass', altaria:'Dragon', zangoose:'Normal', seviper:'Poison',
+  lunatone:'Rock', solrock:'Rock', corphish:'Water', crawdaunt:'Water', feebas:'Water', milotic:'Water',
+  absol:'Dark', snorunt:'Ice', glalie:'Ice', froslass:'Ice', spheal:'Ice', sealeo:'Ice', walrein:'Ice',
+  clamperl:'Water', relicanth:'Water', luvdisc:'Water', bagon:'Dragon', shelgon:'Dragon', salamence:'Dragon',
+  beldum:'Steel', metang:'Steel', metagross:'Steel', latias:'Dragon', latios:'Dragon',
+  kyogre:'Water', groudon:'Ground', rayquaza:'Dragon', jirachi:'Steel', deoxys:'Psychic',
+  turtwig:'Grass', grotle:'Grass', torterra:'Grass', chimchar:'Fire', monferno:'Fire', infernape:'Fire',
+  piplup:'Water', prinplup:'Water', empoleon:'Water', starly:'Normal', staravia:'Normal', staraptor:'Normal',
+  shinx:'Electric', luxio:'Electric', luxray:'Electric', budew:'Grass', riolu:'Fighting', lucario:'Fighting',
+  hippopotas:'Ground', hippowdon:'Ground', croagunk:'Poison', toxicroak:'Poison',
+  finneon:'Water', lumineon:'Water', snover:'Ice', abomasnow:'Ice', weavile:'Dark',
+  electivire:'Electric', togekiss:'Fairy', leafeon:'Grass', glaceon:'Ice',
+  gliscor:'Ground', mamoswine:'Ice', gallade:'Psychic', rotom:'Electric',
+  dialga:'Steel', palkia:'Water', heatran:'Fire', regigigas:'Normal', giratina:'Ghost',
+  cresselia:'Psychic', manaphy:'Water', darkrai:'Dark', shaymin:'Grass', arceus:'Normal',
+  victini:'Psychic', snivy:'Grass', servine:'Grass', serperior:'Grass',
+  tepig:'Fire', pignite:'Fire', emboar:'Fire', oshawott:'Water', dewott:'Water', samurott:'Water',
+  lillipup:'Normal', herdier:'Normal', stoutland:'Normal', blitzle:'Electric', zebstrika:'Electric',
+  drilbur:'Ground', excadrill:'Ground', audino:'Normal', tympole:'Water', palpitoad:'Water', seismitoad:'Water',
+  sandile:'Ground', krokorok:'Ground', krookodile:'Ground', darumaka:'Fire', darmanitan:'Fire',
+  maractus:'Grass', sigilyph:'Psychic', yamask:'Ghost', cofagrigus:'Ghost', tirtouga:'Water', carracosta:'Water',
+  solosis:'Psychic', duosion:'Psychic', reuniclus:'Psychic', ducklett:'Water', swanna:'Water',
+  vanillite:'Ice', vanillish:'Ice', vanilluxe:'Ice', deerling:'Normal', sawsbuck:'Normal',
+  emolga:'Electric', joltik:'Bug', galvantula:'Bug', ferroseed:'Steel', ferrothorn:'Steel',
+  eelektrik:'Electric', eelektross:'Electric', elgyem:'Psychic', beheeyem:'Psychic',
+  litwick:'Ghost', lampent:'Ghost', chandelure:'Ghost', axew:'Dragon', fraxure:'Dragon', haxorus:'Dragon',
+  cubchoo:'Ice', beartic:'Ice', cryogonal:'Ice', golett:'Ground', golurk:'Ground',
+  pawniard:'Dark', bisharp:'Dark', bouffalant:'Normal', rufflet:'Normal', braviary:'Normal',
+  vullaby:'Dark', mandibuzz:'Dark', heatmor:'Fire', durant:'Bug', deino:'Dragon', zweilous:'Dragon', hydreigon:'Dragon',
+  larvesta:'Fire', volcarona:'Fire', cobalion:'Steel', terrakion:'Rock', virizion:'Grass',
+  tornadus:'Flying', thundurus:'Electric', reshiram:'Dragon', zekrom:'Dragon', landorus:'Ground',
+  kyurem:'Dragon', keldeo:'Water', meloetta:'Normal', genesect:'Bug',
+  chespin:'Grass', quilladin:'Grass', chesnaught:'Grass', fennekin:'Fire', braixen:'Fire', delphox:'Fire',
+  froakie:'Water', frogadier:'Water', greninja:'Water', bunnelby:'Normal', diggersby:'Normal',
+  fletchling:'Normal', fletchinder:'Fire', talonflame:'Fire', scatterbug:'Bug', spewpa:'Bug', vivillon:'Bug',
+  litleo:'Fire', pyroar:'Fire', flabebe:'Fairy', floette:'Fairy', florges:'Fairy',
+  skiddo:'Grass', gogoat:'Grass', pancham:'Fighting', pangoro:'Fighting', furfrou:'Normal',
+  espurr:'Psychic', meowstic:'Psychic', honedge:'Steel', doublade:'Steel', aegislash:'Steel',
+  spritzee:'Fairy', aromatisse:'Fairy', swirlix:'Fairy', slurpuff:'Fairy',
+  inkay:'Dark', malamar:'Dark', binacle:'Rock', barbaracle:'Rock', skrelp:'Poison', dragalge:'Dragon',
+  clauncher:'Water', clawitzer:'Water', helioptile:'Electric', heliolisk:'Electric',
+  tyrunt:'Rock', tyrantrum:'Rock', amaura:'Rock', aurorus:'Rock', sylveon:'Fairy',
+  hawlucha:'Fighting', dedenne:'Electric', carbink:'Rock', goomy:'Dragon', sliggoo:'Dragon', goodra:'Dragon',
+  klefki:'Steel', phantump:'Ghost', trevenant:'Ghost', pumpkaboo:'Ghost', gourgeist:'Ghost',
+  bergmite:'Ice', avalugg:'Ice', noibat:'Dragon', noivern:'Dragon', xerneas:'Fairy', yveltal:'Dark', zygarde:'Dragon',
+  diancie:'Rock', hoopa:'Psychic', volcanion:'Fire',
+  rowlet:'Grass', dartrix:'Grass', decidueye:'Ghost', litten:'Fire', torracat:'Fire', incineroar:'Fire',
+  popplio:'Water', brionne:'Water', primarina:'Water', pikipek:'Normal', trumbeak:'Normal', toucannon:'Normal',
+  yungoos:'Normal', gumshoos:'Normal', grubbin:'Bug', charjabug:'Bug', vikavolt:'Bug',
+  crabrawler:'Fighting', crabominable:'Ice', oricorio:'Fire', cutiefly:'Fairy', ribombee:'Fairy',
+  rockruff:'Rock', lycanroc:'Rock', wishiwashi:'Water', mareanie:'Poison', toxapex:'Poison',
+  mudbray:'Ground', mudsdale:'Ground', fomantis:'Grass', lurantis:'Grass', morelull:'Grass', shiinotic:'Grass',
+  salandit:'Poison', salazzle:'Poison', stufful:'Normal', bewear:'Normal', bounsweet:'Grass', steenee:'Grass', tsareena:'Grass',
+  comfey:'Fairy', oranguru:'Normal', passimian:'Fighting', wimpod:'Bug', golisopod:'Bug',
+  sandygast:'Ghost', palossand:'Ghost', pyukumuku:'Water', type_null:'Normal', silvally:'Normal',
+  minior:'Rock', komala:'Normal', turtonator:'Dragon', togedemaru:'Electric', mimikyu:'Ghost',
+  bruxish:'Water', drampa:'Dragon', dhelmise:'Ghost', jangmo_o:'Dragon', jangmoo:'Dragon', hakamo_o:'Dragon', kommo_o:'Dragon',
+  tapu_koko:'Electric', tapukoko:'Electric', tapulele:'Psychic', tapu_lele:'Psychic',
+  tapu_bulu:'Grass', tapubulu:'Grass', tapu_fini:'Water', tapufini:'Water',
+  cosmog:'Psychic', cosmoem:'Psychic', solgaleo:'Psychic', lunala:'Psychic',
+  nihilego:'Poison', buzzwole:'Bug', pheromosa:'Bug', xurkitree:'Electric', celesteela:'Steel',
+  kartana:'Steel', guzzlord:'Dark', necrozma:'Psychic', magearna:'Fairy', marshadow:'Fighting', zeraora:'Electric',
+  meltan:'Steel', melmetal:'Steel',
+  grookey:'Grass', thwackey:'Grass', rillaboom:'Grass', scorbunny:'Fire', raboot:'Fire', cinderace:'Fire',
+  sobble:'Water', drizzile:'Water', inteleon:'Water', skwovet:'Normal', greedent:'Normal',
+  rookidee:'Flying', corvisquire:'Flying', corviknight:'Steel', blipbug:'Bug', dottler:'Bug', orbeetle:'Bug',
+  nickit:'Dark', thievul:'Dark', gossifleur:'Grass', eldegoss:'Grass', wooloo:'Normal', dubwool:'Normal',
+  chewtle:'Water', drednaw:'Water', yamper:'Electric', boltund:'Electric', rolycoly:'Rock', carkol:'Rock', coalossal:'Rock',
+  applin:'Dragon', flapple:'Dragon', appletun:'Dragon', silicobra:'Ground', sandaconda:'Ground',
+  cramorant:'Water', arrokuda:'Water', barraskewda:'Water', toxel:'Electric', toxtricity:'Electric',
+  sizzlipede:'Fire', centiskorch:'Fire', clobbopus:'Fighting', grapploct:'Fighting',
+  sinistea:'Ghost', polteageist:'Ghost', hatenna:'Psychic', hattrem:'Psychic', hatterene:'Psychic',
+  impidimp:'Dark', morgrem:'Dark', grimmsnarl:'Dark', obstagoon:'Dark',
+  perrserker:'Steel', cursola:'Ghost', sirfetchd:'Fighting', mr_rime:'Ice', mrrime:'Ice',
+  runerigus:'Ground', milcery:'Fairy', alcremie:'Fairy', falinks:'Fighting', pincurchin:'Electric',
+  snom:'Ice', frosmoth:'Ice', stonjourner:'Rock', eiscue:'Ice', indeedee:'Psychic',
+  morpeko:'Electric', cufant:'Steel', copperajah:'Steel', dracozolt:'Dragon', arctozolt:'Electric',
+  dracovish:'Water', arctovish:'Water', duraludon:'Dragon', dreepy:'Dragon', drakloak:'Dragon', dragapult:'Dragon',
+  zacian:'Fairy', zamazenta:'Fighting', eternatus:'Poison', kubfu:'Fighting', urshifu:'Fighting',
+  zarude:'Dark', regieleki:'Electric', regidrago:'Dragon', glastrier:'Ice', spectrier:'Ghost', calyrex:'Psychic',
+  wyrdeer:'Normal', kleavor:'Bug', ursaluna:'Ground', basculegion:'Water', sneasler:'Fighting', overqwil:'Dark',
+  enamorus:'Fairy',
+  sprigatito:'Grass', floragato:'Grass', meowscarada:'Grass', fuecoco:'Fire', crocalor:'Fire', skeledirge:'Fire',
+  quaxly:'Water', quaxwell:'Water', quaquaval:'Water', lechonk:'Normal', oinkologne:'Normal',
+  tarountula:'Bug', spidops:'Bug', nymble:'Bug', lokix:'Bug', pawmi:'Electric', pawmo:'Electric', pawmot:'Electric',
+  tandemaus:'Normal', maushold:'Normal', fidough:'Fairy', dachsbun:'Fairy',
+  smoliv:'Grass', dolliv:'Grass', arboliva:'Grass', squawkabilly:'Normal',
+  nacli:'Rock', naclstack:'Rock', garganacl:'Rock', charcadet:'Fire', armarouge:'Fire', ceruledge:'Fire',
+  tadbulb:'Electric', bellibolt:'Electric', wattrel:'Electric', kilowattrel:'Electric',
+  maschiff:'Dark', mabosstiff:'Dark', shroodle:'Poison', grafaiai:'Poison',
+  bramblin:'Grass', brambleghast:'Ghost', toedscool:'Grass', toedscruel:'Grass',
+  klawf:'Rock', capsakid:'Grass', scovillain:'Grass', rellor:'Bug', rabsca:'Psychic',
+  flittle:'Psychic', espathra:'Psychic', tinkatink:'Fairy', tinkatuff:'Fairy', tinkaton:'Fairy',
+  wiglett:'Water', wugtrio:'Water', bombirdier:'Dark', finizen:'Water', palafin:'Water',
+  varoom:'Steel', revavroom:'Steel', cyclizar:'Dragon', orthworm:'Steel',
+  glimmet:'Rock', glimmora:'Rock', greavard:'Ghost', houndstone:'Ghost',
+  flamigo:'Flying', cetoddle:'Ice', cetitan:'Ice', veluza:'Water', dondozo:'Water',
+  tatsugiri:'Dragon', annihilape:'Ghost', clodsire:'Poison', farigiraf:'Normal', dudunsparce:'Normal',
+  kingambit:'Dark', great_tusk:'Fighting', scream_tail:'Fairy', brute_bonnet:'Grass', flutter_mane:'Fairy',
+  slither_wing:'Bug', sandy_shocks:'Electric', iron_treads:'Ground', iron_bundle:'Ice',
+  iron_hands:'Fighting', iron_jugulis:'Dark', iron_moth:'Fire', iron_thorns:'Rock',
+  frigibax:'Dragon', arctibax:'Dragon', baxcalibur:'Dragon', gimmighoul:'Ghost', gholdengo:'Steel',
+  wo_chien:'Dark', chien_pao:'Dark', ting_lu:'Dark', chi_yu:'Dark',
+  roaring_moon:'Dragon', iron_valiant:'Fairy', koraidon:'Fighting', miraidon:'Electric',
+  walking_wake:'Water', iron_leaves:'Grass',
+};
+
+const TYPE_COLORS = {
+  Normal:'#a8a878', Fire:'#f08030', Water:'#6890f0', Electric:'#f8d030', Grass:'#78c850',
+  Ice:'#98d8d8', Fighting:'#c03028', Poison:'#a040a0', Ground:'#e0c068', Flying:'#a890f0',
+  Psychic:'#f85888', Bug:'#a8b820', Rock:'#b8a038', Ghost:'#705898', Dragon:'#7038f8',
+  Dark:'#705848', Steel:'#b8b8d0', Fairy:'#ee99ac'
+};
+
+// Berry-to-Sleep-Type mapping (Pokémon Sleep typing is determined by berry)
+const BERRY_SLEEP_TYPE = {
+  'Belue':  'Steel',
+  'Bluk':   'Ghost',
+  'Cheri':  'Fighting',
+  'Chesto': 'Poison',
+  'Durin':  'Grass',
+  'Figy':   'Ground',
+  'Grepa':  'Electric',
+  'Leppa':  'Fire',
+  'Lum':    'Bug',
+  'Mago':   'Psychic',
+  'Oran':   'Water',
+  'Pamtre': 'Flying',
+  'Pecha':  'Fairy',
+  'Persim': 'Normal',
+  'Rawst':  'Ice',
+  'Sitrus': 'Rock',
+  'Wiki':   'Dark',
+  'Yache':  'Dragon'
+};
+
+let activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set() };
+
+function hasActiveFilters() {
+  return activeFilters.ingredients.size > 0 || activeFilters.skills.size > 0 || activeFilters.types.size > 0 || activeFilters.specialties.size > 0;
+}
+
+export function openFilterModal() {
+  const modal = document.getElementById('filter-modal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  populateFilterModal();
+}
+
+export function closeFilterModal() {
+  const modal = document.getElementById('filter-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function populateFilterModal() {
+  const data = globalData;
+  if (!data) return;
+
+  // Collect distinct values from roster
+  const allIngs = new Set(), allTypes = new Set(), allSpecialties = new Set();
+  data.forEach(mon => {
+    ['Ingredient A','Ingredient B','Ingredient C'].forEach(k => { const v = getVal(mon, k); if (v) allIngs.add(v); });
+    // Berry-based Sleep type from pokemonData
+    const stats = getPokemonStats(getVal(mon,'Pokemon') || '');
+    if (stats && stats.berry) {
+      const t = BERRY_SLEEP_TYPE[stats.berry];
+      if (t) allTypes.add(t);
+    }
+    const spec = getVal(mon,'Specialty') || stats?.specialty || '';
+    if (spec) allSpecialties.add(spec);
+  });
+
+  // All skills from MAIN_SKILLS_DB keys (the authoritative source)
+  const allSkills = new Set(Object.keys(MAIN_SKILLS_DB).sort());
+
+  // Ingredient grid — icon-only, no text labels, 30px icons
+  const ingGrid = document.getElementById('filter-ing-grid');
+  if (ingGrid) {
+    ingGrid.innerHTML = [...allIngs].sort().map(ing => {
+      const active = activeFilters.ingredients.has(ing);
+      return `<div onclick="toggleFilter('ingredients','${ing}',this)" title="${ing}" style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;border:2px solid ${active?'#3b82f6':'#e2e8f0'};background:${active?'#eff6ff':'white'};cursor:pointer;transition:all 0.15s;box-shadow:${active?'0 0 0 3px #93c5fd':'none'};">
+        <img src="assets/ingredients/${slugify(ing)}.png" style="width:30px;height:30px;" draggable="false">
+      </div>`;
+    }).join('');
+  }
+
+  // Skill chips from MAIN_SKILLS_DB
+  const skillGrid = document.getElementById('filter-skill-grid');
+  if (skillGrid) {
+    skillGrid.innerHTML = [...allSkills].sort().map(skill => {
+      const active = activeFilters.skills.has(skill);
+      return `<div onclick="toggleFilter('skills','${skill.replace(/'/g,"\'")}',this)" style="padding:5px 12px;border-radius:20px;border:2px solid ${active?'#0ea5e9':'#e2e8f0'};background:${active?'#f0f9ff':'#f8fafc'};color:${active?'#0369a1':'#475569'};cursor:pointer;font-size:0.78rem;font-weight:600;transition:all 0.15s;">${skill}</div>`;
+    }).join('');
+  }
+
+  // Type badges using berry-based Sleep types
+  const typeGrid = document.getElementById('filter-type-grid');
+  if (typeGrid) {
+    typeGrid.innerHTML = [...allTypes].sort().map(type => {
+      const active = activeFilters.types.has(type);
+      const bg = TYPE_COLORS[type] || '#94a3b8';
+      return `<div onclick="toggleFilter('types','${type}',this)" style="padding:5px 14px;border-radius:20px;background:${active?bg:bg+'33'};color:${active?'white':'#334155'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${type}</div>`;
+    }).join('');
+  }
+
+  // Specialty chips
+  const specGrid = document.getElementById('filter-specialty-grid');
+  if (specGrid) {
+    const specColors = { Berries:'#16a34a', Ingredients:'#d97706', Skills:'#0ea5e9' };
+    specGrid.innerHTML = [...allSpecialties].sort().map(spec => {
+      const active = activeFilters.specialties.has(spec);
+      const bg = specColors[spec] || '#64748b';
+      return `<div onclick="toggleFilter('specialties','${spec}',this)" style="padding:5px 14px;border-radius:20px;background:${active?bg:bg+'22'};color:${active?'white':'#334155'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${spec}</div>`;
+    }).join('');
+  }
+}
+
+export function toggleFilter(category, value, el) {
+  if (activeFilters[category].has(value)) {
+    activeFilters[category].delete(value);
+    el.style.borderColor = '#e2e8f0';
+    el.style.background = 'white';
+    el.style.color = '#334155';
+  } else {
+    activeFilters[category].add(value);
+    // Re-populate to get consistent styling
+    populateFilterModal();
+  }
+}
+
+export function applyFilters() {
+  renderActiveFilterBadges();
+  renderApp();
+}
+
+export function resetAllFilters() {
+  activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set() };
+  const badges = document.getElementById('active-filter-badges');
+  const resetBtn = document.getElementById('reset-filters-btn');
+  if (badges) { badges.innerHTML = ''; badges.style.display = 'none'; }
+  if (resetBtn) resetBtn.style.display = 'none';
+  renderApp();
+}
+
+function renderActiveFilterBadges() {
+  const container = document.getElementById('active-filter-badges');
+  const resetBtn = document.getElementById('reset-filters-btn');
+  if (!container) return;
+  if (!hasActiveFilters()) { container.innerHTML = ''; container.style.display = 'none'; if (resetBtn) resetBtn.style.display = 'none'; return; }
+
+  container.style.display = 'flex';
+  if (resetBtn) resetBtn.style.display = '';
+  let html = '<span style="font-size:0.75rem;color:#64748b;font-weight:bold;align-self:center;">Filters:</span> ';
+  const add = (set, color) => [...set].forEach(v => {
+    html += `<span style="padding:2px 8px;border-radius:12px;background:${color};color:white;font-size:0.75rem;font-weight:bold;">${v}</span>`;
+  });
+  add(activeFilters.ingredients, '#d97706');
+  add(activeFilters.skills, '#0ea5e9');
+  add(activeFilters.types, '#7c3aed');
+  add(activeFilters.specialties, '#16a34a');
+  container.innerHTML = html;
+}
+
+export function getActiveFilters() { return activeFilters; }
+
+// Expose to window
+window.openFilterModal = openFilterModal;
+window.closeFilterModal = closeFilterModal;
+window.toggleFilter = toggleFilter;
+window.applyFilters = applyFilters;
+window.resetAllFilters = resetAllFilters;
 
 export function exportInfographic() { 
   const target = document.getElementById('infographic-container');
@@ -1091,7 +1640,7 @@ export function updateAddMonPreview() {
       if (name) subskills.push({ level: parseInt(lvl), name });
     });
 
-    const sim = calcProduction(stats.name, level, selectedNature, subskills, selectedIngs[30], selectedIngs[60], evos, seeds);
+    const sim = calcProduction(stats.name, level, selectedNature, subskills, selectedIngs[30], selectedIngs[60], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
     
     // Update Berries
     document.getElementById('live-berries').textContent = Number(sim.totalBerries).toFixed(1);
@@ -1101,7 +1650,7 @@ export function updateAddMonPreview() {
 
     // Update Skills
     document.getElementById('live-skills').textContent = Number(sim.expectedSkills).toFixed(2);
-    document.getElementById('live-skill-name').textContent = stats.main_skill;
+    document.getElementById('live-skill-name').innerHTML = `${stats.main_skill} <span style="color:#0ea5e9;font-size:0.8rem;">(Lv. ${sim.skillLevel})</span>`;
     document.getElementById('live-skill-rate').textContent = `Rate: ${Number((sim.skillRate || 0) * 100).toFixed(1)}%`;
 
     // Aggregate Ingredients
@@ -1324,20 +1873,19 @@ export function handleSaveNewMon() {
     if (name) subskills.push({ level: parseInt(lvl), name });
   });
 
-  const mon = {
-    "Pokemon": species,
-    "Nickname": nick,
-    "Level": level,
-    "Nature": selectedNature,
-    "Evolutions": evos,
-    "Skill Seeds": seeds,
-    "Ingredient A": selectedIngs[1],
-    "Ingredient B": selectedIngs[30] || selectedIngs[1],
-    "Ingredient C": selectedIngs[60] || selectedIngs[1],
-    "Subskills": JSON.stringify(subskills),
-    "Status": "Current",
-    "National Dex #": getPokemonStats(species).dex
-  };
+  const mon = editingMonIndex !== null ? { ...globalData[editingMonIndex] } : {};
+  mon["Pokemon"] = species;
+  mon["Nickname"] = nick;
+  mon["Level"] = level;
+  mon["Nature"] = selectedNature;
+  mon["Evolutions"] = evos;
+  mon["Skill Seeds"] = seeds;
+  mon["Ingredient A"] = selectedIngs[1];
+  mon["Ingredient B"] = selectedIngs[30] || selectedIngs[1];
+  mon["Ingredient C"] = selectedIngs[60] || selectedIngs[1];
+  mon["Subskills"] = JSON.stringify(subskills);
+  mon["Status"] = mon["Status"] || "Current";
+  mon["National Dex #"] = getPokemonStats(species).dex;
 
   if (editingMonIndex !== null) {
     globalData[editingMonIndex] = mon;
@@ -1366,7 +1914,25 @@ export function openEditMonModal(idx) {
   document.getElementById('add-mon-title').textContent = 'Edit Pokémon';
   
   document.getElementById('add-mon-species').value = mon.Pokemon || '';
+  // Save user's ingredient choices BEFORE handleSpeciesSelect resets them
+  const savedIngA = mon['Ingredient A'] || '';
+  const savedIngB = mon['Ingredient B'] || '';
+  const savedIngC = mon['Ingredient C'] || '';
   handleSpeciesSelect(mon.Pokemon || '');
+  // Restore the saved ingredient choices after species reset
+  selectedIngs[1]  = savedIngA;
+  selectedIngs[30] = savedIngB;
+  selectedIngs[60] = savedIngC;
+  // Highlight the correct ingredient option buttons
+  document.querySelectorAll('.add-mon-ing-opt').forEach(opt => {
+    const lvl = parseInt(opt.dataset.lvl);
+    const matchVal = lvl === 1 ? savedIngA : lvl === 30 ? savedIngB : savedIngC;
+    if (opt.dataset.name === matchVal) {
+      opt.style.background = '#bfdbfe'; opt.style.border = '1px solid #3b82f6'; opt.classList.add('active');
+    } else {
+      opt.style.background = '#f1f5f9'; opt.style.border = '1px solid transparent'; opt.classList.remove('active');
+    }
+  });
   
   document.getElementById('add-mon-nick').value = mon.Nickname || '';
   document.getElementById('add-mon-level').value = mon.Level || 30;
@@ -1386,11 +1952,13 @@ export function openEditMonModal(idx) {
   renderSubskillPool();
   
   document.querySelectorAll('.evo-btn').forEach(b => b.classList.remove('active'));
-  const evoNode = document.querySelector(`.evo-btn[data-val="${mon.Evolutions || 0}"]`);
+  const savedEvos = getInferedEvolutions(mon);
+  const evoNode = document.querySelector(`.evo-btn[data-val="${savedEvos}"]`);
   if (evoNode) evoNode.classList.add('active');
 
   document.querySelectorAll('.seed-btn').forEach(b => b.classList.remove('active'));
-  const seedNode = document.querySelector(`.seed-btn[data-val="${mon['Skill Seeds'] || 0}"]`);
+  const savedSeeds = parseInt(getVal(mon, 'Skill Seeds')) || 0;
+  const seedNode = document.querySelector(`.seed-btn[data-val="${savedSeeds}"]`);
   if (seedNode) seedNode.classList.add('active');
 
   setupAddMonModal();

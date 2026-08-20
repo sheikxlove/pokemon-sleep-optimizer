@@ -3,10 +3,10 @@
 // 6. TAB 2: ROSTER-WIDE INVESTMENT PRIORITY ENGINE & TAB 3/4/5 SOLVERS
 // ============================================================================
 
-import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS } from './state.js?v=4';
-import { calcProduction } from './calculator.js?v=4';
-import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=4';
-import { getToggleVal } from './ui.js?v=4';
+import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients } from './state.js?v=6';
+import { calcProduction } from './calculator.js?v=6';
+import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=6';
+import { getToggleVal } from './ui.js?v=6';
 
 export function getRecipeDemandMap() {
   const demand = {};
@@ -37,7 +37,7 @@ export function simulateEntry(baseEntry, targetLvl) {
   const ingB = getVal(baseEntry, 'Ingredient B');
   const ingC = getVal(baseEntry, 'Ingredient C');
   
-  const res = calcProduction(species, targetLvl, nature, subskills, ingB, ingC, evos, seeds);
+  const res = calcProduction(species, targetLvl, nature, subskills, ingB, ingC, evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
   if (!res || res.error) return null;
 
   const mockEntry = { ...baseEntry, 'Level': targetLvl };

@@ -3,8 +3,8 @@
 // 4. ROBUST NULL-SAFE EXCEL FILE PARSER
 // ============================================================================
 
-import { globalData, setGlobalData } from './state.js?v=4';
-import { renderApp, renderIngredientIconGrid, setupTableSortListeners } from './ui.js?v=4';
+import { globalData, setGlobalData } from './state.js?v=6';
+import { renderApp, renderIngredientIconGrid, setupTableSortListeners } from './ui.js?v=6';
 
 export function handleFileSelect(e) {
   const file = e.target.files[0];

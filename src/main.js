@@ -3,16 +3,17 @@
 // Entry Point and Event Binding
 // ============================================================================
 
-import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData } from './state.js?v=4';
-import { handleFileSelect, handleFactoryReset } from './excelParser.js?v=4';
-import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=4';
+import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData } from './state.js?v=6';
+import { handleFileSelect, handleFactoryReset } from './excelParser.js?v=6';
+import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
   closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
   clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
-  openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster
-} from './ui.js?v=4';
+  openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandSelector,
+  setupMaxSkillToggle, setupMealPlanUI
+} from './ui.js?v=6';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -22,6 +23,9 @@ function bindEvent(id, event, fn) {
 document.addEventListener('DOMContentLoaded', async () => {
   initInventoryState();
   await loadRoster();
+  setupIslandSelector();
+  setupMaxSkillToggle();
+  setupMealPlanUI();
   renderApp();
   renderIngredientIconGrid();
   setupTableSortListeners();
