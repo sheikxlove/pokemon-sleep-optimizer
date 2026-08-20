@@ -45,7 +45,20 @@ export function handleFileSelect(e) {
 
 export function getVal(mon, keyName) {
   if (!mon || !keyName) return undefined;
+
   const targetKey = keyName.trim().toLowerCase();
+
+  // Fallback for missing Ingredient A/B/C if mon.ingredients array exists
+  if (targetKey === 'ingredient a' && mon.ingredients && mon.ingredients[0]) {
+    return typeof mon.ingredients[0] === 'object' ? mon.ingredients[0].name || mon.ingredients[0].id : mon.ingredients[0];
+  }
+  if (targetKey === 'ingredient b' && mon.ingredients && mon.ingredients[1]) {
+    return typeof mon.ingredients[1] === 'object' ? mon.ingredients[1].name || mon.ingredients[1].id : mon.ingredients[1];
+  }
+  if (targetKey === 'ingredient c' && mon.ingredients && mon.ingredients[2]) {
+    return typeof mon.ingredients[2] === 'object' ? mon.ingredients[2].name || mon.ingredients[2].id : mon.ingredients[2];
+  }
+
   const foundKey = Object.keys(mon).find(k => k.trim().toLowerCase() === targetKey);
   const val = foundKey ? mon[foundKey] : undefined;
   

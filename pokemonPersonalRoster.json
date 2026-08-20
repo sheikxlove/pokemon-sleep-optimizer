@@ -604,9 +604,9 @@
         "Level": 52,
         "Dex": 715,
         "Specialty": "Skills",
-        "Ingredient A": "Soft Potato",
+        "Ingredient A": "Fancy Apple",
         "Amount A": 6.5,
-        "Ingredient B": "Soft Potato",
+        "Ingredient B": "Large Leek",
         "Amount B": 6.5,
         "Ingredient C": "Bean Sausage",
         "Amount C": 0,
@@ -614,7 +614,8 @@
         "Evolutions": 1,
         "Skill Seeds": 0,
         "Nature": "Jolly",
-        "Subskills": "[{\"name\":\"Helping Bonus\",\"level\":10},{\"name\":\"Berry Finding S\",\"level\":25},{\"name\":\"Energy Recovery Bonus\",\"level\":50},{\"name\":\"Inventory Up S\",\"level\":70},{\"name\":\"Ingredient Finder S\",\"level\":80}]"
+        "Subskills": "[{\"level\":10,\"name\":\"Helping Bonus\"},{\"level\":25,\"name\":\"Berry Finding S\"},{\"level\":50,\"name\":\"Energy Recovery Bonus\"},{\"level\":70,\"name\":\"Inventory Up S\"},{\"level\":80,\"name\":\"Ingredient Finder S\"}]",
+        "National Dex #": 715
     },
     {
         "Pokemon": "Bewear",

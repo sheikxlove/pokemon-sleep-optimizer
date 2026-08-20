@@ -29,11 +29,26 @@ export const INGREDIENT_BASE_STRENGTH = {
   "Rousing Coffee": 100, "Greengrass Soybeans": 100
 };
 
-export function getAverageIngredientStrength() {
-  const values = Object.values(INGREDIENT_BASE_STRENGTH);
-  if (!values.length) return 0;
-  const sum = values.reduce((acc, curr) => acc + (Number(curr) || 0), 0);
-  return sum / values.length;
+export function getAverageIngredientStrength(speciesName = '', activeMealIngredients = {}) {
+  let pool = Object.keys(INGREDIENT_BASE_STRENGTH);
+  
+  if (speciesName) {
+    const sp = speciesName.toLowerCase();
+    if (sp === 'crustle') pool = ["Glossy Avocado", "Soft Potato", "Pure Oil"];
+    else if (sp === 'ribombee') pool = ["Honey", "Greengrass Corn", "Pure Oil"];
+    else if (sp === 'sandslash') pool = ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
+  }
+
+  if (!pool.length) return 0;
+  
+  const sum = pool.reduce((acc, curr) => {
+    const base = INGREDIENT_BASE_STRENGTH[curr] || 0;
+    const mealData = activeMealIngredients[curr];
+    const mult = mealData ? mealData.multiplier : 1;
+    return acc + (base * mult);
+  }, 0);
+  
+  return sum / pool.length;
 }
 
 import { 
@@ -113,8 +128,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   if (!stats) return { error: "Species not found" };
 
   const berryName = stats.berry ?? "Grepa";
-  const baseBerryStr = getBerryStrength(berryName, level) || (BERRY_INFO[berryName] ?? 25);
-  const berryStrengthBase = baseBerryStr;
+  const cleanBerryName = berryName.toLowerCase().replace(/\s*berry$/, '').trim();
+  let baseBerryStr = getBerryStrength(cleanBerryName, level);
+  if (!baseBerryStr || isNaN(baseBerryStr)) {
+    baseBerryStr = BERRY_INFO[berryName] ?? 25;
+  }
+  const berryStrengthBase = Number(baseBerryStr) || 0;
   const isFavorite = activeFavoriteBerries.includes(berryName);
   const berryStrength = isFavorite ? berryStrengthBase * 2.0 : berryStrengthBase;
   const areaBonusMult = 1 + (areaBonus / 100);
@@ -169,14 +188,22 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   let dailySkillStrength = 0;
   
   // Clean main skill name (handle Bad Dreams/Present prefixes)
-  let cleanSkillName = stats.main_skill || "Unknown";
+  let rawSkill = typeof (stats.main_skill) === 'object' ? stats.main_skill.name : (stats.main_skill || '');
+  let cleanSkillName = rawSkill.trim();
   let parsedVariant = stats.skill_variant || null;
-
-  if (cleanSkillName.includes("(") && !cleanSkillName.includes("Random")) {
+  
+  if (cleanSkillName.includes('(')) {
     const match = cleanSkillName.match(/(.*?)\s*\((.*?)\)/);
     if (match) {
-      cleanSkillName = match[1].trim();
-      if (!parsedVariant) parsedVariant = match[2].trim();
+      const part1 = match[1].trim();
+      const part2 = match[2].trim();
+      
+      if (MAIN_SKILLS_DB[part2]) {
+        cleanSkillName = part2;
+      } else {
+        cleanSkillName = part1;
+        if (!parsedVariant) parsedVariant = part2;
+      }
     }
   }
   
@@ -186,8 +213,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     if (parsedVariant) {
        skillData = skillVariants.find(s => s.skill_variant === parsedVariant) || skillVariants[0];
     } else {
-       skillData = skillVariants[0];
+       skillData = skillVariants.find(s => s.skill_name === "Heal Pulse") || skillVariants[0];
     }
+  }
+  
+  if (skillData) {
+    cleanSkillName = skillData.skill_name;
   }
   
   let finalSkillLevel = 1;
@@ -231,10 +262,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
          let compSkillValue = 0;
          
          if (levelData) {
-           if (typeof levelData.value === 'object') {
-             if (levelData.value.min !== undefined) {
-               compSkillValue = (levelData.value.min + levelData.value.max) / 2;
-             } else if (levelData.value.same_type_x1) {
+            if (typeof levelData.value === 'object') {
+              if (Array.isArray(levelData.value)) {
+                compSkillValue = levelData.value[0].count || levelData.value[0].amount || levelData.value[0].value || 0;
+              } else if (levelData.value.min !== undefined) {
+                compSkillValue = (levelData.value.min + levelData.value.max) / 2;
+              } else if (levelData.value.same_type_x1) {
                // Baseline assumption: only 1 of the same type on team
                compSkillValue = levelData.value.same_type_x1.self || 0;
              } else if (levelData.value.species_1) {
@@ -266,10 +299,27 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
          } else if (cleanSkillName === "Tasty Chance S") {
            compFormatted = `✨ +${compDailyYield.toFixed(1)}% Crit Rate/day`;
          } else if (cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Ingredient Draw") || compSkillType === "ingredients") {
-           const avgIngStr = getAverageIngredientStrength();
+           const avgIngStr = getAverageIngredientStrength(speciesName, activeMealIngredients);
            const rawStr = compDailyYield * avgIngStr * areaBonusMult;
            dailySkillStrength += rawStr;
-           compFormatted = `+${compDailyYield.toFixed(1)} Ing/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
+           
+           let pool = Object.keys(INGREDIENT_BASE_STRENGTH);
+           const sp = speciesName ? speciesName.toLowerCase() : '';
+           if (sp === 'crustle') pool = ["Glossy Avocado", "Soft Potato", "Pure Oil"];
+           else if (sp === 'ribombee') pool = ["Honey", "Greengrass Corn", "Pure Oil"];
+           else if (sp === 'sandslash') pool = ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
+           
+           if (cleanSkillName.includes("Ingredient Draw")) {
+             const share = compDailyYield / pool.length;
+             const ingIconsHtml = pool.map(name => {
+               const slug = name.toLowerCase().replace(/\s+/g,'');
+               const glow = activeMealIngredients[name] ? 'box-shadow: 0 0 6px 2px #fbbf24; border-radius: 50%;' : '';
+               return `<div style="display:flex; align-items:center; gap:2px;"><img src="assets/ingredients/${slug}.png" style="width:26px;height:26px;vertical-align:middle;${glow}" onerror="this.style.display='none'" title="${name}"/> <span style="font-size:0.75rem; font-weight:bold; color:#64748b;">+${share.toFixed(1)}</span></div>`;
+             }).join(' ');
+             compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</div>`;
+           } else {
+             compFormatted = `+${compDailyYield.toFixed(1)} Ing/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
+           }
          } else if (compSkillType === "strength" || compSkillType === "strength_random") {
            const rawStr = compDailyYield * areaBonusMult;
            dailySkillStrength += rawStr;
@@ -294,7 +344,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                 const extraBerries = expectedHelps * (1 - ingRate) * totalBerryPerHelp;
                 const extraIngs = expectedHelps * ingRate;
                 
-                const avgIngStr = getAverageIngredientStrength();
+                const avgIngStr = getAverageIngredientStrength(speciesName, activeMealIngredients);
                
                const rawStr = (extraBerries * berryStrength + extraIngs * avgIngStr) * areaBonusMult;
                dailySkillStrength += rawStr;
@@ -369,8 +419,15 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     });
     
     Object.entries(ingYields).forEach(([name, amt]) => {
-      const recipeMultiplier = activeMealIngredients[name] || 1;
-      dailyIngredientStrength += amt * (INGREDIENT_BASE_STRENGTH[name] ?? 90) * recipeMultiplier * areaBonusMult;
+      const mealData = activeMealIngredients[name];
+      if (mealData) {
+        const base = INGREDIENT_BASE_STRENGTH[name] ?? 90;
+        const boostedQty = Math.min(amt, mealData.target);
+        const excessQty = Math.max(0, amt - mealData.target);
+        dailyIngredientStrength += ((boostedQty * base * mealData.multiplier) + (excessQty * base)) * areaBonusMult;
+      } else {
+        dailyIngredientStrength += amt * (INGREDIENT_BASE_STRENGTH[name] ?? 90) * areaBonusMult;
+      }
     });
   }
 
@@ -384,6 +441,11 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   if (subskills.some(sk => sk.name === "Inventory Up L" && level >= sk.level)) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && level >= sk.level)) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && level >= sk.level)) inventory += 6;
+
+  // Final Safety Fallbacks
+  if (isNaN(dailyBerryStrength) || !isFinite(dailyBerryStrength)) dailyBerryStrength = 0;
+  if (isNaN(dailyIngredientStrength) || !isFinite(dailyIngredientStrength)) dailyIngredientStrength = 0;
+  if (isNaN(dailySkillStrength) || !isFinite(dailySkillStrength)) dailySkillStrength = 0;
 
   return {
     specialty: stats.specialty,
@@ -407,6 +469,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     totalBerries: totalBerries.toFixed(2),
     dailyBerryStrength: Math.floor(dailyBerryStrength),
     dailyIngredientStrength: Math.floor(dailyIngredientStrength),
-    dailySkillStrength: Math.floor(dailySkillStrength)
+    dailySkillStrength: Math.floor(dailySkillStrength),
+    totalStrength: Math.floor(dailyBerryStrength + dailyIngredientStrength + dailySkillStrength)
   };
 }

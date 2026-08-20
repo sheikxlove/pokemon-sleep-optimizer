@@ -41,6 +41,7 @@ import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=6';
 import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=6";
 import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from "./pokemonData.js?v=6";
 import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
+export let currentRenderedRows = [];
 
 export function setupMaxSkillToggle() {
   const toggle = document.getElementById('max-skill-toggle');
@@ -150,7 +151,9 @@ function renderGGBerryPicker() {
         if (newFavs.length < 3) newFavs.push(b);
         else { newFavs.shift(); newFavs.push(b); }
       }
-      setCustomFavoriteBerry(newFavs[0]||'', newFavs[1]||'', newFavs[2]||'');
+      setCustomFavoriteBerry(0, newFavs[0] || '');
+      setCustomFavoriteBerry(1, newFavs[1] || '');
+      setCustomFavoriteBerry(2, newFavs[2] || '');
       renderGGBerryPicker();
       updateIslandTriggerCard();
       renderApp();
@@ -239,26 +242,34 @@ function updateMealTriggerCard() {
 
 function computeActiveMealIngredients() {
   const newActive = {};
+  if (!window.RECIPES_DATA_MAP && window.RECIPES_DATA) {
+    window.RECIPES_DATA_MAP = {};
+    window.RECIPES_DATA.forEach(r => window.RECIPES_DATA_MAP[r.name] = r);
+  }
+  
   [1, 2, 3].forEach(slotId => {
     const recipeName = activeMealSlots[slotId]?.name;
-    if (!recipeName) return;
+    if (!recipeName || !window.RECIPES_DATA_MAP) return;
     
-    const recipe = window.RECIPES_DATA.find(r => r.name === recipeName);
+    const recipe = window.RECIPES_DATA_MAP[recipeName];
     if (recipe) {
       let totalIngStr = 0;
-      Object.entries(recipe.ingredients).forEach(([name, count]) => {
-        totalIngStr += count * (INGREDIENT_BASE_STRENGTH[name] || 90);
+      Object.entries(recipe.ingredients || {}).forEach(([name, count]) => {
+        totalIngStr += (Number(count) || 0) * (INGREDIENT_BASE_STRENGTH[name] || 90);
       });
-      const multiplier = totalIngStr > 0 ? (recipe.maxPower / totalIngStr) : 1;
+      const maxPower = Number(recipe.maxPower) || 0;
+      let multiplier = (totalIngStr > 0 && maxPower > 0) ? (maxPower / totalIngStr) : 1;
+      if (isNaN(multiplier) || !isFinite(multiplier)) multiplier = 1;
       
-      Object.keys(recipe.ingredients).forEach(ing => {
-        if (!newActive[ing] || multiplier > newActive[ing]) {
-          newActive[ing] = multiplier;
+      Object.entries(recipe.ingredients || {}).forEach(([ing, count]) => {
+        if (!newActive[ing]) newActive[ing] = { target: 0, multiplier: 1 };
+        newActive[ing].target += (Number(count) || 0);
+        if (multiplier > newActive[ing].multiplier) {
+          newActive[ing].multiplier = multiplier;
         }
       });
     }
   });
-  
   setActiveMealIngredients(newActive);
 }
 
@@ -324,7 +335,7 @@ function buildMealRecipeGrid() {
         updateMealTriggerCard();
         updateModalMealSummary();
         updateMealRecipeVisibility();
-        renderApp();
+        updateRosterMealSynergy();
       });
     });
     grid.appendChild(card);
@@ -1055,7 +1066,7 @@ export function renderRosterTable(data) {
     });
   }
   
-  let filteredDataRows = baseFiltered.map((mon, idx) => {
+  currentRenderedRows = baseFiltered.map((mon, idx) => {
     const species = getVal(mon, 'Pokemon') || '';
     const stats = getPokemonStats(species);
     const lvl = parseInt(getVal(mon, 'Level')) || 30;
@@ -1087,34 +1098,48 @@ export function renderRosterTable(data) {
       statusVal: getVal(mon, 'Status'),
       stats: stats,
       calcBerries: sim ? parseFloat(sim.totalBerries) : 0,
-      dailyBerryStr: sim ? sim.dailyBerryStrength : 0,
+      cleanSkillName: (() => {
+        const name = typeof (getVal(mon, 'Main Skill') || stats?.main_skill) === 'object' ? (getVal(mon, 'Main Skill') || stats?.main_skill).name : (getVal(mon, 'Main Skill') || stats?.main_skill || '');
+        if (name.includes('(')) {
+          const match = name.match(/(.*?)\s*\((.*?)\)/);
+          if (match) return MAIN_SKILLS_DB[match[2].trim()] ? match[2].trim() : match[1].trim();
+        }
+        return name.trim();
+      })(),
+      skillLevel: sim ? sim.skillLevel : (parseInt(getVal(mon, 'Skill Level')) || 1),
       calcSkills: sim ? parseFloat(sim.expectedSkills) : 0,
+      dailyBerryStr: sim ? sim.dailyBerryStrength : 0,
+      dailyIngStr: sim ? sim.dailyIngredientStrength : 0,
       dailySkillStr: sim ? sim.dailySkillStrength : 0,
       ingredientCount: sim ? sim.slotYields.reduce((sum, slot) => sum + (slot ? slot.amount : 0), 0) : 0,
-      dailyIngStr: sim ? sim.dailyIngredientStrength : 0,
       strNum: sim ? (sim.dailyBerryStrength + sim.dailyIngredientStrength + sim.dailySkillStrength) : 0,
       simulatedSlotYields: sim ? sim.slotYields : [],
-      skillLevel: sim ? sim.skillLevel : 1,
       skillType: sim ? sim.skillType : '',
       dailySkillYield: sim ? sim.dailySkillYield : 0,
       skillYields: sim ? sim.skillYields : []
     };
   });
 
-  filteredDataRows.sort((a, b) => {
+  currentRenderedRows.sort((a, b) => {
     let valA, valB;
     if (sortColumn === 'dex') { valA = parseInt(getVal(a, 'National Dex #') || getVal(a, 'Dex')) || 9999; valB = parseInt(getVal(b, 'National Dex #') || getVal(b, 'Dex')) || 9999; }
-    else if (['amtA', 'amtB', 'amtC'].includes(sortColumn)) { const key = sortColumn.replace('amt', 'Amount '); valA = parseFloat(getVal(a, key)) || 0; valB = parseFloat(getVal(b, key)) || 0; }
-    else { const colMap = { species: 'Pokemon', nickname: 'Nickname', level: 'Level', status: 'Status' }; valA = (getVal(a, colMap[sortColumn]) || '').toString().toLowerCase(); valB = (getVal(b, colMap[sortColumn]) || '').toString().toLowerCase(); }
-    switch (sortColumn) {
-      case 'dex': valA = a.dex; valB = b.dex; break;
-      case 'species': valA = a.species.toLowerCase(); valB = b.species.toLowerCase(); break;
-      case 'berries': valA = a.calcBerries; valB = b.calcBerries; break;
-      case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
-      case 'totalStr': valA = a.strNum; valB = b.strNum; break;
-      case 'ingredientCount': valA = a.ingredientCount; valB = b.ingredientCount; break;
-      case 'level': valA = a.level; valB = b.level; break;
-      default: valA = a.dex; valB = b.dex;
+    if (['amtA', 'amtB', 'amtC'].includes(sortColumn)) { 
+      const key = sortColumn.replace('amt', 'Amount '); 
+      valA = parseFloat(getVal(a.mon, key)) || 0; 
+      valB = parseFloat(getVal(b.mon, key)) || 0; 
+    } else if (['species', 'nickname', 'level', 'status'].includes(sortColumn)) { 
+      const colMap = { species: 'Pokemon', nickname: 'Nickname', level: 'Level', status: 'Status' }; 
+      valA = (getVal(a.mon, colMap[sortColumn]) || '').toString().toLowerCase(); 
+      valB = (getVal(b.mon, colMap[sortColumn]) || '').toString().toLowerCase(); 
+    } else {
+      switch (sortColumn) {
+        case 'dex': valA = a.dex; valB = b.dex; break;
+        case 'berries': valA = a.calcBerries; valB = b.calcBerries; break;
+        case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
+        case 'totalStr': valA = a.strNum; valB = b.strNum; break;
+        case 'ingredientCount': valA = a.ingredientCount; valB = b.ingredientCount; break;
+        default: valA = a.dex; valB = b.dex;
+      }
     }
     if (valA < valB) return sortDirection === 'asc' ? -1 : 1; if (valA > valB) return sortDirection === 'asc' ? 1 : -1; return 0;
   });
@@ -1132,7 +1157,7 @@ export function renderRosterTable(data) {
   };
 
   let htmlStr = '';
-  filteredDataRows.forEach(row => {
+  currentRenderedRows.forEach(row => {
     // Berry Column
     const berryName = row.stats ? row.stats.berry : '';
     const isFavorite = getActiveFavoriteBerries().includes(berryName);
@@ -1192,8 +1217,14 @@ export function renderRosterTable(data) {
         if (!sy || sy.amount <= 0) return;
         if (!aggIngs[sy.name]) aggIngs[sy.name] = { amount: 0, strength: 0 };
         aggIngs[sy.name].amount += sy.amount;
-        const mult = activeMealIngredients[sy.name] || 1;
-        aggIngs[sy.name].strength += sy.amount * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0) * mult;
+        const mealData = activeMealIngredients[sy.name];
+        if (mealData) {
+          const boostedQty = Math.min(sy.amount, mealData.target);
+          const excessQty = Math.max(0, sy.amount - mealData.target);
+          aggIngs[sy.name].strength += ((boostedQty * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0) * mealData.multiplier) + (excessQty * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0)));
+        } else {
+          aggIngs[sy.name].strength += sy.amount * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0);
+        }
       });
     }
 
@@ -1241,9 +1272,9 @@ export function renderRosterTable(data) {
 
     // Total Strength Gauge
     const totalStrNum = row.strNum || 1;
-    const bPct = (row.dailyBerryStr / totalStrNum) * 100;
-    const iPct = (row.dailyIngStr / totalStrNum) * 100;
-    const sPct = (row.dailySkillStr / totalStrNum) * 100;
+    const bPct = (row.dailyBerryStr / totalStrNum) * 100 || 0;
+    const iPct = (row.dailyIngStr / totalStrNum) * 100 || 0;
+    const sPct = (row.dailySkillStr / totalStrNum) * 100 || 0;
     const gaugeHTML = `
       <div style="display:flex; width:100%; height:6px; border-radius:3px; overflow:hidden; background:#e2e8f0; margin-top:4px;">
         <div style="width:${bPct}%; background:#16a34a;" title="Berry: ${bPct.toFixed(1)}%"></div>
@@ -1540,8 +1571,8 @@ function populateFilterModal() {
     if (spec) allSpecialties.add(spec);
   });
 
-  // All skills from MAIN_SKILLS_DB keys (the authoritative source)
-  const allSkills = new Set(Object.keys(MAIN_SKILLS_DB).sort());
+  // All skills from MAIN_SKILLS_DB keys (the authoritative source), excluding generic templates
+  const allSkills = new Set(Object.keys(MAIN_SKILLS_DB).filter(k => !k.includes('#')).sort());
 
   // Ingredient grid — icon-only, no text labels, 30px icons
   const ingGrid = document.getElementById('filter-ing-grid');
@@ -1596,6 +1627,9 @@ export function toggleFilter(category, value, el) {
     // Re-populate to get consistent styling
     populateFilterModal();
   }
+  
+  // Auto-apply filters when toggled
+  applyFilters();
 }
 
 export function applyFilters() {
@@ -2199,3 +2233,115 @@ window.openEditMonModal = openEditMonModal;
 window.deleteRosterMon = deleteRosterMon;
 window.openAddMonModal = openAddMonModal;
 window.closeAddMonModal = closeAddMonModal;
+
+export function updateRosterMealSynergy() {
+  if (!currentRenderedRows || !currentRenderedRows.length) return;
+  const tbody = document.getElementById('roster-table-body');
+  if (!tbody) return;
+
+  const areaBonusMult = 1 + (currentAreaBonus / 100);
+
+  currentRenderedRows.forEach((row, idx) => {
+    const tr = tbody.children[idx];
+    if (!tr) return;
+
+    row.sim = calcProduction(
+      row.species, row.simLvl, row.nature, row.subskills,
+      getVal(row.mon, 'Ingredient B'), getVal(row.mon, 'Ingredient C'),
+      getInferedEvolutions(row.mon), parseInt(getVal(row.mon, 'Skill Seeds')) || 0,
+      getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients
+    );
+    row.dailyIngStr = row.sim.dailyIngredientStrength;
+    row.dailySkillStr = row.sim.dailySkillStrength;
+    row.dailyBerryStr = row.sim.dailyBerryStrength;
+    row.totalStr = row.sim.totalStrength;
+    row.simulatedSlotYields = row.sim.slotYields;
+    row.skillYields = row.sim.skillYields;
+
+    const aggIngs = {};
+    if (row.ingredientCount > 0 && row.simulatedSlotYields) {
+      row.simulatedSlotYields.forEach(sy => {
+        if (!sy || sy.amount <= 0) return;
+        if (!aggIngs[sy.name]) aggIngs[sy.name] = { amount: 0, strength: 0 };
+        aggIngs[sy.name].amount += sy.amount;
+      });
+      Object.entries(aggIngs).forEach(([iName, iData]) => {
+        const mealData = activeMealIngredients[iName];
+        if (mealData) {
+          const base = INGREDIENT_BASE_STRENGTH[iName] || 90;
+          const boostedQty = Math.min(iData.amount, mealData.target);
+          const excessQty = Math.max(0, iData.amount - mealData.target);
+          aggIngs[iName].strength = ((boostedQty * base * mealData.multiplier) + (excessQty * base)) * areaBonusMult;
+        } else {
+          aggIngs[iName].strength = iData.amount * (INGREDIENT_BASE_STRENGTH[iName] || 90) * areaBonusMult;
+        }
+      });
+    }
+
+    let ingHTML = `<div style="display:flex; flex-direction:column; gap:4px;">`;
+    if (Object.keys(aggIngs).length > 0) {
+      Object.entries(aggIngs).forEach(([iName, iData]) => {
+        const isMatched = !!activeMealIngredients[iName];
+        const glowStyle = isMatched ? `box-shadow: 0 0 6px 2px rgba(16,185,129,0.4); background: #ecfdf5; border-color: #34d399;` : `background:#f8fafc; border:1px solid #e2e8f0;`;
+        const valColor = isMatched ? `color:#059669;` : ``;
+        ingHTML += `
+          <div style="display:flex; align-items:center; gap:6px; font-size:0.85rem; padding:2px 6px; border-radius:6px; border:1px solid transparent; width:fit-content; ${glowStyle}">
+            <img src="assets/ingredients/${slugify(iName)}.png" style="width:26px;height:26px;" />
+            <strong style="width:32px; ${valColor}">${iData.amount.toFixed(1)}</strong>
+            <span style="font-size:0.75rem; color:#d97706; font-weight:bold; margin-left:8px;">+${Math.floor(iData.strength).toLocaleString()}</span>
+          </div>
+        `;
+      });
+    } else {
+      ingHTML += `<span style="color:#94a3b8; font-size:0.85rem;">---</span>`;
+    }
+    ingHTML += `</div>`;
+
+    let skillYieldStr = '';
+    if (row.skillYields && row.skillYields.length > 0) {
+      skillYieldStr = row.skillYields.map(sy => {
+        let color = '#64748b';
+        if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
+        if (sy.formatted.includes('Ing/day')) color = '#10b981';
+        if (sy.formatted.includes('Energy')) color = '#f59e0b';
+        if (sy.formatted.includes('Shards')) color = '#8b5cf6';
+        if (sy.formatted.includes('Pot/day')) color = '#ef4444';
+        if (sy.formatted.includes('Crit Rate')) color = '#ec4899';
+        return `<div style="font-size:0.8rem; color:${color}; font-weight:bold;">${sy.formatted}</div>`;
+      }).join('');
+    } else {
+       skillYieldStr = `<div style="font-size:0.8rem; color:#64748b; font-weight:bold;">Varies</div>`;
+    }
+    
+    tr.children[2].innerHTML = ingHTML;
+    
+    const skillLvl = row.skillLevel || 1;
+    tr.children[3].innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:2px; font-size:0.85rem;">
+        <div style="font-size:0.7rem; color:#64748b; line-height:1; font-weight:bold; white-space:nowrap;">${row.cleanSkillName} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span></div>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs
+        </div>
+        ${skillYieldStr}
+      </div>
+    `;
+
+    const tStr = row.totalStr || 1;
+    const bPct = (row.sim.dailyBerryStrength / tStr) * 100 || 0;
+    const iPct = (row.sim.dailyIngredientStrength / tStr) * 100 || 0;
+    const sPct = (row.sim.dailySkillStrength / tStr) * 100 || 0;
+    const gaugeHTML = `
+      <div style="display:flex; width:100%; height:6px; border-radius:3px; overflow:hidden; background:#e2e8f0; margin-top:4px;">
+        <div style="width:${bPct}%; background:#16a34a;" title="Berry: ${bPct.toFixed(1)}%"></div>
+        <div style="width:${iPct}%; background:#d97706;" title="Ingredient: ${iPct.toFixed(1)}%"></div>
+        <div style="width:${sPct}%; background:#0ea5e9;" title="Skill: ${sPct.toFixed(1)}%"></div>
+      </div>
+    `;
+    tr.children[4].innerHTML = `
+      <div style="display:flex; flex-direction:column; min-width:80px;">
+        <strong style="color:#15803d; font-size:1.1rem;">${Math.floor(row.totalStr).toLocaleString()}</strong>
+        ${gaugeHTML}
+      </div>
+    `;
+  });
+}

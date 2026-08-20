@@ -3,6 +3,24 @@ const RECIPES_DATA = [
   // 1. CURRIES & STEWS
   // -----------------------
   {
+    name: 'Bounce Curry Udon',
+    category: 'Curry',
+    potSize: 112,
+    basePower: 25539,
+    maxPower: 91430,
+    image: 'bouncecurryudon.png',
+    ingredients: { "Warming Ginger": 39, "Tasty Mushroom": 31, "Fiery Herb": 22, "Bean Sausage": 20 }
+  },
+  {
+    name: 'Greengrass Curry Bun',
+    category: 'Curry',
+    potSize: 63,
+    basePower: 10945,
+    maxPower: 39183,
+    image: 'greengrasscurrybun.png',
+    ingredients: { "Warming Ginger": 20, "Fiery Herb": 20, "Greengrass Soybeans": 8, "Pure Oil": 15 }
+  },
+  {
     name: '"Cut" Sukiyaki Curry',
     category: 'Curry',
     potSize: 101,

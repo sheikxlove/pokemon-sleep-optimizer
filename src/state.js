@@ -408,14 +408,14 @@ export function setActiveModalSlot(slot) { activeModalSlot = slot; }
 // 2. ISLAND DATABASE & FAVORITE BERRIES
 // ============================================================================
 export const ISLAND_DB = {
-  "Greengrass Isle": { type: "custom", defaultBerries: ["Oran", "Leppa", "Pecha"] },
+  "Greengrass Isle": { type: "custom", defaultBerries: [] },
   "Cyan Beach": { type: "fixed", berries: ["Oran", "Pecha", "Pamtre"] },
   "Taupe Hollow": { type: "fixed", berries: ["Figy", "Leppa", "Sitrus"] },
   "Snowdrop Tundra": { type: "fixed", berries: ["Wiki", "Persim", "Rawst"] },
   "Lapis Lakeside": { type: "fixed", berries: ["Mago", "Durin", "Cheri"] },
   "Old Gold Power Plant": { type: "fixed", berries: ["Grepa", "Bluk", "Belue"] },
   "Amber Canyon": { type: "fixed", berries: ["Chesto", "Lum", "Yache"] },
-  "Greengrass Expert": { type: "custom", defaultBerries: ["Oran", "Leppa", "Pecha"], expertBonus: true },
+  "Greengrass Expert": { type: "custom", defaultBerries: [], expertBonus: true },
   "Cyan Expert": { type: "fixed", berries: ["Oran", "Pecha", "Pamtre"], expertBonus: true }
 };
 

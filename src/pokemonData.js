@@ -3854,7 +3854,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 462,
     "name": "Magnezone",
     "specialty": "Skills",
-    "berry": "Grepa",
+    "berry": "Belue",
     "base_freq_s": 3100,
     "base_ing_rate": 0.179,
     "base_skill_rate": 0.062,
@@ -4724,7 +4724,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 777,
     "name": "Togedemaru",
     "specialty": "Skills",
-    "berry": "Grepa",
+    "berry": "Belue",
     "base_freq_s": 2700,
     "base_ing_rate": 0.169,
     "base_skill_rate": 0.055,
@@ -4862,7 +4862,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 845,
     "name": "Cramorant",
     "specialty": "Ingredients",
-    "berry": "Oran",
+    "berry": "Pamtre",
     "base_freq_s": 2700,
     "base_ing_rate": 0.165,
     "base_skill_rate": 0.039,
@@ -5000,7 +5000,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 908,
     "name": "Meowscarada",
     "specialty": "Ingredients",
-    "berry": "Durin",
+    "berry": "Wiki",
     "base_freq_s": 2600,
     "base_ing_rate": 0.19,
     "base_skill_rate": 0.022,
@@ -5046,7 +5046,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 911,
     "name": "Skeledirge",
     "specialty": "Ingredients",
-    "berry": "Leppa",
+    "berry": "Bluk",
     "base_freq_s": 2700,
     "base_ing_rate": 0.268,
     "base_skill_rate": 0.062,
@@ -5289,5 +5289,12 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
       MAIN_SKILLS_DB[skill.skill_name] = [];
     }
     MAIN_SKILLS_DB[skill.skill_name].push(skill);
+    
+    if (skill.skill_variant && skill.skill_variant !== skill.skill_name) {
+      if (!MAIN_SKILLS_DB[skill.skill_variant]) {
+        MAIN_SKILLS_DB[skill.skill_variant] = [];
+      }
+      MAIN_SKILLS_DB[skill.skill_variant].push(skill);
+    }
   });
 }
