@@ -198,7 +198,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       const part1 = match[1].trim();
       const part2 = match[2].trim();
       
-      if (MAIN_SKILLS_DB[part2]) {
+      if (MAIN_SKILLS_DB[part1]) {
+        cleanSkillName = part1;
+        if (!parsedVariant) parsedVariant = part2;
+      } else if (MAIN_SKILLS_DB[part2]) {
         cleanSkillName = part2;
       } else {
         cleanSkillName = part1;
@@ -243,6 +246,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
        // Skip conditional bonuses that require specific team composition
        if (cn.includes("Condition (") || cn.includes("By Pokémon")) return;
        
+       // Skip Extra Helps if it's Energizing Cheer S / Nuzzle (not Heal Pulse)
+       if (cleanSkillName === "Heal Pulse" && cn.includes("Extra Helps") && !rawSkill.includes("Heal Pulse")) return;
+       
        let actualSkillLevel = finalSkillLevel;
        if (component.levels && component.levels.length > 0) {
          // Clamp to the max level AVAILABLE IN THIS COMPONENT (not just count)
@@ -260,6 +266,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
        if (levelData || component.levels.length === 0) {
          let compSkillType = component.metric_type;
          let compSkillValue = 0;
+         let compTeamBonus = 0;
          
          if (levelData) {
             if (typeof levelData.value === 'object') {
@@ -270,11 +277,14 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               } else if (levelData.value.same_type_x1) {
                // Baseline assumption: only 1 of the same type on team
                compSkillValue = levelData.value.same_type_x1.self || 0;
+               compTeamBonus = levelData.value.same_type_x1.member || 0;
              } else if (levelData.value.species_1) {
                // Baseline assumption: Latios is the only Dragon-type on field
                compSkillValue = levelData.value.species_1.self || 0;
+               compTeamBonus = levelData.value.species_1.member || 0;
              } else if (levelData.value.base !== undefined) {
                compSkillValue = levelData.value.base;
+               compTeamBonus = levelData.value.team_bonus || 0;
              } else if (levelData.value.pokemon !== undefined || levelData.value.condition !== undefined) {
                // Conditional bonus (e.g. "Latias on team" extra berries) - skip as unpredictable
                return;
@@ -317,21 +327,48 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                return `<div style="display:flex; align-items:center; gap:2px;"><img src="assets/ingredients/${slug}.png" style="width:26px;height:26px;vertical-align:middle;${glow}" onerror="this.style.display='none'" title="${name}"/> <span style="font-size:0.75rem; font-weight:bold; color:#64748b;">+${share.toFixed(1)}</span></div>`;
              }).join(' ');
              compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</div>`;
+           } else if (cleanSkillName === "Present" || cleanSkillName === "Ingredient Magnet S") {
+             compFormatted = `<div style="display:flex; align-items:center;"><img src="assets/ingredients/fancyapple.png" style="width:26px;height:26px;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(1)} Ing/day</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</div>`;
            } else {
              compFormatted = `+${compDailyYield.toFixed(1)} Ing/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
            }
          } else if (compSkillType === "strength" || compSkillType === "strength_random") {
-           const rawStr = compDailyYield * areaBonusMult;
-           dailySkillStrength += rawStr;
-           compFormatted = `⚡️ +${Math.floor(rawStr).toLocaleString()} Str`;
+            if (cleanSkillName === "Dream Shard Magnet S") return;
+            const rawStr = compDailyYield * areaBonusMult;
+            dailySkillStrength += rawStr;
+            compFormatted = `⚡️ +${Math.floor(rawStr).toLocaleString()} Str`;
          } else if (compSkillType === "energy") {
-           compFormatted = `🔋 +${compDailyYield.toFixed(1)} Energy/day`;
+           if (cleanSkillName === "Lunar Blessing") {
+             compFormatted = `⚡ +${compDailyYield.toFixed(1)} Energy/day (Team)`;
+           } else if (cleanSkillName === "Energy for Everyone S") {
+             const selfEnergy = `⚡ +${compDailyYield.toFixed(1)} Energy/day (Self)`;
+             const teamEnergy = `⚡ +${(compDailyYield * 4).toFixed(1)} Energy/day (All 4 Teammates)`;
+             compFormatted = `${selfEnergy}<br>${teamEnergy}`;
+           } else if (cleanSkillName === "Heal Pulse" && !rawSkill.includes("Heal Pulse")) {
+             compFormatted = `⚡ +${compDailyYield.toFixed(1)} Energy/day (1 random teammate)`;
+           } else {
+             compFormatted = `⚡ +${compDailyYield.toFixed(1)} Energy/day`;
+           }
          } else if (compSkillType === "dream_shards") {
            compFormatted = `💠 +${Math.floor(compDailyYield).toLocaleString()} Shards/day`;
          } else if (compSkillType === "berries") {
-           const rawStr = compDailyYield * berryStrength * areaBonusMult;
-           dailySkillStrength += rawStr;
-           compFormatted = `<img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:2px;" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(1)} Berries/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
+           if (component.component_name.includes("Berry Burst") || cleanSkillName === "Draco Meteor" || cleanSkillName === "Lunar Blessing") {
+              const rawStr = compDailyYield * berryStrength * areaBonusMult;
+              dailySkillStrength += rawStr;
+              const selfBerriesFormatted = `+${compDailyYield.toFixed(1)} <img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:20px;height:20px;vertical-align:middle;" onerror="this.style.display='none'"/>/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
+              skillYields.push({ type: compSkillType + "_self", value: compSkillValue, dailyYield: compDailyYield, formatted: selfBerriesFormatted });
+              
+              if (compTeamBonus > 0) {
+                const teamDailyYield = compTeamBonus * 4 * expectedSkills;
+                const teamBerriesFormatted = `+${teamDailyYield.toFixed(1)} Team Berries/day (Strength varies)`;
+                skillYields.push({ type: compSkillType + "_team", value: compTeamBonus * 4, dailyYield: teamDailyYield, formatted: teamBerriesFormatted });
+              }
+              return; // Skip normal berries block
+           } else {
+             const rawStr = compDailyYield * berryStrength * areaBonusMult;
+             dailySkillStrength += rawStr;
+             compFormatted = `<img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:2px;" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(1)} Berries/day (+${Math.floor(rawStr).toLocaleString()} Str)`;
+           }
          } else if (compSkillType === "item_proc") {
               const cn = component.component_name;
               if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
@@ -363,10 +400,18 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  return `<img src="assets/ingredients/${slug}.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;${glow}" onerror="this.style.display='none'"/>+${qty.toFixed(1)}`;
                }).join(' ');
                
-                compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div>+${Math.floor(rawStr).toLocaleString()} Str`;
+               if (cleanSkillName === "Heal Pulse" && rawSkill.includes("Heal Pulse")) {
+                 const helpsLine = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div>`;
+                 const strLine = `+${Math.floor(rawStr).toLocaleString()} Str`;
+                 skillYields.push({ type: compSkillType + "_items", value: compSkillValue, dailyYield: compDailyYield, formatted: helpsLine });
+                 skillYields.push({ type: compSkillType + "_str", value: compSkillValue, dailyYield: compDailyYield, formatted: strLine });
+                 return;
+               } else {
+                 compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div><div style="font-weight:bold; color:#0ea5e9;">+${Math.floor(rawStr).toLocaleString()} Str</div>`;
+               }
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * 0.20; // user requested 1/5 probability
-             compFormatted = `<img src="assets/items/handy_candy_s.png" style="width:26px;height:26px;vertical-align:middle;margin-right:2px;" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(1)} Candies/day`;
+             compFormatted = `<div style="display:flex; align-items:center;"><img src="assets/items/handy_candy_s.png" style="width:26px;height:26px;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)} Candy/day</div>`;
            } else {
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
@@ -384,23 +429,6 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
          });
        }
      });
-  }
-
-  // Post-process: Merge Heal Pulse energy + ALL extra helps into ONE combined line
-  if (cleanSkillName === "Heal Pulse" && skillYields.length >= 2) {
-    const energyIdx = skillYields.findIndex(sy => sy.type === 'energy');
-    const helpsEntries = skillYields.filter(sy => sy.type === 'item_proc');
-    if (energyIdx >= 0 && helpsEntries.length > 0) {
-      const energyYield = skillYields[energyIdx];
-      // Sum all item_proc yields and use the first formatted output
-      const totalHelpsDailyYield = helpsEntries.reduce((s, h) => s + h.dailyYield, 0);
-      const helpsFormatted = helpsEntries[0].formatted; // use formatted from base helps (production already calculated)
-      // Use the full energy yield instead of 1/5 scaling
-      const scaledEnergy = energyYield.dailyYield;
-      const mergedFormatted = `🔋 +${scaledEnergy.toFixed(1)} Energy/day<br>${helpsFormatted}`;
-      const merged = { type: 'energy', value: energyYield.value, dailyYield: scaledEnergy, formatted: mergedFormatted };
-      skillYields = [merged, ...skillYields.filter(sy => sy.type !== 'energy' && sy.type !== 'item_proc')];
-    }
   }
 
   const ingYields = {};

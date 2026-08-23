@@ -1756,31 +1756,29 @@ main {
 /* Modal Grids */
 .island-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
 }
 .island-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
+  gap: 4px;
+  padding: 8px;
   background: #f8fafc;
   border: 2px solid #e2e8f0;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s ease;
   text-align: center;
 }
 .island-card img {
-  width: 100px;
-  height: 100px;
+  width: 70px;
+  height: 70px;
   object-fit: cover;
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0,0,0,0.1);
 }
 .island-card:hover {
-  transform: scale(1.05);
   border-color: #3b82f6;
   background: #eff6ff;
 }
@@ -1790,9 +1788,10 @@ main {
   box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
 }
 .island-card .island-name {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: bold;
   color: #334155;
+  line-height: 1.1;
 }
 
 .recipe-card-grid {

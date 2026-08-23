@@ -111,6 +111,9 @@ function renderIslandGrid() {
     `;
     card.addEventListener('click', () => {
       setCurrentIsland(island);
+      const bonusInput = document.getElementById('modal-area-bonus-input');
+      if (bonusInput) bonusInput.value = currentAreaBonus;
+      document.getElementById('island-picker-modal').style.display = 'none';
       renderIslandGrid();
       updateIslandTriggerCard();
       renderApp();
@@ -138,22 +141,26 @@ function renderGGBerryPicker() {
     const isFav = customFavoriteBerries.includes(b);
     const div = document.createElement('div');
     div.style.cursor = 'pointer';
-    div.style.padding = '4px';
-    div.style.borderRadius = '8px';
+    div.style.padding = '2px';
+    div.style.borderRadius = '6px';
     div.style.background = isFav ? '#dbeafe' : 'transparent';
     div.style.border = isFav ? '2px solid #3b82f6' : '2px solid transparent';
-    div.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:28px;height:28px;" title="${b}">`;
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:24px;height:24px;" title="${b}">`;
     div.addEventListener('click', () => {
-      let newFavs = [...customFavoriteBerries];
       if (isFav) {
-        newFavs = newFavs.filter(fav => fav !== b);
+        const idx = customFavoriteBerries.indexOf(b);
+        if (idx !== -1) customFavoriteBerries.splice(idx, 1);
       } else {
-        if (newFavs.length < 3) newFavs.push(b);
-        else { newFavs.shift(); newFavs.push(b); }
+        if (customFavoriteBerries.length < 3) {
+          customFavoriteBerries.push(b);
+        } else {
+          customFavoriteBerries.shift();
+          customFavoriteBerries.push(b);
+        }
       }
-      setCustomFavoriteBerry(0, newFavs[0] || '');
-      setCustomFavoriteBerry(1, newFavs[1] || '');
-      setCustomFavoriteBerry(2, newFavs[2] || '');
       renderGGBerryPicker();
       updateIslandTriggerCard();
       renderApp();
@@ -1120,19 +1127,24 @@ export function renderRosterTable(data) {
     };
   });
 
+  const sortSelectEl = document.getElementById('sort-select');
+  const activeSortCol = sortSelectEl ? sortSelectEl.value : sortColumn;
+  const sortDirBtnEl = document.getElementById('sort-dir-btn');
+  const activeSortDir = sortDirBtnEl ? (sortDirBtnEl.textContent.includes('Asc') ? 'asc' : 'desc') : sortDirection;
+
   currentRenderedRows.sort((a, b) => {
     let valA, valB;
-    if (sortColumn === 'dex') { valA = parseInt(getVal(a, 'National Dex #') || getVal(a, 'Dex')) || 9999; valB = parseInt(getVal(b, 'National Dex #') || getVal(b, 'Dex')) || 9999; }
-    if (['amtA', 'amtB', 'amtC'].includes(sortColumn)) { 
-      const key = sortColumn.replace('amt', 'Amount '); 
+    if (activeSortCol === 'dex') { valA = parseInt(getVal(a, 'National Dex #') || getVal(a, 'Dex')) || 9999; valB = parseInt(getVal(b, 'National Dex #') || getVal(b, 'Dex')) || 9999; }
+    if (['amtA', 'amtB', 'amtC'].includes(activeSortCol)) { 
+      const key = activeSortCol.replace('amt', 'Amount '); 
       valA = parseFloat(getVal(a.mon, key)) || 0; 
       valB = parseFloat(getVal(b.mon, key)) || 0; 
-    } else if (['species', 'nickname', 'level', 'status'].includes(sortColumn)) { 
+    } else if (['species', 'nickname', 'level', 'status'].includes(activeSortCol)) { 
       const colMap = { species: 'Pokemon', nickname: 'Nickname', level: 'Level', status: 'Status' }; 
-      valA = (getVal(a.mon, colMap[sortColumn]) || '').toString().toLowerCase(); 
-      valB = (getVal(b.mon, colMap[sortColumn]) || '').toString().toLowerCase(); 
+      valA = (getVal(a.mon, colMap[activeSortCol]) || '').toString().toLowerCase(); 
+      valB = (getVal(b.mon, colMap[activeSortCol]) || '').toString().toLowerCase(); 
     } else {
-      switch (sortColumn) {
+      switch (activeSortCol) {
         case 'dex': valA = a.dex; valB = b.dex; break;
         case 'berries': valA = a.calcBerries; valB = b.calcBerries; break;
         case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
@@ -1141,7 +1153,7 @@ export function renderRosterTable(data) {
         default: valA = a.dex; valB = b.dex;
       }
     }
-    if (valA < valB) return sortDirection === 'asc' ? -1 : 1; if (valA > valB) return sortDirection === 'asc' ? 1 : -1; return 0;
+    if (valA < valB) return activeSortDir === 'asc' ? -1 : 1; if (valA > valB) return activeSortDir === 'asc' ? 1 : -1; return 0;
   });
 
   document.querySelectorAll('.sortable-th').forEach(th => {
@@ -1179,9 +1191,6 @@ export function renderRosterTable(data) {
 
     // Main Skill Column
     let cleanSkillName = row.stats ? row.stats.main_skill : '';
-    // Extract the base skill name (everything BEFORE the parenthesis)
-    const parenIdx = cleanSkillName.indexOf('(');
-    if (parenIdx > 0) cleanSkillName = cleanSkillName.substring(0, parenIdx).trim();
     const skillLvl = row.skillLevel || 1;
     let skillYieldStr = '';
     

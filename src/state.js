@@ -422,14 +422,30 @@ export const ISLAND_DB = {
 export let currentIsland = "Greengrass Isle";
 export let customFavoriteBerries = [...ISLAND_DB["Greengrass Isle"].defaultBerries];
 export let currentAreaBonus = 0;
+export let islandAreaBonuses = {};
+
+export function loadAreaBonuses() {
+  try {
+    const saved = localStorage.getItem('island_area_bonuses');
+    if (saved) {
+      islandAreaBonuses = JSON.parse(saved);
+    }
+  } catch(e) {}
+}
+// Automatically load on init
+loadAreaBonuses();
 
 export function setAreaBonus(bonus) {
   currentAreaBonus = Math.max(0, Math.min(85, parseInt(bonus) || 0));
+  islandAreaBonuses[currentIsland] = currentAreaBonus;
+  localStorage.setItem('island_area_bonuses', JSON.stringify(islandAreaBonuses));
 }
 
 export function setCurrentIsland(islandName) {
   if (ISLAND_DB[islandName]) {
     currentIsland = islandName;
+    currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+    
     if (ISLAND_DB[islandName].type === "custom") {
       // Keep existing custom berries if switching between custom islands, or reset if they are empty
       if (customFavoriteBerries.length !== 3) {
