@@ -63,13 +63,6 @@ export function runIngredientOptimizer() {
   const currentRoster = getCurrentRoster();
   const recipeDemandMap = getRecipeDemandMap();
 
-  const monGroupMap = {}; 
-  globalData.forEach(mon => { 
-    const nickname = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim(); 
-    if (!monGroupMap[nickname]) monGroupMap[nickname] = []; 
-    monGroupMap[nickname].push(mon); 
-  });
-
   const getTopCurrentProducer = (ing) => {
     let topMon = null, topYield = 0;
     currentRoster.forEach(m => {
@@ -79,8 +72,6 @@ export function runIngredientOptimizer() {
     return { topMon, topYield };
   };
 
-
-
   const candidateUpgrades = [];
   let ingredientsToEval = focusIng === 'GLOBAL_ALL' ? 
     Array.from(new Set(globalData.flatMap(m => ['Ingredient A', 'Ingredient B', 'Ingredient C'].map(k => getVal(m, k)).filter(Boolean)))) : 
@@ -88,13 +79,9 @@ export function runIngredientOptimizer() {
 
   ingredientsToEval.forEach(ingName => {
     const { topMon, topYield } = getTopCurrentProducer(ingName);
-    const topNick = topMon ? (getVal(topMon, 'Nickname') || getVal(topMon, 'Pokemon')) : null;
-
     const slotEfficiencyFloor = topYield > 0 ? Math.max(18.0, topYield * 0.35) : 10.0;
 
-    Object.keys(monGroupMap).forEach(nickname => {
-      const entries = monGroupMap[nickname];
-      const baseEntry = entries.find(e => parseInt(getVal(e, 'Level')) === 30) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+    currentRoster.forEach(baseEntry => {
       const baseLevel = parseInt(getVal(baseEntry, 'Level')) || 30;
 
       [30, 50, 60, 70].forEach(targetLvl => {
@@ -113,6 +100,8 @@ export function runIngredientOptimizer() {
 
           if (yieldGain <= 0 || targetAmt < slotEfficiencyFloor) return;
 
+          const nickname = getVal(baseEntry, 'Nickname') || getVal(baseEntry, 'Pokemon') || 'Mon';
+          const topNick = topMon ? (getVal(topMon, 'Nickname') || getVal(topMon, 'Pokemon')) : null;
           const isSameAsTop = topNick && nickname === topNick;
           const combined2SlotYield = isSameAsTop ? targetAmt : (topYield + targetAmt);
           const slotsUsed = isSameAsTop ? 1 : 2;
@@ -627,18 +616,19 @@ export function runAnchorOptimizer() {
 
   for (let i = 1; i <= 5; i++) {
     const valInput = document.getElementById(`slot-mon-val-${i}`);
-    const nick = valInput ? valInput.value : '';
-    if (!nick) continue;
+    const rawVal = valInput ? valInput.value : '';
+    if (!rawVal) continue;
 
     const statusVal = getToggleVal(`slot-status-toggles-${i}`) || 'Current';
-    const entries = globalData.filter(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === nick);
-
-    let chosenMon = null;
-    if (statusVal === 'Current') {
-      chosenMon = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
-    } else {
-      const targetLvl = parseInt(statusVal);
-      chosenMon = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+    let chosenMon = globalData.find(m => m.id && m.id === rawVal);
+    if (!chosenMon) {
+      const entries = globalData.filter(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === rawVal);
+      if (statusVal === 'Current') {
+        chosenMon = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+      } else {
+        const targetLvl = parseInt(statusVal);
+        chosenMon = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+      }
     }
     if (chosenMon) lockedAnchors.push(chosenMon);
   }

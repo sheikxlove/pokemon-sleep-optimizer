@@ -102,8 +102,8 @@ const rawCSVData = `Dex,Name,Berry,BaseFreq,IngRate,SkillRate,Specialty,Carry,Ma
 317,Swalot,Chesto,3800,0.15,0.04,Skills,15,Dream Shard Magnet S,Bean Sausage,1,Bean Sausage,2,Tasty Mushroom,1,Bean Sausage,4,Tasty Mushroom,2,Soft Potato,3
 333,Swablu,Pamtre,4500,0.21,0.02,Berries,12,Charge Energy S,Fancy Egg,1,Fancy Egg,2,Fancy Apple,2,Fancy Egg,4,Fancy Apple,4,Bean Sausage,3
 334,Altaria,Yache,3500,0.21,0.02,Berries,16,Charge Energy S,Fancy Egg,1,Fancy Egg,2,Fancy Apple,2,Fancy Egg,4,Fancy Apple,4,Bean Sausage,3
-353,Shuppet,Bluk,4500,0.21,0.02,Berries,11,Charge Strength S,Pure Oil,1,Pure Oil,2,Warming Ginger,2,Pure Oil,4,Warming Ginger,4,Tasty Mushroom,2
-354,Banette,Bluk,3200,0.21,0.02,Berries,16,Charge Strength S,Pure Oil,1,Pure Oil,2,Warming Ginger,2,Pure Oil,4,Warming Ginger,4,Tasty Mushroom,2
+353,Shuppet,Bluk,4500,0.21,0.02,Berries,11,Charge Strength S,Pure Oil,1,Pure Oil,2,Warming Ginger,2,Pure Oil,4,Warming Ginger,4,Tasty Mushroom,3
+354,Banette,Bluk,3200,0.21,0.02,Berries,16,Charge Strength S,Pure Oil,1,Pure Oil,2,Warming Ginger,2,Pure Oil,4,Warming Ginger,4,Tasty Mushroom,3
 359,Absol,Wiki,3100,0.21,0.02,Ingredients,18,Charge Strength S,Soothing Cacao,2,Soothing Cacao,5,Fancy Apple,4,Soothing Cacao,7,Fancy Apple,6,Tasty Mushroom,4
 363,Spheal,Rawst,5500,0.22,0.02,Berries,9,Ingredient Magnet S,Pure Oil,1,Pure Oil,2,Bean Sausage,2,Pure Oil,4,Bean Sausage,4,Moomoo Milk,3
 364,Sealeo,Rawst,4200,0.22,0.02,Berries,13,Ingredient Magnet S,Pure Oil,1,Pure Oil,2,Bean Sausage,2,Pure Oil,4,Bean Sausage,4,Moomoo Milk,3

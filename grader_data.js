@@ -85,8 +85,11 @@ const Poke2Type = {
     'Cramorant': PTYPE.Ingredient,
     'Sprigatito': PTYPE.Ingredient, 'Floragato': PTYPE.Ingredient, 'Meowscarada': PTYPE.Ingredient,
     'Fuecoco': PTYPE.Ingredient, 'Crocalor': PTYPE.Ingredient, 'Skeledirge': PTYPE.Ingredient,
-    'Quaxly': PTYPE.Ingredient, 'Quaxwell': PTYPE.Ingredient, 'Quaquaval': PTYPE.Ingredient
+    'Quaxly': PTYPE.Ingredient, 'Quaxwell': PTYPE.Ingredient, 'Quaquaval': PTYPE.Ingredient,
+    'Foongus': PTYPE.Ingredient, 'Amoonguss': PTYPE.Ingredient,
+    'Tinkatink': PTYPE.Berry, 'Tinkatuff': PTYPE.Berry, 'Tinkaton': PTYPE.Berry
 }
+
 const Nature2Score = {
     'Hardy': [1.00, 1.00, 1.00], 'Lonely': [1.00, 1.00, 0.67], 'Brave': [1.67, 1.67, 1.67],
     'Adamant': [3.00, -0.17, 0.67], 'Naughty': [1.83, 1.67, -0.17],

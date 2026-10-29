@@ -35,6 +35,7 @@ const DEFAULT_CANDY_INVENTORY = [
   { "dex": 132, "species": "Ditto", "familyId": "ditto_family", "count": 1566 },
   { "dex": 133, "species": "Eevee", "familyId": "eevee_family", "count": 368 },
   { "dex": 147, "species": "Dratini", "familyId": "dratini_family", "count": 195 },
+  { "dex": 150, "species": "Mewtwo", "familyId": "mewtwo_family", "count": 0 },
   { "dex": 151, "species": "Mew", "familyId": "mew_family", "count": 293 },
   { "dex": 152, "species": "Chikorita", "familyId": "chikorita_family", "count": 551 },
   { "dex": 155, "species": "Cyndaquil", "familyId": "cyndaquil_family", "count": 1221 },
@@ -45,6 +46,7 @@ const DEFAULT_CANDY_INVENTORY = [
   { "dex": 185, "species": "Sudowoodo", "familyId": "sudowoodo_family", "count": 1674 },
   { "dex": 194, "species": "Wooper", "familyId": "wooper_family", "count": 898 },
   { "dex": 198, "species": "Murkrow", "familyId": "murkrow_family", "count": 312 },
+  { "dex": 200, "species": "Misdreavus / Mismagius", "familyId": "misdreavus_family", "count": 250 },
   { "dex": 202, "species": "Wobbuffet", "familyId": "wobbuffet_family", "count": 185 },
   { "dex": 213, "species": "Shuckle", "familyId": "shuckle_family", "count": 162 },
   { "dex": 214, "species": "Heracross", "familyId": "heracross_family", "count": 657 },
@@ -87,8 +89,10 @@ const DEFAULT_CANDY_INVENTORY = [
   { "dex": 491, "species": "Darkrai", "familyId": "darkrai_family", "count": 1051 },
   { "dex": 517, "species": "Munna", "familyId": "munna_family", "count": 169 },
   { "dex": 557, "species": "Dwebble", "familyId": "dwebble_family", "count": 336 },
+  { "dex": 591, "species": "Amoonguss", "familyId": "foongus_family", "count": 0 },
   { "dex": 627, "species": "Rufflet", "familyId": "rufflet_family", "count": 1215 },
   { "dex": 696, "species": "Tyrunt", "familyId": "tyrunt_family", "count": 609 },
+  { "dex": 701, "species": "Hawlucha", "familyId": "hawlucha_family", "count": 0 },
   { "dex": 702, "species": "Dedenne", "familyId": "dedenne_family", "count": 116 },
   { "dex": 710, "species": "Pumpkaboo", "familyId": "pumpkaboo_family", "count": 9 },
   { "dex": 714, "species": "Noibat", "familyId": "noibat_family", "count": 126 },
@@ -105,6 +109,7 @@ const DEFAULT_CANDY_INVENTORY = [
   { "dex": 909, "species": "Fuecoco", "familyId": "fuecoco_family", "count": 1162 },
   { "dex": 912, "species": "Quaxly", "familyId": "quaxly_family", "count": 967 },
   { "dex": 921, "species": "Pawmi", "familyId": "pawmi_family", "count": 1172 },
+  { "dex": 959, "species": "Tinkaton", "familyId": "tinkatink_family", "count": 0 },
   { "dex": 974, "species": "Cetoddle", "familyId": "cetoddle_family", "count": 361 }
 ];
 

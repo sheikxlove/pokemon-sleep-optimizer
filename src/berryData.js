@@ -273,6 +273,13 @@ export function getBerryStrength(berryNameOrKey, level) {
     return 0;
   }
 
-  const clampedLevel = Math.max(1, Math.min(70, Math.round(level)));
-  return berry.levels[clampedLevel - 1];
+  const roundLevel = Math.max(1, Math.round(level));
+  if (roundLevel <= berry.levels.length) {
+    return berry.levels[roundLevel - 1];
+  }
+  // Extrapolate beyond level 70 up to level 80+ using the high-level slope
+  const maxIdx = berry.levels.length - 1;
+  const maxVal = berry.levels[maxIdx];
+  const slope = (maxVal - berry.levels[maxIdx - 10]) / 10;
+  return Math.round(maxVal + (roundLevel - berry.levels.length) * slope);
 }

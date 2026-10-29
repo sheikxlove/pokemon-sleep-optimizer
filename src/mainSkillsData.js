@@ -524,6 +524,35 @@ export const MAIN_SKILLS_DATA =
     }
   },
   {
+    "skill_name": "Ingredient Draw S",
+    "skill_variant": "Hawlucha",
+    "release_date": "2025-11-06",
+    "description": "Gets (#) of one type of ingredient chosen randomly from a specific selection of ingredients (Fiery Herb, Bean Sausage, Warming Ginger).",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Ingredient Draw",
+        "target": "all",
+        "metric_type": "ingredients",
+        "data_classification": "Derived",
+        "levels": [
+          {"level": 1, "value": [{"item": "Fiery Herb", "count": 5, "probability": 33.33}, {"item": "Bean Sausage", "count": 5, "probability": 33.33}, {"item": "Warming Ginger", "count": 5, "probability": 33.33}], "raw_text": "x5 each 33.33%"},
+          {"level": 2, "value": [{"item": "Fiery Herb", "count": 6, "probability": 33.33}, {"item": "Bean Sausage", "count": 6, "probability": 33.33}, {"item": "Warming Ginger", "count": 6, "probability": 33.33}], "raw_text": "x6 each 33.33%"},
+          {"level": 3, "value": [{"item": "Fiery Herb", "count": 8, "probability": 33.33}, {"item": "Bean Sausage", "count": 8, "probability": 33.33}, {"item": "Warming Ginger", "count": 8, "probability": 33.33}], "raw_text": "x8 each 33.33%"},
+          {"level": 4, "value": [{"item": "Fiery Herb", "count": 11, "probability": 33.33}, {"item": "Bean Sausage", "count": 11, "probability": 33.33}, {"item": "Warming Ginger", "count": 11, "probability": 33.33}], "raw_text": "x11 each 33.33%"},
+          {"level": 5, "value": [{"item": "Fiery Herb", "count": 13, "probability": 33.33}, {"item": "Bean Sausage", "count": 13, "probability": 33.33}, {"item": "Warming Ginger", "count": 13, "probability": 33.33}], "raw_text": "x13 each 33.33%"},
+          {"level": 6, "value": [{"item": "Fiery Herb", "count": 16, "probability": 33.33}, {"item": "Bean Sausage", "count": 16, "probability": 33.33}, {"item": "Warming Ginger", "count": 16, "probability": 33.33}], "raw_text": "x16 each 33.33%"},
+          {"level": 7, "value": [{"item": "Fiery Herb", "count": 18, "probability": 33.33}, {"item": "Bean Sausage", "count": 18, "probability": 33.33}, {"item": "Warming Ginger", "count": 18, "probability": 33.33}], "raw_text": "x18 each 33.33%"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": null
+    }
+  },
+  {
     "skill_name": "Transform",
     "skill_variant": "Skill Copy",
     "release_date": "2024-12-14",
@@ -1131,6 +1160,93 @@ export const MAIN_SKILLS_DATA =
       "can_crit": false,
       "crit_multiplier": null,
       "trigger_probability_derived": 33.333
+    }
+  },
+  {
+    "skill_name": "Psystrike (Berry Zone)",
+    "skill_variant": "Psystrike",
+    "release_date": "2026-10-18",
+    "description": "Increases Snorlax's Strength by (#1) and increases the power of Mago Berries by (#2)% per proc (capped at +24%).",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Direct Strength",
+        "target": "all",
+        "metric_type": "strength",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 1408, "raw_text": "1,408"},
+          {"level": 2, "value": 2002, "raw_text": "2,002"},
+          {"level": 3, "value": 2762, "raw_text": "2,762"},
+          {"level": 4, "value": 3813, "raw_text": "3,813"},
+          {"level": 5, "value": 5264, "raw_text": "5,264"},
+          {"level": 6, "value": 7274, "raw_text": "7,274"}
+        ]
+      },
+      {
+        "component_name": "Berry Zone (Mago)",
+        "target": "team",
+        "metric_type": "zone_multiplier",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 0.6, "raw_text": "+0.6%"},
+          {"level": 2, "value": 0.8, "raw_text": "+0.8%"},
+          {"level": 3, "value": 1.0, "raw_text": "+1.0%"},
+          {"level": 4, "value": 1.2, "raw_text": "+1.2%"},
+          {"level": 5, "value": 1.6, "raw_text": "+1.6%"},
+          {"level": 6, "value": 2.0, "raw_text": "+2.0%"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "zone_target_berry": "Mago",
+      "zone_hard_cap_percent": 24
+    }
+  },
+  {
+    "skill_name": "Mystical Fire (Cooking Advance S)",
+    "skill_variant": "Cooking Advance S",
+    "release_date": "2026-10-28",
+    "description": "Gives you more room in your cooking pot and raises your Extra Tasty rate.",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Pot Expansion",
+        "target": "self",
+        "metric_type": "pot_expansion",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 7, "raw_text": "+7"},
+          {"level": 2, "value": 10, "raw_text": "+10"},
+          {"level": 3, "value": 12, "raw_text": "+12"},
+          {"level": 4, "value": 17, "raw_text": "+17"},
+          {"level": 5, "value": 22, "raw_text": "+22"},
+          {"level": 6, "value": 27, "raw_text": "+27"},
+          {"level": 7, "value": 31, "raw_text": "+31"}
+        ]
+      },
+      {
+        "component_name": "Extra Tasty Crit Rate",
+        "target": "self",
+        "metric_type": "tasty_chance",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 1, "raw_text": "+1%"},
+          {"level": 2, "value": 2, "raw_text": "+2%"},
+          {"level": 3, "value": 2, "raw_text": "+2%"},
+          {"level": 4, "value": 3, "raw_text": "+3%"},
+          {"level": 5, "value": 3, "raw_text": "+3%"},
+          {"level": 6, "value": 4, "raw_text": "+4%"},
+          {"level": 7, "value": 5, "raw_text": "+5"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": null
     }
   }
 ];

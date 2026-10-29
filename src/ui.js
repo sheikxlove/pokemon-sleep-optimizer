@@ -34,13 +34,23 @@ import {
   isMaxSkillInvestment,
   setMaxSkillInvestment,
   activeMealIngredients,
-  setActiveMealIngredients
+  setActiveMealIngredients,
+  expertMainBerry,
+  expertSubBerries,
+  expertWeeklyBonus,
+  setExpertMainBerry,
+  setExpertSubBerries,
+  setExpertWeeklyBonus,
+  getExpertSettings,
+  islandAreaBonuses
 } from './state.js?v=6';
 
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=6';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=6';
 import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=6";
 import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from "./pokemonData.js?v=6";
 import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
+import { runSeedOptimizer } from './seedOptimizer.js?v=6';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=6';
 export let currentRenderedRows = [];
 
 export function setupMaxSkillToggle() {
@@ -67,12 +77,10 @@ export function setupIslandModal() {
 
 function updateIslandTriggerCard() {
   const nameEl = document.getElementById('active-island-name');
-  const imgEl = document.getElementById('active-island-img');
   const berriesEl = document.getElementById('island-berry-slots');
-  if (!nameEl || !imgEl || !berriesEl) return;
+  if (!nameEl || !berriesEl) return;
 
   nameEl.textContent = currentIsland;
-  imgEl.src = `assets/Islands/${currentIsland.replace(/ /g, '_')}.png`;
   
   berriesEl.innerHTML = '';
   const berries = getActiveFavoriteBerries();
@@ -92,7 +100,6 @@ export function closeIslandModal() {
 
 function renderIslandGrid() {
   const grid = document.getElementById('island-grid');
-  const ggPicker = document.getElementById('greengrass-berry-picker');
   if (!grid) return;
   grid.innerHTML = '';
 
@@ -102,71 +109,280 @@ function renderIslandGrid() {
     "Greengrass Expert", "Cyan Expert"
   ];
 
+  const themeMap = {
+    "Greengrass Isle": "theme-greengrass",
+    "Greengrass Expert": "theme-greengrass",
+    "Cyan Beach": "theme-cyan",
+    "Cyan Expert": "theme-cyan",
+    "Taupe Hollow": "theme-taupe",
+    "Snowdrop Tundra": "theme-snowdrop",
+    "Lapis Lakeside": "theme-lapis",
+    "Old Gold Power Plant": "theme-oldgold",
+    "Amber Canyon": "theme-amber"
+  };
+
   islands.forEach(island => {
     const card = document.createElement('div');
-    card.className = `island-card ${currentIsland === island ? 'active' : ''}`;
-    card.innerHTML = `
-      <img src="assets/Islands/${island.replace(/ /g, '_')}.png" alt="${island}" onerror="this.src='assets/Islands/Greengrass_Isle.png'">
-      <span class="island-name">${island}</span>
+    const isActive = currentIsland === island;
+    const themeClass = themeMap[island] || 'theme-default';
+    card.className = `island-card ${themeClass} ${isActive ? 'active' : ''}`;
+    
+    const islandData = ISLAND_DB[island];
+    let berriesHTML = '';
+    
+    if (islandData.type === 'custom') {
+      berriesHTML = `<div class="theme-accent-text" style="font-size:0.75rem; margin-top:8px; font-weight:bold;">Custom Berries</div>`;
+    } else {
+      const bHtml = islandData.berries.map(b => `<img src="assets/items/${slugify(b)}berry.png" style="width:16px; height:16px;" title="${b}">`).join('');
+      berriesHTML = `<div style="display:flex; justify-content:center; gap:4px; margin-top:8px;">${bHtml}</div>`;
+    }
+
+    const savedBonus = islandAreaBonuses[island] || 0;
+    const areaBonusHTML = `
+      <div class="theme-border-top" style="margin-top:12px; padding-top:12px; display:flex; flex-direction:column; align-items:center; gap:4px;" onclick="event.stopPropagation()">
+        <div class="theme-accent-text" style="font-size:0.7rem; font-weight:bold; text-transform:uppercase;">Area Bonus</div>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <input type="number" id="inline-area-bonus-${island.replace(/ /g, '_')}" class="theme-input" min="0" max="85" value="${savedBonus}" style="width:50px; padding:4px 6px; border-radius:4px; border:1px solid; font-weight:bold; font-size:0.85rem; text-align:center; background:#fff;">
+          <span class="theme-accent-text" style="font-size:0.85rem; font-weight:bold;">%</span>
+        </div>
+      </div>
     `;
-    card.addEventListener('click', () => {
-      setCurrentIsland(island);
-      const bonusInput = document.getElementById('modal-area-bonus-input');
-      if (bonusInput) bonusInput.value = currentAreaBonus;
-      document.getElementById('island-picker-modal').style.display = 'none';
-      renderIslandGrid();
-      updateIslandTriggerCard();
-      renderApp();
-    });
+
+    card.innerHTML = `
+      <div class="island-name" style="font-size:0.9rem; font-weight:bold;">${island}</div>
+      ${berriesHTML}
+      ${areaBonusHTML}
+    `;
+    
+    if (!isActive) {
+      card.addEventListener('click', () => {
+        setCurrentIsland(island);
+        renderIslandGrid();
+        updateIslandTriggerCard();
+        setTimeout(() => renderApp(), 0);
+      });
+    }
+
     grid.appendChild(card);
+
+    // Bind Area Bonus Input for EVERY card
+    const inlineInput = document.getElementById(`inline-area-bonus-${island.replace(/ /g, '_')}`);
+    if (inlineInput) {
+      inlineInput.addEventListener('input', (e) => {
+        const val = Math.max(0, Math.min(85, parseInt(e.target.value) || 0));
+        islandAreaBonuses[island] = val;
+        localStorage.setItem('island_area_bonuses', JSON.stringify(islandAreaBonuses));
+        if (isActive) {
+          setAreaBonus(val);
+          setTimeout(() => renderApp(), 0);
+        }
+      });
+    }
   });
 
-  if (currentIsland === 'Greengrass Isle' || currentIsland === 'Greengrass Expert') {
-    ggPicker.style.display = 'block';
-    renderGGBerryPicker();
+  const islandData = ISLAND_DB[currentIsland];
+  const settingsPanel = document.getElementById('island-settings-panel');
+  const berryPickerPanel = document.getElementById('berry-picker-panel');
+  const expertBonusSection = document.getElementById('expert-bonus-section');
+  const titleEl = document.getElementById('berry-picker-title');
+
+  if (islandData && islandData.type === 'custom' && !islandData.expertBonus) {
+    settingsPanel.style.display = 'block';
+    berryPickerPanel.style.display = 'block';
+    expertBonusSection.style.display = 'none';
+    if (titleEl) titleEl.textContent = `${currentIsland}: Select 3 Favorite Berries`;
+    renderUnifiedBerryPicker();
+  } else if (islandData && islandData.expertBonus) {
+    settingsPanel.style.display = 'block';
+    berryPickerPanel.style.display = 'block';
+    expertBonusSection.style.display = 'block';
+    if (titleEl) titleEl.textContent = `${currentIsland} Expert Settings`;
+    renderUnifiedBerryPicker();
   } else {
-    ggPicker.style.display = 'none';
+    settingsPanel.style.display = 'none';
   }
 }
 
-function renderGGBerryPicker() {
-  const grid = document.getElementById('gg-berry-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  const allBerries = [
-    "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
-    "Figy", "Sitrus", "Leppa", "Pamtre", "Mago", "Durin", "Bluk", "Belue", "Yache"
-  ];
-  allBerries.forEach(b => {
-    const isFav = customFavoriteBerries.includes(b);
-    const div = document.createElement('div');
-    div.style.cursor = 'pointer';
-    div.style.padding = '2px';
-    div.style.borderRadius = '6px';
-    div.style.background = isFav ? '#dbeafe' : 'transparent';
-    div.style.border = isFav ? '2px solid #3b82f6' : '2px solid transparent';
-    div.style.display = 'flex';
-    div.style.alignItems = 'center';
-    div.style.justifyContent = 'center';
-    div.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:24px;height:24px;" title="${b}">`;
-    div.addEventListener('click', () => {
-      if (isFav) {
-        const idx = customFavoriteBerries.indexOf(b);
-        if (idx !== -1) customFavoriteBerries.splice(idx, 1);
+// Attach a global function for the weekly bonus buttons
+window.selectExpertBonus = function(bonus) {
+  if (expertWeeklyBonus === bonus) {
+    setExpertWeeklyBonus(null);
+  } else {
+    setExpertWeeklyBonus(bonus);
+  }
+  renderUnifiedBerryPicker();
+  updateIslandTriggerCard();
+  setTimeout(() => renderApp(), 0);
+};
+function renderUnifiedBerryPicker() {
+  const islandData = ISLAND_DB[currentIsland];
+  const isExpert = islandData && islandData.expertBonus;
+  const isCyan = currentIsland === 'Cyan Expert';
+  const cyanRestricted = ["Oran", "Pecha", "Pamtre"];
+
+  let slots = [null, null, null];
+  if (isExpert) {
+    slots[0] = expertMainBerry || null;
+    slots[1] = expertSubBerries[0] || null;
+    slots[2] = expertSubBerries[1] || null;
+  } else {
+    slots[0] = customFavoriteBerries[0] || null;
+    slots[1] = customFavoriteBerries[1] || null;
+    slots[2] = customFavoriteBerries[2] || null;
+  }
+
+  const slotsContainer = document.getElementById('berry-target-slots');
+  if (slotsContainer) {
+    slotsContainer.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const b = slots[i];
+      const slotEl = document.createElement('div');
+      slotEl.style.width = '48px';
+      slotEl.style.height = '48px';
+      slotEl.style.borderRadius = '8px';
+      slotEl.style.border = b ? '2px solid #3b82f6' : '2px dashed #cbd5e1';
+      slotEl.style.background = b ? '#eff6ff' : '#f8fafc';
+      slotEl.style.display = 'flex';
+      slotEl.style.alignItems = 'center';
+      slotEl.style.justifyContent = 'center';
+      slotEl.style.cursor = b ? 'pointer' : 'default';
+      slotEl.style.position = 'relative';
+
+      if (b) {
+        slotEl.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:32px; height:32px;" title="${b}">
+                            <span style="position:absolute; top:-6px; right:-6px; background:#3b82f6; color:white; font-size:0.6rem; font-weight:bold; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${i+1}</span>`;
+        slotEl.addEventListener('click', () => removeBerry(b, isExpert, i));
       } else {
-        if (customFavoriteBerries.length < 3) {
-          customFavoriteBerries.push(b);
+        const lbl = (isExpert && i === 0) ? "Main" : `Slot ${i+1}`;
+        slotEl.innerHTML = `<span style="color:#94a3b8; font-size:0.75rem; font-weight:bold;">${lbl}</span>`;
+      }
+      slotsContainer.appendChild(slotEl);
+    }
+  }
+
+  const gridContainer = document.getElementById('berry-chip-grid');
+  if (gridContainer) {
+    gridContainer.innerHTML = '';
+    const allBerries = [
+      "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
+      "Figy", "Sitrus", "Leppa", "Pamtre", "Mago", "Durin", "Bluk", "Belue", "Yache"
+    ];
+
+    allBerries.forEach(b => {
+      let isSelected = false;
+      let slotIndex = -1;
+
+      if (isExpert) {
+        if (expertMainBerry === b) { isSelected = true; slotIndex = 0; }
+        else if (expertSubBerries.includes(b)) { isSelected = true; slotIndex = expertSubBerries.indexOf(b) + 1; }
+      } else {
+        if (customFavoriteBerries.includes(b)) { isSelected = true; slotIndex = customFavoriteBerries.indexOf(b); }
+      }
+
+      const chip = document.createElement('div');
+      chip.style.padding = '4px 8px';
+      chip.style.borderRadius = '16px';
+      chip.style.border = isSelected ? '2px solid #3b82f6' : '1px solid #cbd5e1';
+      chip.style.background = isSelected ? '#eff6ff' : '#fff';
+      chip.style.display = 'flex';
+      chip.style.alignItems = 'center';
+      chip.style.gap = '6px';
+      chip.style.cursor = 'pointer';
+
+      chip.innerHTML = `<img src="assets/items/${slugify(b)}berry.png" style="width:20px;height:20px;">
+                        <span style="font-size:0.8rem; font-weight:bold; color:${isSelected ? '#1d4ed8' : '#475569'};">${b}</span>`;
+
+      chip.addEventListener('click', () => {
+        if (isSelected) {
+          removeBerry(b, isExpert, slotIndex);
         } else {
-          customFavoriteBerries.shift();
-          customFavoriteBerries.push(b);
+          addBerry(b, isExpert, isCyan, cyanRestricted);
+        }
+      });
+      gridContainer.appendChild(chip);
+    });
+  }
+
+  const clearBtn = document.getElementById('clear-berries-btn');
+  if (clearBtn) {
+    const newBtn = clearBtn.cloneNode(true);
+    clearBtn.parentNode.replaceChild(newBtn, clearBtn);
+    newBtn.addEventListener('click', () => {
+      if (isExpert) {
+        setExpertMainBerry("");
+        setExpertSubBerries([]);
+      } else {
+        customFavoriteBerries.length = 0;
+      }
+      renderUnifiedBerryPicker();
+      updateIslandTriggerCard();
+      setTimeout(() => renderApp(), 0);
+    });
+  }
+  
+  if (isExpert) {
+    ['berry', 'ingredient', 'skill'].forEach(bonus => {
+      const btn = document.getElementById(`btn-bonus-${bonus}`);
+      if (btn) {
+        if (expertWeeklyBonus === bonus) {
+          btn.style.background = '#dbeafe';
+          btn.style.borderColor = '#3b82f6';
+          btn.style.color = '#1e40af';
+        } else {
+          btn.style.background = '#fff';
+          btn.style.borderColor = '#cbd5e1';
+          btn.style.color = '#475569';
         }
       }
-      renderGGBerryPicker();
-      updateIslandTriggerCard();
-      renderApp();
     });
-    grid.appendChild(div);
-  });
+  }
+}
+
+function removeBerry(b, isExpert, slotIndex) {
+  if (isExpert) {
+    if (slotIndex === 0) setExpertMainBerry("");
+    else {
+      let subs = [...expertSubBerries];
+      subs = subs.filter(x => x !== b);
+      setExpertSubBerries(subs);
+    }
+  } else {
+    const idx = customFavoriteBerries.indexOf(b);
+    if (idx !== -1) customFavoriteBerries.splice(idx, 1);
+  }
+  renderUnifiedBerryPicker();
+  updateIslandTriggerCard();
+  setTimeout(() => renderApp(), 0);
+}
+
+function addBerry(b, isExpert, isCyan, cyanRestricted) {
+  if (isExpert) {
+    if (!expertMainBerry && (!isCyan || cyanRestricted.includes(b))) {
+      setExpertMainBerry(b);
+    } else if (expertSubBerries.length < 2) {
+      setExpertSubBerries([...expertSubBerries, b]);
+    } else if (!expertMainBerry && isCyan && !cyanRestricted.includes(b)) {
+       let subs = [...expertSubBerries];
+       subs.shift();
+       subs.push(b);
+       setExpertSubBerries(subs);
+    } else {
+      let subs = [...expertSubBerries];
+      if (subs.length === 2) subs.shift();
+      subs.push(b);
+      setExpertSubBerries(subs);
+    }
+  } else {
+    if (customFavoriteBerries.length < 3) {
+      customFavoriteBerries.push(b);
+    } else {
+      customFavoriteBerries.shift();
+      customFavoriteBerries.push(b);
+    }
+  }
+  renderUnifiedBerryPicker();
+  updateIslandTriggerCard();
+  setTimeout(() => renderApp(), 0);
 }
 
 // ---------------------------------------------------------
@@ -459,11 +675,12 @@ export function switchTab(targetId) {
   const targetContent = document.getElementById(targetId);
   if (targetContent) targetContent.classList.add('active-tab');
 
+  if (targetId === 'team-analysis-tab') renderTeamAnalysisTab();
   if (targetId === 'bag-tab') renderCandyBagTab();
   if (targetId === 'ingredient-tab') renderIngredientIconGrid();
+  if (targetId === 'seed-optimizer-tab') runSeedOptimizer();
   if (targetId === 'meal-tab') renderRecipeGrid();
   if (targetId === 'recommender-tab') runRecipeRecommender();
-  if (targetId === 'custom-team-tab') runAnchorOptimizer();
 }
 
 export function toggleMainView() {
@@ -751,13 +968,9 @@ export function renderModalMonGrid() {
   const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
   container.innerHTML = '';
 
-  const monGroupMap = {};
-  globalData.forEach(mon => {
-    const nick = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim();
-    if (!monGroupMap[nick]) monGroupMap[nick] = mon;
-  });
+  const rosterList = getCurrentRoster();
 
-  const sortedList = Object.values(monGroupMap).sort((a, b) => {
+  const sortedList = [...rosterList].sort((a, b) => {
     const dexA = parseInt(getVal(a, 'National Dex #') || getVal(a, 'Dex')) || 9999;
     const dexB = parseInt(getVal(b, 'National Dex #') || getVal(b, 'Dex')) || 9999;
     return dexA - dexB;
@@ -768,8 +981,10 @@ export function renderModalMonGrid() {
     const species = getVal(mon, 'Pokemon') || '';
     const dex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex') || '---';
     const spec = getVal(mon, 'Specialty') || '';
+    const lvl = getVal(mon, 'Level') || 30;
+    const nature = getVal(mon, 'Nature') || '';
 
-    const textToSearch = `${dex} ${nick} ${species} ${spec}`.toLowerCase();
+    const textToSearch = `${dex} ${nick} ${species} ${spec} ${nature}`.toLowerCase();
     if (query && !textToSearch.includes(query)) return;
 
     const sprite = getSpriteFromMonData(mon);
@@ -789,20 +1004,34 @@ export function renderModalMonGrid() {
       <span class="modal-dex-badge">#${String(dex).padStart(3, '0')}</span>
       <img src="${sprite}" class="modal-mon-sprite" >
       <span class="modal-mon-nick">${nick}</span>
-      <span class="modal-mon-species">${species}</span>
+      <span class="modal-mon-species">${species} (Lv.${lvl}${nature ? ` • ${nature}` : ''})</span>
       ${spec ? `<span class="modal-mon-spec">${spec}</span>` : ''}
       ${ingHTML}
     `;
 
-    card.addEventListener('click', () => selectMonForSlot(nick));
+    card.addEventListener('click', () => selectMonForSlot(mon));
     container.appendChild(card);
   });
 }
 
-export function selectMonForSlot(nick) {
+export function selectMonForSlot(monOrNick) {
   const valInput = document.getElementById(`slot-mon-val-${activeModalSlot}`);
   const displayBtn = document.getElementById(`slot-name-display-${activeModalSlot}`);
-  if (valInput) valInput.value = nick;
+  
+  let mon = null;
+  let nick = '';
+  if (typeof monOrNick === 'object' && monOrNick !== null) {
+    mon = monOrNick;
+    nick = getVal(mon, 'Nickname') || getVal(mon, 'Pokemon');
+  } else {
+    nick = monOrNick;
+    mon = globalData.find(m => (m.id && m.id === nick) || (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === nick);
+  }
+
+  if (valInput) {
+    valInput.value = mon && mon.id ? mon.id : nick;
+    valInput.dataset.monNick = nick;
+  }
   if (displayBtn) displayBtn.textContent = nick;
   closeMonPickerModal();
   updateSlotDisplay(activeModalSlot);
@@ -811,7 +1040,10 @@ export function selectMonForSlot(nick) {
 export function clearSlot(slotIndex) {
   const valInput = document.getElementById(`slot-mon-val-${slotIndex}`);
   const displayBtn = document.getElementById(`slot-name-display-${slotIndex}`);
-  if (valInput) valInput.value = '';
+  if (valInput) {
+    valInput.value = '';
+    delete valInput.dataset.monNick;
+  }
   if (displayBtn) displayBtn.textContent = '-- Open Slot --';
   updateSlotDisplay(slotIndex);
 }
@@ -822,24 +1054,25 @@ export function updateSlotDisplay(slotIndex) {
   const readout = document.getElementById(`slot-ing-readout-${slotIndex}`);
   if (!spriteImg || !readout) return;
 
-  const nick = valInput ? valInput.value : '';
+  const rawVal = valInput ? valInput.value : '';
   readout.innerHTML = '';
 
-  if (!nick) {
+  if (!rawVal) {
     spriteImg.src = 'assets/pokemon/default.png';
     readout.innerHTML = '<span style="font-size:0.7rem; color:#94a3b8; font-weight:600;">Open for Auto-Fill</span>';
     return;
   }
 
   const statusVal = getToggleVal(`slot-status-toggles-${slotIndex}`) || 'Current';
-  const entries = globalData.filter(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === nick);
-
-  let monEntry = null;
-  if (statusVal === 'Current') {
-    monEntry = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
-  } else {
-    const targetLvl = parseInt(statusVal);
-    monEntry = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+  let monEntry = globalData.find(m => m.id && m.id === rawVal);
+  if (!monEntry) {
+    const entries = globalData.filter(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === rawVal);
+    if (statusVal === 'Current') {
+      monEntry = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+    } else {
+      const targetLvl = parseInt(statusVal);
+      monEntry = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
+    }
   }
 
   if (monEntry) {
@@ -874,21 +1107,7 @@ window.setBenchmark = setBenchmark;
 export function handleFilterChange() { renderApp(); }
 
 export function getFilteredData() {
-  const monGroupMap = {};
-  globalData.forEach(mon => {
-    const statusVal = (getVal(mon, 'Status') || '').toString().trim().toLowerCase();
-    const nickname = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim();
-    if (!monGroupMap[nickname]) monGroupMap[nickname] = [];
-    monGroupMap[nickname].push({ mon, statusVal });
-  });
-
-  const finalRows = [];
-  Object.keys(monGroupMap).forEach(nickname => {
-    const entries = monGroupMap[nickname];
-    let match = entries.find(e => e.statusVal === 'current') || entries[0];
-    if (match) finalRows.push(match.mon);
-  });
-  return finalRows;
+  return getCurrentRoster();
 }
 
 export function renderApp() { 
@@ -1089,7 +1308,7 @@ export function renderRosterTable(data) {
     
     let sim;
     if (stats) {
-      sim = calcProduction(species, simLvl, nature, subskills, getVal(mon, 'Ingredient B'), getVal(mon, 'Ingredient C'), getInferedEvolutions(mon), parseInt(getVal(mon, 'Skill Seeds')) || 0, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
+      sim = calcProduction(species, simLvl, nature, subskills, getVal(mon, 'Ingredient B'), getVal(mon, 'Ingredient C'), getInferedEvolutions(mon), parseInt(getVal(mon, 'Skill Seeds')) || 0, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings());
     }
     
     return {
@@ -1197,12 +1416,13 @@ export function renderRosterTable(data) {
     if (row.skillYields && row.skillYields.length > 0) {
       skillYieldStr = row.skillYields.map(sy => {
         let color = '#64748b';
-        if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
+        if (sy.formatted.includes('🔮') || sy.type === 'zone_multiplier') color = '#a855f7';
+        else if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
         if (sy.formatted.includes('Ing/day')) color = '#10b981';
         if (sy.formatted.includes('Energy')) color = '#f59e0b';
         if (sy.formatted.includes('Shards')) color = '#8b5cf6';
-        if (sy.formatted.includes('Pot/day')) color = '#ef4444';
-        if (sy.formatted.includes('Crit Rate')) color = '#ec4899';
+        if (sy.formatted.includes('Pot/day') || sy.formatted.includes('Pot Size') || sy.formatted.includes('Pot')) color = '#ef4444';
+        if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
         return `<div style="font-size:0.8rem; color:${color}; font-weight:bold;">${sy.formatted}</div>`;
       }).join('');
     } else {
@@ -1211,9 +1431,9 @@ export function renderRosterTable(data) {
 
     const skillHTML = `
       <div style="display:flex; flex-direction:column; gap:2px; font-size:0.85rem;">
-        <div style="font-size:0.7rem; color:#64748b; line-height:1; font-weight:bold; white-space:nowrap;">${cleanSkillName} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span></div>
+        <div style="font-size:0.7rem; color:#64748b; line-height:1.2; font-weight:bold; word-break:break-word;">${cleanSkillName} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span></div>
         <div style="display:flex; align-items:center; gap:4px;">
-          <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs
+          <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs/day
         </div>
         ${skillYieldStr}
       </div>
@@ -1221,18 +1441,22 @@ export function renderRosterTable(data) {
     
     // Consolidated Ingredients Column
     const aggIngs = {};
+    const areaBonusMult = 1 + (currentAreaBonus / 100);
     if (row.ingredientCount > 0 && row.simulatedSlotYields) {
       row.simulatedSlotYields.forEach(sy => {
         if (!sy || sy.amount <= 0) return;
         if (!aggIngs[sy.name]) aggIngs[sy.name] = { amount: 0, strength: 0 };
         aggIngs[sy.name].amount += sy.amount;
-        const mealData = activeMealIngredients[sy.name];
+      });
+      Object.entries(aggIngs).forEach(([iName, iData]) => {
+        const mealData = activeMealIngredients[iName];
         if (mealData) {
-          const boostedQty = Math.min(sy.amount, mealData.target);
-          const excessQty = Math.max(0, sy.amount - mealData.target);
-          aggIngs[sy.name].strength += ((boostedQty * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0) * mealData.multiplier) + (excessQty * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0)));
+          const base = INGREDIENT_BASE_STRENGTH[iName] || 90;
+          const boostedQty = Math.min(iData.amount, mealData.target);
+          const excessQty = Math.max(0, iData.amount - mealData.target);
+          aggIngs[iName].strength = ((boostedQty * base * mealData.multiplier) + (excessQty * base)) * areaBonusMult;
         } else {
-          aggIngs[sy.name].strength += sy.amount * (INGREDIENT_BASE_STRENGTH[sy.name] || sy.value || 0);
+          aggIngs[iName].strength = iData.amount * (INGREDIENT_BASE_STRENGTH[iName] || 90) * areaBonusMult;
         }
       });
     }
@@ -1450,7 +1674,7 @@ const POKEMON_TYPES = {
   inkay:'Dark', malamar:'Dark', binacle:'Rock', barbaracle:'Rock', skrelp:'Poison', dragalge:'Dragon',
   clauncher:'Water', clawitzer:'Water', helioptile:'Electric', heliolisk:'Electric',
   tyrunt:'Rock', tyrantrum:'Rock', amaura:'Rock', aurorus:'Rock', sylveon:'Fairy',
-  hawlucha:'Fighting', dedenne:'Electric', carbink:'Rock', goomy:'Dragon', sliggoo:'Dragon', goodra:'Dragon',
+  hawlucha:'Flying', dedenne:'Electric', carbink:'Rock', goomy:'Dragon', sliggoo:'Dragon', goodra:'Dragon',
   klefki:'Steel', phantump:'Ghost', trevenant:'Ghost', pumpkaboo:'Ghost', gourgeist:'Ghost',
   bergmite:'Ice', avalugg:'Ice', noibat:'Dragon', noivern:'Dragon', xerneas:'Fairy', yveltal:'Dark', zygarde:'Dragon',
   diancie:'Rock', hoopa:'Psychic', volcanion:'Fire',
@@ -1712,7 +1936,8 @@ const SUBSKILLS = [
 
 let selectedNature = "Hardy";
 let selectedIngs = { 1: null, 30: null, 60: null };
-let selectedSubskills = { 10: null, 25: null, 50: null, 75: null, 100: null };let activeSubslot = null;
+let selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
+let activeSubslot = null;
   
 function renderSubskillPool() {
   const pool = document.getElementById('subskill-pool');
@@ -1784,7 +2009,7 @@ function renderSubskillPool() {
           selectedSubskills[usedLvl] = null;
         } else {
           // Assign to lowest available
-          const levels = [10, 25, 50, 75, 100];
+          const levels = [10, 25, 50, 70, 80];
           for (let l of levels) {
             if (!selectedSubskills[l]) {
               selectedSubskills[l] = skill;
@@ -1810,8 +2035,10 @@ export function handleSpeciesSelect(speciesName) {
   // Set Evolution Button bounds based on family
   const slug = (speciesName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const familyId = EVOLUTION_FAMILY_MAP[slug] || `${slug}_family`;
-  const familySize = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId).length || 1;
+  const familyMembers = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId);
+  const familySize = familyMembers.length || 1;
   const maxEvos = Math.max(0, familySize - 1);
+  const basePriorEvos = familyMembers.indexOf(slug) > 0 ? familyMembers.indexOf(slug) : 0;
   
   document.querySelectorAll('.evo-btn').forEach(b => {
     const val = parseInt(b.dataset.val) || 0;
@@ -1822,6 +2049,12 @@ export function handleSpeciesSelect(speciesName) {
       b.classList.remove('active');
     }
   });
+
+  document.querySelectorAll('.evo-btn').forEach(b => b.classList.remove('active'));
+  const targetEvoBtn = document.querySelector(`.evo-btn[data-val="${basePriorEvos}"]`) || document.querySelector('.evo-btn[data-val="0"]');
+  if (targetEvoBtn) targetEvoBtn.classList.add('active');
+
+
 
   // 1. Sprite
   const dex = String(stats.dex || '').padStart(3, '0');
@@ -1902,7 +2135,7 @@ export function updateAddMonPreview() {
       if (name) subskills.push({ level: parseInt(lvl), name });
     });
 
-    const sim = calcProduction(stats.name, level, selectedNature, subskills, selectedIngs[30], selectedIngs[60], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
+    const sim = calcProduction(stats.name, level, selectedNature, subskills, selectedIngs[30], selectedIngs[60], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings());
     
     // Update Berries
     document.getElementById('live-berries').textContent = Number(sim.totalBerries).toFixed(1);
@@ -2009,11 +2242,12 @@ export function setupAddMonModal() {
         matches.forEach(m => {
           const div = document.createElement('div');
           div.style.padding = '8px'; div.style.cursor = 'pointer';
-          div.textContent = m;
+          const displayName = POKEMON_BASE_STATS[m]?.name || m;
+          div.textContent = displayName;
           div.addEventListener('click', () => {
-            spInput.value = m;
+            spInput.value = displayName;
             dropdown.style.display = 'none';
-            handleSpeciesSelect(m);
+            handleSpeciesSelect(displayName);
             updateAddMonPreview();
           });
           div.addEventListener('mouseover', () => div.style.background = '#f1f5f9');
@@ -2097,7 +2331,7 @@ export function openAddMonModal() {
   selectedNature = "Hardy";
   document.getElementById('add-mon-nature-label').textContent = "Hardy";
   
-  selectedSubskills = { 10: null, 25: null, 50: null, 75: null, 100: null };
+  selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
   renderSubskillPool();
 
   document.getElementById('live-berries').textContent = '0.0';
@@ -2115,7 +2349,8 @@ export function closeAddMonModal() {
 
 export function handleSaveNewMon() {
   const species = document.getElementById('add-mon-species').value.trim();
-  if (!species || !getPokemonStats(species)) {
+  const stats = getPokemonStats(species);
+  if (!species || !stats) {
     alert("Please select a valid Pokémon species.");
     return;
   }
@@ -2129,10 +2364,9 @@ export function handleSaveNewMon() {
   const seedBtn = document.querySelector('.seed-btn.active');
   const seeds = seedBtn ? parseInt(seedBtn.dataset.val) : 0;
 
-  
   const subskills = [];
-  Object.entries(selectedSubskills).forEach(([lvl, name]) => {
-    if (name) subskills.push({ level: parseInt(lvl), name });
+  [10, 25, 50, 70, 80].forEach(lvl => {
+    if (selectedSubskills[lvl]) subskills.push({ level: lvl, name: selectedSubskills[lvl] });
   });
 
   const mon = editingMonIndex !== null ? { ...globalData[editingMonIndex] } : {};
@@ -2147,7 +2381,20 @@ export function handleSaveNewMon() {
   mon["Ingredient C"] = selectedIngs[60] || selectedIngs[1];
   mon["Subskills"] = JSON.stringify(subskills);
   mon["Status"] = mon["Status"] || "Current";
-  mon["National Dex #"] = getPokemonStats(species).dex;
+  mon["National Dex #"] = stats.dex;
+  if (!mon.id) {
+    mon.id = 'mon_' + Date.now() + '_' + Math.random().toString(36).substr(2, 7);
+  }
+
+  // Pre-calculate ingredient amounts immediately
+  try {
+    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings());
+    if (sim && sim.slotYields) {
+      mon["Amount A"] = sim.slotYields[0] ? parseFloat(sim.slotYields[0].amount.toFixed(2)) : 0;
+      mon["Amount B"] = sim.slotYields[1] ? parseFloat(sim.slotYields[1].amount.toFixed(2)) : 0;
+      mon["Amount C"] = sim.slotYields[2] ? parseFloat(sim.slotYields[2].amount.toFixed(2)) : 0;
+    }
+  } catch(e) {}
 
   if (editingMonIndex !== null) {
     globalData[editingMonIndex] = mon;
@@ -2166,7 +2413,8 @@ export function handleClearRoster() {
     renderApp();
   }
 }
-export function openEditMonModal(idx) {
+export function openEditMonModal(idxOrId) {
+  const idx = typeof idxOrId === 'number' ? idxOrId : globalData.findIndex(m => m.id === idxOrId);
   const mon = globalData[idx];
   if (!mon) return;
   
@@ -2206,10 +2454,17 @@ export function openEditMonModal(idx) {
   selectedIngs[30] = mon['Ingredient B'] || '';
   selectedIngs[60] = mon['Ingredient C'] || '';
   
-  selectedSubskills = { 10: null, 25: null, 50: null, 75: null, 100: null };
+  selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
   try {
      const parsed = JSON.parse(mon.Subskills || '[]');
-     parsed.forEach(sk => selectedSubskills[sk.level] = sk.name);
+     parsed.forEach(sk => {
+       let lvl = parseInt(sk.level);
+       if (lvl === 75) lvl = 70;
+       if (lvl === 100) lvl = 80;
+       if (selectedSubskills.hasOwnProperty(lvl)) {
+         selectedSubskills[lvl] = sk.name;
+       }
+     });
   } catch(e) {}
   renderSubskillPool();
   
@@ -2227,7 +2482,8 @@ export function openEditMonModal(idx) {
   updateAddMonPreview();
 }
 
-export function deleteRosterMon(idx) {
+export function deleteRosterMon(idxOrId) {
+  const idx = typeof idxOrId === 'number' ? idxOrId : globalData.findIndex(m => m.id === idxOrId);
   const mon = globalData[idx];
   if (!mon) return;
   if (confirm(`Are you sure you want to delete ${mon.Nickname || mon.Pokemon}?`)) {
@@ -2258,7 +2514,7 @@ export function updateRosterMealSynergy() {
       row.species, row.simLvl, row.nature, row.subskills,
       getVal(row.mon, 'Ingredient B'), getVal(row.mon, 'Ingredient C'),
       getInferedEvolutions(row.mon), parseInt(getVal(row.mon, 'Skill Seeds')) || 0,
-      getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients
+      getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings()
     );
     row.dailyIngStr = row.sim.dailyIngredientStrength;
     row.dailySkillStr = row.sim.dailySkillStrength;
@@ -2310,12 +2566,13 @@ export function updateRosterMealSynergy() {
     if (row.skillYields && row.skillYields.length > 0) {
       skillYieldStr = row.skillYields.map(sy => {
         let color = '#64748b';
-        if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
+        if (sy.formatted.includes('🔮') || sy.type === 'zone_multiplier') color = '#a855f7';
+        else if (sy.formatted.includes(' Str') || sy.formatted.includes('(+')) color = '#0ea5e9';
         if (sy.formatted.includes('Ing/day')) color = '#10b981';
         if (sy.formatted.includes('Energy')) color = '#f59e0b';
         if (sy.formatted.includes('Shards')) color = '#8b5cf6';
-        if (sy.formatted.includes('Pot/day')) color = '#ef4444';
-        if (sy.formatted.includes('Crit Rate')) color = '#ec4899';
+        if (sy.formatted.includes('Pot/day') || sy.formatted.includes('Pot Size') || sy.formatted.includes('Pot')) color = '#ef4444';
+        if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
         return `<div style="font-size:0.8rem; color:${color}; font-weight:bold;">${sy.formatted}</div>`;
       }).join('');
     } else {
@@ -2327,9 +2584,9 @@ export function updateRosterMealSynergy() {
     const skillLvl = row.skillLevel || 1;
     tr.children[3].innerHTML = `
       <div style="display:flex; flex-direction:column; gap:2px; font-size:0.85rem;">
-        <div style="font-size:0.7rem; color:#64748b; line-height:1; font-weight:bold; white-space:nowrap;">${row.cleanSkillName} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span></div>
+        <div style="font-size:0.7rem; color:#64748b; line-height:1.2; font-weight:bold; word-break:break-word;">${row.cleanSkillName} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span></div>
         <div style="display:flex; align-items:center; gap:4px;">
-          <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs
+          <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs/day
         </div>
         ${skillYieldStr}
       </div>

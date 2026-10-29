@@ -99,19 +99,43 @@ export function getYield(mon, targetName) {
 }
 
 export function getCurrentRoster() {
-  const currentRoster = [];
-  const monGroupMap = {};
+  if (!globalData || !Array.isArray(globalData)) return [];
+
+  const currentEntries = [];
+  const nonCurrentEntries = [];
+
   globalData.forEach(mon => {
-    const nickname = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim();
-    if (!monGroupMap[nickname]) monGroupMap[nickname] = [];
-    monGroupMap[nickname].push(mon);
+    const status = (getVal(mon, 'Status') || 'Current').toString().trim().toLowerCase();
+    if (status === 'current') {
+      currentEntries.push(mon);
+    } else {
+      nonCurrentEntries.push(mon);
+    }
   });
-  Object.keys(monGroupMap).forEach(nick => {
-    const entries = monGroupMap[nick];
-    let currentEntry = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries.find(e => parseInt(getVal(e, 'Level')) === 30) || entries[0];
-    currentRoster.push(currentEntry);
-  });
-  return currentRoster;
+
+  const roster = [...currentEntries];
+
+  if (nonCurrentEntries.length > 0) {
+    const currentKeys = new Set(
+      currentEntries.map(m => {
+        const nick = (getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim().toLowerCase();
+        const species = (getVal(m, 'Pokemon') || '').toString().trim().toLowerCase();
+        return species + ':::' + nick;
+      })
+    );
+
+    nonCurrentEntries.forEach(mon => {
+      const nick = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || '').toString().trim().toLowerCase();
+      const species = (getVal(mon, 'Pokemon') || '').toString().trim().toLowerCase();
+      const key = species + ':::' + nick;
+      if (!currentKeys.has(key)) {
+        roster.push(mon);
+        currentKeys.add(key);
+      }
+    });
+  }
+
+  return roster;
 }
 
 export async function handleFactoryReset() {

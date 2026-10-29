@@ -41,6 +41,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "espeon": "eevee_family", "umbreon": "eevee_family", "leafeon": "eevee_family", "glaceon": "eevee_family", "sylveon": "eevee_family",
   "dratini": "dratini_family", "dragonair": "dratini_family", "dragonite": "dratini_family",
   "mew": "mew_family",
+  "mewtwo": "mewtwo_family",
 
   // Gen 2
   "chikorita": "chikorita_family", "bayleef": "chikorita_family", "meganium": "chikorita_family",
@@ -52,6 +53,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "bonsly": "sudowoodo_family", "sudowoodo": "sudowoodo_family",
   "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family",
   "murkrow": "murkrow_family", "honchkrow": "murkrow_family",
+  "misdreavus": "misdreavus_family", "mismagius": "misdreavus_family",
   "wobbuffet": "wobbuffet_family", "wynaut": "wobbuffet_family",
   "shuckle": "shuckle_family",
   "heracross": "heracross_family",
@@ -95,8 +97,10 @@ export const EVOLUTION_FAMILY_MAP = {
   // Gen 5+
   "munna": "munna_family", "musharna": "munna_family",
   "dwebble": "dwebble_family", "crustle": "dwebble_family",
+  "foongus": "foongus_family", "amoonguss": "foongus_family",
   "rufflet": "rufflet_family", "braviary": "rufflet_family",
   "tyrunt": "tyrunt_family", "tyrantrum": "tyrunt_family",
+  "hawlucha": "hawlucha_family",
   "dedenne": "dedenne_family",
   "pumpkaboo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family",
   "noibat": "noibat_family", "noivern": "noibat_family",
@@ -112,6 +116,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "fuecoco": "fuecoco_family", "crocalor": "fuecoco_family", "skeledirge": "fuecoco_family",
   "quaxly": "quaxly_family", "quaxwell": "quaxly_family", "quaquaval": "quaxly_family",
   "pawmi": "pawmi_family", "pawmo": "pawmi_family", "pawmot": "pawmi_family",
+  "tinkatink": "tinkatink_family", "tinkatuff": "tinkatink_family", "tinkaton": "tinkatink_family",
   "cetoddle": "cetoddle_family", "cetitan": "cetoddle_family"
 };
 
@@ -126,6 +131,30 @@ export const TEAM_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444
 // 2. IN-MEMORY DRAFT & LOCALSTORAGE STATE MANAGER
 // ============================================================================
 
+export let activeAccount = localStorage.getItem('active_account') || 'main';
+
+export function setAccount(accountName) {
+  activeAccount = accountName;
+  localStorage.setItem('active_account', accountName);
+}
+
+export function getAccountKey(baseKey) {
+  let mappedBase = baseKey;
+  if (baseKey === 'pkmn_sleep_roster') {
+    mappedBase = 'pokemon_roster';
+  }
+  
+  const accountKey = `${mappedBase}_${activeAccount}`;
+  
+  if (activeAccount === 'main' && !localStorage.getItem(accountKey)) {
+    const legacyValue = localStorage.getItem(baseKey);
+    if (legacyValue) {
+      localStorage.setItem(accountKey, legacyValue);
+    }
+  }
+  return accountKey;
+}
+
 export let draftCandyList = [];
 export let isDraftDirty = false;
 
@@ -136,15 +165,15 @@ export function setIsDraftDirty(val) {
 }
 
 export function initInventoryState() {
-  if (!localStorage.getItem('candy_inventory')) {
-    localStorage.setItem('candy_inventory', JSON.stringify({
+  if (!localStorage.getItem(getAccountKey('candy_inventory'))) {
+    localStorage.setItem(getAccountKey('candy_inventory'), JSON.stringify({
       current: typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [],
       history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Bag Import" }]
     }));
   }
 
-  if (!localStorage.getItem('item_inventory')) {
-    localStorage.setItem('item_inventory', JSON.stringify({
+  if (!localStorage.getItem(getAccountKey('item_inventory'))) {
+    localStorage.setItem(getAccountKey('item_inventory'), JSON.stringify({
       current: typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {},
       history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Item Stash Import" }]
     }));
@@ -154,7 +183,7 @@ export function initInventoryState() {
 }
 
 export function reloadDraftFromLocalStorage() {
-  const store = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[]}');
+  const store = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[]}');
   const baseList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
   draftCandyList = JSON.parse(JSON.stringify(store.current || baseList));
   isDraftDirty = false;
@@ -171,7 +200,7 @@ export function updateCandyCountDraft(familyId, newCount) {
 }
 
 export function commitBagDraft() {
-  const store = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[],"history":[]}');
+  const store = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[],"history":[]}');
   const oldList = store.current || [];
   const timestamp = new Date().toISOString();
   const logs = [];
@@ -197,7 +226,7 @@ export function commitBagDraft() {
   store.current = JSON.parse(JSON.stringify(draftCandyList));
   store.history = [...(store.history || []), ...logs];
 
-  localStorage.setItem('candy_inventory', JSON.stringify(store));
+  localStorage.setItem(getAccountKey('candy_inventory'), JSON.stringify(store));
   isDraftDirty = false;
   updateDraftStatusBanner();
   alert("✅ Bag changes saved successfully!");
@@ -211,7 +240,7 @@ export function discardBagDraft() {
 }
 
 export function exportDataJSFile() {
-  const candyStore = JSON.parse(localStorage.getItem('candy_inventory') || '{"current":[]}');
+  const candyStore = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[]}');
   const list = candyStore.current || draftCandyList;
   const jsonStr = JSON.stringify(list, null, 2);
 
@@ -233,7 +262,7 @@ export function getFamilyIdFromSpecies(speciesName) {
 export function getEffectiveSpeciesCandy(familyId, pokemonType) {
   const fallbackList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
   const list = draftCandyList.length > 0 ? draftCandyList : fallbackList;
-  const itemStore = JSON.parse(localStorage.getItem('item_inventory') || '{"current":{}}');
+  const itemStore = JSON.parse(localStorage.getItem(getAccountKey('item_inventory')) || '{"current":{}}');
   const items = itemStore.current || (typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {});
 
   const speciesEntry = list.find(i => i.familyId === familyId);
@@ -267,9 +296,8 @@ export function setGlobalData(data) {
 export async function loadRoster() {
   let saved = null;
   try {
-    const hostname = window.location.hostname || 'localhost';
-    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
-    const res = await fetch(`${apiBase}/api/roster`);
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+    const res = await fetch(`${apiBase}/api/roster?account=${activeAccount}`);
     if (res.ok) {
       const data = await res.json();
       if (data && data.length > 0) {
@@ -282,19 +310,64 @@ export async function loadRoster() {
     console.error('Server unreachable, falling back to localStorage:', e);
   }
 
-  if (!saved) {
-    saved = localStorage.getItem('pkmn_sleep_roster');
+  if (!saved || saved === '[]') {
+    saved = localStorage.getItem(getAccountKey('pkmn_sleep_roster'));
+    // Fallback to legacy un-suffixed key if active account is 'main' and suffixed key is empty
+    if ((!saved || saved === '[]') && activeAccount === 'main') {
+      saved = localStorage.getItem('pkmn_sleep_roster');
+      if (saved && saved !== '[]') {
+        console.log("Migrating legacy pkmn_sleep_roster to _main account");
+      }
+    }
   }
 
-  if (saved) {
+  // Fallback: Direct static JSON file fetch (for static hosts or offline caches)
+  if (!saved || saved === '[]') {
+    try {
+      const staticFile = activeAccount === 'main' ? 'pokemonPersonalRoster.json' : `pokemonPersonalRoster_${activeAccount}.json`;
+      const staticRes = await fetch(staticFile);
+      if (staticRes.ok) {
+        const data = await staticRes.json();
+        if (data && data.length > 0) {
+          saved = JSON.stringify(data);
+          console.log(`Loaded ${data.length} pokemon from static fallback ${staticFile}`);
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to load static roster file fallback:', err);
+    }
+  }
+
+  if (saved && saved !== '[]') {
     try {
       globalData = JSON.parse(saved);
       
-      // Migration: Verify ingredient validity and fix duplicated Yield amounts
+      // Migration: Ensure unique IDs, canonical names, and verify ingredient validity
       let requiresSave = false;
-      globalData.forEach(mon => {
+      globalData.forEach((mon, idx) => {
+        if (!mon.id) {
+          mon.id = 'mon_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 6);
+          requiresSave = true;
+        }
         const stats = getPokemonStats(mon.Pokemon);
         if (stats) {
+          if (mon.Pokemon !== stats.name) {
+            mon.Pokemon = stats.name;
+            requiresSave = true;
+          }
+          if (!mon.Specialty) {
+            mon.Specialty = stats.specialty;
+            requiresSave = true;
+          }
+          if (!mon.Dex && stats.dex) {
+            mon.Dex = stats.dex;
+            requiresSave = true;
+          }
+          if (!mon['National Dex #'] && stats.dex) {
+            mon['National Dex #'] = stats.dex;
+            requiresSave = true;
+          }
+
           const ingA = mon['Ingredient A'];
           const ingB = mon['Ingredient B'];
           const ingC = mon['Ingredient C'];
@@ -322,7 +395,7 @@ export async function loadRoster() {
           const nature = mon['Nature'] || 'Hardy';
           const evos = parseInt(mon['Evolutions']) || 0;
           const seeds = parseInt(mon['Skill Seeds']) || 0;
-          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds, customFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients);
+          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings());
           
           if (res && !res.error && res.slotYields) {
             const newA = res.slotYields[0] ? parseFloat(res.slotYields[0].amount.toFixed(2)) : 0;
@@ -338,6 +411,35 @@ export async function loadRoster() {
           }
         }
       });
+      if (!globalData.some(m => (m.Pokemon || '').toLowerCase() === 'mismagius')) {
+        globalData.push({
+          id: 'mon_mismagius_default_' + Date.now(),
+          Pokemon: 'Mismagius',
+          Nickname: 'Sorceress',
+          Level: 50,
+          Nature: 'Sassy',
+          Evolutions: 1,
+          'Skill Seeds': 0,
+          'Ingredient A': 'Soft Potato',
+          'Ingredient B': 'Rousing Coffee',
+          'Ingredient C': 'Soft Potato',
+          Subskills: JSON.stringify([
+            { level: 10, name: 'Skill Trigger M' },
+            { level: 25, name: 'Helping Speed M' },
+            { level: 50, name: 'Skill Trigger S' },
+            { level: 70, name: 'Helping Bonus' },
+            { level: 80, name: 'Inventory Up L' }
+          ]),
+          Status: 'Current',
+          Specialty: 'Skills',
+          Dex: 429,
+          'National Dex #': 429,
+          'Amount A': 14.8,
+          'Amount B': 29.6,
+          'Amount C': 59.2
+        });
+        requiresSave = true;
+      }
       if (requiresSave) {
         saveRoster();
       }
@@ -352,11 +454,10 @@ export async function loadRoster() {
 
 export async function saveRoster() {
   const dataStr = JSON.stringify(globalData);
-  localStorage.setItem('pkmn_sleep_roster', dataStr);
+  localStorage.setItem(getAccountKey('pkmn_sleep_roster'), dataStr);
   try {
-    const hostname = window.location.hostname || 'localhost';
-    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
-    await fetch(`${apiBase}/api/roster`, {
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+    await fetch(`${apiBase}/api/roster?account=${activeAccount}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: dataStr
@@ -368,11 +469,10 @@ export async function saveRoster() {
 
 export async function clearRoster() {
   globalData = [];
-  localStorage.removeItem('pkmn_sleep_roster');
+  localStorage.removeItem(getAccountKey('pkmn_sleep_roster'));
   try {
-    const hostname = window.location.hostname || 'localhost';
-    const apiBase = window.location.port === '1997' ? '' : `http://${hostname}:1997`;
-    await fetch(`${apiBase}/api/roster`, {
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+    await fetch(`${apiBase}/api/roster?account=${activeAccount}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '[]'
@@ -426,7 +526,7 @@ export let islandAreaBonuses = {};
 
 export function loadAreaBonuses() {
   try {
-    const saved = localStorage.getItem('island_area_bonuses');
+    const saved = localStorage.getItem(getAccountKey('island_area_bonuses'));
     if (saved) {
       islandAreaBonuses = JSON.parse(saved);
     }
@@ -438,7 +538,7 @@ loadAreaBonuses();
 export function setAreaBonus(bonus) {
   currentAreaBonus = Math.max(0, Math.min(85, parseInt(bonus) || 0));
   islandAreaBonuses[currentIsland] = currentAreaBonus;
-  localStorage.setItem('island_area_bonuses', JSON.stringify(islandAreaBonuses));
+  localStorage.setItem(getAccountKey('island_area_bonuses'), JSON.stringify(islandAreaBonuses));
 }
 
 export function setCurrentIsland(islandName) {
@@ -461,10 +561,37 @@ export function setCustomFavoriteBerry(index, berryName) {
   }
 }
 
+export let expertMainBerry = "";
+export let expertSubBerries = [];
+export let expertWeeklyBonus = "berry"; // 'berry', 'ingredient', 'skill'
+
+export function setExpertMainBerry(b) { expertMainBerry = b; }
+export function setExpertSubBerries(arr) { expertSubBerries = arr; }
+export function setExpertWeeklyBonus(b) { expertWeeklyBonus = b; }
+
 export function getActiveFavoriteBerries() {
   const island = ISLAND_DB[currentIsland];
   if (!island) return [];
+  if (island.expertBonus) {
+    const arr = [];
+    if (expertMainBerry) arr.push(expertMainBerry);
+    arr.push(...expertSubBerries);
+    return arr;
+  }
   return island.type === "fixed" ? island.berries : customFavoriteBerries;
+}
+
+export function getExpertSettings() {
+  const island = ISLAND_DB[currentIsland];
+  if (island && island.expertBonus) {
+    return {
+      island: currentIsland,
+      bonus: expertWeeklyBonus,
+      mainBerry: expertMainBerry,
+      subBerries: expertSubBerries
+    };
+  }
+  return null;
 }
 
 // ============================================================================

@@ -1168,7 +1168,7 @@ const POKEMON_DATABASE = {
         { name: "Fancy Egg", count: 5 }
       ],
       lv60: [
-        { name: "Soothing Cacao", count: 4 },
+        { name: "Soothing Cacao", count: 5 },
         { name: "Fancy Apple", count: 9 },
         { name: "Fancy Egg", count: 7 }
       ]
@@ -1674,6 +1674,31 @@ const POKEMON_DATABASE = {
       ]
     }
   },
+  "Shuppet": {
+    pokedexNumber: 353,
+    sleepType: "Dozing",
+    specialty: "Berries",
+    berryType: "Bluk Berry",
+    berryYieldCount: 2,
+    helpFrequency: 3900,
+    baseCarryLimit: 11,
+    baseIngredientDropRate: 0.179,
+    baseSkillTriggerRate: 0.033,
+    pityProcHelpCountLimit: 78,
+    mainSkill: "Charge Strength S",
+    ingredientPools: {
+      lv1: [{ name: "Pure Oil", count: 1 }],
+      lv30: [
+        { name: "Pure Oil", count: 2 },
+        { name: "Warming Ginger", count: 2 }
+      ],
+      lv60: [
+        { name: "Pure Oil", count: 4 },
+        { name: "Warming Ginger", count: 4 },
+        { name: "Tasty Mushroom", count: 3 }
+      ]
+    }
+  },
   "Banette": {
     pokedexNumber: 354,
     sleepType: "Dozing",
@@ -1689,13 +1714,13 @@ const POKEMON_DATABASE = {
     ingredientPools: {
       lv1: [{ name: "Pure Oil", count: 1 }],
       lv30: [
-        { name: "Tasty Mushroom", count: 2 },
-        { name: "Pure Oil", count: 2 }
+        { name: "Pure Oil", count: 2 },
+        { name: "Warming Ginger", count: 2 }
       ],
       lv60: [
-        { name: "Soothing Cacao", count: 3 },
-        { name: "Tasty Mushroom", count: 3 },
-        { name: "Pure Oil", count: 4 }
+        { name: "Pure Oil", count: 4 },
+        { name: "Warming Ginger", count: 4 },
+        { name: "Tasty Mushroom", count: 3 }
       ]
     }
   },
@@ -2935,7 +2960,118 @@ const POKEMON_DATABASE = {
         { name: "Soothing Cacao", count: 7 }
       ]
     }
+  },
+  "Amoonguss": {
+    pokedexNumber: 591,
+    sleepType: "Dozing",
+    specialty: "Ingredients",
+    berryType: "Chesto Berry",
+    berryYieldCount: 1,
+    helpFrequency: 3500,
+    baseCarryLimit: 19,
+    baseIngredientDropRate: 0.204,
+    baseSkillTriggerRate: 0.047,
+    pityProcHelpCountLimit: 78,
+    mainSkill: "Charge Strength S",
+    ingredientPools: {
+      lv1: [
+        { name: "Tasty Mushroom", count: 2 }
+      ],
+      lv30: [
+        { name: "Tasty Mushroom", count: 5 },
+        { name: "Fancy Egg", count: 7 }
+      ],
+      lv60: [
+        { name: "Tasty Mushroom", count: 7 },
+        { name: "Fancy Egg", count: 10 },
+        { name: "Snoozy Tomato", count: 11 }
+      ]
+    }
+  },
+  "Tinkaton": {
+    pokedexNumber: 959,
+    sleepType: "Snoozing",
+    specialty: "Berries",
+    berryType: "Pecha Berry",
+    berryYieldCount: 2,
+    helpFrequency: 2400,
+    baseCarryLimit: 30,
+    baseIngredientDropRate: 0.185,
+    baseSkillTriggerRate: 0.020,
+    pityProcHelpCountLimit: 78,
+    mainSkill: "Charge Strength M",
+    ingredientPools: {
+      lv1: [
+        { name: "Snoozy Tomato", count: 1 }
+      ],
+      lv30: [
+        { name: "Snoozy Tomato", count: 2 },
+        { name: "Soothing Cacao", count: 2 }
+      ],
+      lv60: [
+        { name: "Snoozy Tomato", count: 4 },
+        { name: "Soothing Cacao", count: 3 },
+        { name: "Soft Potato", count: 3 }
+      ]
+    }
+  },
+  "Hawlucha": {
+    pokedexNumber: 701,
+    sleepType: "Slumbering",
+    specialty: "Skills",
+    berryType: "Pamtre Berry",
+    berryYieldCount: 1,
+    helpFrequency: 2400,
+    baseCarryLimit: 21,
+    baseIngredientDropRate: 0.192,
+    baseSkillTriggerRate: 0.052,
+    pityProcHelpCountLimit: 60,
+    mainSkill: "Ingredient Draw S",
+    ingredientPools: {
+      lv1: [
+        { name: "Fiery Herb", count: 1 }
+      ],
+      lv30: [
+        { name: "Fiery Herb", count: 2 },
+        { name: "Warming Ginger", count: 3 }
+      ],
+      lv60: [
+        { name: "Fiery Herb", count: 4 },
+        { name: "Warming Ginger", count: 4 },
+        { name: "Bean Sausage", count: 5 }
+      ]
+    }
+  },
+  "Mewtwo": {
+    pokedexNumber: 150,
+    classification: "Special Pokémon",
+    sleepType: "Snoozing",
+    specialty: "Skills",
+    berryType: "Mago Berry",
+    berryYieldCount: 1,
+    helpFrequency: 2300,
+    baseCarryLimit: 24,
+    baseIngredientDropRate: 0.160,
+    baseSkillTriggerRate: 0.029,
+    pityProcHelpCountLimit: 62,
+    mainSkill: "Psystrike (Berry Zone)",
+    ingredientPools: {
+      lv1: [
+        { name: "Greengrass Soybeans", count: 1 }
+      ],
+      lv30: [
+        { name: "Greengrass Soybeans", count: 2 },
+        { name: "Greengrass Corn", count: 2 }
+      ],
+      lv60: [
+        { name: "Greengrass Soybeans", count: 4 },
+        { name: "Greengrass Corn", count: 3 },
+        { name: "Soft Potato", count: 3 }
+      ]
+    }
   }
 };
 
 module.exports = { POKEMON_DATABASE };
+
+

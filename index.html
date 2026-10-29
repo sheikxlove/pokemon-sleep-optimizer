@@ -13,25 +13,25 @@
     <div class="header-content">
       <h1>💤 Pokémon Sleep Optimization Engine</h1>
       <div class="upload-box" style="display:flex; gap:10px; align-items:center; background:transparent; border:none; padding:0; flex-wrap:wrap; justify-content:flex-end;">
-        <button id="add-mon-btn" class="primary-btn" style="padding:8px 16px;">➕ Add Pokémon</button>
-        <button id="factory-reset-btn" class="secondary-btn" style="padding:8px 16px;">🔄 Factory Reset</button>
-        <button id="clear-roster-btn" class="secondary-btn" style="padding:8px 16px; border-color:#ef4444; color:#ef4444; border-width:2px;">🗑️ Clear Data</button>
-        <div style="position:relative; overflow:hidden; display:inline-block;">
-          <button class="secondary-btn" style="padding:8px 16px;">📁 Import Excel</button>
-          <input type="file" id="excel-upload" accept=".xlsx, .xls" style="position:absolute; top:0; left:0; opacity:0; cursor:pointer; width:100%; height:100%;" />
+        <div id="account-switcher" class="toggle-group" style="margin-right: 16px;">
+          <button class="toggle-btn active" data-account="main" onclick="window.switchAccount('main')">Main Account</button>
+          <button class="toggle-btn" data-account="f2p" onclick="window.switchAccount('f2p')">F2P Account</button>
         </div>
+        <button id="add-mon-btn" class="primary-btn" style="padding:8px 16px;">➕ Add Pokémon</button>
       </div>
     </div>
   </header>
 
   <!-- NAVIGATION TABS (Visible by Default) -->
   <nav class="app-nav" id="app-nav">
-    <button class="tab-btn active" data-target="dashboard-tab">📊 Visual Dashboard</button>
-    <button class="tab-btn" data-target="ingredient-tab">🍬 Investment Priority Optimizer</button>
-    <button class="tab-btn" data-target="meal-tab">🍳 Meal Team Builder</button>
-    <button class="tab-btn" data-target="recommender-tab">🏆 Top Recipe Recommender</button>
-    <button class="tab-btn" data-target="custom-team-tab">🛠️ Anchor Team Sandbox</button>
-    <button class="tab-btn" data-target="bag-tab">🎒 Candy & Item Bag</button>
+    <button class="tab-btn active" data-target="dashboard-tab" onclick="window.switchTab('dashboard-tab')">📊 Visual Dashboard</button>
+    <button class="tab-btn" data-target="team-analysis-tab" onclick="window.switchTab('team-analysis-tab')">👥 Team Analysis</button>
+    <button class="tab-btn" data-target="evaluator-tab" onclick="window.switchTab('evaluator-tab')">📥 Import Evaluator</button>
+    <button class="tab-btn" data-target="ingredient-tab" onclick="window.switchTab('ingredient-tab')">🍬 Investment Priority Optimizer</button>
+    <button class="tab-btn" data-target="seed-optimizer-tab" onclick="window.switchTab('seed-optimizer-tab')">🌰 Skill Seed Optimizer</button>
+    <button class="tab-btn" data-target="meal-tab" onclick="window.switchTab('meal-tab')">🍳 Meal Team Builder</button>
+    <button class="tab-btn" data-target="recommender-tab" onclick="window.switchTab('recommender-tab')">🏆 Top Recipe Recommender</button>
+    <button class="tab-btn" data-target="bag-tab" onclick="window.switchTab('bag-tab')">🎒 Candy & Item Bag</button>
   </nav>
 
   <main id="app-main">
@@ -53,7 +53,7 @@
         <div class="control-group">
           <label>Target Island / Area Bonus:</label>
           <div id="island-trigger-card" class="trigger-card" onclick="openIslandModal()">
-            <img id="active-island-img" src="assets/Islands/Greengrass_Isle.png" alt="Greengrass Isle">
+            <div style="font-size:2rem; margin-right:12px;">🏝️</div>
             <div class="island-info">
               <span id="active-island-name">Greengrass Isle</span>
               <div id="island-berry-slots" class="island-berry-slots">
@@ -155,20 +155,39 @@
           <div style="background:white; border-radius:16px; padding:24px; max-width:700px; width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
               <h3 style="margin:0; font-size:1.3rem; color:#1e293b;">🏝️ Select Active Island</h3>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <label style="font-weight:bold; color:#475569; font-size:0.9rem;">Area Bonus:</label>
-                <input type="number" id="modal-area-bonus-input" min="0" max="85" value="0" style="width:60px; padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-weight:bold; background:white; text-align:right;">
-                <span style="font-weight:bold; color:#475569;">%</span>
-              </div>
+              <div style="display:none;"></div>
               <button onclick="closeIslandModal()" style="border:none; background:none; font-size:1.4rem; cursor:pointer; color:#64748b;">✕</button>
             </div>
             
-            <div id="greengrass-berry-picker" style="display:none; padding:16px; background:#f8fafc; border-radius:12px; margin-bottom:16px; border:1px solid #e2e8f0;">
-              <div style="font-size:0.9rem; font-weight:bold; margin-bottom:8px; color:#334155;">Greengrass Isle: Select 3 Favorite Berries</div>
-              <div id="gg-berry-grid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-            </div>
+            <div id="island-grid" class="island-grid" style="margin-bottom:16px;"></div>
 
-            <div id="island-grid" class="island-grid"></div>
+            <div id="island-settings-panel" style="display:none; padding:16px; background:#f8fafc; border-radius:12px; margin-bottom:16px; border:1px solid #e2e8f0;">
+              <!-- Unified 3-Slot Berry Picker -->
+              <div id="berry-picker-panel" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                  <div style="font-size:0.9rem; font-weight:bold; color:#334155;" id="berry-picker-title">Custom Berries Settings</div>
+                  <button id="clear-berries-btn" style="padding:4px 8px; border-radius:4px; border:1px solid #cbd5e1; background:#fff; font-size:0.75rem; cursor:pointer; color:#64748b;">Clear All</button>
+                </div>
+                
+                <!-- Target Slots -->
+                <div id="berry-target-slots" style="display:flex; gap:12px; margin-bottom:16px;">
+                  <!-- Slots dynamically injected here -->
+                </div>
+                
+                <div style="font-size:0.8rem; font-weight:bold; color:#64748b; margin-bottom:8px;">Select Berries:</div>
+                <div id="berry-chip-grid" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+
+                <!-- Expert Weekly Bonus (Only visible in Expert mode) -->
+                <div id="expert-bonus-section" style="display:none;">
+                  <div style="font-size:0.75rem; font-weight:bold; color:#475569; margin-bottom:4px; text-transform:uppercase;">Weekly Bonus</div>
+                  <div style="display:flex; gap:8px;">
+                    <button id="btn-bonus-berry" class="expert-bonus-btn" onclick="window.selectExpertBonus('berry')" style="flex:1; padding:6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer; font-weight:bold; font-size:0.8rem;">🍇 Berry (2.4x)</button>
+                    <button id="btn-bonus-ingredient" class="expert-bonus-btn" onclick="window.selectExpertBonus('ingredient')" style="flex:1; padding:6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer; font-weight:bold; font-size:0.8rem;">🥗 Ingredient (+1/+2)</button>
+                    <button id="btn-bonus-skill" class="expert-bonus-btn" onclick="window.selectExpertBonus('skill')" style="flex:1; padding:6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer; font-weight:bold; font-size:0.8rem;">⚡ Skill (1.25x)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -219,6 +238,456 @@
             <tr><td colspan="6" style="text-align: center; padding: 20px; color: #64748b;">Please upload your <strong>roster.xlsx</strong> file above to populate your Pokémon data.</td></tr>
           </tbody>
         </table>
+      </section>
+    </div>
+
+    <!-- TAB: TEAM ANALYSIS -->
+    <div id="team-analysis-tab" class="tab-content">
+      <div class="team-analysis-container">
+        <!-- Sticky Global Control Bar -->
+        <div class="team-controls-bar">
+          <!-- Island & Area Bonus -->
+          <div class="team-control-group">
+            <label>Active Island & Bonus:</label>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <select id="team-island-select" class="team-select">
+                <option value="Greengrass Isle">Greengrass Isle</option>
+                <option value="Cyan Beach">Cyan Beach</option>
+                <option value="Taupe Hollow">Taupe Hollow</option>
+                <option value="Snowdrop Tundra">Snowdrop Tundra</option>
+                <option value="Lapis Lakeside">Lapis Lakeside</option>
+                <option value="Old Gold Power Plant">Old Gold Power Plant</option>
+                <option value="Amber Canyon">Amber Canyon</option>
+                <option value="Greengrass Expert">Greengrass Expert</option>
+                <option value="Cyan Expert">Cyan Expert</option>
+              </select>
+              <div style="display:flex; align-items:center; gap:4px; font-size:0.85rem; color:#475569;">
+                <span>Bonus:</span>
+                <input type="number" id="team-area-bonus-input" min="0" max="85" style="width:48px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-weight:bold;" value="0">%
+              </div>
+              <div id="team-island-berries-preview" style="display:flex; gap:3px; margin-left:4px;"></div>
+            </div>
+          </div>
+
+          <!-- Expert Island Weekly Bonus Toggle -->
+          <div class="team-control-group">
+            <label>Expert Bonus:</label>
+            <div id="team-expert-toggles" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="none">None</button>
+              <button class="toggle-btn" data-val="berry">🍓 2.4x Berry</button>
+              <button class="toggle-btn" data-val="ingredient">🥗 +1 Ing</button>
+              <button class="toggle-btn" data-val="skill">⚡ 1.25x Skill</button>
+            </div>
+          </div>
+
+          <!-- Period Toggle -->
+          <div class="team-control-group">
+            <label>Analysis Period:</label>
+            <div id="team-period-toggles" class="toggle-group mini-toggles">
+              <button class="toggle-btn active" data-val="daily">Daily</button>
+              <button class="toggle-btn" data-val="weekly">Weekly (x7)</button>
+            </div>
+          </div>
+
+          <!-- Team Level Benchmark Bar -->
+          <div class="team-control-group">
+            <label>Level Benchmark:</label>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div id="team-benchmark-bar" class="toggle-group mini-toggles">
+                <button class="toggle-btn active" data-val="Actual">Actual</button>
+                <button class="toggle-btn" data-val="30">30</button>
+                <button class="toggle-btn" data-val="50">50</button>
+                <button class="toggle-btn" data-val="60">60</button>
+                <button class="toggle-btn" data-val="70">70</button>
+                <button class="toggle-btn" data-val="80">80</button>
+                <button class="toggle-btn" data-val="MAX">MAX</button>
+              </div>
+              <button id="team-sync-benchmarks-btn" class="secondary-btn" style="padding:4px 8px; font-size:0.75rem; white-space:nowrap;" title="Sync all Pokémon to selected benchmark">🔄 Sync All</button>
+            </div>
+          </div>
+
+          <!-- Section Metric Visibility Toggles -->
+          <div class="team-control-group" style="flex:1 1 100%; border-top:1px solid #e2e8f0; padding-top:8px; margin-top:2px;">
+            <label>Visible Metrics:</label>
+            <div class="team-metric-pills-bar">
+              <button id="toggle-metric-total" class="team-pill-btn active">Total Strength</button>
+              <button id="toggle-metric-berry" class="team-pill-btn active">Berry Stats</button>
+              <button id="toggle-metric-ing" class="team-pill-btn active">Ingredient Stats</button>
+              <button id="toggle-metric-skill" class="team-pill-btn active">Skill Stats</button>
+              <button id="toggle-metric-freq" class="team-pill-btn active">Frequency & Pack</button>
+              <button id="toggle-metric-energy" class="team-pill-btn active">Energy Multiplier</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Column Side-by-Side Team Slots Grid -->
+        <div id="team-slots-grid" class="team-slots-grid">
+          <!-- Injected via teamAnalysis_ui.js -->
+        </div>
+
+        <!-- Persistent Bottom Aggregate Summary Dock -->
+        <div id="team-aggregate-dock" class="team-aggregate-dock">
+          <div class="team-dock-content">
+            <!-- Team Power Summary Banner -->
+            <div class="team-dock-power-box">
+              <div id="team-dock-daily-str" class="team-dock-stat-main">⚡ Daily: 0 Str</div>
+              <div id="team-dock-weekly-str" class="team-dock-stat-sub">📅 Weekly: 0 Str</div>
+              <div id="team-dock-buffs" class="team-dock-buffs" style="display:none; gap:6px; margin-top:6px; flex-wrap:wrap;"></div>
+            </div>
+
+            <!-- Consolidated Ingredient Basket -->
+            <div class="team-dock-basket-box">
+              <div style="font-size:0.75rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase;">
+                🥗 Team Ingredient Basket (Sustained Yield)
+              </div>
+              <div id="team-dock-ing-basket" class="team-dock-basket-chips">
+                <!-- Chips injected via JS -->
+              </div>
+            </div>
+
+            <!-- Team Contribution Share Bar -->
+            <div class="team-dock-share-box">
+              <div style="font-size:0.75rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase;">
+                📊 Team Contribution Share
+              </div>
+              <div id="team-dock-share-bar" class="team-dock-share-bar">
+                <!-- Segments injected via JS -->
+              </div>
+              <div id="team-dock-share-legend" class="team-dock-share-legend">
+                <!-- Legend items injected via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team Slot Member Picker Modal -->
+    <div id="team-picker-modal" class="modal-overlay" style="display: none; z-index: 10000;">
+      <div class="modal-content" style="max-width: 900px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div>
+            <h3 id="team-picker-title" style="margin: 0;">Select Pokémon for Slot</h3>
+            <span id="team-picker-island-ctx" style="font-size: 0.78rem; color: #2563eb; font-weight: 700; margin-top: 2px; display: block;"></span>
+          </div>
+          <button id="team-picker-close-btn" class="modal-close-btn">✕</button>
+        </div>
+
+        <!-- Search Input -->
+        <div style="padding: 10px 14px 4px 14px;">
+          <input type="text" id="team-picker-search" placeholder="🔍 Search nickname, species, nature, or ingredients (e.g. Tomato, Honey)..." class="modal-search-input" style="width: 100%; box-sizing: border-box; margin-bottom: 8px;" />
+          
+          <!-- Fast Sort Bar -->
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+            <span style="font-size: 0.72rem; font-weight: 800; color: #64748b; text-transform: uppercase;">Sort:</span>
+            <div id="team-picker-sort-pills" class="team-picker-pills-bar">
+              <button class="team-picker-pill active" data-sort="totalStr">Total Strength ▼</button>
+              <button class="team-picker-pill" data-sort="berryStr">Berry Strength ▼</button>
+              <button class="team-picker-pill" data-sort="ingYield">Ingredient Yield ▼</button>
+              <button class="team-picker-pill" data-sort="skillProcs">Skill Procs ▼</button>
+              <button class="team-picker-pill" data-sort="level">Level ▼</button>
+            </div>
+          </div>
+
+          <!-- Quick Filters: Specialty & Favorite Island Berries -->
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid #f1f5f9; padding-top: 6px;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span style="font-size: 0.72rem; font-weight: 800; color: #64748b; text-transform: uppercase;">Role:</span>
+              <div id="team-picker-role-pills" class="team-picker-pills-bar">
+                <button class="team-picker-pill active" data-role="all">All</button>
+                <button class="team-picker-pill" data-role="Berries">🍓 Berries</button>
+                <button class="team-picker-pill" data-role="Ingredients">🥗 Ingredients</button>
+                <button class="team-picker-pill" data-role="Skills">⚡ Skills</button>
+              </div>
+            </div>
+
+            <!-- Island Favorite Berry Only Toggle -->
+            <div>
+              <button id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle">🏝️ Favorite Berry Only</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="team-picker-grid" class="team-picker-grid" style="overflow-y: auto; flex: 1; max-height: 56vh; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+    </div>
+
+    <div id="evaluator-tab" class="tab-content">
+      <div class="evaluator-container" style="flex-direction: column; gap: 20px;">
+        <!-- Top Live Production Banner (Dark Bar) -->
+        <div style="background:#1e293b; color:white; padding:12px 18px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); width:100%; box-sizing:border-box;">
+          <div style="display:flex; gap: 20px; flex: 1; align-items:center; flex-wrap:wrap;">
+            <!-- Berries -->
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img id="eval-live-berry-icon" src="assets/items/grepaberry.png" style="width:28px;">
+              <div style="display:flex; flex-direction:column;">
+                <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="eval-live-berry-name">Berry</span>
+                <div style="display:flex; align-items:baseline; gap:4px;">
+                  <span style="font-size:1.2rem; font-weight:bold; color:#facc15;" id="eval-live-berries">0.0</span>
+                  <span style="font-size:0.75rem; color:#4ade80;" id="eval-live-berry-str">+0</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Skills -->
+            <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px;">
+              <div style="display:flex; flex-direction:column;">
+                <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="eval-live-skill-name">Main Skill</span>
+                <div style="display:flex; align-items:baseline; gap:4px;">
+                  <span style="font-size:1.2rem; font-weight:bold; color:#60a5fa;" id="eval-live-skills">0.0</span>
+                  <span style="font-size:0.75rem; color:#cbd5e1;" id="eval-live-skill-rate">Rate: 0%</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Ingredients -->
+            <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px; flex: 1; min-width:200px;">
+              <div style="display:flex; flex-direction:column; width:100%;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;">Ingredients</span>
+                  <span style="font-size:0.7rem; color:#cbd5e1;" id="eval-live-ing-rate">Rate: 0%</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height: 24px;" id="eval-live-ings">
+                    <span style="color:#94a3b8; font-size:0.8rem;">--</span>
+                  </div>
+                  <span style="font-size:0.85rem; color:#4ade80; white-space:nowrap;" id="eval-live-ing-str">+0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Total -->
+          <div style="display:flex; flex-direction:column; align-items:flex-end; border-left:1px solid #334155; padding-left:20px; min-width: 120px;">
+            <div style="font-size:0.75rem; color:#cbd5e1; font-weight:bold;">TOTAL STRENGTH</div>
+            <div style="font-size:1.5rem; font-weight:bold; color:#4ade80;" id="eval-live-str">0</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box;">
+          <!-- Candidate Pokémon Form Card (2 Columns like Add Mon modal) -->
+          <div class="card" style="padding:20px; display:flex; flex-direction:column; gap:16px; min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">
+              <h2 style="margin:0;">Candidate Pokémon</h2>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:0.8rem; font-weight:bold; color:#64748b;">Benchmark Level:</label>
+                <div id="eval-benchmark-toggles" class="toggle-group">
+                  <button class="toggle-btn active" data-val="Current">Current</button>
+                  <button class="toggle-btn" data-val="30">30</button>
+                  <button class="toggle-btn" data-val="50">50</button>
+                  <button class="toggle-btn" data-val="60">60</button>
+                  <button class="toggle-btn" data-val="70">70</button>
+                  <button class="toggle-btn" data-val="80">80</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box;">
+              <!-- Left Column: Core Identifiers & Species Info -->
+              <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                <!-- Species & Level -->
+                <div style="display: flex; gap: 10px; align-items: flex-end;">
+                  <div style="width: 50px; height: 50px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <img id="eval-mon-sprite" src="assets/pokemon/default.png" style="max-width:100%; max-height:100%;">
+                  </div>
+                  <div style="flex: 2; position: relative;">
+                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Species</label>
+                    <input type="text" id="eval-species-input" placeholder="e.g. Charizard" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;" autocomplete="off">
+                    <div id="eval-species-autocomplete" class="autocomplete-dropdown" style="display:none; position:absolute; top:100%; left:0; right:0; background:white; border:1px solid #cbd5e1; border-radius:4px; max-height:200px; overflow-y:auto; z-index:20; box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
+                  </div>
+                  <div style="flex: 1;">
+                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Level</label>
+                    <input type="number" id="eval-level" value="10" min="1" max="100" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
+                  </div>
+                </div>
+
+                <!-- Nickname -->
+                <div>
+                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Nickname (Optional)</label>
+                  <input type="text" id="eval-nickname" placeholder="Nickname (Optional)" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
+                </div>
+
+                <!-- Nature -->
+                <div>
+                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Nature</label>
+                  <div style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:8px 12px; border-radius:6px; cursor:pointer; border:1px solid #cbd5e1;" id="eval-nature-toggle">
+                    <span id="eval-nature-label" style="font-weight:500;">Hardy (Neutral)</span>
+                    <span style="font-size:0.8rem; color:#64748b;">▼</span>
+                  </div>
+                  <div id="eval-nature-grid" style="display:none; flex-direction:column; gap:6px; margin-top:8px; max-height:220px; overflow-y:auto; padding-right:5px;">
+                    <!-- Nature categories injected via JS -->
+                  </div>
+                </div>
+
+                <!-- Ingredients (Lv. 1, Lv. 30, Lv. 60) -->
+                <div>
+                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Ingredients</label>
+                  <div style="display: flex; gap: 8px; margin-top: 5px; align-items: flex-start;">
+                    <div class="ing-slot-box" id="eval-ing-slot-A" data-lvl="1" style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 1</div>
+                      <div id="eval-ing-img-A" style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
+                    </div>
+                    <div class="ing-slot-box" id="eval-ing-slot-B" data-lvl="30" style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 30</div>
+                      <div id="eval-ing-img-B" style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
+                    </div>
+                    <div class="ing-slot-box" id="eval-ing-slot-C" data-lvl="60" style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 60</div>
+                      <div id="eval-ing-img-C" style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Evolution & Skill Seed Steppers -->
+                <div style="display:flex; gap:15px;">
+                  <div style="flex:1;">
+                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Prior Evolutions</label>
+                    <div id="eval-evos-grid" style="display:flex; gap:5px; margin-top:5px;">
+                      <button class="evo-btn active" data-val="0">0</button>
+                      <button class="evo-btn" data-val="1">1</button>
+                      <button class="evo-btn" data-val="2">2</button>
+                    </div>
+                  </div>
+                  <div style="flex:1;">
+                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Skill Seeds</label>
+                    <div id="eval-seeds-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;">
+                      <button class="seed-btn active" data-val="0">0</button>
+                      <button class="seed-btn" data-val="1">1</button>
+                      <button class="seed-btn" data-val="2">2</button>
+                      <button class="seed-btn" data-val="3">3</button>
+                      <button class="seed-btn" data-val="4">4</button>
+                      <button class="seed-btn" data-val="5">5</button>
+                      <button class="seed-btn" data-val="6">6</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: Categorized Subskill Pill Grid & Assigned Slots -->
+              <div style="display: flex; flex-direction: column; gap: 14px;">
+                <!-- Assigned Slots Header -->
+                <div>
+                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Assigned Subskill Slots</label>
+                  <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; margin-top:5px; width:100%; box-sizing:border-box;" id="eval-assigned-slots">
+                    <div class="eval-slot-badge" data-lvl="10" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
+                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.10</div>
+                      <div class="slot-text" style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Lv. 10">--</div>
+                    </div>
+                    <div class="eval-slot-badge" data-lvl="25" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
+                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.25</div>
+                      <div class="slot-text" style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Lv. 25">--</div>
+                    </div>
+                    <div class="eval-slot-badge" data-lvl="50" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
+                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.50</div>
+                      <div class="slot-text" style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Lv. 50">--</div>
+                    </div>
+                    <div class="eval-slot-badge" data-lvl="70" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
+                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.70</div>
+                      <div class="slot-text" style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Lv. 70">--</div>
+                    </div>
+                    <div class="eval-slot-badge" data-lvl="80" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
+                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.80</div>
+                      <div class="slot-text" style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Lv. 80">--</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Subskill Pool (Exact Match to Add Mon Modal) -->
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Available Subskills</label>
+                    <button id="eval-clear-subskills-btn" style="background:none; border:none; color:#ef4444; font-size:0.75rem; font-weight:bold; cursor:pointer;">Clear All</button>
+                  </div>
+                  <div id="eval-subskill-pool" style="display:flex; flex-direction:column; gap:10px; margin-top:5px; max-height:360px; overflow-y:auto; padding:10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+                    <!-- Categorized Chips injected via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <div class="eval-output-card card">
+          <div class="eval-header flex-row justify-between align-center">
+            <h2>Evaluation Report</h2>
+            <button id="eval-add-btn" class="primary-btn">➕ Add to Box</button>
+          </div>
+          
+          <!-- Focus Toggles -->
+          <div class="focus-toggles-container" style="margin-top:10px;">
+            <label style="font-size:0.85em; color:#64748b; font-weight:bold;">Evaluation Focus:</label>
+            <div id="eval-focus-toggles" class="toggle-group" style="margin-top:5px; width:100%;">
+              <button class="toggle-btn active" data-val="Auto">✨ Auto</button>
+              <button class="toggle-btn" data-val="Berries">🍓 Berry</button>
+              <button class="toggle-btn" data-val="Ingredients">🥗 Ingredient</button>
+              <button class="toggle-btn" data-val="Skills">⚡ Skill</button>
+            </div>
+          </div>
+
+          <div id="eval-verdict-container" class="verdict-banner"></div>
+          <div id="eval-tags-container" class="tags-container"></div>
+          
+          <div class="eval-grid">
+            <div class="eval-box">
+              <h3>3-Track Production (Daily)</h3>
+              <div id="eval-production-stats"></div>
+            </div>
+            <div class="eval-box">
+              <h3>Theoretical Ceiling</h3>
+              <div id="eval-ceiling-stats"></div>
+            </div>
+            <div class="eval-box full-width">
+              <h3>Box Benchmarking (vs Active Roster)</h3>
+              <div id="eval-benchmarks"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- TAB: SKILL SEED OPTIMIZER -->
+    <div id="seed-optimizer-tab" class="tab-content">
+      <section class="optimizer-section">
+        <div class="solver-header">
+          <h2>🌰 Main Skill Seed Optimizer</h2>
+          <p>Evaluates Main Skill Seed investments across your roster to maximize daily output and highlight top ROI candidates.</p>
+        </div>
+        
+        <div class="controls-bar" style="margin-bottom: 20px;">
+          <div class="control-group">
+            <label>Sort By:</label>
+            <select id="seed-sort-select" style="padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+              <option value="efficiency">Seed Efficiency (Gain / Seed)</option>
+              <option value="gain">Total Strength Gain (+Δ Str)</option>
+              <option value="seeds">Seeds Required</option>
+              <option value="level">Current Skill Level</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Target Mode:</label>
+            <select id="seed-target-mode" style="padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+              <option value="benchmark">Optimal Value Benchmark</option>
+              <option value="max">Max Level Projection (Cap)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Skill Category:</label>
+            <select id="seed-category-filter" style="padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+              <option value="all">All Skills</option>
+              <option value="strength">Strength Skills</option>
+              <option value="energy">Energy Recovery</option>
+              <option value="help">Helper Boost / Extra Help</option>
+              <option value="pot">Pot / Cooking</option>
+              <option value="economy">Economy (Shards / Candy)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="seed-roster-container" class="roster-grid">
+          <!-- Seed Cards injected here -->
+        </div>
       </section>
     </div>
 
@@ -335,122 +804,6 @@
             <div id="recommender-chart-body" class="recommender-chart-body"></div>
           </div>
           <div id="recommender-lists-container" class="recommender-lists-grid"></div>
-        </div>
-      </section>
-    </div>
-
-    <!-- TAB 5: ANCHOR TEAM SANDBOX -->
-    <div id="custom-team-tab" class="tab-content">
-      <section class="sandbox-section">
-        <div class="solver-header">
-          <h2>🛠️ Anchor Team Sandbox</h2>
-          <p>Lock in 1 to 4 anchor Pokémon and let the engine auto-fill remaining team slots to find the best dishes you can make.</p>
-        </div>
-
-        <div class="sandbox-slots-grid">
-          <div class="slot-card" id="sandbox-slot-1">
-            <div class="slot-header">
-              <span>Slot 1</span>
-              <button class="clear-slot-btn" onclick="clearSlot(1)">✕ Clear</button>
-            </div>
-            <img src="assets/pokemon/default.png" id="slot-sprite-1" class="slot-sprite" >
-            <button class="select-mon-btn" onclick="openMonPickerModal(1)"><span id="slot-name-display-1">-- Open Slot --</span></button>
-            <input type="hidden" id="slot-mon-val-1" />
-            <div id="slot-status-toggles-1" class="toggle-group mini-toggles">
-              <button class="toggle-btn active" data-val="Current">Current</button>
-              <button class="toggle-btn" data-val="50">Lv.50</button>
-              <button class="toggle-btn" data-val="60">Lv.60</button>
-            </div>
-            <div id="slot-ing-readout-1" class="slot-ing-readout"></div>
-          </div>
-
-          <div class="slot-card" id="sandbox-slot-2">
-            <div class="slot-header">
-              <span>Slot 2</span>
-              <button class="clear-slot-btn" onclick="clearSlot(2)">✕ Clear</button>
-            </div>
-            <img src="assets/pokemon/default.png" id="slot-sprite-2" class="slot-sprite" >
-            <button class="select-mon-btn" onclick="openMonPickerModal(2)"><span id="slot-name-display-2">-- Open Slot --</span></button>
-            <input type="hidden" id="slot-mon-val-2" />
-            <div id="slot-status-toggles-2" class="toggle-group mini-toggles">
-              <button class="toggle-btn active" data-val="Current">Current</button>
-              <button class="toggle-btn" data-val="50">Lv.50</button>
-              <button class="toggle-btn" data-val="60">Lv.60</button>
-            </div>
-            <div id="slot-ing-readout-2" class="slot-ing-readout"></div>
-          </div>
-
-          <div class="slot-card" id="sandbox-slot-3">
-            <div class="slot-header">
-              <span>Slot 3</span>
-              <button class="clear-slot-btn" onclick="clearSlot(3)">✕ Clear</button>
-            </div>
-            <img src="assets/pokemon/default.png" id="slot-sprite-3" class="slot-sprite" >
-            <button class="select-mon-btn" onclick="openMonPickerModal(3)"><span id="slot-name-display-3">-- Open Slot --</span></button>
-            <input type="hidden" id="slot-mon-val-3" />
-            <div id="slot-status-toggles-3" class="toggle-group mini-toggles">
-              <button class="toggle-btn active" data-val="Current">Current</button>
-              <button class="toggle-btn" data-val="50">Lv.50</button>
-              <button class="toggle-btn" data-val="60">Lv.60</button>
-            </div>
-            <div id="slot-ing-readout-3" class="slot-ing-readout"></div>
-          </div>
-
-          <div class="slot-card" id="sandbox-slot-4">
-            <div class="slot-header">
-              <span>Slot 4</span>
-              <button class="clear-slot-btn" onclick="clearSlot(4)">✕ Clear</button>
-            </div>
-            <img src="assets/pokemon/default.png" id="slot-sprite-4" class="slot-sprite" >
-            <button class="select-mon-btn" onclick="openMonPickerModal(4)"><span id="slot-name-display-4">-- Open Slot --</span></button>
-            <input type="hidden" id="slot-mon-val-4" />
-            <div id="slot-status-toggles-4" class="toggle-group mini-toggles">
-              <button class="toggle-btn active" data-val="Current">Current</button>
-              <button class="toggle-btn" data-val="50">Lv.50</button>
-              <button class="toggle-btn" data-val="60">Lv.60</button>
-            </div>
-            <div id="slot-ing-readout-4" class="slot-ing-readout"></div>
-          </div>
-
-          <div class="slot-card" id="sandbox-slot-5">
-            <div class="slot-header">
-              <span>Slot 5</span>
-              <button class="clear-slot-btn" onclick="clearSlot(5)">✕ Clear</button>
-            </div>
-            <img src="assets/pokemon/default.png" id="slot-sprite-5" class="slot-sprite" >
-            <button class="select-mon-btn" onclick="openMonPickerModal(5)"><span id="slot-name-display-5">-- Open Slot --</span></button>
-            <input type="hidden" id="slot-mon-val-5" />
-            <div id="slot-status-toggles-5" class="toggle-group mini-toggles">
-              <button class="toggle-btn active" data-val="Current">Current</button>
-              <button class="toggle-btn" data-val="50">Lv.50</button>
-              <button class="toggle-btn" data-val="60">Lv.60</button>
-            </div>
-            <div id="slot-ing-readout-5" class="slot-ing-readout"></div>
-          </div>
-        </div>
-
-        <div class="sandbox-controls">
-          <div class="control-block">
-            <label>Pot Capacity:</label>
-            <div id="custom-pot-toggles" class="toggle-group">
-              <button class="toggle-btn" data-val="57">57</button>
-              <button class="toggle-btn active" data-val="81">81</button>
-              <button class="toggle-btn" data-val="115">115</button>
-            </div>
-          </div>
-          <div class="control-block">
-            <label>Farming Target:</label>
-            <div id="custom-batch-toggles" class="toggle-group">
-              <button class="toggle-btn active" data-val="3">1 Day (3 Cooks)</button>
-              <button class="toggle-btn" data-val="9">3 Days (9 Cooks)</button>
-            </div>
-          </div>
-          <button id="calculate-custom-team-btn" class="primary-btn solve-btn">⚡ Auto-Fill & Calculate Meals</button>
-        </div>
-
-        <div id="custom-team-results" class="custom-team-results" style="display: none;">
-          <h3>Top Synergistic Dishes for your Combination</h3>
-          <div id="custom-top-recipes-list" class="recommender-lists-grid"></div>
         </div>
       </section>
     </div>
@@ -677,7 +1030,7 @@
     </div>
   </div>
 
-  <script src="recipes.js?v=6"></script>
-  <script src="candies.js?v=6"></script>
-  <script type="module" src="src/main.js?v=6"></script>
+  <script src="recipes.js?v=8"></script>
+  <script src="candies.js?v=8"></script>
+  <script type="module" src="src/main.js?v=8"></script>
 </body>

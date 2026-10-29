@@ -1690,5 +1690,23 @@
         "Skill Seeds": 0,
         "Nature": "Relaxed",
         "Subskills": "[{\"name\":\"Berry Finding S\",\"level\":10},{\"name\":\"Skill Trigger M\",\"level\":25},{\"name\":\"Ingredient Finder M\",\"level\":50},{\"name\":\"Inventory Up S\",\"level\":70},{\"name\":\"Helping Speed M\",\"level\":80}]"
+    },
+    {
+        "Pokemon": "Mismagius",
+        "Nickname": "Sorceress",
+        "Level": 50,
+        "Dex": 429,
+        "Specialty": "Skills",
+        "Ingredient A": "Soft Potato",
+        "Amount A": 14.8,
+        "Ingredient B": "Rousing Coffee",
+        "Amount B": 29.6,
+        "Ingredient C": "Soft Potato",
+        "Amount C": 59.2,
+        "Status": "Current",
+        "Evolutions": 1,
+        "Skill Seeds": 0,
+        "Nature": "Sassy",
+        "Subskills": "[{\"name\":\"Skill Trigger M\",\"level\":10},{\"name\":\"Helping Speed M\",\"level\":25},{\"name\":\"Skill Trigger S\",\"level\":50},{\"name\":\"Helping Bonus\",\"level\":70},{\"name\":\"Inventory Up L\",\"level\":80}]"
     }
 ]

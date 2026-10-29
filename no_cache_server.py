@@ -1,15 +1,13 @@
-import http.server
 import socketserver
-
-class NoCacheHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        super().end_headers()
+from server import APIHandler, PORT
 
 if __name__ == '__main__':
-    PORT = 1997
-    with socketserver.TCPServer(("", PORT), NoCacheHTTPRequestHandler) as httpd:
-        print(f"Serving at port {PORT}")
-        httpd.serve_forever()
+    socketserver.TCPServer.allow_reuse_address = True
+    with socketserver.TCPServer(("", PORT), APIHandler) as httpd:
+        print(f"🚀 Pokémon Sleep Optimizer Server (no-cache) Started on port {PORT}!")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\nShutting down server...")
+            httpd.server_close()
+

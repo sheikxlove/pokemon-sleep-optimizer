@@ -17,7 +17,7 @@ const SUBSKILLS = [
 let selectedNature = "Hardy";
 let selectedIngs = { 1: null, 30: null, 60: null };
 let activeSubslot = null;
-let selectedSubskills = { 10: null, 25: null, 50: null, 75: null, 100: null };
+let selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
 
 export function setupAddMonModal() {
   // Nature grid
@@ -306,7 +306,7 @@ export function openAddMonModal() {
   document.querySelector('.seed-btn[data-val="0"]').classList.add('active');
   selectedNature = "Hardy";
   document.getElementById('add-mon-nature-label').textContent = "Hardy";
-  selectedSubskills = { 10: null, 25: null, 50: null, 75: null, 100: null };
+  selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
   document.querySelectorAll('.sub-clear').forEach(el => el.style.display='none');
   document.querySelectorAll('.sub-name').forEach(el => el.textContent='Select a subskill...');
   document.querySelectorAll('.subskill-slot').forEach(s => s.classList.remove('has-skill'));
@@ -343,8 +343,8 @@ export function handleSaveNewMon() {
 
   
   const subskills = [];
-  Object.entries(selectedSubskills).forEach(([lvl, name]) => {
-    if (name) subskills.push({ level: parseInt(lvl), name });
+  [10, 25, 50, 70, 80].forEach(lvl => {
+    if (selectedSubskills[lvl]) subskills.push({ level: lvl, name: selectedSubskills[lvl] });
   });
 
   const mon = {

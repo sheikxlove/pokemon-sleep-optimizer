@@ -1770,7 +1770,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Soft Potato",
-          "count": 8
+          "count": 10
         },
         {
           "name": "Tasty Mushroom",
@@ -1778,7 +1778,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Bean Sausage",
-          "count": 10
+          "count": 12
         }
       ]
     }
@@ -2138,7 +2138,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Soothing Cacao",
-          "count": 4
+          "count": 5
         },
         {
           "name": "Fancy Apple",
@@ -3071,6 +3071,52 @@ export const POKEMON_BASE_STATS = {
       ]
     }
   },
+  "shuppet": {
+    "id": 353,
+    "dex": 353,
+    "name": "Shuppet",
+    "specialty": "Berries",
+    "berry": "Bluk",
+    "base_freq_s": 3900,
+    "base_ing_rate": 0.179,
+    "base_skill_rate": 0.033,
+    "base_inventory": 11,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        }
+      ]
+    }
+  },
   "banette": {
     "id": 354,
     "dex": 354,
@@ -3093,26 +3139,26 @@ export const POKEMON_BASE_STATS = {
       ],
       "lvl30": [
         {
-          "name": "Tasty Mushroom",
+          "name": "Pure Oil",
           "count": 2
         },
         {
-          "name": "Pure Oil",
+          "name": "Warming Ginger",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Soothing Cacao",
-          "count": 3
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
         },
         {
           "name": "Tasty Mushroom",
           "count": 3
-        },
-        {
-          "name": "Pure Oil",
-          "count": 4
         }
       ]
     }
@@ -3370,7 +3416,7 @@ export const POKEMON_BASE_STATS = {
       "lvl30": [
         {
           "name": "Soft Potato",
-          "count": 2
+          "count": 3
         },
         {
           "name": "Tasty Mushroom",
@@ -3380,11 +3426,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Warming Ginger",
-          "count": 3
+          "count": 6
         },
         {
           "name": "Soft Potato",
-          "count": 3
+          "count": 5
         },
         {
           "name": "Tasty Mushroom",
@@ -3738,7 +3784,7 @@ export const POKEMON_BASE_STATS = {
       "lvl30": [
         {
           "name": "Pure Oil",
-          "count": 4
+          "count": 5
         },
         {
           "name": "Bean Sausage",
@@ -3825,25 +3871,25 @@ export const POKEMON_BASE_STATS = {
       ],
       "lvl30": [
         {
-          "name": "Pure Oil",
+          "name": "Bean Sausage",
           "count": 2
         },
         {
-          "name": "Bean Sausage",
+          "name": "Fancy Egg",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Soft Potato",
-          "count": 3
-        },
-        {
-          "name": "Pure Oil",
-          "count": 3
-        },
-        {
           "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 3
+        },
+        {
+          "name": "Greengrass Soybeans",
           "count": 4
         }
       ]
@@ -5212,7 +5258,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Bean Sausage",
-          "count": 8
+          "count": 9
         },
         {
           "name": "Soft Potato",
@@ -5270,8 +5316,246 @@ export const POKEMON_BASE_STATS = {
         }
       ]
     }
+  },
+  "amoonguss": {
+    "id": 591,
+    "dex": 591,
+    "name": "Amoonguss",
+    "specialty": "Ingredients",
+    "berry": "Chesto",
+    "base_freq_s": 3500,
+    "base_ing_rate": 0.204,
+    "base_skill_rate": 0.047,
+    "base_inventory": 19,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 5
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 7
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Tasty Mushroom",
+          "count": 7
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 10
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 11
+        }
+      ]
+    }
+  },
+  "tinkaton": {
+    "id": 959,
+    "dex": 959,
+    "name": "Tinkaton",
+    "specialty": "Berries",
+    "berry": "Pecha",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.185,
+    "base_skill_rate": 0.02,
+    "base_inventory": 30,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Strength M",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 2
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        },
+        {
+          "name": "Soothing Cacao",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "hawlucha": {
+    "id": 701,
+    "dex": 701,
+    "name": "Hawlucha",
+    "specialty": "Skills",
+    "berry": "Pamtre",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.192,
+    "base_skill_rate": 0.052,
+    "base_inventory": 21,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 60,
+    "main_skill": "Ingredient Draw S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "mewtwo": {
+    "id": 150,
+    "dex": 150,
+    "name": "Mewtwo",
+    "classification": "Special Pokémon",
+    "specialty": "Skills",
+    "berry": "Mago",
+    "base_freq_s": 2300,
+    "base_ing_rate": 0.160,
+    "base_skill_rate": 0.029,
+    "base_inventory": 24,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 62,
+    "main_skill": "Psystrike (Berry Zone)",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "mismagius": {
+    "id": 429,
+    "dex": 429,
+    "name": "Mismagius",
+    "specialty": "Skills",
+    "berry": "Bluk",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.142,
+    "base_skill_rate": 0.036,
+    "base_inventory": 22,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 60,
+    "main_skill": "Mystical Fire (Cooking Advance S)",
+    "evolution_info": {
+      "stage": 2,
+      "evolves_from": "Misdreavus",
+      "default_prior_evolutions": 1
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Soft Potato",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Soft Potato",
+          "count": 2
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Soft Potato",
+          "count": 4
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 4
+        }
+      ]
+    }
   }
 };
+
+
 
 export function getPokemonStats(name) {
   if (!name) return null;
@@ -5295,6 +5579,16 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
         MAIN_SKILLS_DB[skill.skill_variant] = [];
       }
       MAIN_SKILLS_DB[skill.skill_variant].push(skill);
+    }
+
+    if (skill.skill_name.includes('(')) {
+      const baseName = skill.skill_name.replace(/\s*\(.*?\)/, '').trim();
+      if (!MAIN_SKILLS_DB[baseName]) {
+        MAIN_SKILLS_DB[baseName] = [];
+      }
+      if (!MAIN_SKILLS_DB[baseName].includes(skill)) {
+        MAIN_SKILLS_DB[baseName].push(skill);
+      }
     }
   });
 }
