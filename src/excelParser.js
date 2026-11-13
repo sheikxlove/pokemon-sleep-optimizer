@@ -3,8 +3,15 @@
 // 4. ROBUST NULL-SAFE EXCEL FILE PARSER
 // ============================================================================
 
-import { globalData, setGlobalData } from './state.js?v=6';
-import { renderApp, renderIngredientIconGrid, setupTableSortListeners } from './ui.js?v=6';
+import { globalData, setGlobalData } from './state.js?v=83';
+import { getPokemonStats } from './pokemonData.js?v=83';
+function refreshUIAfterDataLoad() {
+  if (typeof window !== 'undefined') {
+    if (typeof window.renderApp === 'function') window.renderApp();
+    if (typeof window.renderIngredientIconGrid === 'function') window.renderIngredientIconGrid();
+    if (typeof window.setupTableSortListeners === 'function') window.setupTableSortListeners();
+  }
+}
 
 export function handleFileSelect(e) {
   const file = e.target.files[0];
@@ -30,11 +37,9 @@ export function handleFileSelect(e) {
       setGlobalData(cleanedData);
 
       const uploadStatus = document.getElementById('upload-status');
-      if (uploadStatus) uploadStatus.textContent = `✅ Loaded ${cleanedData.length} rows.`;
+      if (uploadStatus) uploadStatus.textContent = `Loaded ${cleanedData.length} rows.`;
       
-      renderApp();
-      renderIngredientIconGrid();
-      setupTableSortListeners();
+      refreshUIAfterDataLoad();
     } catch (err) { 
       console.error(err); 
       alert("Error reading Excel file."); 
@@ -67,16 +72,56 @@ export function getVal(mon, keyName) {
 }
 
 export function slugify(text) {
-  return text ? text.toString().toLowerCase().trim().replace(/[^a-z0-9]/g, '') : 'default';
+  if (!text) return 'default';
+  return text.toString()
+    .replace(/&quot;/gi, '')
+    .replace(/&#34;/g, '')
+    .replace(/&apos;/gi, '')
+    .replace(/&#39;/g, '')
+    .replace(/&amp;/gi, '')
+    .replace(/[""''`]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]/g, '');
 }
 
 export function getSpriteFromMonData(mon) {
-  const rawDex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex');
+  const rawDex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex') || (mon && mon.dex);
   if (rawDex) {
-    const dexNum = String(rawDex).trim().replace(/[^0-9]/g, '');
+    const trimmed = String(rawDex).trim();
+    if (trimmed.includes('-')) {
+      const parts = trimmed.split('-');
+      const p1 = parts[0].replace(/[^0-9]/g, '').padStart(3, '0');
+      const p2 = parts[1].replace(/[^0-9]/g, '');
+      return `assets/pokemon/${p1}-${p2}.png`;
+    }
+    const dexNum = trimmed.replace(/[^0-9]/g, '');
     if (dexNum) return `assets/pokemon/${dexNum.padStart(3, '0')}.png`;
   }
-  return `assets/pokemon/${slugify(getVal(mon, 'Pokemon') || 'default')}.png`;
+  const pkName = (getVal(mon, 'Pokemon') || (mon && mon.species) || '').toString().trim();
+  if (typeof getPokemonStats === 'function') {
+    const stats = getPokemonStats(pkName);
+    if (stats && (stats.dex || stats.id)) {
+      const sDex = String(stats.dex || stats.id).trim();
+      if (sDex.includes('-')) {
+        return `assets/pokemon/${sDex}.png`;
+      }
+      return `assets/pokemon/${sDex.padStart(3, '0')}.png`;
+    }
+  }
+  if (pkName && typeof DEFAULT_CANDY_INVENTORY !== 'undefined') {
+    const match = DEFAULT_CANDY_INVENTORY.find(c => c.species && c.species.toLowerCase() === pkName.toLowerCase());
+    if (match && match.dex) {
+      return `assets/pokemon/${String(match.dex).padStart(3, '0')}.png`;
+    }
+  }
+  if (pkName && typeof window !== 'undefined' && window.DEFAULT_CANDY_INVENTORY) {
+    const match = window.DEFAULT_CANDY_INVENTORY.find(c => c.species && c.species.toLowerCase() === pkName.toLowerCase());
+    if (match && match.dex) {
+      return `assets/pokemon/${String(match.dex).padStart(3, '0')}.png`;
+    }
+  }
+  return `assets/pokemon/${slugify(pkName || 'default')}.png`;
 }
 
 export function formatTime(hours) {
@@ -163,9 +208,7 @@ export async function handleFactoryReset() {
     
     setGlobalData(cleanedData);
     alert("Successfully reset to default roster.");
-    renderApp();
-    renderIngredientIconGrid();
-    setupTableSortListeners();
+    refreshUIAfterDataLoad();
   } catch (err) {
     console.error(err);
     alert("Error performing factory reset: " + err.message);

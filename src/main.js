@@ -3,20 +3,31 @@
 // Entry Point and Event Binding
 // ============================================================================
 
-import { initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount } from './state.js?v=6';
-import { handleFileSelect } from './excelParser.js?v=6';
-import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=6';
+import { 
+  initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
+  pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta
+} from './state.js?v=83';
+import { handleFileSelect } from './excelParser.js?v=83';
+import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=83';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
   closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
   clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
   openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandModal,
-  setupMaxSkillToggle, setupMealModal, openIslandModal, closeIslandModal, openMealModal, closeMealModal
-} from './ui.js?v=6';
-import { setupSeedOptimizerListeners } from './seedOptimizer.js?v=6';
-import { initEvaluatorForm } from './evaluator_ui.js?v=6';
-import { initTeamAnalysisTab } from './teamAnalysis_ui.js?v=6';
+  setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
+  openIslandModal, closeIslandModal, openMealModal, closeMealModal,
+  initTagModal, setupAddMonModal, initGlobalBuffControls
+} from './ui.js?v=83';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=83';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=83';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=83';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=83';
+import { initTeamOptimizer } from './teamOptimizer_ui.js?v=83';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=83';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=83';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=83';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=83';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -24,13 +35,21 @@ function bindEvent(id, event, fn) {
 }
 
 async function initApp() {
+  // Automatically sync cross-device state from local server if reachable
+  await pullStateFromServer();
+  const currentAccount = localStorage.getItem('active_account') || 'main';
+  setAccount(currentAccount);
   initInventoryState();
   await loadRoster();
   setupIslandModal();
   setupMaxSkillToggle();
+  setupLevelDeltasToggle();
   setupMealModal();
+  setupAddMonModal();
+  initTagModal();
+  initGlobalBuffControls();
+  updateSyncStatusUI(serverSyncMeta);
   
-  const currentAccount = localStorage.getItem('active_account') || 'main';
   document.querySelectorAll('#account-switcher .toggle-btn').forEach(btn => {
     if (btn.dataset.account === currentAccount) {
       btn.classList.add('active');
@@ -63,9 +82,9 @@ async function initApp() {
   }
 
   try {
-    setupSeedOptimizerListeners();
+    initInvestmentSeedUI();
   } catch (e) {
-    console.error("Seed Optimizer error:", e);
+    console.error("Investment & Seed Optimizer init error:", e);
   }
 
   try {
@@ -78,6 +97,43 @@ async function initApp() {
     initTeamAnalysisTab();
   } catch (e) {
     console.error("Team Analysis init error:", e);
+  }
+
+  try {
+    initTeamOptimizer();
+  } catch (e) {
+    console.error("Team Optimizer init error:", e);
+  }
+
+  try {
+    initComparisonTab();
+  } catch (e) {
+    console.error("Production Comparison init error:", e);
+  }
+
+  try {
+    initPokedexTab();
+  } catch (e) {
+    console.error("Pokédex init error:", e);
+  }
+
+  try {
+    initGlobalEventPlannerUI();
+    subscribeGlobalEventChanges(() => {
+      try { renderApp(); } catch(e) {}
+      try { renderEvaluatorTab(); } catch(e) {}
+      try { reloadComparisonStateAndRender(); } catch(e) {}
+      try { reloadTeamStateAndRender(); } catch(e) {}
+      pushStateToServer();
+    });
+  } catch (e) {
+    console.error("Global Event Planner init error:", e);
+  }
+
+  try {
+    initMealPlannerUI();
+  } catch (e) {
+    console.error("Meal & Recipe Planner init error:", e);
   }
 
   bindEvent('add-mon-btn', 'click', openAddMonModal);
@@ -115,17 +171,17 @@ async function initApp() {
   bindEvent('modal-mon-search', 'input', renderModalMonGrid);
   bindEvent('bag-candy-search', 'input', renderCandyBagTab);
 
-  if (typeof window.RECIPES_DATA !== 'undefined') {
-    renderRecipeGrid();
+  if (typeof window.renderMealRecipePlannerTab === 'function') {
+    try { window.renderMealRecipePlannerTab(); } catch(e) {}
   }
 
   renderCandyBagTab();
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initApp);
+  document.addEventListener('DOMContentLoaded', () => initApp().catch(err => console.error("INIT APP ERROR:", err)));
 } else {
-  initApp();
+  initApp().catch(err => console.error("INIT APP ERROR:", err));
 }
 
 // Expose required functions for inline HTML attributes
@@ -144,10 +200,171 @@ window.switchAccount = async function(accountName) {
   // Reload isolated data
   initInventoryState();
   await loadRoster();
+  loadPlannedMealsFromStorage();
+  loadGlobalEventState();
+  renderHeaderEventButton();
+  renderAllEventStatusBanners();
   
   // Rerender app state
   renderApp();
   renderCandyBagTab();
+  reloadTeamStateAndRender();
+  reloadComparisonStateAndRender();
+  renderEvaluatorTab();
+};
+
+function showSyncFeedback(text, isError = false) {
+  const box = document.getElementById('sync-feedback-msg');
+  if (!box) return;
+  box.style.display = 'block';
+  box.style.background = isError ? '#fef2f2' : '#ecfdf5';
+  box.style.color = isError ? '#dc2626' : '#059669';
+  box.style.border = `1px solid ${isError ? '#fecaca' : '#a7f3d0'}`;
+  box.textContent = text;
+}
+
+export function updateSyncStatusUI(meta = serverSyncMeta) {
+  const dot = document.getElementById('sync-status-dot');
+  const badge = document.getElementById('sync-modal-status-badge');
+  const lanBox = document.getElementById('sync-lan-url-box');
+  const lanText = document.getElementById('sync-lan-url-text');
+
+  if (dot) {
+    dot.classList.toggle('online', !!meta.connected);
+  }
+  if (badge) {
+    if (meta.connected) {
+      badge.textContent = 'Live Synced';
+      badge.style.background = '#dcfce7';
+      badge.style.color = '#166534';
+    } else {
+      badge.textContent = 'Offline / Portable Mode';
+      badge.style.background = '#f1f5f9';
+      badge.style.color = '#64748b';
+    }
+  }
+  if (lanBox && lanText) {
+    if (meta.connected) {
+      lanBox.style.display = 'block';
+      const activeUrl = meta.tunnelUrl || (meta.serverIp ? `http://${meta.serverIp}:${meta.port || 1997}` : null);
+      if (activeUrl) {
+        lanText.textContent = activeUrl;
+        const qrImg = document.getElementById('sync-qr-img');
+        if (qrImg) {
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(activeUrl)}`;
+        }
+      }
+    } else {
+      lanBox.style.display = 'none';
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.updateSyncStatusUI = updateSyncStatusUI;
+}
+
+window.openSyncModal = function() {
+  const modal = document.getElementById('sync-modal');
+  const fb = document.getElementById('sync-feedback-msg');
+  if (fb) fb.style.display = 'none';
+  window.updateSyncStatusUI(serverSyncMeta);
+  if (modal) modal.style.display = 'flex';
+};
+
+window.closeSyncModal = function() {
+  const modal = document.getElementById('sync-modal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.handleServerSyncNow = async function(mode) {
+  if (mode === 'push') {
+    const ok = await pushStateToServer();
+    if (ok) {
+      showSyncFeedback('Pushed Main & F2P rosters, teams, and bonuses to local server!');
+    } else {
+      showSyncFeedback('Local Python server not reachable. Use Export/Copy Sync below!', true);
+    }
+  } else {
+    const ok = await pullStateFromServer();
+    if (ok) {
+      initInventoryState();
+      await loadRoster();
+      renderApp();
+      renderCandyBagTab();
+      reloadTeamStateAndRender();
+      reloadComparisonStateAndRender();
+      renderEvaluatorTab();
+      showSyncFeedback('Pulled latest rosters, teams, and island bonuses from server!');
+    } else {
+      showSyncFeedback('Local Python server not reachable. Use Import/Paste Sync below!', true);
+    }
+  }
+};
+
+window.exportSyncBackupFile = function() {
+  const bundle = buildFullSyncBundle();
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateSlug = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `pokemon-sleep-sync-${dateSlug}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showSyncFeedback('Sync backup JSON downloaded!');
+};
+
+window.importSyncBackupFile = function(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      await applyFullSyncBundle(parsed, true);
+      initInventoryState();
+      await loadRoster();
+      renderApp();
+      renderCandyBagTab();
+      reloadTeamStateAndRender();
+      reloadComparisonStateAndRender();
+      renderEvaluatorTab();
+      showSyncFeedback('Sync file imported! Main & F2P rosters and teams updated.');
+    } catch (err) {
+      showSyncFeedback('Invalid sync file format.', true);
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+};
+
+window.copySyncCodeToClipboard = async function() {
+  try {
+    const bundle = buildFullSyncBundle();
+    await navigator.clipboard.writeText(JSON.stringify(bundle));
+    showSyncFeedback('Full state sync code copied to clipboard!');
+  } catch (e) {
+    showSyncFeedback('Unable to access clipboard. Use Export Sync File instead.', true);
+  }
+};
+
+window.pasteSyncCodeFromClipboard = async function() {
+  try {
+    const text = await navigator.clipboard.readText();
+    const parsed = JSON.parse(text);
+    await applyFullSyncBundle(parsed, true);
+    initInventoryState();
+    await loadRoster();
+    renderApp();
+    renderCandyBagTab();
+    reloadTeamStateAndRender();
+    reloadComparisonStateAndRender();
+    renderEvaluatorTab();
+    showSyncFeedback('Sync code applied! Rosters & teams are up to date.');
+  } catch (e) {
+    showSyncFeedback('Clipboard did not contain a valid sync code.', true);
+  }
 };
 
 window.switchTab = switchTab;
@@ -161,3 +378,9 @@ window.openIslandModal = openIslandModal;
 window.closeIslandModal = closeIslandModal;
 window.openMealModal = openMealModal;
 window.closeMealModal = closeMealModal;
+window.renderPokedexTab = renderPokedexTab;
+window.renderInvestmentSeedTab = renderInvestmentSeedTab;
+window.renderMealRecipePlannerTab = renderMealRecipePlannerTab;
+window.exportSpeciesJson = exportSpeciesJson;
+window.filterPokedexBySpecies = filterPokedexBySpecies;
+window.resetPokedexFilters = resetPokedexFilters;

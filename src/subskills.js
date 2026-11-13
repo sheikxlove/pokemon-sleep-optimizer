@@ -1,0 +1,193 @@
+// ============================================================================
+// src/subskills.js
+// Central Subskill Definitions & Metadata for Pokémon Sleep
+// ============================================================================
+
+export const SUBSKILLS_DATA = [
+  {
+    name: "Energy Recovery Bonus",
+    acronym: "ERB",
+    tier: "gold",
+    category: "Bonus",
+    description: "Multiplies Energy restored to the entire team from sleep sessions by 1.14x (up to the game's cap of 1.28x with multiple stacks).",
+    energyMultiplierSingle: 1.14,
+    energyMultiplierCapped: 1.28,
+    maxStackMultiplier: 1.28
+  },
+  {
+    name: "Berry Finding S",
+    acronym: "BFS",
+    tier: "gold",
+    category: "Production",
+    description: "Increases the number of Berries the Pokémon finds at one time by 1."
+  },
+  {
+    name: "Helping Bonus",
+    acronym: "HB",
+    tier: "gold",
+    category: "Speed & Support",
+    description: "Increases the helping speed of all Pokémon on the team by 5% (up to 25% team cap)."
+  },
+  {
+    name: "Skill Level Up M",
+    acronym: "SLUM",
+    tier: "gold",
+    category: "Skill",
+    description: "Increases the level of the Pokémon's Main Skill by 2."
+  },
+  {
+    name: "Sleep EXP Bonus",
+    acronym: "SleepEXP",
+    tier: "gold",
+    category: "Bonus",
+    description: "Increases EXP earned by all Pokémon on the team from sleep sessions by 14%."
+  },
+  {
+    name: "Dream Shard Bonus",
+    acronym: "DSB",
+    tier: "gold",
+    category: "Bonus",
+    description: "Increases Dream Shards obtained from research by 6%."
+  },
+  {
+    name: "Research EXP Bonus",
+    acronym: "ResEXP",
+    tier: "gold",
+    category: "Bonus",
+    description: "Increases Research EXP obtained from research by 6%."
+  },
+  {
+    name: "Helping Speed M",
+    acronym: "HSM",
+    tier: "silver",
+    category: "Speed & Support",
+    description: "Increases the helping speed of the Pokémon by 14%."
+  },
+  {
+    name: "Helping Speed S",
+    acronym: "HSS",
+    tier: "white",
+    category: "Speed & Support",
+    description: "Increases the helping speed of the Pokémon by 7%."
+  },
+  {
+    name: "Ingredient Finder M",
+    acronym: "IFM",
+    tier: "silver",
+    category: "Production",
+    description: "Increases the chance of finding ingredients by 36%."
+  },
+  {
+    name: "Ingredient Finder S",
+    acronym: "IFS",
+    tier: "white",
+    category: "Production",
+    description: "Increases the chance of finding ingredients by 18%."
+  },
+  {
+    name: "Skill Trigger M",
+    acronym: "STM",
+    tier: "silver",
+    category: "Skill",
+    description: "Increases the chance of the Pokémon's Main Skill being triggered by 36%."
+  },
+  {
+    name: "Skill Trigger S",
+    acronym: "STS",
+    tier: "white",
+    category: "Skill",
+    description: "Increases the chance of the Pokémon's Main Skill being triggered by 18%."
+  },
+  {
+    name: "Skill Level Up S",
+    acronym: "SLUS",
+    tier: "silver",
+    category: "Skill",
+    description: "Increases the level of the Pokémon's Main Skill by 1."
+  },
+  {
+    name: "Inventory Up L",
+    acronym: "InvL",
+    tier: "silver",
+    category: "Inventory",
+    description: "Increases the maximum number of items the Pokémon can carry by 18."
+  },
+  {
+    name: "Inventory Up M",
+    acronym: "InvM",
+    tier: "silver",
+    category: "Inventory",
+    description: "Increases the maximum number of items the Pokémon can carry by 12."
+  },
+  {
+    name: "Inventory Up S",
+    acronym: "InvS",
+    tier: "white",
+    category: "Inventory",
+    description: "Increases the maximum number of items the Pokémon can carry by 6."
+  }
+];
+
+export const ALL_SUBSKILL_NAMES = SUBSKILLS_DATA.map(s => s.name);
+
+export const SUBSKILL_DEFINITIONS = Object.fromEntries(
+  SUBSKILLS_DATA.map(s => [s.name, s])
+);
+
+export const SUBSKILL_ACRONYMS = {
+  ...Object.fromEntries(SUBSKILLS_DATA.map(s => [s.name, s.acronym])),
+  "Sleep EXP Bonus": "SleepEXP",
+  "Research EXP Bonus": "ResEXP"
+};
+
+export const SUBSKILL_SHORT_CODES = {
+  ...Object.fromEntries(SUBSKILLS_DATA.map(s => [s.name, s.acronym])),
+  "Sleep EXP Bonus": "SEB",
+  "Research EXP Bonus": "REB"
+};
+
+export const SUBSKILL_TIERS = Object.fromEntries(
+  SUBSKILLS_DATA.map(s => [s.name, s.tier])
+);
+
+export const GOLD_SUBSKILLS = new Set(
+  SUBSKILLS_DATA.filter(s => s.tier === 'gold').map(s => s.name)
+);
+
+export const SILVER_SUBSKILLS = new Set(
+  SUBSKILLS_DATA.filter(s => s.tier === 'silver').map(s => s.name)
+);
+
+export const WHITE_SUBSKILLS = new Set(
+  SUBSKILLS_DATA.filter(s => s.tier === 'white').map(s => s.name)
+);
+
+export const SUBSKILL_GROUPS = {
+  "Production": ["Berry Finding S", "Ingredient Finder M", "Ingredient Finder S"],
+  "Speed & Support": ["Helping Bonus", "Helping Speed M", "Helping Speed S"],
+  "Skill": ["Skill Trigger M", "Skill Trigger S", "Skill Level Up M", "Skill Level Up S"],
+  "Inventory": ["Inventory Up L", "Inventory Up M", "Inventory Up S"],
+  "Bonus": ["Energy Recovery Bonus", "Sleep EXP Bonus", "Research EXP Bonus", "Dream Shard Bonus"]
+};
+
+export const SUBSKILL_TIER_STYLES = {
+  "gold": { bg: '#fef08a', border: '#ca8a04', text: '#854d0e', badgeCls: 'sub-gold', mobCls: 'mob-sub-gold' },
+  "silver": { bg: '#e2e8f0', border: '#94a3b8', text: '#334155', badgeCls: 'sub-silver', mobCls: 'mob-sub-silver' },
+  "white": { bg: '#ffffff', border: '#cbd5e1', text: '#475569', badgeCls: 'sub-white', mobCls: 'mob-sub-white' }
+};
+
+/**
+ * Returns the effective team sleep energy multiplier and morning baseline
+ * given an active ERB count across the team.
+ * 1 ERB = 1.14x (114 base energy). 2+ ERBs = 1.28x cap (128 base energy).
+ */
+export function calculateSleepEnergyMultiplier(erbCount = 0) {
+  if (erbCount <= 0) {
+    return { multiplier: 1.0, baselineEnergy: 100, bonusEnergy: 0 };
+  }
+  if (erbCount === 1) {
+    return { multiplier: 1.14, baselineEnergy: 114, bonusEnergy: 14 };
+  }
+  return { multiplier: 1.28, baselineEnergy: 128, bonusEnergy: 28 };
+}
+

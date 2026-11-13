@@ -2,7 +2,8 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=83';
+export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
   "venusaur": {
@@ -2946,34 +2947,41 @@ export const POKEMON_BASE_STATS = {
     "sleep_type": "Dozing",
     "pity_proc_count": 41,
     "main_skill": "Dream Shard Magnet S",
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Gulpin",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
     "ingredients": {
       "lvl1": [
         {
-          "name": "Tasty Mushroom",
+          "name": "Greengrass Soybeans",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Tasty Mushroom",
+          "name": "Greengrass Soybeans",
           "count": 2
         },
         {
-          "name": "Pure Oil",
-          "count": 2
+          "name": "Tasty Mushroom",
+          "count": 1
         }
       ],
       "lvl60": [
         {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
           "name": "Tasty Mushroom",
-          "count": 3
+          "count": 2
         },
         {
-          "name": "Pure Oil",
-          "count": 3
-        },
-        {
-          "name": "Soothing Cacao",
+          "name": "Honey",
           "count": 4
         }
       ]
@@ -3355,7 +3363,7 @@ export const POKEMON_BASE_STATS = {
     "berry": "Yache",
     "base_freq_s": 2800,
     "base_ing_rate": 0.198,
-    "base_skill_rate": 0.038,
+    "base_skill_rate": 0.030,
     "base_inventory": 19,
     "sleep_type": "Dozing",
     "pity_proc_count": 51,
@@ -4171,8 +4179,10 @@ export const POKEMON_BASE_STATS = {
     "id": 491,
     "dex": 491,
     "name": "Darkrai",
+    "classification": "Special Pokémon",
     "specialty": "All",
     "berry": "Wiki",
+    "berry_count": 2,
     "base_freq_s": 2900,
     "base_ing_rate": 0.192,
     "base_skill_rate": 0.023,
@@ -4180,36 +4190,44 @@ export const POKEMON_BASE_STATS = {
     "sleep_type": "Dozing",
     "pity_proc_count": 49,
     "main_skill": "Bad Dreams (Charge Strength M)",
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 1,
+      "prior_evolutions": 0,
+      "default_prior_evolutions": 0,
+      "evolves_from": null,
+      "evolves_to": []
+    },
     "ingredients": {
       "lvl1": [
-        {
-          "name": "Soothing Cacao",
-          "count": 1
-        }
+        { "name": "Fancy Apple", "count": 2 },
+        { "name": "Fiery Herb", "count": 2 },
+        { "name": "Bean Sausage", "count": 2 },
+        { "name": "Moomoo Milk", "count": 2 },
+        { "name": "Honey", "count": 2 },
+        { "name": "Snoozy Tomato", "count": 2 },
+        { "name": "Greengrass Corn", "count": 2 },
+        { "name": "Rousing Coffee", "count": 2 }
       ],
       "lvl30": [
-        {
-          "name": "Tasty Mushroom",
-          "count": 2
-        },
-        {
-          "name": "Soothing Cacao",
-          "count": 2
-        }
+        { "name": "Fancy Apple", "count": 5 },
+        { "name": "Fiery Herb", "count": 3 },
+        { "name": "Bean Sausage", "count": 4 },
+        { "name": "Moomoo Milk", "count": 4 },
+        { "name": "Honey", "count": 4 },
+        { "name": "Snoozy Tomato", "count": 4 },
+        { "name": "Greengrass Corn", "count": 3 },
+        { "name": "Rousing Coffee", "count": 3 }
       ],
       "lvl60": [
-        {
-          "name": "Bean Sausage",
-          "count": 3
-        },
-        {
-          "name": "Tasty Mushroom",
-          "count": 3
-        },
-        {
-          "name": "Soothing Cacao",
-          "count": 4
-        }
+        { "name": "Fancy Apple", "count": 7 },
+        { "name": "Fiery Herb", "count": 5 },
+        { "name": "Bean Sausage", "count": 6 },
+        { "name": "Moomoo Milk", "count": 6 },
+        { "name": "Honey", "count": 6 },
+        { "name": "Snoozy Tomato", "count": 6 },
+        { "name": "Greengrass Corn", "count": 4 },
+        { "name": "Rousing Coffee", "count": 4 }
       ]
     }
   },
@@ -4824,10 +4842,17 @@ export const POKEMON_BASE_STATS = {
     "sleep_type": "Dozing",
     "pity_proc_count": 57,
     "main_skill": "Disguise (Berry Burst)",
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 1,
+      "evolves_from": null,
+      "evolves_to": [],
+      "default_prior_evolutions": 0
+    },
     "ingredients": {
       "lvl1": [
         {
-          "name": "Soft Potato",
+          "name": "Fancy Apple",
           "count": 1
         }
       ],
@@ -4837,22 +4862,22 @@ export const POKEMON_BASE_STATS = {
           "count": 2
         },
         {
-          "name": "Soft Potato",
+          "name": "Rousing Coffee",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Soothing Cacao",
-          "count": 3
-        },
-        {
           "name": "Fancy Apple",
-          "count": 3
+          "count": 4
         },
         {
-          "name": "Soft Potato",
-          "count": 4
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
         }
       ]
     }
@@ -4950,11 +4975,12 @@ export const POKEMON_BASE_STATS = {
     }
   },
   "toxtricity_amped": {
-    "id": 849,
-    "dex": 849,
-    "name": "Toxtricity Amped",
+    "id": "849-01",
+    "dex": "849-01",
+    "name": "Toxtricity (Amped)",
+    "species": "Toxtricity (Amped Form)",
     "specialty": "Skills",
-    "berry": "Grepa",
+    "berry": "Chesto",
     "base_freq_s": 3100,
     "base_ing_rate": 0.239,
     "base_skill_rate": 0.064,
@@ -4962,45 +4988,53 @@ export const POKEMON_BASE_STATS = {
     "sleep_type": "Dozing",
     "pity_proc_count": 46,
     "main_skill": "Plus (Ingredient Magnet S)",
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Toxel",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
     "ingredients": {
       "lvl1": [
         {
-          "name": "Soft Potato",
+          "name": "Moomoo Milk",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Rousing Coffee",
+          "name": "Moomoo Milk",
           "count": 2
         },
         {
-          "name": "Soft Potato",
+          "name": "Fancy Apple",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Fancy Egg",
-          "count": 3
-        },
-        {
-          "name": "Rousing Coffee",
-          "count": 3
-        },
-        {
-          "name": "Soft Potato",
+          "name": "Moomoo Milk",
           "count": 4
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
         }
       ]
     }
   },
   "toxtricity_low_key": {
-    "id": 849,
-    "dex": 849,
-    "name": "Toxtricity Low Key",
+    "id": "849-02",
+    "dex": "849-02",
+    "name": "Toxtricity (Low Key)",
+    "species": "Toxtricity (Low Key Form)",
     "specialty": "Skills",
-    "berry": "Grepa",
+    "berry": "Chesto",
     "base_freq_s": 3100,
     "base_ing_rate": 0.239,
     "base_skill_rate": 0.064,
@@ -5008,35 +5042,42 @@ export const POKEMON_BASE_STATS = {
     "sleep_type": "Dozing",
     "pity_proc_count": 46,
     "main_skill": "Minus (Cooking Power-Up S)",
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Toxel",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
     "ingredients": {
       "lvl1": [
         {
-          "name": "Soft Potato",
+          "name": "Moomoo Milk",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Rousing Coffee",
+          "name": "Moomoo Milk",
           "count": 2
         },
         {
-          "name": "Soft Potato",
+          "name": "Fancy Apple",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Fancy Egg",
-          "count": 3
-        },
-        {
-          "name": "Rousing Coffee",
-          "count": 3
-        },
-        {
-          "name": "Soft Potato",
+          "name": "Moomoo Milk",
           "count": 4
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
+        },
+        {
+          "name": "Large Leek",
+          "count": 2
         }
       ]
     }
@@ -5502,6 +5543,63 @@ export const POKEMON_BASE_STATS = {
       ]
     }
   },
+  "mew": {
+    "id": 151,
+    "dex": 151,
+    "name": "Mew",
+    "classification": "Special Pokémon",
+    "specialty": "All",
+    "berry": "Mago",
+    "berry_count": 2,
+    "base_freq_s": 2900,
+    "base_ing_rate": 0.200,
+    "base_skill_rate": 0.040,
+    "base_inventory": 26,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 49,
+    "main_skill": "Versatile (Metronome)",
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 1,
+      "prior_evolutions": 0,
+      "default_prior_evolutions": 0,
+      "evolves_from": null,
+      "evolution_cost": {
+        "candies": 0,
+        "items": []
+      }
+    },
+    "ingredients": {
+      "lvl1": [
+        { "name": "Large Leek", "count": 2 },
+        { "name": "Fancy Egg", "count": 2 },
+        { "name": "Fiery Herb", "count": 2 },
+        { "name": "Bean Sausage", "count": 2 },
+        { "name": "Pure Oil", "count": 2 },
+        { "name": "Greengrass Soybeans", "count": 2 },
+        { "name": "Glossy Avocado", "count": 2 }
+      ],
+      "lvl30": [
+        { "name": "Large Leek", "count": 3 },
+        { "name": "Fancy Egg", "count": 4 },
+        { "name": "Fiery Herb", "count": 4 },
+        { "name": "Bean Sausage", "count": 4 },
+        { "name": "Pure Oil", "count": 4 },
+        { "name": "Greengrass Soybeans", "count": 5 },
+        { "name": "Glossy Avocado", "count": 3 }
+      ],
+      "lvl60": [
+        { "name": "Large Leek", "count": 4 },
+        { "name": "Fancy Egg", "count": 6 },
+        { "name": "Fiery Herb", "count": 5 },
+        { "name": "Bean Sausage", "count": 7 },
+        { "name": "Pure Oil", "count": 6 },
+        { "name": "Greengrass Soybeans", "count": 7 },
+        { "name": "Glossy Avocado", "count": 4 },
+        { "name": "Slowpoke Tail", "count": 2 }
+      ]
+    }
+  },
   "mismagius": {
     "id": 429,
     "dex": 429,
@@ -5552,6 +5650,169 @@ export const POKEMON_BASE_STATS = {
         }
       ]
     }
+  },
+  "ninetales": {
+    "id": 38,
+    "dex": 38,
+    "name": "Ninetales",
+    "species": "Ninetales",
+    "specialty": "Berries",
+    "berry": "Leppa",
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.164,
+    "base_skill_rate": 0.029,
+    "base_inventory": 28,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Energizing Cheer S",
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Vulpix",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "alolan_ninetales": {
+    "id": "038-01",
+    "dex": "038-01",
+    "name": "Alolan Ninetales",
+    "species": "Ninetales (Alolan Form)",
+    "specialty": "Berries",
+    "berry": "Rawst",
+    "base_freq_s": 2900,
+    "base_ing_rate": 0.232,
+    "base_skill_rate": 0.028,
+    "base_inventory": 25,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 78,
+    "main_skill": "Extra Helpful S",
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Alolan Vulpix",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "spheal_holiday": {
+    "id": "363-01",
+    "dex": "363-01",
+    "name": "Spheal (Holiday)",
+    "species": "Spheal (Holiday)",
+    "classification": "Special Costume Pokémon",
+    "specialty": "Skills",
+    "berry": "Rawst",
+    "base_freq_s": 3300,
+    "base_ing_rate": 0.214,
+    "base_skill_rate": 0.050,
+    "base_inventory": 20,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 44,
+    "main_skill": "Tasty Chance S",
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 1,
+      "evolves_from": null,
+      "evolves_to": [],
+      "default_prior_evolutions": 0
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Pure Oil",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
+      ]
+    }
   }
 };
 
@@ -5560,10 +5821,53 @@ export const POKEMON_BASE_STATS = {
 export function getPokemonStats(name) {
   if (!name) return null;
   const normInput = name.replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+  // 1. Direct key match
+  if (POKEMON_BASE_STATS[normInput]) return POKEMON_BASE_STATS[normInput];
+
+  // 2. Target key match normalized
   const targetKey = Object.keys(POKEMON_BASE_STATS).find(
     k => k.replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput
   );
-  return targetKey ? POKEMON_BASE_STATS[targetKey] : null;
+  if (targetKey) return POKEMON_BASE_STATS[targetKey];
+
+  // 3. Name or species field match
+  const match = Object.values(POKEMON_BASE_STATS).find(p => {
+    if (p.name && p.name.replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput) return true;
+    if (p.species && p.species.replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput) return true;
+    if (p.id && String(p.id).replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput) return true;
+    if (p.dex && String(p.dex).replace(/[^a-z0-9]/gi, '').toLowerCase() === normInput) return true;
+    return false;
+  });
+  if (match) return match;
+
+  // 4. Aliases
+  if (['alolanninetales', 'ninetalesalolanform', 'ninetalesalola', 'ninetalesalolan', 'alolaninetales'].includes(normInput)) {
+    return POKEMON_BASE_STATS['alolan_ninetales'];
+  }
+  if (['sphealholiday', 'sphealholidayform', 'holidayspheal'].includes(normInput)) {
+    return POKEMON_BASE_STATS['spheal_holiday'];
+  }
+  if (['ninetales', 'kantonianninetales', 'kantoninetales', 'ninetaleskanto'].includes(normInput)) {
+    return POKEMON_BASE_STATS['ninetales'];
+  }
+  if (['toxtricityamped', 'toxtricityampedform', 'ampedtoxtricity', '84901', '8491'].includes(normInput)) {
+    return POKEMON_BASE_STATS['toxtricity_amped'];
+  }
+  if (['toxtricitylowkey', 'toxtricitylowkeyform', 'lowkeytoxtricity', '84902', '8492', '8001'].includes(normInput)) {
+    return POKEMON_BASE_STATS['toxtricity_low_key'];
+  }
+  if (normInput === 'toxtricity') {
+    return POKEMON_BASE_STATS['toxtricity_amped'];
+  }
+  if (['mew', '151', '0151'].includes(normInput)) {
+    return POKEMON_BASE_STATS['mew'];
+  }
+  if (['darkrai', '491', '0491'].includes(normInput)) {
+    return POKEMON_BASE_STATS['darkrai'];
+  }
+
+  return null;
 }
 
 export const MAIN_SKILLS_DB = {};
@@ -5579,6 +5883,14 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
         MAIN_SKILLS_DB[skill.skill_variant] = [];
       }
       MAIN_SKILLS_DB[skill.skill_variant].push(skill);
+
+      const fullCompoundName = `${skill.skill_name} (${skill.skill_variant})`;
+      if (!MAIN_SKILLS_DB[fullCompoundName]) {
+        MAIN_SKILLS_DB[fullCompoundName] = [];
+      }
+      if (!MAIN_SKILLS_DB[fullCompoundName].includes(skill)) {
+        MAIN_SKILLS_DB[fullCompoundName].push(skill);
+      }
     }
 
     if (skill.skill_name.includes('(')) {
@@ -5591,4 +5903,67 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
       }
     }
   });
+}
+
+export const MEW_VERSATILE_SKILLS = [
+  { name: "Charge Strength S (Random)", rate: 0.0640, label: "Charge Strength S (Random)" },
+  { name: "Charge Strength S", rate: 0.0640, label: "Charge Strength S" },
+  { name: "Charge Energy S", rate: 0.0640, label: "Charge Energy S" },
+  { name: "Energizing Cheer S", rate: 0.0439, label: "Energizing Cheer S" },
+  { name: "Charge Strength M", rate: 0.0400, label: "Charge Strength M" },
+  { name: "Dream Shard Magnet S", rate: 0.0400, label: "Dream Shard Magnet S" },
+  { name: "Extra Helpful S", rate: 0.0400, label: "Extra Helpful S" },
+  { name: "Ingredient Magnet S", rate: 0.0400, label: "Ingredient Magnet S" },
+  { name: "Cooking Power-Up S", rate: 0.0400, label: "Cooking Power-Up S" },
+  { name: "Metronome", rate: 0.0400, label: "Metronome (Default)" },
+  { name: "Tasty Chance S", rate: 0.0400, label: "Tasty Chance S" },
+  { name: "Energy for Everyone S", rate: 0.0337, label: "Energy for Everyone S" },
+  { name: "Berry Burst", rate: 0.0284, label: "Berry Burst" }
+];
+
+export function getMewBaseSkillRate(skillName) {
+  if (!skillName) return 0.040;
+  let cleanName = skillName.trim();
+  const match = cleanName.match(/^Versatile\s*\((.*?)\)$/i);
+  if (match) {
+    cleanName = match[1].trim();
+  }
+  const cleanLower = cleanName.toLowerCase();
+  if (cleanLower.includes('charge strength s')) {
+    return 0.0640;
+  }
+  if (cleanLower.includes('charge energy s')) {
+    return 0.0640;
+  }
+  if (cleanLower.includes('energizing cheer s')) {
+    return 0.0439;
+  }
+  if (cleanLower.includes('charge strength m')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('dream shard magnet s')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('extra helpful s')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('ingredient magnet s')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('cooking power-up s')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('metronome')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('tasty chance s')) {
+    return 0.0400;
+  }
+  if (cleanLower.includes('energy for everyone s')) {
+    return 0.0337;
+  }
+  if (cleanLower.includes('berry burst')) {
+    return 0.0284;
+  }
+  return 0.0400;
 }

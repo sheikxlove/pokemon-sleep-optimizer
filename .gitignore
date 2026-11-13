@@ -1,0 +1,13 @@
+.DS_Store
+*/.DS_Store
+assets/.DS_Store
+*.pem
+cert.pem
+key.pem
+*.webloc
+tunnel_url.txt
+scratch/
+/tmp/
+__pycache__/
+*.pyc
+

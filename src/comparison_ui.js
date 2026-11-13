@@ -1,0 +1,2142 @@
+// ============================================================================
+// src/comparison_ui.js
+// UI & Interaction Controller for the "Production Comparison" Tab
+// Supports 2–5 isolated comparison columns, Box Import, Inline Sandbox Quick Edit,
+// 1-Click Slot Cloning, Relative Leader Delta Badges, SVG Scaling Curves, and
+// Optimal Milestone & Ingredient Dilution Breakpoint Analysis.
+// ============================================================================
+
+import {
+    COMP_STORAGE_KEY,
+    CURVE_SAMPLE_LEVELS,
+    SUBSKILL_SHORT_CODES,
+    SUBSKILL_SEED_UPGRADES,
+    describeEnergyBaseline,
+    createEmptyComparisonSlot,
+    createCustomCandidateSlot,
+    importMonToComparisonSlot,
+    normalizeComparisonSlot,
+    cloneComparisonSlot,
+    createDefaultComparisonState,
+    evaluateSlotAtLevel,
+    extractFocusMetricValue,
+    resolveSharedSkillMetricDescriptor,
+    analyzeComparisonWorkspace
+} from './comparison.js?v=83';
+
+import {
+    globalData,
+    getAccountKey,
+    ISLAND_DB,
+    currentIsland,
+    islandAreaBonuses,
+    getActiveFavoriteBerries,
+    isMaxSkillInvestment,
+    activeMealIngredients,
+    pushStateToServer,
+    getHBMode,
+    getTeammateHBStacks,
+    setTeammateHBStacks
+} from './state.js?v=83';
+
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=83';
+import { renderIcon } from './icons.js?v=83';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=83';
+import {
+    TYPE_BERRY_LIST,
+    BERRY_TO_TYPE,
+    normalizeEventConfig,
+    buildPresetEventConfig,
+    loadSavedEventPresets,
+    resolveEffectiveBerriesAndExpert,
+    getEffectiveEventConfigForTab,
+    getGlobalEventConfig
+} from './eventPlanner.js?v=83';
+
+const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
+
+const NATURES_INFO = {
+    "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
+    "Bold": "(+Energy, -Spd)", "Docile": "", "Relaxed": "(+Energy, -EXP)", "Impish": "(+Energy, -Ing)", "Lax": "(+Energy, -Skill)",
+    "Timid": "(+EXP, -Spd)", "Hasty": "(+EXP, -Energy)", "Serious": "", "Jolly": "(+EXP, -Ing)", "Naive": "(+EXP, -Skill)",
+    "Modest": "(+Ing, -Spd)", "Mild": "(+Ing, -Energy)", "Quiet": "(+Ing, -EXP)", "Bashful": "", "Rash": "(+Ing, -Skill)",
+    "Calm": "(+Skill, -Spd)", "Gentle": "(+Skill, -Energy)", "Sassy": "(+Skill, -EXP)", "Careful": "(+Skill, -Ing)", "Quirky": ""
+};
+
+const NATURE_GROUPS = {
+    "Speed Up (+Spd)": ["Adamant", "Lonely", "Brave", "Naughty"],
+    "Ingredient Up (+Ing)": ["Quiet", "Rash", "Mild", "Modest"],
+    "Skill Up (+Skill)": ["Careful", "Sassy", "Gentle", "Calm"],
+    "Energy / EXP": ["Impish", "Lax", "Relaxed", "Bold", "Jolly", "Naive", "Hasty", "Timid"],
+    "Neutral": ["Hardy", "Docile", "Serious", "Bashful", "Quirky"]
+};
+
+const SUBSKILL_POOL_GROUPS = {
+    "Production": ["Berry Finding S", "Ingredient Finder M", "Ingredient Finder S"],
+    "Speed & Support": ["Helping Bonus", "Helping Speed M", "Helping Speed S"],
+    "Skill": ["Skill Trigger M", "Skill Trigger S", "Skill Level Up M", "Skill Level Up S"],
+    "Inventory & Bonus": ["Inventory Up L", "Inventory Up M", "Inventory Up S", "Energy Recovery Bonus", "Sleep EXP Bonus", "Research EXP Bonus", "Dream Shard Bonus"]
+};
+
+export function getSubskillChipClass(name) {
+    const lower = (name || '').trim().toLowerCase();
+    if (['berry finding s', 'helping bonus', 'skill level up m', 'sleep exp bonus', 'research exp bonus', 'dream shard bonus', 'energy recovery bonus'].includes(lower)) {
+        return 'sub-gold';
+    }
+    if (['helping speed m', 'ingredient finder m', 'skill trigger m', 'skill level up s', 'inventory up l'].includes(lower)) {
+        return 'sub-silver';
+    }
+    return 'sub-white';
+}
+
+export function getSpriteForSpeciesOrSlot(slot) {
+    if (!slot || !slot.species) return 'assets/pokemon/default.png';
+    if (slot.boxMonId && globalData) {
+        const found = globalData.find(m => m.id === slot.boxMonId);
+        if (found) return getSpriteFromMonData(found);
+    }
+    const stats = getPokemonStats(slot.species);
+    let dex = stats?.dex || stats?.dex_num || stats?.id;
+    if (!dex && typeof DEFAULT_CANDY_INVENTORY !== 'undefined') {
+        const candyItem = DEFAULT_CANDY_INVENTORY.find(
+            c => c.species && c.species.toLowerCase() === slot.species.toLowerCase()
+        );
+        if (candyItem && candyItem.dex) dex = candyItem.dex;
+    }
+    if (!dex && typeof window !== 'undefined' && window.DEFAULT_CANDY_INVENTORY) {
+        const candyItem = window.DEFAULT_CANDY_INVENTORY.find(
+            c => c.species && c.species.toLowerCase() === slot.species.toLowerCase()
+        );
+        if (candyItem && candyItem.dex) dex = candyItem.dex;
+    }
+    if (dex) {
+        const padded = String(dex).padStart(3, '0');
+        return `assets/pokemon/${padded}.png`;
+    }
+    return getSpriteFromMonData({ Pokemon: slot.species, 'National Dex #': stats?.dex || stats?.id });
+}
+
+let compState = createDefaultComparisonState();
+let editingSlotIds = new Set(); // Track which slotIds currently have Quick Edit open
+let focusedSubskillMilestoneBySlot = {}; // slotId -> 10|25|50|70|80
+let activeCompPickerSlotIdx = null;
+let activeMobileCompSlot = 0;
+let berryPinStripOpen = false;
+
+const COMP_PICKER_STORAGE_KEY = 'comp_picker_saved_filters';
+
+const ALL_INGREDIENTS = [
+    "Fancy Apple", "Moomoo Milk", "Honey", "Bean Sausage", "Warming Ginger",
+    "Snoozy Tomato", "Fancy Egg", "Pure Oil", "Soft Potato", "Fiery Herb",
+    "Greengrass Corn", "Soothing Cacao", "Glossy Avocado", "Tasty Mushroom",
+    "Large Leek", "Plump Pumpkin", "Slowpoke Tail", "Rousing Coffee", "Greengrass Soybeans",
+    "Snackable Nuts"
+];
+
+const ALL_BERRIES = [
+    "Grepa", "Durin", "Leppa", "Pecha", "Persim", "Oran", "Rawst", "Lum",
+    "Mago", "Sitrus", "Figy", "Wiki", "Chesto", "Pamtre", "Bluk", "Yache",
+    "Belue", "Cheri"
+];
+
+const MAIN_SKILL_CATEGORY_MAP = {
+    healer: [
+        'energy for everyone s', 'moonlight', 'energizing cheer s',
+        'charge energy s', 'heal pulse', 'lunar blessing'
+    ],
+    berryBurst: [
+        'berry burst', 'psystrike (berry zone)', 'berry juice'
+    ],
+    chargeStr: [
+        'charge strength s', 'charge strength m', 'bulk up',
+        'disguise', 'draco meteor', 'aura sphere', 'super luck'
+    ],
+    potCooking: [
+        'cooking power-up s', 'tasty chance s', 'mystical fire (cooking advance s)'
+    ],
+    ingMagnet: [
+        'ingredient magnet s', 'ingredient draw s', 'helper boost',
+        'extra helpful s', 'metronome', 'present', 'transform'
+    ]
+};
+
+function loadSavedPickerFilter() {
+    try {
+        const raw = localStorage.getItem(COMP_PICKER_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+                sortKey: parsed.sortKey || 'focus',
+                role: parsed.role || 'all',
+                ingredient: parsed.ingredient || null,
+                berry: parsed.berry || null,
+                skillCategory: parsed.skillCategory || 'all',
+                query: ''
+            };
+        }
+    } catch (e) { }
+    return {
+        sortKey: 'focus',
+        role: 'all',
+        ingredient: null,
+        berry: null,
+        skillCategory: 'all',
+        query: ''
+    };
+}
+
+let compPickerFilter = loadSavedPickerFilter();
+
+function savePickerFilter() {
+    try {
+        const toSave = {
+            sortKey: compPickerFilter.sortKey || 'focus',
+            role: compPickerFilter.role || 'all',
+            ingredient: compPickerFilter.ingredient || null,
+            berry: compPickerFilter.berry || null,
+            skillCategory: compPickerFilter.skillCategory || 'all'
+        };
+        localStorage.setItem(COMP_PICKER_STORAGE_KEY, JSON.stringify(toSave));
+    } catch (e) { }
+}
+
+export function initComparisonTab() {
+    window.toggleMobileCompControls = function () {
+        const bar = document.getElementById('comp-controls-bar');
+        const btn = document.getElementById('comp-mobile-settings-toggle');
+        if (!bar) return;
+        bar.classList.toggle('mob-controls-open');
+        if (btn) btn.classList.toggle('active', bar.classList.contains('mob-controls-open'));
+    };
+
+    const carousel = document.getElementById('comp-slots-grid');
+    if (carousel) {
+        let scrollTimer = null;
+        carousel.addEventListener('scroll', () => {
+            if (window.innerWidth > 768) return;
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => {
+                const cards = carousel.querySelectorAll('.comp-slot-card');
+                if (!cards.length) return;
+                const center = carousel.scrollLeft + carousel.clientWidth / 2;
+                let closest = 0;
+                let minDist = Infinity;
+                cards.forEach((c, idx) => {
+                    const dist = Math.abs((c.offsetLeft + c.offsetWidth / 2) - center);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closest = idx;
+                    }
+                });
+                if (closest !== activeMobileCompSlot) {
+                    activeMobileCompSlot = closest;
+                    document.querySelectorAll('#comp-mobile-slot-bar .team-mob-slot-btn').forEach((b, idx) => {
+                        b.classList.toggle('active', idx === activeMobileCompSlot);
+                    });
+                }
+            }, 60);
+        }, { passive: true });
+    }
+
+    loadComparisonState();
+    setupComparisonControls();
+    setupCompPickerModal();
+    renderComparisonTab();
+}
+
+export function reloadComparisonStateAndRender() {
+    editingSlotIds.clear();
+    loadComparisonState();
+    syncComparisonControlVisuals();
+    renderComparisonTab();
+}
+
+function loadComparisonState() {
+    try {
+        const key = getAccountKey(COMP_STORAGE_KEY);
+        const raw = localStorage.getItem(key);
+        const def = createDefaultComparisonState();
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            compState = {
+                ...def,
+                ...parsed,
+                eventConfig: normalizeEventConfig(parsed.eventConfig)
+            };
+            if (!Array.isArray(compState.slots) || compState.slots.length < 2) {
+                compState.slots = [createEmptyComparisonSlot(), createEmptyComparisonSlot()];
+            } else {
+                compState.slots = compState.slots.slice(0, 5).map(s => normalizeComparisonSlot(s));
+            }
+        } else {
+            compState = def;
+            compState.island = currentIsland || 'Greengrass Isle';
+            compState.areaBonus = islandAreaBonuses?.[compState.island] || 0;
+
+            // Seed 3 initial comparison slots from the active box if available so view is alive immediately
+            if (Array.isArray(globalData) && globalData.length >= 2) {
+                compState.slots = globalData.slice(0, 3).map(m => importMonToComparisonSlot(m));
+                while (compState.slots.length < 3) {
+                    compState.slots.push(createEmptyComparisonSlot());
+                }
+            } else {
+                compState.slots = [
+                    createCustomCandidateSlot('Gengar', {
+                        nickname: 'Gengar (AAB)',
+                        actualLevel: 50,
+                        nature: 'Rash',
+                        ingB: 'Tasty Mushroom',
+                        ingC: 'Fiery Herb',
+                        subskills: { 10: 'Ingredient Finder M', 25: 'Helping Speed M', 50: 'Berry Finding S', 70: null, 80: null },
+                        evolutions: 2
+                    }),
+                    createCustomCandidateSlot('Quagsire', {
+                        nickname: 'Quagsire (AAA)',
+                        actualLevel: 50,
+                        nature: 'Quiet',
+                        ingB: 'Tasty Mushroom',
+                        ingC: 'Tasty Mushroom',
+                        subskills: { 10: 'Ingredient Finder M', 25: 'Ingredient Finder S', 50: 'Helping Speed M', 70: null, 80: null },
+                        evolutions: 1
+                    }),
+                    createEmptyComparisonSlot()
+                ];
+            }
+        }
+    } catch (e) {
+        console.error('Failed to load prod_comparison state:', e);
+        compState = createDefaultComparisonState();
+    }
+}
+
+function saveComparisonState() {
+    try {
+        const key = getAccountKey(COMP_STORAGE_KEY);
+        localStorage.setItem(key, JSON.stringify(compState));
+        pushStateToServer();
+    } catch (e) {
+        console.error('Failed to save prod_comparison state:', e);
+    }
+}
+
+function resolveDefaultIslandBerries(islandName) {
+    const islandInfo = ISLAND_DB[islandName] || ISLAND_DB['Greengrass Isle'];
+    if (!islandInfo) return [];
+    if (islandInfo.expertBonus) {
+        const globalFavs = currentIsland === islandName ? getActiveFavoriteBerries() : [];
+        return globalFavs.length > 0
+            ? globalFavs
+            : (Array.isArray(islandInfo.berries) ? [...islandInfo.berries] : getActiveFavoriteBerries());
+    }
+    if (islandInfo.type === 'fixed') {
+        return Array.isArray(islandInfo.berries) ? [...islandInfo.berries] : [];
+    }
+    return getActiveFavoriteBerries();
+}
+
+function populateCompEventPresetDropdown() {
+    const sel = document.getElementById('comp-event-preset-select');
+    if (!sel) return;
+    const savedPresets = loadSavedEventPresets();
+    const baseHtml = `
+    <option value="standard">Standard Week (1.0x)</option>
+    <option value="type_spotlight">Type Spotlight Event</option>
+    <option value="cooking_week">Cooking Week</option>
+    <option value="all_skill_week">All-Skill Week</option>
+  `;
+    const savedHtml = savedPresets.length > 0
+        ? `<optgroup label="Saved Custom Presets">${savedPresets.map(p => {
+            const safe = String(p.name || 'Custom').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+            return `<option value="saved:${p.id}">${safe}</option>`;
+        }).join('')}</optgroup>`
+        : '';
+    sel.innerHTML = baseHtml + savedHtml;
+    const cur = compState.eventConfig?.presetId || 'standard';
+    const hasOpt = Array.from(sel.options).some(o => o.value === cur);
+    sel.value = hasOpt ? cur : 'standard';
+}
+
+function syncComparisonControlVisuals() {
+    document.querySelectorAll('#comp-focus-toggles .toggle-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.focus === compState.focusMode);
+    });
+
+    const ingWrap = document.getElementById('comp-focus-ing-wrap');
+    if (ingWrap) ingWrap.style.display = compState.focusMode === 'specificIngredient' ? 'inline-flex' : 'none';
+
+    const skillWrap = document.getElementById('comp-focus-skill-wrap');
+    if (skillWrap) skillWrap.style.display = compState.focusMode === 'mainSkill' ? 'inline-flex' : 'none';
+
+    document.querySelectorAll('#comp-skill-mode-toggles .toggle-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.smode === (compState.mainSkillMetricMode || 'output'));
+    });
+
+    // Max Energy Single Compact Toggle Visual Sync
+    const maxEnergyBtn = document.getElementById('comp-max-energy-toggle');
+    if (maxEnergyBtn) {
+        const isPeak = (compState.energyMode || 'peak') === 'peak';
+        maxEnergyBtn.classList.toggle('active', isPeak);
+        maxEnergyBtn.textContent = isPeak ? 'Max Energy (Peak)' : 'Daily Decay';
+        maxEnergyBtn.title = isPeak ? 'Always >80% Energy (2.22x Speed) - Click to toggle Daily Decay' : 'Standard Daily Decay (1.65x Speed) - Click to toggle Max Energy';
+    }
+
+    // Global Max Main Skill Seeds Toggle Visual Sync
+    const maxSeedsCheckbox = document.getElementById('comp-max-seeds-checkbox');
+    const maxSeedsWrap = document.getElementById('comp-max-seeds-wrap');
+    if (maxSeedsCheckbox) {
+        maxSeedsCheckbox.checked = !!compState.isMaxSkillInvestment;
+    }
+    if (maxSeedsWrap) {
+        maxSeedsWrap.classList.toggle('active', !!compState.isMaxSkillInvestment);
+    }
+
+    const activeHB = compState.externalHBStacks !== undefined ? compState.externalHBStacks : getTeammateHBStacks();
+    document.querySelectorAll('#comp-hb-toggles .toggle-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.hb) === activeHB);
+    });
+
+    document.querySelectorAll('#comp-benchmark-bar .toggle-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.val === String(compState.benchmarkLevel));
+    });
+
+    populateCompEventPresetDropdown();
+}
+
+function setupComparisonControls() {
+    // 1. Comparison Focus Toggles
+    document.querySelectorAll('#comp-focus-toggles .toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compState.focusMode = btn.dataset.focus;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
+
+    // Specific Ingredient Dropdown
+    const ingSelect = document.getElementById('comp-focus-ing-select');
+    if (ingSelect) {
+        ingSelect.addEventListener('change', (e) => {
+            compState.focusIngredient = e.target.value;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+    // Main Skill Sub-Mode Toggles (Skill Output vs Procs/day)
+    document.querySelectorAll('#comp-skill-mode-toggles .toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compState.mainSkillMetricMode = btn.dataset.smode;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
+
+    // 2. Expert Bonus Toggles
+    document.querySelectorAll('#comp-expert-toggles .toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compState.expertBonus = btn.dataset.val;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
+
+    // 4. Event Bonus Planner Button & Preset Selector
+    const compEventBtn = document.getElementById('comp-open-event-btn');
+    if (compEventBtn) {
+        compEventBtn.addEventListener('click', () => {
+            if (typeof window.openEventPlannerModal === 'function') {
+                window.openEventPlannerModal('comparison');
+            }
+        });
+    }
+
+    const evSelect = document.getElementById('comp-event-preset-select');
+    if (evSelect) {
+        evSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            compState.eventConfig = buildPresetEventConfig(val, compState.eventConfig, loadSavedEventPresets());
+            const islandInfo = ISLAND_DB[compState.island] || ISLAND_DB['Greengrass Isle'];
+            if ((islandInfo && islandInfo.expertBonus) || compState.expertBonus !== 'none') {
+                compState.eventConfig.berryOverride.useExpertSlots = true;
+            }
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+    const pinBtn = document.getElementById('comp-berry-pin-btn');
+    if (pinBtn) {
+        pinBtn.addEventListener('click', () => {
+            berryPinStripOpen = !berryPinStripOpen;
+            renderComparisonTab();
+        });
+    }
+
+    // 5. Single Compact Max Energy Toggle
+    const maxEnergyBtn = document.getElementById('comp-max-energy-toggle');
+    if (maxEnergyBtn) {
+        maxEnergyBtn.addEventListener('click', () => {
+            compState.energyMode = (compState.energyMode || 'peak') === 'peak' ? 'decay' : 'peak';
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    }
+
+    // 5b. Global Max Main Skill Seeds Toggle Checkbox
+    const maxSeedsCheckbox = document.getElementById('comp-max-seeds-checkbox');
+    const maxSeedsWrap = document.getElementById('comp-max-seeds-wrap');
+    if (maxSeedsCheckbox) {
+        maxSeedsCheckbox.addEventListener('change', () => {
+            compState.isMaxSkillInvestment = maxSeedsCheckbox.checked;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    }
+    if (maxSeedsWrap) {
+        maxSeedsWrap.addEventListener('click', (e) => {
+            if (e.target !== maxSeedsCheckbox) {
+                if (maxSeedsCheckbox) {
+                    maxSeedsCheckbox.checked = !maxSeedsCheckbox.checked;
+                    compState.isMaxSkillInvestment = maxSeedsCheckbox.checked;
+                    saveComparisonState();
+                    syncComparisonControlVisuals();
+                    renderComparisonTab();
+                }
+            }
+        });
+    }
+
+    // 6. External Helping Bonus Stacks Override (0..4)
+    document.querySelectorAll('#comp-hb-toggles .toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const stacks = parseInt(btn.dataset.hb) || 0;
+            compState.externalHBStacks = stacks;
+            setTeammateHBStacks(stacks);
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
+
+    // 7. Global Level Sync Bar + Sync All + Add Slot
+    document.querySelectorAll('#comp-benchmark-bar .toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compState.benchmarkLevel = btn.dataset.val;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
+
+    const syncAllBtn = document.getElementById('comp-sync-levels-btn');
+    if (syncAllBtn) {
+        syncAllBtn.addEventListener('click', () => {
+            compState.slots.forEach(s => {
+                if (s) s.overrideLevel = null;
+            });
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+    const addSlotBtn = document.getElementById('comp-add-slot-btn');
+    if (addSlotBtn) {
+        addSlotBtn.addEventListener('click', () => {
+            if (compState.slots.length >= 5) return;
+            compState.slots.push(createEmptyComparisonSlot());
+            activeMobileCompSlot = compState.slots.length - 1;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+    syncComparisonControlVisuals();
+}
+
+// ============================================================================
+// MAIN COMPARISON WORKSPACE RENDERER
+// ============================================================================
+
+export function renderComparisonTab() {
+    const grid = document.getElementById('comp-slots-grid');
+    if (!grid) return;
+
+    if (currentIsland) compState.island = currentIsland;
+    if (islandAreaBonuses && compState.island) compState.areaBonus = islandAreaBonuses[compState.island] || 0;
+
+    populateCompEventPresetDropdown();
+
+    const defaultFavBerries = resolveDefaultIslandBerries(compState.island);
+    const analysis = analyzeComparisonWorkspace(compState, {
+        ISLAND_DB,
+        defaultFavBerries,
+        isMaxSkillInvestment: !!compState.isMaxSkillInvestment,
+        activeMealIngredients
+    });
+
+    // Keep focusIngredient synced with resolved ingredient
+    compState.focusIngredient = analysis.focusIngredient;
+
+    // Update Specific Ingredient Icon Bar (Requirement 1)
+    const ingBar = document.getElementById('comp-focus-ing-bar');
+    if (ingBar) {
+        const { activeIngredients, otherIngredients } = analysis.availableIngredients;
+        const combined = [...activeIngredients, ...otherIngredients.filter(i => !activeIngredients.includes(i))];
+        ingBar.innerHTML = combined.map(i => {
+            const isAct = i === analysis.focusIngredient;
+            const isCompared = activeIngredients.includes(i);
+            return `
+        <button type="button" class="comp-focus-ing-btn ${isAct ? 'active' : ''}" data-ing="${i}" title="${i}${isCompared ? ' (produced by compared slots)' : ''}">
+          <img src="assets/ingredients/${slugify(i)}.png" style="width:20px;height:20px;object-fit:contain;" alt="${i}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'">
+        </button>
+      `;
+        }).join('');
+
+        ingBar.querySelectorAll('.comp-focus-ing-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                compState.focusIngredient = btn.dataset.ing;
+                saveComparisonState();
+                renderComparisonTab();
+            });
+        });
+    }
+
+    // Update Island Favorite Berries preview & Spotlight / Berry Pin strips
+    const favPreview = document.getElementById('comp-fav-berries-preview');
+    if (favPreview) {
+        const { favBerries, expertSettings } = analysis.baselineEnv;
+        favPreview.innerHTML = favBerries.length > 0
+            ? favBerries.map(b => {
+                const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
+                return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} (${isMain24 ? '2.4x Main' : '2.0x Fav'})">${isMain24 ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:19px;height:19px;vertical-align:middle;"></span>`;
+            }).join(' ')
+            : `<span style="font-size:0.72rem; color:#94a3b8;">None</span>`;
+    }
+
+    renderCompSubBars(analysis);
+
+    // Update Add Slot button state (2..5 columns)
+    const addSlotBtn = document.getElementById('comp-add-slot-btn');
+    if (addSlotBtn) {
+        const count = compState.slots.length;
+        addSlotBtn.textContent = count >= 5 ? `Max 5 Slots` : `Add Slot (${count}/5)`;
+        addSlotBtn.disabled = count >= 5;
+    }
+
+    // Mobile context pill & quick slot selector bar
+    const mobCtxPill = document.getElementById('comp-mobile-ctx-pill');
+    if (mobCtxPill) {
+        const focusShort = compState.focusMode === 'specificIngredient'
+            ? `<img src="assets/ingredients/${slugify(analysis.focusIngredient || 'Fancy Apple')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> ${analysis.focusIngredient}`
+            : (compState.focusMode === 'berryOutput' ? 'Berry' : (compState.focusMode === 'mainSkill' ? 'Skill' : 'Strength'));
+        mobCtxPill.innerHTML = `${focusShort} • ${compState.island} (+${compState.areaBonus}%)`;
+    }
+
+    renderMobileCompSlotBar(analysis, grid);
+
+    // Configure dynamic column count (2 to 5 side-by-side columns on desktop)
+    const colCount = Math.max(2, Math.min(5, compState.slots.length));
+    grid.style.setProperty('--comp-cols', String(colCount));
+    grid.innerHTML = '';
+
+    const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
+    const energyDesc = describeEnergyBaseline(
+        compState.energyMode,
+        compState.customEnergyMult,
+        effectiveEventConfig
+    );
+
+    analysis.slotCards.forEach((sc, idx) => {
+        const cardEl = buildComparisonSlotCard(sc, idx, analysis, energyDesc);
+        grid.appendChild(cardEl);
+    });
+
+    // Render Bottom Level Scaling & Optimal Breakpoint Matrix
+    renderLevelScalingMatrixSection(analysis);
+}
+
+function renderCompSubBars(analysis) {
+    // 1. Spotlight Type quick strip when presetId === 'type_spotlight'
+    const spotBar = document.getElementById('comp-spotlight-strip');
+    if (spotBar) {
+        if (compState.eventConfig?.presetId === 'type_spotlight') {
+            spotBar.style.display = 'flex';
+            const selected = compState.eventConfig.spotlightTypes || ['Ghost'];
+            spotBar.innerHTML = `<span class="event-inline-label">Spotlight Type(s):</span>` +
+                TYPE_BERRY_LIST.map(entry => {
+                    const active = selected.includes(entry.type);
+                    return `<button type="button" class="event-type-chip mini ${active ? 'active' : ''}" data-stype="${entry.type}">
+            <img src="assets/items/${slugify(entry.berry)}berry.png" class="event-chip-berry-img" onerror="this.style.display='none'">
+            <span>${entry.emoji} ${entry.type}</span>
+          </button>`;
+                }).join('');
+            spotBar.querySelectorAll('.event-type-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const t = btn.dataset.stype;
+                    let cur = [...(compState.eventConfig.spotlightTypes || ['Ghost'])];
+                    if (cur.includes(t)) {
+                        if (cur.length > 1) cur = cur.filter(x => x !== t);
+                    } else {
+                        cur.push(t);
+                    }
+                    compState.eventConfig.spotlightTypes = cur;
+                    compState.eventConfig = buildPresetEventConfig('type_spotlight', compState.eventConfig, loadSavedEventPresets());
+                    saveComparisonState();
+                    renderComparisonTab();
+                });
+            });
+        } else {
+            spotBar.style.display = 'none';
+            spotBar.innerHTML = '';
+        }
+    }
+
+    // 2. Optional Custom Berry Pinning Strip
+    const pinBtn = document.getElementById('comp-berry-pin-btn');
+    const pinStrip = document.getElementById('comp-berry-pin-strip');
+    const ov = compState.eventConfig?.berryOverride;
+    if (pinBtn) {
+        pinBtn.classList.toggle('active', !!(ov && ov.enabled) || berryPinStripOpen);
+    }
+    if (pinStrip) {
+        if (!berryPinStripOpen) {
+            pinStrip.style.display = 'none';
+            pinStrip.innerHTML = '';
+        } else {
+            pinStrip.style.display = 'flex';
+            const pinned = ov?.pinnedBerries || [];
+            pinStrip.innerHTML = `
+        <span class="event-inline-label">Pin Favorite Berries (2.0x):</span>
+        <div class="event-type-chip-grid compact">
+          ${TYPE_BERRY_LIST.map(entry => {
+                const isSel = ov?.enabled && pinned.includes(entry.berry);
+                return `<button type="button" class="event-type-chip mini ${isSel ? 'active' : ''}" data-pberry="${entry.berry}">
+              <img src="assets/items/${slugify(entry.berry)}berry.png" class="event-chip-berry-img" onerror="this.style.display='none'">
+              <span>${entry.berry}</span>
+            </button>`;
+            }).join('')}
+        </div>
+        <button type="button" id="comp-berry-pin-clear-inline" class="event-mini-btn">Clear Pins</button>
+      `;
+            pinStrip.querySelectorAll('[data-pberry]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const b = btn.dataset.pberry;
+                    const bo = compState.eventConfig.berryOverride;
+                    bo.enabled = true;
+                    bo.pinnedBerries = Array.isArray(bo.pinnedBerries) ? bo.pinnedBerries : [];
+                    if (bo.pinnedBerries.includes(b)) {
+                        bo.pinnedBerries = bo.pinnedBerries.filter(x => x !== b);
+                        if (bo.pinnedBerries.length === 0) bo.enabled = false;
+                    } else {
+                        bo.pinnedBerries.push(b);
+                    }
+                    saveComparisonState();
+                    renderComparisonTab();
+                });
+            });
+            const clr = pinStrip.querySelector('#comp-berry-pin-clear-inline');
+            if (clr) {
+                clr.addEventListener('click', () => {
+                    compState.eventConfig.berryOverride.enabled = false;
+                    compState.eventConfig.berryOverride.pinnedBerries = [];
+                    saveComparisonState();
+                    renderComparisonTab();
+                });
+            }
+        }
+    }
+}
+
+function renderMobileCompSlotBar(analysis, grid) {
+    const bar = document.getElementById('comp-mobile-slot-bar');
+    if (!bar) return;
+    bar.innerHTML = '';
+
+    if (activeMobileCompSlot >= analysis.slotCards.length) {
+        activeMobileCompSlot = Math.max(0, analysis.slotCards.length - 1);
+    }
+
+    analysis.slotCards.forEach((sc, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `team-mob-slot-btn ${idx === activeMobileCompSlot ? 'active' : ''}`;
+        if (!sc.isEmpty) {
+            const spUrl = getSpriteForSpeciesOrSlot(sc.slot);
+            btn.innerHTML = `
+        <span class="mob-slot-idx" style="color:${COMP_SLOT_COLORS[idx]};">${sc.deltaBadge?.isLeader ? '' : `S${idx + 1}`}</span>
+        <img src="${spUrl}" class="mob-slot-mini-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+        <span class="mob-slot-mini-name">${sc.slot.nickname}</span>
+      `;
+        } else {
+            btn.innerHTML = `
+        <span class="mob-slot-idx">S${idx + 1}</span>
+        <span class="mob-slot-empty-plus">+</span>
+        <span class="mob-slot-mini-name">Empty</span>
+      `;
+        }
+        btn.addEventListener('click', () => {
+            activeMobileCompSlot = idx;
+            bar.querySelectorAll('.team-mob-slot-btn').forEach((b, j) => b.classList.toggle('active', j === idx));
+            const cards = grid.querySelectorAll('.comp-slot-card');
+            if (cards[idx]) {
+                cards[idx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        });
+        bar.appendChild(btn);
+    });
+}
+
+// ============================================================================
+// INDIVIDUAL COMPARISON CARD + INLINE SANDBOX QUICK EDITOR
+// ============================================================================
+
+function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
+    const slot = sc.slot;
+    const slotColor = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
+    const canRemoveColumn = compState.slots.length > 2;
+    const card = document.createElement('div');
+    const isLeaderCard = !!(sc.deltaBadge && sc.deltaBadge.isLeader);
+    card.className = `comp-slot-card team-member-col-card ${isLeaderCard ? 'comp-leader-card' : ''}`;
+    card.style.setProperty('--slot-accent', slotColor);
+
+    // Empty Slot View
+    if (sc.isEmpty) {
+        card.innerHTML = `
+      <div class="comp-slot-toolbar">
+        <span class="comp-slot-tag" style="color:${slotColor};">Slot ${idx + 1}</span>
+        ${canRemoveColumn ? `<button type="button" class="comp-tool-btn danger" data-act="remove-col" title="Remove comparison column">Column</button>` : ''}
+      </div>
+      <div class="team-col-header empty-header comp-empty-box">
+        <div style="font-size:2.1rem; margin-bottom:8px;"></div>
+        <div style="font-size:0.84rem; font-weight:800; color:#334155; margin-bottom:10px;">Empty Comparison Slot</div>
+        <div style="display:flex; flex-direction:column; gap:8px; width:100%; max-width:210px;">
+          <button type="button" class="primary-btn comp-empty-action-btn" data-act="load-box">Load from Box</button>
+          <button type="button" class="secondary-btn comp-empty-action-btn" data-act="new-sandbox">New Sandbox Build</button>
+        </div>
+      </div>
+    `;
+        card.querySelector('[data-act="load-box"]').addEventListener('click', () => openCompPickerModal(idx));
+        card.querySelector('[data-act="new-sandbox"]').addEventListener('click', () => {
+            const created = createCustomCandidateSlot('Charizard', {
+                nickname: 'Charizard (Custom)',
+                actualLevel: compState.benchmarkLevel !== 'Actual' ? (parseInt(compState.benchmarkLevel) || 30) : 30
+            });
+            compState.slots[idx] = created;
+            editingSlotIds.add(created.slotId);
+            focusedSubskillMilestoneBySlot[created.slotId] = 10;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+        const remBtn = card.querySelector('[data-act="remove-col"]');
+        if (remBtn) {
+            remBtn.addEventListener('click', () => {
+                if (compState.slots.length <= 2) return;
+                compState.slots.splice(idx, 1);
+                saveComparisonState();
+                renderComparisonTab();
+            });
+        }
+        return card;
+    }
+
+    // Populated Slot View
+    const ev = sc.eval;
+    const prod = ev.prod;
+    const stats = ev.stats;
+    const sprite = getSpriteForSpeciesOrSlot(slot);
+    const isEditing = editingSlotIds.has(slot.slotId);
+    const berryName = prod.berryName || stats.berry || 'Grepa';
+    const berrySlug = slugify(berryName);
+    const isFav = !!prod.isFavorite;
+    const berryMult = prod.berryMultiplier || (isFav ? 2.0 : 1.0);
+    const hasOverrideLvl = slot.overrideLevel !== null && slot.overrideLevel !== undefined;
+
+    // Subskill 5-milestone pills
+    const subPillsHtml = [10, 25, 50, 70, 80].map(lvl => {
+        const sName = slot.subskills?.[lvl];
+        if (!sName) {
+            return `<div class="team-subskill-pill sub-locked" title="Lv.${lvl}: Empty"><span class="sub-lvl">${lvl}</span><span class="sub-code">--</span></div>`;
+        }
+        const unlocked = ev.level >= lvl;
+        const cls = unlocked ? getSubskillChipClass(sName) : 'sub-locked';
+        const code = SUBSKILL_SHORT_CODES[sName] || sName.slice(0, 3).toUpperCase();
+        return `<div class="team-subskill-pill ${cls}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})"><span class="sub-lvl">${lvl}</span><span class="sub-code">${code}</span></div>`;
+    }).join('');
+
+    // Event Buff Badges if any
+    const eventBadgesHtml = (prod.eventBadges && prod.eventBadges.length > 0)
+        ? `<div class="team-event-badges-row">${prod.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`).join('')}</div>`
+        : '';
+
+    // Ingredient Chain (A/B/C)
+    const ingChainHtml = `
+    <div style="display:flex; align-items:center; gap:2px;" title="Spread: ${slot.ingA} / ${slot.ingB} / ${slot.ingC}">
+      <img src="assets/ingredients/${slugify(slot.ingA)}.png" style="width:14px;height:14px;" title="Lv.1 A: ${slot.ingA}">
+      <img src="assets/ingredients/${slugify(slot.ingB)}.png" style="width:14px;height:14px;${ev.level < 30 ? 'opacity:0.38;' : ''}" title="Lv.30 B: ${slot.ingB}">
+      <img src="assets/ingredients/${slugify(slot.ingC)}.png" style="width:14px;height:14px;${ev.level < 60 ? 'opacity:0.38;' : ''}" title="Lv.60 C: ${slot.ingC}">
+    </div>
+  `;
+
+    // Relative Delta Banner
+    const db = sc.deltaBadge;
+    const deltaBannerCls = db.isLeader ? 'leader' : (db.isZero ? 'zero' : 'runner-up');
+
+    // Ingredient Yields Grid (highlights focus ingredient if Specific Ingredient focus is active!)
+    const ingEntries = Object.entries(ev.combinedIngYields || {}).filter(([, amt]) => amt > 0.01);
+    const ingGridHtml = ingEntries.length > 0
+        ? ingEntries.map(([name, amt]) => {
+            const isFocusIng = analysis.focusMode === 'specificIngredient' && name === analysis.focusIngredient;
+            return `
+          <div class="team-ing-pill ${isFocusIng ? 'comp-target-ing-glow' : ''}" title="${name}: ${amt.toFixed(1)}/day">
+            <img src="assets/ingredients/${slugify(name)}.png" class="team-ing-icon">
+            <span class="team-ing-qty">${amt.toFixed(1)}</span>
+          </div>
+        `;
+        }).join('')
+        : `<span style="font-size:0.72rem; color:#94a3b8;">No unlocked drops</span>`;
+
+    // Main Skill Lines
+    const skillBoostHtml = prod.rawSkillLevelBoost > 0
+        ? `<span class="skill-boost-pill" title="Base Lv.${prod.unboostedSkillLevel} +${prod.rawSkillLevelBoost} Event Boost (capped at Lv.${prod.maxSkillLevel})">[+${prod.rawSkillLevelBoost}]</span>`
+        : '';
+
+    const skillLinesHtml = (prod.skillYields && prod.skillYields.length > 0)
+        ? prod.skillYields.map(sy => {
+            const text = sy.formatted || '';
+            if (text.startsWith('<')) return `<div class="team-skill-line">${text}</div>`;
+            let color = '#64748b';
+            if (text.includes('Zone') || sy.type === 'zone_multiplier' || sy.type === 'berry_zone') color = '#a855f7';
+            else if (text.includes(' Str')) color = '#0ea5e9';
+            if (text.includes('Ing/day')) color = '#10b981';
+            if (text.includes('Energy')) color = '#f59e0b';
+            if (text.includes('Shards')) color = '#8b5cf6';
+            if (text.includes('Pot')) color = '#ef4444';
+            if (text.includes('Crit Rate') || text.includes('Tasty')) color = '#ec4899';
+            return `<div class="team-skill-line" style="color:${color}; font-weight:bold;">${text}</div>`;
+        }).join('')
+        : `<div class="team-skill-line" style="color:#64748b; font-weight:bold;">Varies</div>`;
+
+    // Breakpoint Summary Pills on Card Footer
+    const bp = sc.breakpoints;
+    const spikePillHtml = bp?.spikeBadge
+        ? `<div class="comp-bp-mini-pill ${bp.spikeBadge.type === 'none' ? 'muted' : 'spike'}" title="${bp.spikeBadge.detail || ''}">${bp.spikeBadge.text}</div>`
+        : '';
+    const stopClass = bp?.stoppingWarning?.type === 'worth_it'
+        ? 'safe'
+        : (bp?.stoppingWarning?.type === 'diminishing' ? 'diminish' : 'warn');
+    const stopPillHtml = bp?.stoppingWarning
+        ? `<div class="comp-bp-mini-pill ${stopClass}" title="${bp.stoppingWarning.text}">${bp.stoppingWarning.shortText}</div>`
+        : '';
+
+    const hbStacks = compState.externalHBStacks || 0;
+
+    card.innerHTML = `
+    <!-- Slot Action Toolbar & Leader Badge Strip -->
+    <div class="comp-slot-toolbar compact-header-strip">
+      <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap;">
+        <span class="comp-slot-tag" style="color:${slotColor};">S${idx + 1} <span class="comp-src-badge">${slot.sourceType === 'box' ? 'Box' : 'Lab'}</span></span>
+        <span class="comp-delta-pill ${deltaBannerCls}" title="${db.subText || db.text}">${db.text}</span>
+      </div>
+      <div class="comp-slot-actions">
+        <button type="button" class="comp-tool-btn" data-act="load-box" title="Load a Pokémon from your active Box">Box</button>
+        <button type="button" class="comp-tool-btn ${isEditing ? 'active' : ''}" data-act="quick-edit" title="Edit Species, Level, Nature, Ingredients, Subskills & Seeds">${isEditing ? 'Done' : 'Edit'}</button>
+        <button type="button" class="comp-tool-btn" data-act="clone-slot" title="Duplicate this card into another slot to test What-If changes">Clone</button>
+        <button type="button" class="comp-tool-btn danger" data-act="clear-slot" title="${canRemoveColumn ? 'Clear slot (click again on empty to remove column)' : 'Clear slot'}">Clear</button>
+      </div>
+    </div>
+
+    <!--Inline Sandbox Quick Editor (Shown when Edit is toggled) -->
+    <div class="comp-quick-editor-mount" style="display:${isEditing ? 'block' : 'none'};"></div>
+
+    <!-- Standardized Card Header: Identity & Build Row -->
+    <div class="team-col-header comp-compact-identity">
+      <div style="display:flex; align-items:center; gap:6px; width:100%;">
+        <img src="${sprite}" style="width:34px; height:34px; object-fit:contain; flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+        <div style="display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:0;">
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; width:100%;">
+            <strong style="font-size:0.86rem; color:#0f172a; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;" title="${slot.nickname} (${slot.species})">${slot.nickname}</strong>
+            ${(typeof sc.speciesCeilingPct === 'number') ? `
+              <span class="comp-ceiling-badge" title="${sc.slot.species} Absolute Potential Ceiling @ Lv.${ev.level}: ${sc.speciesCeilingVal} (${sc.speciesCeilingDesc || 'Optimal roll'})">
+                <strong>${sc.speciesCeilingPct}%</strong>
+              </span>
+            ` : ''}
+          </div>
+          <div style="font-size:0.69rem; color:#64748b; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+            <span class="comp-lvl-stepper" title="Tweak this card's level independently">
+              <button type="button" class="comp-lvl-step-btn" data-lvl-delta="-1">−</button>
+              <strong>Lv.${ev.level}</strong>
+              <button type="button" class="comp-lvl-step-btn" data-lvl-delta="1">+</button>
+            </span>
+            ${hasOverrideLvl ? `<button type="button" class="comp-lvl-reset-pin" data-act="reset-lvl" title="Pinned to Lv.${ev.level} — click to re-sync with Global Benchmark">↺</button>` : ''}
+            <span>&bull; <strong style="color:#1e293b;">${slot.nature}</strong></span>
+            <span>&bull;</span>
+            <span class="team-header-berry-badge ${isFav ? 'fav-berry-glow' : ''}">
+              <img src="assets/items/${berrySlug}berry.png" style="width:12px; height:12px; vertical-align:middle;">
+              <span>x${prod.berryPerHelp}</span>
+              ${isFav ? `<span style="color:#eab308; font-size:0.62rem;">${berryMult >= 2.39 ? '' : ''}</span>` : ''}
+            </span>
+          </div>
+        </div>
+      </div>
+      ${eventBadgesHtml}
+      <div class="comp-subskills-ing-row">
+        <div class="team-subskills-row" style="margin:0; gap:2px; flex:1; min-width:0;">
+          ${subPillsHtml}
+        </div>
+        ${ingChainHtml}
+      </div>
+    </div>
+
+    <!-- Total Output Block -->
+    <div class="team-metric-block total-str-block ${analysis.focusMode === 'totalStrength' ? 'comp-focus-block' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <span style="font-size:0.66rem; color:#64748b; font-weight:bold; text-transform:uppercase;">TOTAL OUTPUT</span>
+        <span style="font-size:1.02rem; font-weight:900; color:#15803d; white-space:nowrap;">
+          +${ev.totalStrength.toLocaleString()} <span style="font-size:0.68rem; font-weight:bold;">Str/d</span>
+        </span>
+      </div>
+      <div class="team-contrib-bar" style="height:4px; margin:2px 0;">
+        <div style="flex: 0 0 ${ev.berryPct}%; height:100%; background:#16a34a; min-width:0;"></div>
+        <div style="flex: 0 0 ${ev.ingPct}%; height:100%; background:#f97316; min-width:0;"></div>
+        <div style="flex: 0 0 ${ev.skillPct}%; height:100%; background:#3b82f6; min-width:0;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.63rem; color:#64748b;">
+        <span style="color:#16a34a; font-weight:bold;">${ev.berryPct.toFixed(0)}% B</span>
+        <span style="color:#f97316; font-weight:bold;">${ev.ingPct.toFixed(0)}% I</span>
+        <span style="color:#3b82f6; font-weight:bold;">${ev.skillPct.toFixed(0)}% S</span>
+      </div>
+    </div>
+
+    <!-- Berry Stats Block (Compact Single Line) -->
+    <div class="team-metric-block berry-stats-block ${analysis.focusMode === 'berryOutput' ? 'comp-focus-block' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+        <div style="display:flex; align-items:center; gap:4px; font-size:0.72rem;">
+          <img src="assets/items/${berrySlug}berry.png" style="width:16px; height:16px; object-fit:contain; flex-shrink:0;">
+          <strong style="color:#1e293b;">${ev.dailyBerries.toFixed(1)}/d</strong>
+          <span style="color:#64748b; font-size:0.67rem;">• ${isFav ? `${berryMult >= 2.39 ? '' : ''}${berryMult.toFixed(1)}x Fav` : '1.0x'}</span>
+        </div>
+        <div style="font-size:0.78rem; font-weight:900; color:#16a34a; white-space:nowrap;">
+          +${ev.berryStrength.toLocaleString()} Str <span style="font-size:0.65rem; font-weight:700; color:#15803d;">(${ev.berryPct.toFixed(0)}%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ingredient Stats Block -->
+    <div class="team-metric-block ingredients-block ${analysis.focusMode === 'specificIngredient' ? 'comp-focus-block' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+        <span style="font-size:0.66rem; color:#64748b; font-weight:bold; text-transform:uppercase;">Ingredients (${ev.totalRegularIngPerDay.toFixed(1)}/d)</span>
+        <span style="font-size:0.74rem; font-weight:bold; color:#f97316;">+${ev.ingStrength.toLocaleString()} Str</span>
+      </div>
+      <div class="team-ing-grid" style="flex-wrap:wrap; gap:3px;">
+        ${ingGridHtml}
+      </div>
+    </div>
+
+    <!-- Main Skill Block -->
+    <div class="team-metric-block skill-stats-block ${analysis.focusMode === 'mainSkill' ? 'comp-focus-block' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;">
+        <div class="team-skill-title" style="font-size:0.72rem; line-height:1.2;">
+          ${stats.main_skill || prod.mainSkill} <span class="skill-lvl-accent">(Lv. ${prod.skillLevel}${analysis.baselineEnv.isMaxSkillInvestment ? ' Max ' : ''})</span> ${skillBoostHtml}
+        </div>
+        <div style="font-size:0.71rem; font-weight:800; color:#6d28d9; white-space:nowrap;">
+          ${ev.expectedSkills.toFixed(2)} procs
+        </div>
+      </div>
+      <div class="team-skill-breakdown" style="font-size:0.71rem; line-height:1.2; margin-top:2px;">
+        ${skillLinesHtml}
+        ${(prod.hasHB && prod.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
+          <div class="hb-team-aura-badge" style="margin-top:3px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
+            ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} HB Team Aura: +${Math.round(prod.hbTeamAuraStrength).toLocaleString()} Str (+4 Teammates +5% Spd)
+          </div>
+        ` : ''}
+      </div>
+    </div>
+
+    <!-- Footer Stats Badges Row: Freq, Pack, Peak, Breakpoint Spikes -->
+    <div class="comp-footer-badges-row">
+      <span class="comp-footer-badge" title="Frequency: ${prod.frequencyFormatted} (${prod.helpsPerDay} helps/day)">${prod.frequencyFormatted}</span>
+      <span class="comp-footer-badge" title="Carry Limit: ${prod.inventory} | Full Pack in ~${prod.timeToFullPackFormatted}">${prod.inventory} (~${prod.timeToFullPackFormatted})</span>
+      <span class="comp-footer-badge energy ${prod.energyFactor >= 2.2 ? 'band-peak' : (prod.energyFactor >= 1.8 ? 'band-high' : 'band-normal')}" title="${energyDesc}${hbStacks > 0 ? ` • +${hbStacks} Ext HB` : ''}">${prod.energyFactor >= 2.2 ? 'Peak' : 'Decay'}${hbStacks > 0 ? ` +${hbStacks}HB` : ''}</span>
+      ${spikePillHtml}
+      ${stopPillHtml}
+    </div>
+  `;
+
+    // Wire Slot Toolbar Buttons
+    card.querySelector('[data-act="load-box"]').addEventListener('click', () => openCompPickerModal(idx));
+    card.querySelector('[data-act="quick-edit"]').addEventListener('click', () => {
+        if (editingSlotIds.has(slot.slotId)) {
+            editingSlotIds.delete(slot.slotId);
+        } else {
+            editingSlotIds.add(slot.slotId);
+            if (!focusedSubskillMilestoneBySlot[slot.slotId]) {
+                focusedSubskillMilestoneBySlot[slot.slotId] = 10;
+            }
+        }
+        renderComparisonTab();
+    });
+
+    card.querySelector('[data-act="clone-slot"]').addEventListener('click', () => {
+        const cloned = cloneComparisonSlot(slot);
+        const openEmptyIdx = compState.slots.findIndex(s => s && s.isEmpty);
+        let targetIdx = -1;
+        if (openEmptyIdx >= 0) {
+            compState.slots[openEmptyIdx] = cloned;
+            targetIdx = openEmptyIdx;
+        } else if (compState.slots.length < 5) {
+            compState.slots.push(cloned);
+            targetIdx = compState.slots.length - 1;
+        } else {
+            // All 5 slots full: place right next to current slot (or last slot) after confirmation
+            targetIdx = idx < 4 ? idx + 1 : 4;
+            compState.slots[targetIdx] = cloned;
+        }
+        editingSlotIds.add(cloned.slotId);
+        focusedSubskillMilestoneBySlot[cloned.slotId] = 10;
+        activeMobileCompSlot = targetIdx;
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    card.querySelector('[data-act="clear-slot"]').addEventListener('click', () => {
+        editingSlotIds.delete(slot.slotId);
+        compState.slots[idx] = createEmptyComparisonSlot();
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    // Wire Individual Level Stepper Buttons
+    card.querySelectorAll('.comp-lvl-step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const delta = parseInt(btn.dataset.lvlDelta) || 0;
+            const nextLvl = Math.max(1, Math.min(100, ev.level + delta));
+            slot.overrideLevel = nextLvl;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+    const resetLvlBtn = card.querySelector('[data-act="reset-lvl"]');
+    if (resetLvlBtn) {
+        resetLvlBtn.addEventListener('click', () => {
+            slot.overrideLevel = null;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+    // Mount Inline Sandbox Quick Editor if active
+    if (isEditing) {
+        const mount = card.querySelector('.comp-quick-editor-mount');
+        if (mount) {
+            mount.appendChild(buildInlineQuickEditor(slot, idx, ev.level));
+        }
+    }
+
+    return card;
+}
+
+function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
+    const wrap = document.createElement('div');
+    wrap.className = 'comp-inline-editor';
+
+    const stats = getPokemonStats(slot.species);
+    const lvl1Opts = Array.isArray(stats?.ingredients?.lvl1) ? stats.ingredients.lvl1 : [stats?.ingredients?.lvl1].filter(Boolean);
+    const lvl30Opts = stats?.ingredients?.lvl30 || [];
+    const lvl60Opts = stats?.ingredients?.lvl60 || [];
+    const activeMilestone = focusedSubskillMilestoneBySlot[slot.slotId] || 10;
+
+    wrap.innerHTML = `
+    <div class="comp-editor-section">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+        <div style="position:relative;">
+          <label class="comp-ed-label">Species</label>
+          <input type="text" class="comp-ed-input comp-ed-species" value="${slot.species}" placeholder="Search species..." autocomplete="off" />
+          <div class="comp-ed-species-dd" style="display:none;"></div>
+        </div>
+        <div>
+          <label class="comp-ed-label">Label / Nickname</label>
+          <input type="text" class="comp-ed-input comp-ed-nick" value="${slot.nickname.replace(/"/g, '&quot;')}" placeholder="Custom label..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="comp-editor-section">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:5px;">
+          <label class="comp-ed-label" style="margin:0;">Level:</label>
+          <input type="number" class="comp-ed-input comp-ed-lvl" min="1" max="100" value="${currentEffectiveLevel}" style="width:54px; padding:3px 5px; text-align:center;" />
+        </div>
+        <div class="comp-ed-quick-lvls">
+          ${[30, 50, 60, 70, 80].map(l => `<button type="button" class="comp-mini-chip ${currentEffectiveLevel === l ? 'active' : ''}" data-qlvl="${l}">${l}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="comp-editor-section">
+      <label class="comp-ed-label">Nature</label>
+      <select class="team-select comp-ed-nature-select" style="width:100%; font-size:0.75rem; padding:4px 6px;">
+        ${Object.entries(NATURE_GROUPS).map(([grp, list]) => `
+          <optgroup label="${grp}">
+            ${list.map(n => `<option value="${n}" ${slot.nature === n ? 'selected' : ''}>${n} ${NATURES_INFO[n] || '(Neutral)'}</option>`).join('')}
+          </optgroup>
+        `).join('')}
+      </select>
+    </div>
+
+    <div class="comp-editor-section">
+      <label class="comp-ed-label">Ingredient Spread (A / B / C)</label>
+      <div class="comp-ed-ing-slots">
+        <div class="comp-ed-ing-col">
+          <span class="comp-ed-slot-hdr">Lv.1 (A)</span>
+          <div class="comp-ed-ing-choices">
+            ${lvl1Opts.map(o => `
+              <button type="button" class="comp-ed-ing-btn ${slot.ingA === o.name ? 'active' : ''}" data-ing-slot="A" data-ing-name="${o.name}" title="Lv.1: ${o.name} (x${o.count})">
+                <img src="assets/ingredients/${slugify(o.name)}.png" style="width:18px;height:18px;">
+                <span>x${o.count}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="comp-ed-ing-col">
+          <span class="comp-ed-slot-hdr">Lv.30 (B)</span>
+          <div class="comp-ed-ing-choices">
+            ${lvl30Opts.map(o => `
+              <button type="button" class="comp-ed-ing-btn ${slot.ingB === o.name ? 'active' : ''}" data-ing-slot="B" data-ing-name="${o.name}" title="Lv.30: ${o.name} (x${o.count})">
+                <img src="assets/ingredients/${slugify(o.name)}.png" style="width:18px;height:18px;">
+                <span>x${o.count}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="comp-ed-ing-col">
+          <span class="comp-ed-slot-hdr">Lv.60 (C)</span>
+          <div class="comp-ed-ing-choices">
+            ${lvl60Opts.map(o => `
+              <button type="button" class="comp-ed-ing-btn ${slot.ingC === o.name ? 'active' : ''}" data-ing-slot="C" data-ing-name="${o.name}" title="Lv.60: ${o.name} (x${o.count})">
+                <img src="assets/ingredients/${slugify(o.name)}.png" style="width:18px;height:18px;">
+                <span>x${o.count}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${stats.name === 'Mew' ? `
+      <div class="comp-editor-section">
+        <label class="comp-ed-label">Mimicked Skill (Versatile)</label>
+        <select class="team-select comp-ed-mew-skill-select" style="width:100%; font-size:0.75rem; padding:4px 6px;">
+          ${MEW_VERSATILE_SKILLS.map(sk => `
+            <option value="${sk.name}" ${(slot.mainSkill || 'Metronome').includes(sk.name) ? 'selected' : ''}>
+              ${sk.label} (${(sk.rate * 100).toFixed(2)}%)
+            </option>
+          `).join('')}
+        </select>
+      </div>
+    ` : ''}
+
+    <div class="comp-editor-section">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label class="comp-ed-label" style="margin:0;">Subskills (Tap slot, then pick pill)</label>
+        <button type="button" class="comp-ed-clear-subs" style="background:none;border:none;color:#ef4444;font-size:0.68rem;font-weight:800;cursor:pointer;">Clear All</button>
+      </div>
+      <div class="comp-ed-sub-slots">
+        ${[10, 25, 50, 70, 80].map(lvl => {
+        const val = slot.subskills?.[lvl];
+        const code = val ? (SUBSKILL_SHORT_CODES[val] || val.slice(0, 3)) : '--';
+        const upg = val ? SUBSKILL_SEED_UPGRADES[val] : null;
+        return `
+            <div class="comp-ed-sub-slot ${activeMilestone === lvl ? 'slot-focused' : ''}" data-sub-lvl="${lvl}" title="Lv.${lvl}: ${val || 'Empty'} (Click to focus; double-click to clear)">
+              <span class="s-lvl">Lv.${lvl}</span>
+              <span class="s-val">${code}</span>
+              ${upg ? `<button type="button" class="comp-sub-seed-btn" data-seed-lvl="${lvl}" title="Apply Subskill Seed: ${val} → ${upg}"></button>` : ''}
+            </div>
+          `;
+    }).join('')}
+      </div>
+      <div class="comp-ed-sub-pool">
+        ${Object.entries(SUBSKILL_POOL_GROUPS).map(([gName, list]) => `
+          <div class="comp-ed-sub-group">
+            <span class="comp-ed-sub-gtitle">${gName}</span>
+            <div class="comp-ed-sub-chips">
+              ${list.map(sName => {
+        const usedLvl = [10, 25, 50, 70, 80].find(l => slot.subskills?.[l] === sName);
+        const cls = getSubskillChipClass(sName);
+        return `<button type="button" class="comp-ed-sub-chip ${cls} ${usedLvl ? 'assigned' : ''}" data-pick-sub="${sName}" title="${sName}">
+                  ${SUBSKILL_SHORT_CODES[sName] || sName}${usedLvl ? ` (${usedLvl})` : ''}
+                </button>`;
+    }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="comp-editor-section" style="border-bottom:none; padding-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div>
+          <label class="comp-ed-label">Evolutions</label>
+          <div class="toggle-group mini-toggles">
+            ${[0, 1, 2].map(v => `<button type="button" class="toggle-btn ${slot.evolutions === v ? 'active' : ''}" data-evo="${v}">${v}</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <label class="comp-ed-label">Main Skill Seeds</label>
+          <div class="toggle-group mini-toggles">
+            ${[0, 1, 2, 3, 4, 5, 6].map(v => `<button type="button" class="toggle-btn ${slot.skillSeeds === v ? 'active' : ''}" data-mseed="${v}">${v}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+    // Species search/autocomplete
+    const spInput = wrap.querySelector('.comp-ed-species');
+    const spDd = wrap.querySelector('.comp-ed-species-dd');
+    spInput.addEventListener('input', () => {
+        const q = spInput.value.toLowerCase().trim();
+        spDd.innerHTML = '';
+        if (!q) {
+            spDd.style.display = 'none';
+            return;
+        }
+        const matches = Object.values(POKEMON_BASE_STATS).filter(p => p.name.toLowerCase().includes(q)).slice(0, 8);
+        if (matches.length === 0) {
+            spDd.style.display = 'none';
+            return;
+        }
+        spDd.style.display = 'block';
+        matches.forEach(m => {
+            const item = document.createElement('div');
+            item.className = 'comp-ed-dd-item';
+            item.textContent = `${m.name} (${m.specialty} • ${m.berry})`;
+            item.addEventListener('click', () => {
+                const oldSpecies = slot.species;
+                slot.species = m.name;
+                slot.sourceType = 'custom';
+                slot.boxMonId = null;
+                if (!slot.nickname || slot.nickname.startsWith(oldSpecies)) {
+                    slot.nickname = m.name;
+                }
+                compState.slots[idx] = normalizeComparisonSlot(slot);
+                saveComparisonState();
+                renderComparisonTab();
+            });
+            spDd.appendChild(item);
+        });
+    });
+
+    spInput.addEventListener('change', () => {
+        const val = spInput.value.trim();
+        const stats = getPokemonStats(val);
+        if (stats) {
+            const oldSpecies = slot.species;
+            slot.species = stats.name;
+            slot.sourceType = 'custom';
+            slot.boxMonId = null;
+            if (!slot.nickname || slot.nickname.startsWith(oldSpecies)) {
+                slot.nickname = stats.name;
+            }
+            compState.slots[idx] = normalizeComparisonSlot(slot);
+            saveComparisonState();
+            renderComparisonTab();
+        }
+    });
+
+    // Nickname edit (update on change/blur so typing never loses cursor focus)
+    const nickInput = wrap.querySelector('.comp-ed-nick');
+    nickInput.addEventListener('change', () => {
+        slot.nickname = nickInput.value.trim() || slot.species;
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    // Level numeric input + quick level chips
+    const lvlInput = wrap.querySelector('.comp-ed-lvl');
+    lvlInput.addEventListener('change', () => {
+        const parsed = Math.max(1, Math.min(100, parseInt(lvlInput.value) || 30));
+        slot.actualLevel = parsed;
+        slot.overrideLevel = compState.benchmarkLevel === 'Actual' ? null : parsed;
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    wrap.querySelectorAll('[data-qlvl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const l = parseInt(btn.dataset.qlvl) || 30;
+            slot.actualLevel = l;
+            slot.overrideLevel = compState.benchmarkLevel === 'Actual' ? null : l;
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+    // Nature select
+    wrap.querySelector('.comp-ed-nature-select').addEventListener('change', (e) => {
+        slot.nature = e.target.value;
+        slot.sourceType = 'custom';
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    // Ingredient A / B / C buttons
+    wrap.querySelectorAll('.comp-ed-ing-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const which = btn.dataset.ingSlot;
+            const name = btn.dataset.ingName;
+            if (which === 'A') slot.ingA = name;
+            if (which === 'B') slot.ingB = name;
+            if (which === 'C') slot.ingC = name;
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+    // Mew Versatile Skill select
+    const mewSkillSel = wrap.querySelector('.comp-ed-mew-skill-select');
+    if (mewSkillSel) {
+        mewSkillSel.addEventListener('change', (e) => {
+            slot.mainSkill = `Versatile (${e.target.value})`;
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    }
+
+
+    // Subskill Slot Focus & Clear
+    wrap.querySelectorAll('.comp-ed-sub-slot').forEach(el => {
+        const lvl = parseInt(el.dataset.subLvl);
+        el.addEventListener('click', (e) => {
+            if (e.target.closest('.comp-sub-seed-btn')) return;
+            if (focusedSubskillMilestoneBySlot[slot.slotId] === lvl && slot.subskills[lvl]) {
+                // Clicking the already-focused occupied slot clears it
+                slot.subskills[lvl] = null;
+                slot.sourceType = 'custom';
+                saveComparisonState();
+            } else {
+                focusedSubskillMilestoneBySlot[slot.slotId] = lvl;
+            }
+            renderComparisonTab();
+        });
+    });
+
+    // 1-Click Subskill Seed Upgrade Button (e.g., IFS -> IFM, HSS -> HSM, STS -> STM)
+    wrap.querySelectorAll('.comp-sub-seed-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const lvl = parseInt(btn.dataset.seedLvl);
+            const cur = slot.subskills[lvl];
+            const next = SUBSKILL_SEED_UPGRADES[cur];
+            if (!next) return;
+            // Avoid duplicate subskill across another milestone
+            [10, 25, 50, 70, 80].forEach(other => {
+                if (other !== lvl && slot.subskills[other] === next) {
+                    slot.subskills[other] = null;
+                }
+            });
+            slot.subskills[lvl] = next;
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+
+    // Subskill Pool Chips
+    wrap.querySelectorAll('[data-pick-sub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const sName = btn.dataset.pickSub;
+            const existingLvl = [10, 25, 50, 70, 80].find(l => slot.subskills?.[l] === sName);
+            if (existingLvl) {
+                slot.subskills[existingLvl] = null;
+                focusedSubskillMilestoneBySlot[slot.slotId] = existingLvl;
+            } else {
+                const targetLvl = focusedSubskillMilestoneBySlot[slot.slotId] || 10;
+                slot.subskills[targetLvl] = sName;
+                // Advance focus to next empty milestone
+                const milestones = [10, 25, 50, 70, 80];
+                const nextOpen = milestones.find(m => m > targetLvl && !slot.subskills[m])
+                    || milestones.find(m => !slot.subskills[m])
+                    || targetLvl;
+                focusedSubskillMilestoneBySlot[slot.slotId] = nextOpen;
+            }
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+
+    wrap.querySelector('.comp-ed-clear-subs').addEventListener('click', () => {
+        slot.subskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
+        focusedSubskillMilestoneBySlot[slot.slotId] = 10;
+        slot.sourceType = 'custom';
+        saveComparisonState();
+        renderComparisonTab();
+    });
+
+    // Evolutions & Main Skill Seeds
+    wrap.querySelectorAll('[data-evo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            slot.evolutions = parseInt(btn.dataset.evo) || 0;
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+
+    wrap.querySelectorAll('[data-mseed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            slot.skillSeeds = parseInt(btn.dataset.mseed) || 0;
+            slot.sourceType = 'custom';
+            saveComparisonState();
+            renderComparisonTab();
+        });
+    });
+
+
+    return wrap;
+}
+
+// ============================================================================
+// LEVEL SCALING CURVE (SVG) & OPTIMAL BREAKPOINT MATRIX RENDERER
+// ============================================================================
+
+function renderLevelScalingMatrixSection(analysis) {
+    const crossoverBox = document.getElementById('comp-crossover-banners');
+    const chartMount = document.getElementById('comp-scaling-chart');
+    const tableMount = document.getElementById('comp-milestone-table-wrap');
+    const bpCardsMount = document.getElementById('comp-breakpoint-cards');
+
+    const activeCards = analysis.slotCards.filter(sc => !sc.isEmpty);
+    if (activeCards.length === 0) {
+        if (crossoverBox) crossoverBox.innerHTML = '';
+        if (chartMount) chartMount.innerHTML = `<div class="comp-empty-matrix">Load at least one Pokémon above to view Milestone Scaling Curves & Optimal Breakpoints.</div>`;
+        if (tableMount) tableMount.innerHTML = '';
+        if (bpCardsMount) bpCardsMount.innerHTML = '';
+        return;
+    }
+
+    // 1. Crossover Callouts
+    if (crossoverBox) {
+        if (analysis.crossovers.length > 0) {
+            crossoverBox.style.display = 'flex';
+            crossoverBox.innerHTML = analysis.crossovers.map(co => `
+        <span class="comp-crossover-pill">${co.text}</span>
+      `).join('');
+        } else {
+            crossoverBox.style.display = 'none';
+            crossoverBox.innerHTML = '';
+        }
+    }
+
+    // 2. Multi-Series SVG Level Scaling Curve (Lv. 10 -> 25 -> 30 -> 50 -> 60 -> 70 -> 80)
+    if (chartMount) {
+        chartMount.innerHTML = buildScalingCurveSVG(activeCards, analysis);
+    }
+
+    // 3. Milestone Comparison Matrix Table (Milestones as rows, Active Slots as aligned columns)
+    if (tableMount) {
+        const colHeaders = analysis.slotCards.map((sc, idx) => {
+            const col = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
+            if (sc.isEmpty) {
+                return `<th class="comp-mat-th empty-col">Slot ${idx + 1} (Empty)</th>`;
+            }
+            const sp = getSpriteForSpeciesOrSlot(sc.slot);
+            return `
+        <th class="comp-mat-th">
+          <div style="display:inline-flex; align-items:center; gap:6px;">
+            <span style="width:9px;height:9px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0;"></span>
+            <img src="${sp}" style="width:24px;height:24px;object-fit:contain;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+            <span>${sc.slot.nickname}</span>
+          </div>
+        </th>
+      `;
+        }).join('');
+
+        const bodyRows = analysis.matrixRows.map(row => {
+            const cellsHtml = row.cells.map((cell, cIdx) => {
+                if (!cell) {
+                    return `<td class="comp-mat-td empty-col">—</td>`;
+                }
+                const m = cell.metric;
+                const isWin = cell.isWinner && activeCards.length > 1;
+                let stepHtml = '';
+                if (typeof cell.stepDeltaPct === 'number' && Math.abs(cell.stepDeltaPct) >= 0.5) {
+                    const isNeg = cell.stepDeltaPct < 0;
+                    stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
+                }
+                const unlockHtml = cell.unlockNote
+                    ? `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`
+                    : '';
+                return `
+          <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}">
+            <div class="comp-mat-val-row compact-mat-line">
+              <strong class="comp-mat-num">${isWin ? '' : ''}${m ? m.shortFormatted : '0'}</strong>
+              ${stepHtml}
+              ${unlockHtml}
+            </div>
+          </td>
+        `;
+            }).join('');
+
+            return `
+        <tr>
+          <td class="comp-mat-lvl-cell">
+            <strong>${row.label}</strong>
+            ${row.crossoverNote ? `<span class="comp-row-xover-pill" title="${row.crossoverNote}">Lead Shift</span>` : ''}
+          </td>
+          ${cellsHtml}
+        </tr>
+      `;
+        }).join('');
+
+        // Species Absolute Potential Ceiling Reference Row(s)
+        let ceilingRowsHtml = '';
+        if (Array.isArray(analysis.speciesCeilings) && analysis.speciesCeilings.length > 0) {
+            analysis.speciesCeilings.forEach(ceil => {
+                const cellsHtml = analysis.slotCards.map((sc) => {
+                    if (sc.isEmpty) return `<td class="comp-mat-td empty-col">—</td>`;
+                    const m80 = ceil.matrixEvaluations?.[80];
+                    const isMatch = sc.slot.species === ceil.species;
+                    if (!isMatch) {
+                        return `<td class="comp-mat-td ceiling-cell non-match"><div class="comp-mat-val-row" style="color:#94a3b8; font-size:0.73rem;">— (${sc.slot.species})</div></td>`;
+                    }
+                    const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
+                    const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : (sc.speciesCeilingPct || 100);
+                    return `
+            <td class="comp-mat-td ceiling-cell">
+              <div class="comp-mat-val-row compact-mat-line">
+                <strong style="color:#b45309;" class="comp-mat-num">${m80 ? m80.shortFormatted : '0'}</strong>
+                <span class="comp-step-delta pos" title="Build Lv.80 output as % of species absolute Lv.80 ceiling">${pct80.toFixed(1)}% of Max</span>
+                <span class="comp-mat-unlock-chip ceiling-unlock-chip" title="${ceil.ceilingDesc}">${ceil.ceilingDesc}</span>
+              </div>
+            </td>
+          `;
+                }).join('');
+
+                ceilingRowsHtml += `
+          <tr class="comp-mat-ceiling-row">
+            <td class="comp-mat-lvl-cell ceiling-header-cell">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span style="font-size:0.95rem;">Main</span>
+                <strong style="color:#92400e; font-size:0.8rem;">${ceil.species} Potential</strong>
+              </div>
+              <div style="font-size:0.65rem; color:#b45309; font-weight:700;">Theoretical Ceiling</div>
+            </td>
+            ${cellsHtml}
+          </tr>
+        `;
+            });
+        }
+
+        tableMount.innerHTML = `
+      <table class="comp-milestone-table">
+        <thead>
+          <tr>
+            <th class="comp-mat-th lvl-col">Milestone</th>
+            ${colHeaders}
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+          ${ceilingRowsHtml}
+        </tbody>
+      </table>
+    `;
+    }
+
+    // 4. Optimal Power Spike & Stopping Level Detection Cards
+    if (bpCardsMount) {
+        bpCardsMount.innerHTML = activeCards.map(sc => {
+            const idx = sc.slotIndex;
+            const col = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
+            const bp = sc.breakpoints;
+            const sp = getSpriteForSpeciesOrSlot(sc.slot);
+            const spikeHtml = bp?.spikeBadge
+                ? `<div class="comp-bp-line spike"><strong>${bp.spikeBadge.text}</strong><span>${bp.spikeBadge.detail || ''}</span></div>`
+                : '';
+            const stopClass = bp?.stoppingWarning?.type === 'worth_it'
+                ? 'safe'
+                : (bp?.stoppingWarning?.type === 'diminishing' ? 'diminish' : 'warn');
+            const stopHtml = bp?.stoppingWarning
+                ? `<div class="comp-bp-line ${stopClass}"><strong>${bp.stoppingWarning.text}</strong></div>`
+                : '';
+
+            return `
+        <div class="comp-bp-summary-card" style="border-left: 4px solid ${col};">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <img src="${sp}" style="width:30px;height:30px;object-fit:contain;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+            <div>
+              <div style="font-weight:800; font-size:0.85rem; color:#0f172a;">Slot ${idx + 1}: ${sc.slot.nickname}</div>
+              <div style="font-size:0.71rem; color:#64748b;">Spread: ${sc.slot.ingA} / ${sc.slot.ingB} / ${sc.slot.ingC}</div>
+            </div>
+          </div>
+          ${spikeHtml}
+          ${stopHtml}
+        </div>
+      `;
+        }).join('');
+    }
+}
+
+function buildScalingCurveSVG(activeCards, analysis) {
+    const levels = CURVE_SAMPLE_LEVELS; // [10, 25, 30, 50, 60, 70, 80]
+    let maxVal = 0;
+    activeCards.forEach(sc => {
+        levels.forEach(lvl => {
+            const v = sc.breakpoints?.metricByLevel?.[lvl]?.value || 0;
+            if (v > maxVal) maxVal = v;
+        });
+    });
+
+    // Include species ceilings in scale calculation so ceiling reference curves never clip
+    if (Array.isArray(analysis.speciesCeilings)) {
+        analysis.speciesCeilings.forEach(ceil => {
+            levels.forEach(lvl => {
+                const v = ceil.curveEvaluations?.[lvl]?.value || 0;
+                if (v > maxVal) maxVal = v;
+            });
+        });
+    }
+
+    if (maxVal <= 0) maxVal = 10;
+
+    const width = 680;
+    const height = 210;
+    const padL = 56;
+    const padR = 24;
+    const padT = 20;
+    const padB = 34;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const xForIdx = (i) => padL + (i / (levels.length - 1)) * plotW;
+    const yForVal = (v) => padT + plotH - (Math.max(0, v) / (maxVal * 1.08)) * plotH;
+
+    // Horizontal grid lines (4 steps)
+    let gridLines = '';
+    for (let g = 0; g <= 4; g++) {
+        const val = (maxVal * 1.08 * g) / 4;
+        const y = padT + plotH - (g / 4) * plotH;
+        const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : (val >= 20 ? Math.round(val) : val.toFixed(1));
+        gridLines += `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-weight="600">${label}</text>
+    `;
+    }
+
+    // X-axis milestone labels
+    let xLabels = '';
+    levels.forEach((lvl, i) => {
+        const x = xForIdx(i);
+        xLabels += `
+      <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#f1f5f9" />
+      <text x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">Lv.${lvl}</text>
+    `;
+    });
+
+    // Polyline & Circles for each active slot
+    let seriesSvg = '';
+    let legendHtml = '';
+
+    activeCards.forEach(sc => {
+        const col = COMP_SLOT_COLORS[sc.slotIndex % COMP_SLOT_COLORS.length];
+        const pts = levels.map((lvl, i) => {
+            const m = sc.breakpoints?.metricByLevel?.[lvl];
+            const v = m?.value || 0;
+            return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
+        });
+        const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        seriesSvg += `<polyline fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
+        pts.forEach(p => {
+            seriesSvg += `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#ffffff" stroke="${col}" stroke-width="2.4">
+          <title>${sc.slot.nickname} @ Lv.${p.lvl}: ${p.label}</title>
+        </circle>
+      `;
+        });
+
+        legendHtml += `
+      <span class="comp-chart-legend-item">
+        <span style="width:10px;height:10px;border-radius:50%;background:${col};display:inline-block;"></span>
+        <strong>S${sc.slotIndex + 1}: ${sc.slot.nickname}</strong>
+      </span>
+    `;
+    });
+
+    // Polyline & Diamond Markers for Species Potential Ceiling Reference Curves
+    if (Array.isArray(analysis.speciesCeilings)) {
+        analysis.speciesCeilings.forEach((ceil) => {
+            const ceilCol = '#d97706'; // Warm amber gold
+            const pts = levels.map((lvl, i) => {
+                const m = ceil.curveEvaluations?.[lvl];
+                const v = m?.value || 0;
+                return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
+            });
+            const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            seriesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.88" />`;
+            pts.forEach(p => {
+                seriesSvg += `
+          <polygon points="${p.x.toFixed(1)},${(p.y - 4.5).toFixed(1)} ${(p.x + 4.5).toFixed(1)},${p.y.toFixed(1)} ${p.x.toFixed(1)},${(p.y + 4.5).toFixed(1)} ${(p.x - 4.5).toFixed(1)},${p.y.toFixed(1)}" fill="#fef08a" stroke="${ceilCol}" stroke-width="1.8">
+            <title>${ceil.species} Potential Ceiling @ Lv.${p.lvl}: ${p.label} (${ceil.ceilingDesc})</title>
+          </polygon>
+        `;
+            });
+
+            legendHtml += `
+        <span class="comp-chart-legend-item ceiling-legend">
+          <span class="comp-chart-dash-pill"></span>
+          <strong>${ceil.species} Ceiling</strong>
+          <span style="font-size:0.65rem; color:#92400e;">(${ceil.ceilingDesc.split('•')[0].trim()})</span>
+        </span>
+      `;
+        });
+    }
+
+    const focusTitleMap = {
+        totalStrength: `<span class="inline-flex items-center gap-1.5">${renderIcon('zap', { className: 'icon-amber' })} <span>Total Daily Strength Scaling</span></span>`,
+        berryOutput: `<span class="inline-flex items-center gap-1.5">${renderIcon('cherry', { className: 'icon-rose' })} <span>Daily Berry Strength Scaling</span></span>`,
+        specificIngredient: `<span class="inline-flex items-center gap-1.5">${renderIcon('utensilsCrossed', { className: 'icon-emerald' })} <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
+        mainSkill: `<span class="inline-flex items-center gap-1.5">${renderIcon('orbit', { className: 'icon-purple' })} <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
+    };
+
+    return `
+    <div class="comp-chart-header">
+      <span class="comp-chart-title">${focusTitleMap[analysis.focusMode] || 'Milestone Scaling'}</span>
+      <div class="comp-chart-legend">${legendHtml}</div>
+    </div>
+    <svg viewBox="0 0 ${width} ${height}" class="comp-scaling-svg" role="img" aria-label="Level Scaling Curve">
+      ${gridLines}
+      ${xLabels}
+      ${seriesSvg}
+    </svg>
+  `;
+}
+
+// ============================================================================
+// DEDICATED BOX PICKER MODAL FOR COMPARISON SLOTS
+// ============================================================================
+
+function syncCompPickerFilterVisuals() {
+    document.querySelectorAll('#comp-picker-sort-pills .team-picker-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.sort === compPickerFilter.sortKey);
+    });
+    document.querySelectorAll('#comp-picker-role-pills .team-picker-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.role === compPickerFilter.role);
+    });
+    document.querySelectorAll('#comp-picker-skill-pills .team-picker-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.skill === (compPickerFilter.skillCategory || 'all'));
+    });
+    document.querySelectorAll('#comp-picker-ing-icons .comp-picker-icon-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.ing === compPickerFilter.ingredient);
+    });
+    document.querySelectorAll('#comp-picker-berry-icons .comp-picker-icon-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.berry === compPickerFilter.berry);
+    });
+}
+
+function setupCompPickerModal() {
+    const modal = document.getElementById('comp-picker-modal');
+    const closeBtn = document.getElementById('comp-picker-close-btn');
+    const searchInput = document.getElementById('comp-picker-search');
+    const resetBtn = document.getElementById('comp-picker-reset-btn');
+
+    if (closeBtn && modal) {
+        closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+    }
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.style.display = 'none';
+        });
+    }
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            compPickerFilter.query = e.target.value;
+            renderCompPickerGrid();
+        });
+    }
+
+    // Populate Clickable Ingredient Icons
+    const ingStrip = document.getElementById('comp-picker-ing-icons');
+    if (ingStrip && ingStrip.children.length === 0) {
+        ingStrip.innerHTML = ALL_INGREDIENTS.map(ing => `
+      <button type="button" class="comp-picker-icon-btn" data-ing="${ing}" title="${ing}">
+        <img src="assets/ingredients/${slugify(ing)}.png" style="width:22px;height:22px;object-fit:contain;" alt="${ing}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'">
+      </button>
+    `).join('');
+
+        ingStrip.querySelectorAll('.comp-picker-icon-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const clickedIng = btn.dataset.ing;
+                compPickerFilter.ingredient = (compPickerFilter.ingredient === clickedIng ? null : clickedIng);
+                savePickerFilter();
+                syncCompPickerFilterVisuals();
+                renderCompPickerGrid();
+            });
+        });
+    }
+
+    // Populate Clickable Berry Icons
+    const berryStrip = document.getElementById('comp-picker-berry-icons');
+    if (berryStrip && berryStrip.children.length === 0) {
+        berryStrip.innerHTML = ALL_BERRIES.map(berry => `
+      <button type="button" class="comp-picker-icon-btn" data-berry="${berry}" title="${berry} Berry">
+        <img src="assets/items/${slugify(berry)}berry.png" style="width:22px;height:22px;object-fit:contain;" alt="${berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
+      </button>
+    `).join('');
+
+        berryStrip.querySelectorAll('.comp-picker-icon-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const clickedBerry = btn.dataset.berry;
+                compPickerFilter.berry = (compPickerFilter.berry === clickedBerry ? null : clickedBerry);
+                savePickerFilter();
+                syncCompPickerFilterVisuals();
+                renderCompPickerGrid();
+            });
+        });
+    }
+
+    // Sort Pills
+    document.querySelectorAll('#comp-picker-sort-pills .team-picker-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compPickerFilter.sortKey = btn.dataset.sort;
+            savePickerFilter();
+            syncCompPickerFilterVisuals();
+            renderCompPickerGrid();
+        });
+    });
+
+    // Specialty / Role Pills
+    document.querySelectorAll('#comp-picker-role-pills .team-picker-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compPickerFilter.role = btn.dataset.role;
+            savePickerFilter();
+            syncCompPickerFilterVisuals();
+            renderCompPickerGrid();
+        });
+    });
+
+    // Main Skill Effect Category Pills
+    document.querySelectorAll('#comp-picker-skill-pills .team-picker-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const clickedSkill = btn.dataset.skill;
+            compPickerFilter.skillCategory = (compPickerFilter.skillCategory === clickedSkill && clickedSkill !== 'all' ? 'all' : clickedSkill);
+            savePickerFilter();
+            syncCompPickerFilterVisuals();
+            renderCompPickerGrid();
+        });
+    });
+
+    // Reset Filters Button
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            compPickerFilter.role = 'all';
+            compPickerFilter.ingredient = null;
+            compPickerFilter.berry = null;
+            compPickerFilter.skillCategory = 'all';
+            compPickerFilter.query = '';
+            if (searchInput) searchInput.value = '';
+            savePickerFilter();
+            syncCompPickerFilterVisuals();
+            renderCompPickerGrid();
+        });
+    }
+}
+
+export function openCompPickerModal(slotIndex) {
+    activeCompPickerSlotIdx = slotIndex;
+    const modal = document.getElementById('comp-picker-modal');
+    const title = document.getElementById('comp-picker-title');
+    const sub = document.getElementById('comp-picker-ctx');
+    const search = document.getElementById('comp-picker-search');
+
+    if (title) title.textContent = `Load Box Pokémon into Comparison Slot ${slotIndex + 1}`;
+    if (search) {
+        search.value = compPickerFilter.query || '';
+    }
+
+    const focusLabel = compState.focusMode === 'specificIngredient'
+        ? `<img src="assets/ingredients/${slugify(compState.focusIngredient || 'Fancy Apple')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> ${compState.focusIngredient}/day`
+        : (compState.focusMode === 'berryOutput' ? 'Berry Strength' : (compState.focusMode === 'mainSkill' ? 'Main Skill' : 'Total Strength'));
+
+    if (sub) {
+        sub.innerHTML = `${renderIcon('mapPin', { size: 13, className: 'w-3.5 h-3.5 icon-emerald' })} ${compState.island} (+${compState.areaBonus}%) • Active Focus: ${focusLabel}`;
+    }
+
+    // Restore and visually sync persistent filter state
+    syncCompPickerFilterVisuals();
+
+    if (modal) modal.style.display = 'flex';
+    renderCompPickerGrid();
+}
+
+function renderCompPickerGrid() {
+    const grid = document.getElementById('comp-picker-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const roster = globalData || [];
+    const defaultFavBerries = resolveDefaultIslandBerries(compState.island);
+    const islandInfo = ISLAND_DB[compState.island] || { type: 'custom', defaultBerries: [] };
+    const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
+    const resolvedEnv = resolveEffectiveBerriesAndExpert({
+        islandName: compState.island,
+        islandInfo,
+        defaultFavBerries,
+        expertBonus: compState.expertBonus,
+        eventConfig: effectiveEventConfig
+    });
+
+    const baselineEnv = {
+        island: compState.island,
+        areaBonus: compState.areaBonus || 0,
+        favBerries: resolvedEnv.favBerries,
+        expertSettings: resolvedEnv.expertSettings,
+        energyMode: compState.energyMode,
+        customEnergyMult: compState.customEnergyMult,
+        externalHBStacks: compState.externalHBStacks,
+        isMaxSkillInvestment,
+        activeMealIngredients,
+        eventConfig: effectiveEventConfig
+    };
+
+    const items = roster.map(mon => {
+        const slotObj = importMonToComparisonSlot(mon);
+        if (slotObj.isEmpty) return null;
+        const evalLvl = compState.benchmarkLevel !== 'Actual'
+            ? (parseInt(compState.benchmarkLevel) || slotObj.actualLevel)
+            : slotObj.actualLevel;
+        const ev = evaluateSlotAtLevel(slotObj, evalLvl, baselineEnv);
+        if (!ev) return null;
+        const skillDesc = resolveSharedSkillMetricDescriptor([ev], compState.mainSkillMetricMode || 'output');
+        const fm = extractFocusMetricValue(ev, compState.focusMode, compState.focusIngredient, skillDesc);
+        return {
+            mon,
+            slotObj,
+            ev,
+            fm,
+            berryType: BERRY_TO_TYPE[ev.stats.berry] || ''
+        };
+    }).filter(Boolean);
+
+    const q = (compPickerFilter.query || '').toLowerCase().trim();
+    const filtered = items.filter(it => {
+        // 1. Specialty / Role Filter
+        if (compPickerFilter.role !== 'all' && it.ev.stats.specialty !== compPickerFilter.role) {
+            return false;
+        }
+
+        // 2. Clickable Ingredient Icon Filter (Slots A, B, or C)
+        if (compPickerFilter.ingredient) {
+            const hasIng = it.slotObj.ingA === compPickerFilter.ingredient ||
+                it.slotObj.ingB === compPickerFilter.ingredient ||
+                it.slotObj.ingC === compPickerFilter.ingredient;
+            if (!hasIng) return false;
+        }
+
+        // 3. Clickable Berry Icon Filter
+        if (compPickerFilter.berry) {
+            if (it.ev.stats.berry !== compPickerFilter.berry) return false;
+        }
+
+        // 4. Main Skill Effect Category Filter
+        if (compPickerFilter.skillCategory && compPickerFilter.skillCategory !== 'all') {
+            const skillName = (it.ev.stats.main_skill || '').toLowerCase().trim();
+            const validSkills = MAIN_SKILL_CATEGORY_MAP[compPickerFilter.skillCategory] || [];
+            const matchesSkill = validSkills.some(sk => skillName.includes(sk) || sk.includes(skillName));
+            if (!matchesSkill) return false;
+        }
+
+        // 5. Text Search Query
+        if (q) {
+            const hay = `${it.slotObj.nickname} ${it.slotObj.species} ${it.berryType} ${it.ev.stats.berry} ${it.slotObj.nature} ${it.slotObj.ingA} ${it.slotObj.ingB} ${it.slotObj.ingC} ${it.ev.stats.main_skill || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+
+        return true;
+    });
+
+    filtered.sort((a, b) => {
+        switch (compPickerFilter.sortKey) {
+            case 'totalStr': return b.ev.totalStrength - a.ev.totalStrength;
+            case 'berryStr': return b.ev.berryStrength - a.ev.berryStrength;
+            case 'ingYield': return b.ev.totalCombinedIngPerDay - a.ev.totalCombinedIngPerDay;
+            case 'skillProcs': return b.ev.expectedSkills - a.ev.expectedSkills;
+            case 'level': return b.ev.level - a.ev.level;
+            case 'focus':
+            default:
+                if (Math.abs(b.fm.value - a.fm.value) > 1e-4) return b.fm.value - a.fm.value;
+                return b.ev.totalStrength - a.ev.totalStrength;
+        }
+    });
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 28px 14px; color: #64748b; font-size: 0.88rem;">
+        No box Pokémon match your active icon filters or search.
+        <br><button type="button" class="secondary-btn" style="margin-top: 8px; font-size: 0.78rem;" onclick="document.getElementById('comp-picker-reset-btn')?.click();">Reset Filters</button>
+      </div>
+    `;
+        return;
+    }
+
+    filtered.forEach(it => {
+        const sprite = getSpriteFromMonData(it.mon);
+        const card = document.createElement('div');
+        const isFav = !!it.ev.prod.isFavorite;
+        card.className = `team-picker-card ${isFav ? 'is-favorite-card' : ''}`;
+        card.innerHTML = `
+      ${isFav ? `<span class="picker-fav-badge">Fav</span>` : ''}
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+        <img src="${sprite}" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+        <div style="overflow:hidden; flex:1;">
+          <div style="font-weight:800; font-size:0.85rem; color:#0f172a; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${it.slotObj.nickname}</div>
+          <div style="font-size:0.72rem; color:#64748b;">Lv. ${it.ev.level} &bull; <strong>${it.slotObj.nature}</strong></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:2px; background:#f8fafc; padding:3px 6px; border-radius:5px;">
+        <span style="font-size:0.68rem; font-weight:800; color:#475569; text-transform:uppercase;">Focus:</span>
+        <strong style="font-size:0.88rem; color:#15803d; font-weight:900;">${it.fm.formatted}</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px solid #f1f5f9;">
+        <span><strong>${it.ev.dailyBerries.toFixed(1)}</strong></span>
+        <span><img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.totalCombinedIngPerDay.toFixed(1)}</strong></span>
+        <span><strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
+        <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">${it.ev.stats.specialty}</span>
+        <div style="display:flex; align-items:center; gap:3px;">
+          <img src="assets/ingredients/${slugify(it.slotObj.ingA)}.png" style="width:14px;height:14px;" title="A: ${it.slotObj.ingA}">
+          <img src="assets/ingredients/${slugify(it.slotObj.ingB)}.png" style="width:14px;height:14px;" title="B: ${it.slotObj.ingB}">
+          <img src="assets/ingredients/${slugify(it.slotObj.ingC)}.png" style="width:14px;height:14px;" title="C: ${it.slotObj.ingC}">
+        </div>
+      </div>
+    `;
+        card.addEventListener('click', () => {
+            if (activeCompPickerSlotIdx !== null) {
+                compState.slots[activeCompPickerSlotIdx] = it.slotObj;
+                editingSlotIds.delete(it.slotObj.slotId);
+                saveComparisonState();
+                document.getElementById('comp-picker-modal').style.display = 'none';
+                renderComparisonTab();
+            }
+        });
+        grid.appendChild(card);
+    });
+}
+
+if (typeof window !== 'undefined') {
+    window.openCompPickerModal = openCompPickerModal;
+} else if (typeof globalThis !== 'undefined') {
+    globalThis.openCompPickerModal = openCompPickerModal;
+}

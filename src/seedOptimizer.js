@@ -6,10 +6,10 @@ import {
   currentAreaBonus,
   activeMealIngredients,
   getExpertSettings
-} from './state.js?v=6';
-import { calcProduction } from './calculator.js?v=6';
-import { MAIN_SKILLS_DB, getPokemonStats } from './pokemonData.js?v=6';
-import { getSpriteFromMonData } from './excelParser.js?v=6';
+} from './state.js?v=83';
+import { calcProduction } from './calculator.js?v=83';
+import { MAIN_SKILLS_DB, getPokemonStats } from './pokemonData.js?v=83';
+import { getSpriteFromMonData } from './excelParser.js?v=83';
 
 // Map specific skills to their benchmark optimal levels
 const SKILL_BENCHMARKS = {
@@ -237,7 +237,7 @@ export function runSeedOptimizer() {
     
     // Header
     const spriteUrl = getSpriteFromMonData(cand.mon);
-    const spriteHtml = `<img src="${spriteUrl}" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='assets/pokemon/substitute.png'">`;
+    const spriteHtml = `<img src="${spriteUrl}" style="width:100%; height:100%; object-fit:contain;" onerror="this.onerror=null; this.src='assets/pokemon/substitute.png'">`;
     const subskillsHtml = cand.parsedSubskills.map(s => `<span style="font-size:0.6rem; padding:2px 4px; background:#e2e8f0; border-radius:4px; color:#475569;">${s.name}</span>`).join(' ');
     
     // Core Yield string
@@ -263,7 +263,7 @@ export function runSeedOptimizer() {
         </div>
         <div style="text-align:right;">
           <div style="background:#fefce8; color:#b45309; font-weight:bold; padding:4px 8px; border-radius:6px; font-size:0.85rem; border:1px solid #fde047;">
-            🌰 ${cand.seedsRequired} Seeds Needed
+            ${cand.seedsRequired} Seeds Needed
           </div>
           <div style="font-size:0.75rem; color:#64748b; margin-top:4px; font-weight:bold;">${cand.efficiencyDisplay}</div>
         </div>
@@ -274,7 +274,7 @@ export function runSeedOptimizer() {
           <div style="font-weight:bold; color:#334155; font-size:0.9rem;">${cand.cleanSkillName}</div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="background:#e2e8f0; padding:2px 8px; border-radius:12px; font-size:0.8rem; font-weight:bold; color:#475569;">Lv. ${cand.currentLevel}</span>
-            <span>➔</span>
+            <span>&rarr;</span>
             <span style="background:#dbeafe; padding:2px 8px; border-radius:12px; font-size:0.8rem; font-weight:bold; color:#1d4ed8;">Lv. ${cand.targetLevel}</span>
           </div>
         </div>

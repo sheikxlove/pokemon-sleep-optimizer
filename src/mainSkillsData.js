@@ -250,12 +250,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "energy",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 12, "raw_text": "+12"},
-          {"level": 2, "value": 15, "raw_text": "+15"},
-          {"level": 3, "value": 20, "raw_text": "+20"},
-          {"level": 4, "value": 25, "raw_text": "+25"},
-          {"level": 5, "value": 33, "raw_text": "+33"},
-          {"level": 6, "value": 44, "raw_text": "+44"}
+          {"level": 1, "value": 14, "raw_text": "+14"},
+          {"level": 2, "value": 17, "raw_text": "+17"},
+          {"level": 3, "value": 23, "raw_text": "+23"},
+          {"level": 4, "value": 29, "raw_text": "+29"},
+          {"level": 5, "value": 38, "raw_text": "+38"},
+          {"level": 6, "value": 50, "raw_text": "+50"}
         ]
       },
       {
@@ -705,13 +705,13 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "ingredients",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 5, "raw_text": "5"},
-          {"level": 2, "value": 7, "raw_text": "7"},
-          {"level": 3, "value": 9, "raw_text": "9"},
-          {"level": 4, "value": 11, "raw_text": "11"},
-          {"level": 5, "value": 13, "raw_text": "13"},
-          {"level": 6, "value": 16, "raw_text": "16"},
-          {"level": 7, "value": 18, "raw_text": "18"}
+          {"level": 1, "value": 6, "raw_text": "6"},
+          {"level": 2, "value": 8, "raw_text": "8"},
+          {"level": 3, "value": 11, "raw_text": "11"},
+          {"level": 4, "value": 14, "raw_text": "14"},
+          {"level": 5, "value": 17, "raw_text": "17"},
+          {"level": 6, "value": 21, "raw_text": "21"},
+          {"level": 7, "value": 24, "raw_text": "24"}
         ]
       },
       {
@@ -735,6 +735,36 @@ export const MAIN_SKILLS_DATA =
       "crit_multiplier": null,
       "trigger_probability_derived": null,
       "condition": "Requires another Plus or Minus Pokémon on the same team for Extra Ingredients; additional ingredient = that Pokémon's level 1 slot ingredient"
+    }
+  },
+  {
+    "skill_name": "Minus",
+    "skill_variant": "Cooking Power-Up S",
+    "release_date": "2025-08-11",
+    "description": "Gives you (#) more room in your cooking pot next time you cook. Restores energy to one random Pokémon on your team if there is another Plus or Minus Pokémon on the team.",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Pot Capacity",
+        "target": "self",
+        "metric_type": "pot_expansion",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 7, "raw_text": "7"},
+          {"level": 2, "value": 10, "raw_text": "10"},
+          {"level": 3, "value": 12, "raw_text": "12"},
+          {"level": 4, "value": 17, "raw_text": "17"},
+          {"level": 5, "value": 22, "raw_text": "22"},
+          {"level": 6, "value": 27, "raw_text": "27"},
+          {"level": 7, "value": 31, "raw_text": "31"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": null,
+      "condition": "Requires another Plus or Minus Pokémon on the same team for energy restoration"
     }
   },
   {
@@ -771,12 +801,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "energy",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 6, "raw_text": "+6"},
-          {"level": 2, "value": 8, "raw_text": "+8"},
-          {"level": 3, "value": 10, "raw_text": "+10"},
-          {"level": 4, "value": 13, "raw_text": "+13"},
-          {"level": 5, "value": 17, "raw_text": "+17"},
-          {"level": 6, "value": 22, "raw_text": "+22"}
+          {"level": 1, "value": 14, "raw_text": "+14"},
+          {"level": 2, "value": 17, "raw_text": "+17"},
+          {"level": 3, "value": 23, "raw_text": "+23"},
+          {"level": 4, "value": 29, "raw_text": "+29"},
+          {"level": 5, "value": 38, "raw_text": "+38"},
+          {"level": 6, "value": 51, "raw_text": "+51"}
         ]
       },
       {
@@ -827,6 +857,15 @@ export const MAIN_SKILLS_DATA =
         ]
       }
     ],
+    "duoBonus": {
+      "partnerSpecies": "latios",
+      "type": "extra_helps_by_level",
+      "targets": 2,
+      "baseByLevel": { "1": 1, "2": 2, "3": 2, "4": 3, "5": 4, "6": 4 },
+      "extraByLevel": { "1": 1, "2": 1, "3": 2, "4": 2, "5": 2, "6": 3 },
+      "extraHelpsPerTargetByLevel": { "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7 },
+      "summary": "Latios #381 on Team: Boosts Heal Pulse extra helps (+1 to +3 helps/target)"
+    },
     "mechanics": {
       "can_crit": false,
       "crit_multiplier": null,
@@ -865,6 +904,12 @@ export const MAIN_SKILLS_DATA =
         ]
       }
     ],
+    "duoBonus": {
+      "partnerSpecies": "latias",
+      "type": "extra_self_berries",
+      "extraSelfBerries": 10,
+      "summary": "Latias #380 on Team: +10 Self Berries per Draco Meteor proc"
+    },
     "mechanics": {
       "can_crit": false,
       "crit_multiplier": null,
@@ -1250,3 +1295,69 @@ export const MAIN_SKILLS_DATA =
     }
   }
 ];
+
+/**
+ * Look up the canonical duo/resonance bonus definition from a Main Skill record.
+ * Returns null if the skill does not carry a resonance bonus.
+ */
+export function getSkillResonanceBonus(skillData) {
+  if (!skillData) return null;
+  const record = Array.isArray(skillData) ? skillData[0] : skillData;
+  if (!record) return null;
+  if (record.resonanceBonus || record.duoBonus || record.resonanceEffect) {
+    return record.resonanceBonus || record.duoBonus || record.resonanceEffect;
+  }
+  const comps = Array.isArray(record.components) ? record.components : [];
+  const latiosHelpsComp = comps.find(c => (c.component_name || '').includes('Latios on Team'));
+  if (latiosHelpsComp && Array.isArray(latiosHelpsComp.levels)) {
+    const extraHelpsPerTargetByLevel = {};
+    latiosHelpsComp.levels.forEach(l => {
+      if (l && l.value && l.value.total !== undefined) {
+        extraHelpsPerTargetByLevel[l.level] = l.value.total;
+      }
+    });
+    return {
+      partnerSpecies: 'latios',
+      type: 'extra_helps_by_level',
+      targets: 2,
+      extraHelpsPerTargetByLevel
+    };
+  }
+  const latiasBurstComp = comps.find(c => (c.component_name || '').includes('Latias on Team'));
+  if (latiasBurstComp && Array.isArray(latiasBurstComp.levels) && latiasBurstComp.levels[0]?.value?.count) {
+    return {
+      partnerSpecies: 'latias',
+      type: 'extra_self_berries',
+      extraSelfBerries: Number(latiasBurstComp.levels[0].value.count) || 10
+    };
+  }
+  return null;
+}
+
+/**
+ * Apply canonical DB resonance bonus parameters directly to a skill's output yields
+ * when its required partner species is present on the team (never altering trigger rate).
+ */
+export function applySkillResonanceBonus(skillData, skillLevel, activeSpeciesSet, params = {}) {
+  const result = { ...params, applied: false, resonanceBonus: null };
+  const bonus = getSkillResonanceBonus(skillData);
+  if (!bonus || !bonus.partnerSpecies) return result;
+  const partner = String(bonus.partnerSpecies).toLowerCase().trim();
+  const hasPartner = activeSpeciesSet && (
+    (typeof activeSpeciesSet.has === 'function' && activeSpeciesSet.has(partner)) ||
+    (Array.isArray(activeSpeciesSet) && activeSpeciesSet.includes(partner))
+  );
+  if (!hasPartner) return result;
+
+  result.resonanceBonus = bonus;
+  result.applied = true;
+  if (bonus.type === 'extra_self_berries') {
+    result.selfBerries = (Number(result.selfBerries) || 0) + (Number(bonus.extraSelfBerries) || 0);
+  } else if (bonus.type === 'extra_helps_by_level' && bonus.extraHelpsPerTargetByLevel) {
+    const lvlKey = String(Math.max(1, parseInt(skillLevel) || 1));
+    if (bonus.extraHelpsPerTargetByLevel[lvlKey] !== undefined) {
+      result.helpsPerTarget = Number(bonus.extraHelpsPerTargetByLevel[lvlKey]);
+    }
+  }
+  return result;
+}

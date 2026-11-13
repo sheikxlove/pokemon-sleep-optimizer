@@ -1,0 +1,1775 @@
+// ============================================================================
+// src/investmentSeed_ui.js
+// UNIFIED INVESTMENT & SEED OPTIMIZER
+// Combines Level/Candy Investment Priority, Smart Optimal Stopping Points,
+// Box Leader Benchmarking, and Main/Sub Skill Seed ROI.
+// ============================================================================
+
+import {
+  globalData,
+  currentIsland,
+  ISLAND_DB,
+  currentAreaBonus,
+  getActiveFavoriteBerries,
+  isMaxSkillInvestment,
+  activeMealIngredients,
+  getExpertSettings,
+  getFamilyIdFromSpecies,
+  getEffectiveSpeciesCandy,
+  getHBMode
+} from './state.js?v=83';
+import { calcProduction } from './calculator.js?v=83';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=83';
+import { BERRY_DATA } from './berryData.js?v=83';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=83';
+import { renderIcon } from './icons.js?v=83';
+
+// ============================================================================
+// 1. CUMULATIVE CANDY EXP TABLE (Levels 1 to 80, calibrated to COST_TABLE)
+// ============================================================================
+export const CUMULATIVE_CANDIES = [
+  0, 0, 1, 3, 6, 10, 15, 20, 26, 33, 40,
+  48, 57, 66, 76, 86, 96, 108, 119, 131, 144,
+  157, 171, 185, 199, 214, 230, 246, 262, 278, 296,
+  313, 331, 349, 368, 387, 407, 427, 447, 468, 489,
+  511, 533, 555, 577, 600, 624, 648, 672, 696, 721,
+  789, 867, 950, 1035, 1122, 1211, 1302, 1394, 1487, 1581,
+  1678, 1790, 1907, 2028, 2153, 2280, 2409, 2540, 2673, 2807,
+  2942, 3096, 3259, 3427, 3600, 3778, 3961, 4150, 4345, 4546
+];
+
+export function getCandiesBetweenLevels(fromLevel, toLevel) {
+  const from = Math.max(1, Math.min(80, parseInt(fromLevel) || 1));
+  const to = Math.max(1, Math.min(80, parseInt(toLevel) || 1));
+  if (to <= from) return 0;
+  return Math.max(0, (CUMULATIVE_CANDIES[to] || 0) - (CUMULATIVE_CANDIES[from] || 0));
+}
+
+// Complete ingredient list with standard display names and asset slugs
+export const ALL_INGREDIENTS = [
+  { name: 'Fancy Apple', slug: 'fancyapple' },
+  { name: 'Moomoo Milk', slug: 'moomoomilk' },
+  { name: 'Greengrass Soybeans', slug: 'greengrasssoybeans' },
+  { name: 'Honey', slug: 'honey' },
+  { name: 'Pure Oil', slug: 'pureoil' },
+  { name: 'Large Leek', slug: 'largeleek' },
+  { name: 'Soft Potato', slug: 'softpotato' },
+  { name: 'Fiery Herb', slug: 'fieryherb' },
+  { name: 'Bean Sausage', slug: 'beansausage' },
+  { name: 'Snoozy Tomato', slug: 'snoozytomato' },
+  { name: 'Tasty Mushroom', slug: 'tastymushroom' },
+  { name: 'Warming Ginger', slug: 'warmingginger' },
+  { name: 'Soothing Cacao', slug: 'soothingcacao' },
+  { name: 'Greengrass Corn', slug: 'greengrasscorn' },
+  { name: 'Slowpoke Tail', slug: 'slowpoketail' },
+  { name: 'Rousing Coffee', slug: 'rousingcoffee' },
+  { name: 'Glossy Avocado', slug: 'glossyavocado' },
+  { name: 'Fancy Egg', slug: 'fancyegg' },
+  { name: 'Plump Pumpkin', slug: 'plumppumpkin' },
+  { name: 'Snackable Nuts', slug: 'snackable_nuts' }
+];
+
+export const SUBSKILL_ABBREVS = {
+  "Berry Finding S": "BFS", "Helping Bonus": "HB", "Helping Speed M": "HSM", "Helping Speed S": "HSS",
+  "Ingredient Finder M": "IFM", "Ingredient Finder S": "IFS", "Skill Trigger M": "STM", "Skill Trigger S": "STS",
+  "Skill Level Up M": "SLUM", "Skill Level Up S": "SLUS", "Inventory Up L": "InvL", "Inventory Up M": "InvM", "Inventory Up S": "InvS",
+  "Sleep EXP Bonus": "SleepEXP", "Dream Shard Bonus": "DSB", "Energy Recovery Bonus": "ERB", "Research EXP Bonus": "ResEXP"
+};
+
+export const GOLD_SUBS = new Set(["Berry Finding S", "Helping Bonus", "Skill Level Up M", "Sleep EXP Bonus", "Research EXP Bonus", "Dream Shard Bonus", "Energy Recovery Bonus"]);
+export const SILVER_SUBS = new Set(["Helping Speed M", "Ingredient Finder M", "Skill Trigger M", "Skill Level Up S", "Inventory Up L", "Inventory Up M"]);
+
+// Helper: Get subskill at effective level (handles 70/75 and 80/100)
+export function getSubskillAtLevel(parsedSubskills, targetLvl) {
+  if (!Array.isArray(parsedSubskills)) return null;
+  return parsedSubskills.find(s => {
+    const raw = parseInt(s.level) || 0;
+    const eff = raw === 75 ? 70 : (raw === 100 ? 80 : raw);
+    return eff === targetLvl || raw === targetLvl;
+  }) || null;
+}
+
+// Active Local State for the Unified Optimizer Tab
+let optFocus = 'strength'; // 'strength' | 'ingredient' | 'berry' | 'skill'
+let optIngredient = 'ALL';
+let optSkillSubMode = 'all'; // 'all' | 'strength' | 'berry_burst' | 'berry_zone' | 'team_energy' | 'self_energy' | 'cooking_pot' | 'tasty_crit' | 'skill_ingredients' | 'extra_helps' | 'dream_shards'
+let optEnergyRanking = 'energy'; // 'energy' (Most Team Energy/d) | 'pace' (Fastest Trigger Pace)
+let optBerryIsland = 'current'; // 'current' | island name
+let optSortBy = 'roi'; // 'roi' | 'delta' | 'output' | 'shortfall' | 'level'
+let optSearchQuery = '';
+let optOnlyReadyCandies = false;
+
+// ============================================================================
+// 2. SKILL SUB-TYPE MAPPING & INGREDIENT POOL HELPERS
+// ============================================================================
+export function getSkillSubModeForMon(mon, stats, sim) {
+  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
+  const lower = rawSkill.toLowerCase();
+  const yields = sim?.skillYields || [];
+
+  // 1. Charge Strength
+  if (lower.includes('charge strength') || lower.includes('bad dreams') || lower.includes('stockpile')) {
+    return 'strength';
+  }
+  // 2. Berry Burst
+  if (lower.includes('berry burst') || lower.includes('draco meteor') || lower.includes('disguise')) {
+    return 'berry_burst';
+  }
+  // 3. Berry Zone
+  if (lower.includes('psystrike') || lower.includes('berry zone') || lower.includes('mago zone')) {
+    return 'berry_zone';
+  }
+  // 4. Team Energy (E4E)
+  if (lower.includes('energy for everyone') || lower.includes('lunar blessing') || lower.includes('energizing cheer') || lower.includes('heal pulse') || lower.includes('nuzzle') || lower.includes('berry juice')) {
+    return 'team_energy';
+  }
+  // 5. Self Energy
+  if (lower.includes('charge energy') || lower.includes('moonlight')) {
+    return 'self_energy';
+  }
+  // 6. Pot Expansion
+  if (lower.includes('cooking power-up') || lower.includes('minus') || yields.some(y => y.type === 'pot_expansion' || y.type === 'pot_size' || (y.name && y.name.includes('Pot')) || (y.formatted && y.formatted.includes('Pot')))) {
+    return 'cooking_pot';
+  }
+  // 7. Tasty Crit Chance
+  if (lower.includes('tasty chance') || lower.includes('cooking advance') || lower.includes('mystical fire') || yields.some(y => y.type === 'tasty_chance' || (y.name && (y.name.includes('Tasty') || y.name.includes('Crit'))) || (y.formatted && (y.formatted.includes('Crit') || y.formatted.includes('Tasty'))))) {
+    return 'tasty_crit';
+  }
+  // 8. Skill Ingredients
+  if (lower.includes('ingredient magnet') || lower.includes('ingredient draw') || lower.includes('hyper cutter') || lower.includes('super luck') || lower.includes('plus') || lower.includes('present') || lower.includes('bulk up') || lower.includes('cooking assist') || yields.some(y => y.type === 'ingredients')) {
+    return 'skill_ingredients';
+  }
+  // 9. Extra Helps
+  if (lower.includes('extra helpful') || lower.includes('helper boost') || yields.some(y => y.type === 'item_proc' && y.name.includes('Help'))) {
+    return 'extra_helps';
+  }
+  // 10. Dream Shards
+  if (lower.includes('dream shard') || lower.includes('aura sphere') || yields.some(y => y.type === 'dream_shards')) {
+    return 'dream_shards';
+  }
+
+  return 'other';
+}
+
+export function isMonMatchingSkillSubMode(mon, stats, sim, subMode) {
+  if (subMode === 'all') {
+    const rawSpecialty = (stats?.specialty || mon.Specialty || '').toString().toLowerCase();
+    return rawSpecialty.includes('skill');
+  }
+  const monSubMode = getSkillSubModeForMon(mon, stats, sim);
+  return monSubMode === subMode;
+}
+
+// Get deterministic or draw pool of ingredients for Pokémon with ingredient skills
+export function getMonSkillIngDrawPool(mon, stats, sim) {
+  if (sim && Array.isArray(sim.skillYields)) {
+    const drawItem = sim.skillYields.find(y => y.isDrawSkill && Array.isArray(y.drawPool));
+    if (drawItem) return drawItem.drawPool;
+  }
+
+  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
+  const sp = (stats?.name || mon?.Pokemon || '').toLowerCase();
+
+  if (sp === 'cramorant') return ["Soft Potato", "Pure Oil", "Glossy Avocado"];
+  if (sp === 'hawlucha') return ["Fiery Herb", "Bean Sausage", "Warming Ginger"];
+  if (sp === 'delibird') return ["Fancy Egg", "Fancy Apple"];
+  if (sp === "farfetch'd" || sp === "farfetchd") return ["Large Leek", "Bean Sausage", "Warming Ginger"];
+  if (sp === 'murkrow') return ["Tasty Mushroom", "Bean Sausage", "Greengrass Soybeans", "Rousing Coffee"];
+  if (sp === 'pinsir' || sp === 'crabominable') return ["Soft Potato", "Pure Oil", "Snoozy Tomato", "Greengrass Corn"];
+  if (rawSkill.includes("Plus")) {
+    const defLvl1 = stats?.ingredients?.lvl1?.[0]?.name || mon['Ingredient A'] || 'Fancy Apple';
+    return [defLvl1];
+  }
+  return null;
+}
+
+// Check if Pokémon produces a specific ingredient via slots or main skill
+export function doesMonProduceIngredient(mon, stats, targetIng, sim) {
+  if (!targetIng || targetIng === 'ALL') return true;
+
+  // Check slots
+  const ingA = mon['Ingredient A'] || stats?.ingredient || '';
+  const ingB = mon['Ingredient B'] || ingA;
+  const ingC = mon['Ingredient C'] || ingA;
+  if (ingA === targetIng || ingB === targetIng || ingC === targetIng) return true;
+
+  // Check skill draws
+  const skillDraws = getMonSkillIngDrawPool(mon, stats, sim);
+  if (skillDraws && skillDraws.includes(targetIng)) return true;
+
+  // Check Ingredient Magnet (random ingredients)
+  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
+  if (rawSkill.includes('Ingredient Magnet') || rawSkill.includes('Present')) return true;
+
+  return false;
+}
+
+// ============================================================================
+// 3. SMART LEVEL CAP & OPTIMAL STOPPING POINT DETECTION (Lv. 10 - Lv. 80)
+// ============================================================================
+export function getOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient) {
+  const curLvl = Math.max(1, parseInt(mon.Level) || 30);
+  const rawSpecialty = (stats?.specialty || mon.Specialty || 'Berries').toString().toLowerCase();
+
+  let parsedSubskills = [];
+  try {
+    parsedSubskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
+  } catch (e) {
+    parsedSubskills = [];
+  }
+
+  const sub25 = getSubskillAtLevel(parsedSubskills, 25);
+  const sub50 = getSubskillAtLevel(parsedSubskills, 50);
+  const sub70 = getSubskillAtLevel(parsedSubskills, 70);
+  const sub80 = getSubskillAtLevel(parsedSubskills, 80);
+
+  // A. SKILL SPECIALISTS
+  if (rawSpecialty.includes('skill')) {
+    const isSkillSub = (sub) => sub && /Skill Trigger|Helping Speed|Helping Bonus|Berry Finding S|Skill Level Up/i.test(sub.name);
+
+    // Slot 5 (Lv. 80): Check if slot 5 has relevant trigger/speed/level/berry subskill
+    if (isSkillSub(sub80)) {
+      return {
+        targetLevel: 80,
+        badgeType: 'target',
+        badgeLabel: 'Optimal Level Cap: Lv. 80',
+        reason: `Unlocks ${sub80.name} at Lv. 80 for maximum trigger frequency & potency.`
+      };
+    }
+
+    // Slot 4 (Lv. 70): Check if slot 4 has relevant subskill
+    if (isSkillSub(sub70)) {
+      return {
+        targetLevel: 70,
+        badgeType: 'target',
+        badgeLabel: 'Optimal Level Cap: Lv. 70',
+        reason: `Unlocks ${sub70.name} at Lv. 70. Significant trigger & speed boost.`
+      };
+    }
+
+    // Slots 4 and 5 contain zero relevant subskills for its role
+    if (curLvl >= 50) {
+      return {
+        targetLevel: curLvl,
+        badgeType: 'stop',
+        badgeLabel: `Optimal Cap: Lv. ${curLvl}`,
+        reason: 'Optimal trigger threshold reached. Shift investment strictly to Main & Subskill Seeds.'
+      };
+    }
+
+    if (curLvl < 25 && isSkillSub(sub25) && !isSkillSub(sub50)) {
+      return {
+        targetLevel: 25,
+        badgeType: 'stop',
+        badgeLabel: 'Optimal Level Cap: Lv. 25',
+        reason: 'Key skill trigger unlocks at Lv. 25. Stop here and invest seeds.'
+      };
+    }
+
+    return {
+      targetLevel: 50,
+      badgeType: 'stop',
+      badgeLabel: 'Optimal Level Cap: Lv. 50',
+      reason: 'Triggers maxed at Lv. 50. Main & Sub Seeds yield far higher ROI than Lv. 60+.'
+    };
+  }
+
+  // B. INGREDIENT SPECIALISTS / PRODUCERS
+  if (rawSpecialty.includes('ingredient') || currentFocus === 'ingredient') {
+    const ingA = mon['Ingredient A'] || stats?.ingredient || '';
+    const ingB = mon['Ingredient B'] || ingA;
+    const ingC = mon['Ingredient C'] || ingA;
+
+    // Below Lv. 30: 2nd ingredient slot is locked
+    if (curLvl < 30) {
+      return {
+        targetLevel: 30,
+        badgeType: 'target',
+        badgeLabel: 'Milestone: Lv. 30',
+        reason: `Unlocks 2nd ingredient slot (${ingB || 'Slot B'}).`
+      };
+    }
+
+    const isIngSub = (sub) => sub && /Ingredient Finder|Helping Speed|Helping Bonus|Skill Trigger|Inventory Up L/i.test(sub.name);
+
+    // Evaluate dilution at Lv. 60
+    const isAAB = ingA && ingB && ingC && ingA === ingB && ingB !== ingC;
+    const isABB = ingA && ingB && ingC && ingA !== ingB && ingB === ingC;
+    const isABC = ingA && ingB && ingC && ingA !== ingB && ingB !== ingC && ingA !== ingC;
+
+    const isFocusA = focusIngredient && focusIngredient !== 'ALL' && focusIngredient === ingA;
+    const isFocusB = focusIngredient && focusIngredient !== 'ALL' && focusIngredient === ingB;
+
+    const isDilutedAt60 = (isABB && isFocusA) ||
+      (isAAB && (isFocusA || (currentFocus === 'ingredient' && focusIngredient === 'ALL'))) ||
+      (isABC && (isFocusA || isFocusB));
+
+    if (isDilutedAt60) {
+      return {
+        targetLevel: curLvl < 50 ? 50 : curLvl,
+        badgeType: 'stop',
+        badgeLabel: 'Stop at Lv. 50 — Lv. 60 Dilutes Target',
+        reason: `Dilution Risk: Lv. 60 unlocks ${ingC} and reduces ${focusIngredient || ingA} drop rate.`
+      };
+    }
+
+    // Lv. 60 does not dilute target ingredient!
+    if (isIngSub(sub80)) {
+      return {
+        targetLevel: 80,
+        badgeType: 'target',
+        badgeLabel: 'Target: Lv. 80',
+        reason: `Unlocks ${sub80.name} at Lv. 80 for peak ingredient yield.`
+      };
+    }
+
+    if (isIngSub(sub70)) {
+      return {
+        targetLevel: 70,
+        badgeType: 'target',
+        badgeLabel: 'Target: Lv. 70',
+        reason: `Unlocks ${sub70.name} at Lv. 70. Significant output jump.`
+      };
+    }
+
+    if (curLvl < 60) {
+      return {
+        targetLevel: 60,
+        badgeType: 'target',
+        badgeLabel: 'Target: Lv. 60',
+        reason: `Unlocks 3rd ingredient slot (${ingC}) and expands daily dish capacity.`
+      };
+    }
+
+    return {
+      targetLevel: curLvl,
+      badgeType: 'stop',
+      badgeLabel: `Optimal Cap: Lv. ${curLvl}`,
+      reason: '3rd ingredient slot active. Slots 4 & 5 lack ingredient subskills.'
+    };
+  }
+
+  // C. BERRY SPECIALISTS & GENERAL / TOTAL STRENGTH
+  const isBerrySpeedSub = (sub) => sub && /Berry Finding S|Helping Bonus|Helping Speed/i.test(sub.name);
+
+  if (isBerrySpeedSub(sub80)) {
+    return {
+      targetLevel: 80,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 80',
+      reason: `Unlocks ${sub80.name} at Lv. 80 with late-game berry power scaling.`
+    };
+  }
+
+  if (isBerrySpeedSub(sub70)) {
+    return {
+      targetLevel: 70,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 70',
+      reason: `Unlocks ${sub70.name} at Lv. 70 & massive base berry strength scaling.`
+    };
+  }
+
+  if (curLvl < 25) {
+    return {
+      targetLevel: 25,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 25',
+      reason: 'Unlocks Lv. 25 subskill milestone & boosts base berry strength.'
+    };
+  }
+  if (curLvl < 50) {
+    return {
+      targetLevel: 50,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 50',
+      reason: 'Unlocks Lv. 50 subskill milestone & major berry power jump.'
+    };
+  }
+  if (curLvl < 60) {
+    return {
+      targetLevel: 60,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 60',
+      reason: 'Exponential berry level power scaling.'
+    };
+  }
+  if (curLvl < 70) {
+    return {
+      targetLevel: 70,
+      badgeType: 'milestone',
+      badgeLabel: 'Milestone: Lv. 70',
+      reason: 'Exponential berry power scaling to Lv. 70.'
+    };
+  }
+  return {
+    targetLevel: 80,
+    badgeType: 'milestone',
+    badgeLabel: 'Milestone: Lv. 80',
+    reason: 'End-game berry power scaling at Lv. 80.'
+  };
+}
+
+// ============================================================================
+// 4. CANDIDATE PRODUCTION SIMULATOR
+// ============================================================================
+function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = null) {
+  const species = mon.Pokemon || mon.name || mon.species;
+  const stats = getPokemonStats(species);
+  if (!stats) return null;
+
+  const nature = mon.Nature || 'Hardy';
+  let subskills = [];
+  try {
+    subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
+  } catch (e) {
+    subskills = [];
+  }
+
+  const evos = parseInt(mon.Evolutions) || 0;
+  const seeds = (parseInt(mon['Skill Seeds']) || 0) + extraSeeds;
+  const ingB = mon['Ingredient B'] || '';
+  const ingC = mon['Ingredient C'] || '';
+
+  let favBerries = getActiveFavoriteBerries();
+  let areaBonus = currentAreaBonus;
+  let expertSettings = getExpertSettings();
+
+  if (islandContext && islandContext !== 'current' && ISLAND_DB[islandContext]) {
+    const isData = ISLAND_DB[islandContext];
+    favBerries = isData.type === 'fixed' ? (isData.berries || []) : favBerries;
+    areaBonus = 0; // standard baseline if previewing other island
+    expertSettings = null;
+  }
+
+  return calcProduction(
+    stats.name, targetLevel, nature, subskills, ingB, ingC,
+    evos, seeds, favBerries, areaBonus,
+    isMaxSkillInvestment, activeMealIngredients, expertSettings
+  );
+}
+
+// Helper: Format hours into "Xh Ym"
+function formatHoursMinutes(h) {
+  if (!isFinite(h) || h <= 0) return '—';
+  const hrs = Math.floor(h);
+  const mins = Math.round((h - hrs) * 60);
+  return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+}
+
+// ============================================================================
+// 5. FOCUS METRIC EXTRACTOR
+// ============================================================================
+export function extractFocusMetric(prod, currentFocus, focusIngredient, skillSubMode, energyRankMode = 'energy') {
+  if (!prod || prod.error) {
+    return { value: 0, unit: 'Str', display: '0 Str/d', label: '0 Str/d' };
+  }
+
+  // 1. INGREDIENTS FOCUS
+  if (currentFocus === 'ingredient') {
+    if (focusIngredient && focusIngredient !== 'ALL') {
+      let slotCount = 0;
+      if (Array.isArray(prod.slotYields)) {
+        prod.slotYields.forEach(s => {
+          if (s && s.name === focusIngredient) slotCount += (s.amount || 0);
+        });
+      }
+      let skillCount = 0;
+      if (Array.isArray(prod.actualIngredients)) {
+        const found = prod.actualIngredients.find(i => i.name === focusIngredient);
+        if (found && found.skillYield) skillCount += found.skillYield;
+      }
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawPool.includes(focusIngredient)) {
+            skillCount += (y.drawShare || 0);
+          } else if (y.type === 'ingredients' && !y.isDrawSkill) {
+            // Ingredient Magnet S: evenly distributed across ingredients (1/18)
+            skillCount += ((y.dailyYield || 0) / 18);
+          }
+        });
+      }
+      let totalCount = slotCount + skillCount;
+      const isHBAura = prod.hasHB && getHBMode() === 'team';
+      if (isHBAura) totalCount *= 1.221;
+      return {
+        value: totalCount,
+        unit: `${focusIngredient}/d`,
+        display: isHBAura ? `${(totalCount / 1.221).toFixed(1)} ${focusIngredient}/d (${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} ${totalCount.toFixed(1)} Pace)` : `${totalCount.toFixed(1)} ${focusIngredient}/d`,
+        label: `${totalCount.toFixed(1)}/d`
+      };
+    } else {
+      let totalIngs = 0;
+      if (Array.isArray(prod.slotYields)) {
+        prod.slotYields.forEach(s => totalIngs += (s.amount || 0));
+      }
+      if (Array.isArray(prod.actualIngredients)) {
+        prod.actualIngredients.forEach(i => {
+          if (i.skillYield) totalIngs += i.skillYield;
+        });
+      }
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'ingredients') totalIngs += (y.dailyYield || 0);
+        });
+      }
+      const isHBAura = prod.hasHB && getHBMode() === 'team';
+      if (isHBAura) totalIngs *= 1.221;
+      return {
+        value: totalIngs,
+        unit: 'Ing/d',
+        display: isHBAura ? `${(totalIngs / 1.221).toFixed(1)} Ing/d (${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} ${totalIngs.toFixed(1)} Pace)` : `${totalIngs.toFixed(1)} Ing/d`,
+        label: `${totalIngs.toFixed(1)} Ing/d`
+      };
+    }
+  }
+
+  // 2. BERRY FOCUS
+  if (currentFocus === 'berry') {
+    const rawBerryStr = prod.dailyBerryStrength || 0;
+    const isHBAura = prod.hasHB && getHBMode() === 'team';
+    const berryStr = isHBAura ? Math.round(rawBerryStr * 1.221) : rawBerryStr;
+    return {
+      value: berryStr,
+      unit: 'Str',
+      display: isHBAura ? `${Math.round(rawBerryStr).toLocaleString()} Berry Str/d (${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} ${Math.round(berryStr).toLocaleString()} Pace)` : `${Math.round(berryStr).toLocaleString()} Berry Str/d`,
+      label: `${Math.round(berryStr).toLocaleString()} Str`
+    };
+  }
+
+  // 3. SKILL SPECIALISTS FOCUS
+  if (currentFocus === 'skill') {
+    // A. Charge Strength
+    if (skillSubMode === 'strength') {
+      const skStr = prod.dailySkillStrength || 0;
+      return {
+        value: skStr,
+        unit: 'Skill Str',
+        display: `+${Math.round(skStr).toLocaleString()} Str/d`,
+        label: `+${Math.round(skStr).toLocaleString()} Str`
+      };
+    }
+    // B. Berry Burst
+    if (skillSubMode === 'berry_burst') {
+      const berries = prod.skillBerriesSelf || 0;
+      const str = prod.skillBerryStrength || 0;
+      return {
+        value: str > 0 ? str : berries * 1000,
+        unit: 'Berries/d',
+        display: `+${berries.toFixed(1)} Berries/d (+${Math.round(str).toLocaleString()} Str)`,
+        label: `+${berries.toFixed(1)} Berries`
+      };
+    }
+    // C. Berry Zone
+    if (skillSubMode === 'berry_zone') {
+      const zoneStr = prod.dailySkillStrength || 0;
+      return {
+        value: zoneStr,
+        unit: 'Zone Str',
+        display: `+${Math.round(zoneStr).toLocaleString()} Zone Str/d`,
+        label: `+${Math.round(zoneStr).toLocaleString()} Str`
+      };
+    }
+    // D. Team Energy (E4E)
+    if (skillSubMode === 'team_energy') {
+      const procs = Number(prod.expectedSkills) || 0;
+      let energy = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'energy') energy += (y.dailyYield || 0);
+        });
+      }
+      if (energyRankMode === 'pace') {
+        const hours = procs > 0 ? (24 / procs) : Infinity;
+        return {
+          value: procs,
+          unit: 'Procs/d',
+          display: `${procs.toFixed(2)} Procs/d (~every ${formatHoursMinutes(hours)})`,
+          label: `${procs.toFixed(2)} Procs`
+        };
+      }
+      return {
+        value: energy,
+        unit: 'Energy/d',
+        display: `+${energy.toFixed(1)} Team Energy/d`,
+        label: `+${energy.toFixed(1)} Energy`
+      };
+    }
+    // E. Self Energy
+    if (skillSubMode === 'self_energy') {
+      let energy = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'energy') energy += (y.dailyYield || 0);
+        });
+      }
+      return {
+        value: energy,
+        unit: 'Energy/d',
+        display: `+${energy.toFixed(1)} Energy/d (Uptime ~100%)`,
+        label: `+${energy.toFixed(1)} Energy`
+      };
+    }
+    // F. Pot Expansion
+    if (skillSubMode === 'cooking_pot') {
+      let pot = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'pot_expansion' || y.type === 'pot_size' || (y.name && y.name.includes('Pot')) || (y.formatted && y.formatted.includes('Pot'))) {
+            pot += (y.dailyYield || 0);
+          }
+        });
+      }
+      return {
+        value: pot,
+        unit: 'Pot/d',
+        display: `+${pot.toFixed(1)} Pot/d`,
+        label: `+${pot.toFixed(1)} Pot`
+      };
+    }
+    // G. Tasty Crit Chance
+    if (skillSubMode === 'tasty_crit') {
+      let crit = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'tasty_chance' || (y.name && (y.name.includes('Tasty') || y.name.includes('Crit'))) || (y.formatted && (y.formatted.includes('Crit') || y.formatted.includes('Tasty')))) {
+            crit += (y.dailyYield || 0);
+          }
+        });
+      }
+      return {
+        value: crit,
+        unit: '% Crit/d',
+        display: `+${crit.toFixed(1)}% Crit/d`,
+        label: `+${crit.toFixed(1)}% Crit`
+      };
+    }
+    // H. Skill Ingredients
+    if (skillSubMode === 'skill_ingredients') {
+      let ings = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'ingredients') ings += (y.dailyYield || 0);
+        });
+      }
+      return {
+        value: ings,
+        unit: 'Ings/d',
+        display: `+${ings.toFixed(1)} Bonus Ings/d`,
+        label: `+${ings.toFixed(1)} Ings`
+      };
+    }
+    // I. Extra Helps
+    if (skillSubMode === 'extra_helps') {
+      let helps = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'item_proc' && y.name.includes('Help')) helps += (y.dailyYield || 0);
+        });
+      }
+      return {
+        value: helps,
+        unit: 'Helps/d',
+        display: `+${helps.toFixed(1)} Extra Helps/d`,
+        label: `+${helps.toFixed(1)} Helps`
+      };
+    }
+    // J. Dream Shards
+    if (skillSubMode === 'dream_shards') {
+      let shards = 0;
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(y => {
+          if (y.type === 'dream_shards') shards += (y.dailyYield || 0);
+        });
+      }
+      return {
+        value: shards,
+        unit: 'Shards/d',
+        display: `+${Math.round(shards).toLocaleString()} Shards/d`,
+        label: `+${Math.round(shards).toLocaleString()}`
+      };
+    }
+    // Default Procs
+    const procs = Number(prod.expectedSkills) || 0;
+    return {
+      value: procs,
+      unit: 'Procs/d',
+      display: `${procs.toFixed(2)} Procs/d`,
+      label: `${procs.toFixed(2)} Procs`
+    };
+  }
+
+  // 4. TOTAL STRENGTH (ALL FACTORS)
+  const totalStr = prod.totalStrength || 0;
+  return {
+    value: totalStr,
+    unit: 'Str',
+    display: `${Math.round(totalStr).toLocaleString()} Str/d`,
+    label: `${Math.round(totalStr).toLocaleString()} Str`
+  };
+}
+
+// ============================================================================
+// 6. SUBSKILL SEED & MAIN SKILL SEED UPGRADE OPPORTUNITIES (DYNAMIC UNITS)
+// ============================================================================
+export function getSubskillSeedOpportunity(mon, targetLevel) {
+  let subskills = [];
+  try {
+    subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
+  } catch (e) {
+    subskills = [];
+  }
+
+  const allNames = subskills.map(s => s.name);
+  const unlocked = subskills.filter(s => {
+    const raw = parseInt(s.level) || 0;
+    const eff = raw === 75 ? 70 : (raw === 100 ? 80 : raw);
+    return eff <= targetLevel || raw <= targetLevel;
+  }).map(s => s.name);
+
+  // 1. Skill Trigger S -> Skill Trigger M
+  if (unlocked.includes('Skill Trigger S') && !allNames.includes('Skill Trigger M')) {
+    return { from: 'STS', to: 'STM', type: 'trigger', label: 'Sub Seed: Upgrade STS → STM (+18% Triggers)', short: 'STS → STM (+18%)' };
+  }
+  // 2. Ingredient Finder S -> Ingredient Finder M
+  if (unlocked.includes('Ingredient Finder S') && !allNames.includes('Ingredient Finder M')) {
+    return { from: 'IFS', to: 'IFM', type: 'ingredient', label: 'Sub Seed: Upgrade IFS → IFM (+18% Ing Rate)', short: 'IFS → IFM (+18%)' };
+  }
+  // 3. Helping Speed S -> Helping Speed M
+  if (unlocked.includes('Helping Speed S') && !allNames.includes('Helping Speed M')) {
+    return { from: 'HSS', to: 'HSM', type: 'speed', label: 'Sub Seed: Upgrade HSS → HSM (+7% Speed)', short: 'HSS → HSM (+7%)' };
+  }
+  // 4. Inventory Up S/M -> Inventory Up L
+  if (unlocked.includes('Inventory Up M') && !allNames.includes('Inventory Up L')) {
+    return { from: 'InvM', to: 'InvL', type: 'inventory', label: 'Sub Seed: Upgrade InvM → InvL (+6 Inv)', short: 'InvM → InvL (+6)' };
+  }
+  if (unlocked.includes('Inventory Up S') && !allNames.includes('Inventory Up M')) {
+    return { from: 'InvS', to: 'InvM', type: 'inventory', label: 'Sub Seed: Upgrade InvS → InvM (+6 Inv)', short: 'InvS → InvM (+6)' };
+  }
+  // 5. Skill Level Up S -> Skill Level Up M
+  if (unlocked.includes('Skill Level Up S') && !allNames.includes('Skill Level Up M')) {
+    return { from: 'SLUS', to: 'SLUM', type: 'skill_level', label: 'Sub Seed: Upgrade SLUS → SLUM (+1 Skill Lv)', short: 'SLUS → SLUM (+1 Lv)' };
+  }
+
+  return null;
+}
+
+export function getSubskillSeedROI(mon, targetLevel, curFocus, curIng, skillMode) {
+  const opp = getSubskillSeedOpportunity(mon, targetLevel);
+  if (!opp) return null;
+
+  const baseSim = simulateMonAtLevel(mon, targetLevel, 0);
+  const baseMetric = extractFocusMetric(baseSim, curFocus, curIng, skillMode);
+
+  let subskills = [];
+  try {
+    subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
+  } catch (e) {
+    subskills = [];
+  }
+
+  const fromName = opp.from === 'IFS' ? 'Ingredient Finder S'
+    : (opp.from === 'STS' ? 'Skill Trigger S'
+      : (opp.from === 'HSS' ? 'Helping Speed S'
+        : (opp.from === 'InvM' ? 'Inventory Up M'
+          : (opp.from === 'InvS' ? 'Inventory Up S' : 'Skill Level Up S'))));
+
+  const toName = opp.to === 'IFM' ? 'Ingredient Finder M'
+    : (opp.to === 'STM' ? 'Skill Trigger M'
+      : (opp.to === 'HSM' ? 'Helping Speed M'
+        : (opp.to === 'InvL' ? 'Inventory Up L'
+          : (opp.to === 'InvM' ? 'Inventory Up M' : 'Skill Level Up M'))));
+
+  const upgradedSubs = subskills.map(s => s.name === fromName ? { ...s, name: toName } : s);
+  const upgradedMon = { ...mon, Subskills: upgradedSubs };
+
+  const upSim = simulateMonAtLevel(upgradedMon, targetLevel, 0);
+  const upMetric = extractFocusMetric(upSim, curFocus, curIng, skillMode);
+
+  const delta = Math.max(0, upMetric.value - baseMetric.value);
+
+  // If in ingredient focus mode and delta is 0, check if general ingredient output gained
+  if (curFocus === 'ingredient' && delta <= 0.05) {
+    return null;
+  }
+
+  const formattedDelta = delta >= 100 ? Math.round(delta).toLocaleString() : delta.toFixed(1);
+
+  return {
+    ...opp,
+    delta,
+    short: delta > 0 ? `${opp.from}→${opp.to}: +${formattedDelta} ${upMetric.unit}` : opp.short,
+    label: `Sub Seed: Upgrade ${opp.from} → ${opp.to} (+${formattedDelta} ${upMetric.unit})`
+  };
+}
+
+export function getMainSkillSeedROI(mon, simCurrent, curLvl, curFocus, curIng, skillMode) {
+  if (!simCurrent || simCurrent.error) return null;
+  const currentSkillLvl = simCurrent.skillLevel || 1;
+  const maxSkillLvl = simCurrent.maxSkillLevel || 6;
+  const seedsNeeded = Math.max(0, maxSkillLvl - currentSkillLvl);
+
+  if (seedsNeeded <= 0) return null;
+
+  const simWithSeeds = simulateMonAtLevel(mon, curLvl, seedsNeeded);
+  if (!simWithSeeds || simWithSeeds.error) return null;
+
+  // 1. INGREDIENT FOCUS: Strictly in target ingredient units (+Ing/d per Seed)
+  if (curFocus === 'ingredient') {
+    const baseMetric = extractFocusMetric(simCurrent, 'ingredient', curIng);
+    const seedMetric = extractFocusMetric(simWithSeeds, 'ingredient', curIng);
+    const deltaIng = Math.max(0, seedMetric.value - baseMetric.value);
+    const gainPerSeed = deltaIng / seedsNeeded;
+
+    if (gainPerSeed <= 0.05) return null; // No ingredient gain from skill seeds
+
+    const unit = curIng === 'ALL' ? 'Ing' : curIng;
+    return {
+      seedsNeeded,
+      currentSkillLvl,
+      maxSkillLvl,
+      gainPerSeed,
+      gainType: 'Ingredient',
+      label: `Main Seed: +${gainPerSeed.toFixed(1)} ${unit}/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+      short: `+${gainPerSeed.toFixed(1)} ${unit}/Seed`
+    };
+  }
+
+  // 2. SKILL FOCUS: Strict category units
+  if (curFocus === 'skill') {
+    if (skillMode === 'cooking_pot') {
+      const potBase = extractFocusMetric(simCurrent, 'skill', 'ALL', 'cooking_pot').value;
+      const potSeed = extractFocusMetric(simWithSeeds, 'skill', 'ALL', 'cooking_pot').value;
+      const delta = Math.max(0, potSeed - potBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Pot',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)} Pot/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)} Pot/Seed`
+      };
+    }
+
+    if (skillMode === 'tasty_crit') {
+      const critBase = extractFocusMetric(simCurrent, 'skill', 'ALL', 'tasty_crit').value;
+      const critSeed = extractFocusMetric(simWithSeeds, 'skill', 'ALL', 'tasty_crit').value;
+      const delta = Math.max(0, critSeed - critBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Crit',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)}% Crit/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)}% Crit/Seed`
+      };
+    }
+
+    if (skillMode === 'skill_ingredients') {
+      const baseMetric = extractFocusMetric(simCurrent, 'skill', 'ALL', 'skill_ingredients');
+      const seedMetric = extractFocusMetric(simWithSeeds, 'skill', 'ALL', 'skill_ingredients');
+      const delta = Math.max(0, seedMetric.value - baseMetric.value);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Ingredient',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)} Ing/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)} Ing/Seed`
+      };
+    }
+
+    if (skillMode === 'team_energy' || skillMode === 'self_energy') {
+      const eBase = (simCurrent.skillYields || []).filter(y => y.type === 'energy').reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const eSeed = (simWithSeeds.skillYields || []).filter(y => y.type === 'energy').reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const delta = Math.max(0, eSeed - eBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Energy',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)} Energy/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)} Energy/Seed`
+      };
+    }
+
+    if (skillMode === 'extra_helps') {
+      const hBase = (simCurrent.skillYields || []).filter(y => y.type === 'item_proc' && y.name.includes('Help')).reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const hSeed = (simWithSeeds.skillYields || []).filter(y => y.type === 'item_proc' && y.name.includes('Help')).reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const delta = Math.max(0, hSeed - hBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Helps',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)} Helps/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)} Helps/Seed`
+      };
+    }
+
+    if (skillMode === 'dream_shards') {
+      const sBase = (simCurrent.skillYields || []).filter(y => y.type === 'dream_shards').reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const sSeed = (simWithSeeds.skillYields || []).filter(y => y.type === 'dream_shards').reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const delta = Math.max(0, sSeed - sBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 1) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Shards',
+        label: `Main Seed: +${Math.round(gainPerSeed).toLocaleString()} Shards/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${Math.round(gainPerSeed).toLocaleString()} Shards/Seed`
+      };
+    }
+
+    if (skillMode === 'berry_burst') {
+      const bBase = simCurrent.skillBerriesSelf || 0;
+      const bSeed = simWithSeeds.skillBerriesSelf || 0;
+      const delta = Math.max(0, bSeed - bBase);
+      const gainPerSeed = delta / seedsNeeded;
+      if (gainPerSeed <= 0.05) return null;
+      return {
+        seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Berries',
+        label: `Main Seed: +${gainPerSeed.toFixed(1)} Berries/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+        short: `+${gainPerSeed.toFixed(1)} Berries/Seed`
+      };
+    }
+
+    // Default Procs or Strength
+    const deltaStr = Math.max(0, (simWithSeeds.dailySkillStrength || simWithSeeds.totalStrength || 0) - (simCurrent.dailySkillStrength || simCurrent.totalStrength || 0));
+    const gainPerSeed = deltaStr / seedsNeeded;
+    if (gainPerSeed <= 10) return null;
+    return {
+      seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Strength',
+      label: `Main Seed: +${Math.round(gainPerSeed).toLocaleString()} Str/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+      short: `+${Math.round(gainPerSeed).toLocaleString()} Str/Seed`
+    };
+  }
+
+  // 3. GENERAL / TOTAL STRENGTH
+  const deltaStr = Math.max(0, (simWithSeeds.totalStrength || 0) - (simCurrent.totalStrength || 0));
+  const gainPerSeed = deltaStr / seedsNeeded;
+  if (gainPerSeed <= 10) return null;
+  return {
+    seedsNeeded, currentSkillLvl, maxSkillLvl, gainPerSeed, gainType: 'Strength',
+    label: `Main Seed: +${Math.round(gainPerSeed).toLocaleString()} Str/Seed (Lv. ${currentSkillLvl} → ${maxSkillLvl})`,
+    short: `+${Math.round(gainPerSeed).toLocaleString()} Str/Seed`
+  };
+}
+
+// ============================================================================
+// 7. CANDY COST & LIVE BAG INVENTORY BINDING
+// ============================================================================
+export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
+  const candiesNeeded = getCandiesBetweenLevels(curLvl, targetLvl);
+  const species = mon.Pokemon || mon.name || mon.species;
+  const familyId = getFamilyIdFromSpecies(species);
+  const berryKey = (stats?.berry || '').toLowerCase();
+  const monType = (stats && stats.berry && BERRY_DATA[berryKey]) ? BERRY_DATA[berryKey].type : '';
+
+  const candyInfo = getEffectiveSpeciesCandy(familyId, monType);
+  const direct = candyInfo.directSpecies || 0;
+  const typeRes = candyInfo.typeReserves || 0;
+  const universal = candyInfo.universalReserves || 0;
+  const combined = candyInfo.combinedDedicated || 0;
+  const totalAll = candyInfo.totalWithUniversal || 0;
+
+  if (candiesNeeded <= 0) {
+    return {
+      candiesNeeded: 0,
+      direct,
+      typeRes,
+      universal,
+      combined,
+      totalAll,
+      statusClass: 'ready',
+      badgeHtml: '<span class="inv-candy-badge inv-candy-ready">Target Reached (0 needed)</span>',
+      detailHtml: 'Candidate is already at or above benchmark level.'
+    };
+  }
+
+  if (direct >= candiesNeeded) {
+    return {
+      candiesNeeded,
+      direct,
+      typeRes,
+      universal,
+      combined,
+      totalAll,
+      statusClass: 'ready',
+      badgeHtml: `<span class="inv-candy-badge inv-candy-ready">Ready: ${direct.toLocaleString()} / ${candiesNeeded.toLocaleString()} Candies</span>`,
+      detailHtml: `<span class="inv-candy-sub">Direct species candy fully covers cost</span>`
+    };
+  }
+
+  if (combined >= candiesNeeded) {
+    const typeNeeded = candiesNeeded - direct;
+    return {
+      candiesNeeded,
+      direct,
+      typeRes,
+      universal,
+      combined,
+      totalAll,
+      statusClass: 'type-ready',
+      badgeHtml: `<span class="inv-candy-badge inv-candy-type">Type Available: ${combined.toLocaleString()} / ${candiesNeeded.toLocaleString()}</span>`,
+      detailHtml: `<span class="inv-candy-sub">${direct.toLocaleString()} Direct + ${typeNeeded.toLocaleString()} ${monType} Candies</span>`
+    };
+  }
+
+  if (totalAll >= candiesNeeded) {
+    const shortfall = candiesNeeded - combined;
+    const handyMReq = Math.ceil(shortfall / 20);
+    return {
+      candiesNeeded,
+      direct,
+      typeRes,
+      universal,
+      combined,
+      totalAll,
+      statusClass: 'handy-needed',
+      badgeHtml: `<span class="inv-candy-badge inv-candy-handy">Shortfall: -${shortfall.toLocaleString()} Candies</span>`,
+      detailHtml: `<span class="inv-candy-sub">Requires ${handyMReq} Handy M (${universal.toLocaleString()} total pool)</span>`
+    };
+  }
+
+  const severeShortfall = candiesNeeded - totalAll;
+  return {
+    candiesNeeded,
+    direct,
+    typeRes,
+    universal,
+    combined,
+    totalAll,
+    statusClass: 'severe',
+    badgeHtml: `<span class="inv-candy-badge inv-candy-severe">Shortfall: -${severeShortfall.toLocaleString()} Candies</span>`,
+    detailHtml: `<span class="inv-candy-sub">Exceeds direct, type (${monType}), and wildcard pool</span>`
+  };
+}
+
+// ============================================================================
+// 8. MAIN RENDER FUNCTION: UNIFIED OPTIMIZER TAB
+// ============================================================================
+export function renderInvestmentSeedTab() {
+  const container = document.getElementById('investment-seed-container');
+  if (!container) return;
+
+  const currentRoster = getCurrentRoster();
+
+  if (!currentRoster || currentRoster.length === 0) {
+    container.innerHTML = `
+      <div class="inv-empty-card">
+        <p>No Pokémon roster found. Upload or save your roster to run the Investment &amp; Seed Optimizer.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // 1. Identify Box Leader strictly within the active focus & sub-mode niche
+  let boxLeader = null;
+  let maxLeaderMetric = -1;
+
+  currentRoster.forEach(m => {
+    const s = getPokemonStats(m.Pokemon || m.name || m.species);
+    if (!s) return;
+    const curLvl = Math.max(1, parseInt(m.Level) || 30);
+    const prod = simulateMonAtLevel(m, curLvl, 0, optBerryIsland);
+
+    // If filtering by ingredient, ensure this candidate produces it
+    if (optFocus === 'ingredient' && optIngredient !== 'ALL') {
+      if (!doesMonProduceIngredient(m, s, optIngredient, prod)) return;
+    }
+
+    // If filtering by skill sub-mode, ensure candidate matches
+    if (optFocus === 'skill' && optSkillSubMode !== 'all') {
+      if (!isMonMatchingSkillSubMode(m, s, prod, optSkillSubMode)) return;
+    }
+
+    const metric = extractFocusMetric(prod, optFocus, optIngredient, optSkillSubMode, optEnergyRanking);
+    if (metric.value > maxLeaderMetric) {
+      maxLeaderMetric = metric.value;
+      boxLeader = { mon: m, stats: s, metric, prod, curLvl };
+    }
+  });
+
+  const leaderSprite = boxLeader ? getSpriteFromMonData(boxLeader.mon) : 'assets/pokemon/default.png';
+
+  // 2. Evaluate candidates in roster
+  let evaluated = [];
+
+  currentRoster.forEach((mon, idx) => {
+    const stats = getPokemonStats(mon.Pokemon || mon.name || mon.species);
+    if (!stats) return;
+
+    const curLvl = Math.max(1, parseInt(mon.Level) || 30);
+    const simCurrent = simulateMonAtLevel(mon, curLvl, 0, optBerryIsland);
+
+    // Strict Filter 1: Ingredient tab (must produce target ingredient)
+    if (optFocus === 'ingredient' && optIngredient !== 'ALL') {
+      if (!doesMonProduceIngredient(mon, stats, optIngredient, simCurrent)) return;
+    }
+
+    // Strict Filter 2: Skill tab (strict sub-mode filtering, no +0.0 mismatches)
+    if (optFocus === 'skill' && optSkillSubMode !== 'all') {
+      if (!isMonMatchingSkillSubMode(mon, stats, simCurrent, optSkillSubMode)) return;
+    }
+
+    const capInfo = getOptimalBenchmarkCap(mon, stats, optFocus, optIngredient);
+    const targetLvl = capInfo.targetLevel;
+
+    // Simulate target production
+    const simTarget = simulateMonAtLevel(mon, targetLvl, 0, optBerryIsland);
+
+    const currentMetric = extractFocusMetric(simCurrent, optFocus, optIngredient, optSkillSubMode, optEnergyRanking);
+    const targetMetric = extractFocusMetric(simTarget, optFocus, optIngredient, optSkillSubMode, optEnergyRanking);
+
+    // Exclude if output is 0 for specific skill sub-mode
+    if (optFocus === 'skill' && optSkillSubMode !== 'all' && currentMetric.value <= 0 && targetMetric.value <= 0) {
+      return;
+    }
+
+    // Delta Output
+    const deltaVal = Math.max(0, targetMetric.value - currentMetric.value);
+    const deltaPct = currentMetric.value > 0 ? ((deltaVal / currentMetric.value) * 100) : 0;
+
+    // Benchmarking vs Box Leader
+    let leaderCurrentMetricVal = boxLeader ? boxLeader.metric.value : 0;
+    let leaderRaisedMetricVal = leaderCurrentMetricVal;
+
+    if (boxLeader) {
+      if (boxLeader.curLvl !== targetLvl) {
+        const simLeaderRaised = simulateMonAtLevel(boxLeader.mon, targetLvl, 0, optBerryIsland);
+        const lm = extractFocusMetric(simLeaderRaised, optFocus, optIngredient, optSkillSubMode, optEnergyRanking);
+        leaderRaisedMetricVal = lm.value;
+      }
+    }
+
+    const isCurrentLeader = boxLeader && (boxLeader.mon.id === mon.id || (boxLeader.mon.Pokemon === mon.Pokemon && boxLeader.curLvl === curLvl && boxLeader.mon.Nickname === mon.Nickname));
+    const overtakesRaised = targetMetric.value > leaderRaisedMetricVal;
+
+    // Candy cost & Bag readiness
+    const candyEval = evaluateCandyReadiness(mon, stats, curLvl, targetLvl);
+
+    // Seeds ROI (in units matching active category)
+    const subSeed = getSubskillSeedROI(mon, targetLvl, optFocus, optIngredient, optSkillSubMode);
+    const mainSeed = getMainSkillSeedROI(mon, simCurrent, curLvl, optFocus, optIngredient, optSkillSubMode);
+
+    // ROI Score: Gain per Candy
+    const candyCost = Math.max(1, candyEval.candiesNeeded);
+    const roiScore = deltaVal / candyCost;
+
+    evaluated.push({
+      idx,
+      mon,
+      stats,
+      curLvl,
+      targetLvl,
+      capInfo,
+      simCurrent,
+      simTarget,
+      currentMetric,
+      targetMetric,
+      deltaVal,
+      deltaPct,
+      isCurrentLeader,
+      overtakesRaised,
+      leaderCurrentMetricVal,
+      leaderRaisedMetricVal,
+      boxLeaderName: boxLeader ? (boxLeader.mon.Nickname || boxLeader.mon.Pokemon) : 'Leader',
+      leaderSprite,
+      candyEval,
+      subSeed,
+      mainSeed,
+      roiScore
+    });
+  });
+
+  // 3. Search and Ready Candy Filters
+  if (optSearchQuery) {
+    const q = optSearchQuery.toLowerCase().trim();
+    evaluated = evaluated.filter(item => {
+      const name = (item.mon.Pokemon || item.mon.name || '').toLowerCase();
+      const nick = (item.mon.Nickname || '').toLowerCase();
+      return name.includes(q) || nick.includes(q);
+    });
+  }
+
+  if (optOnlyReadyCandies) {
+    evaluated = evaluated.filter(item => item.candyEval.combined >= item.candyEval.candiesNeeded);
+  }
+
+  // 4. Sort Candidates
+  evaluated.sort((a, b) => {
+    if (optSortBy === 'roi') return b.roiScore - a.roiScore;
+    if (optSortBy === 'delta') return b.deltaVal - a.deltaVal;
+    if (optSortBy === 'output') return b.targetMetric.value - a.targetMetric.value;
+    if (optSortBy === 'shortfall') return (a.candyEval.candiesNeeded - a.candyEval.combined) - (b.candyEval.candiesNeeded - b.candyEval.combined);
+    if (optSortBy === 'level') return b.curLvl - a.curLvl;
+    return b.roiScore - a.roiScore;
+  });
+
+  // 5. Compute Top 3 Quick-Action Summary Cards
+  // A. Best Candy ROI
+  const bestCandyCandidate = [...evaluated].filter(e => e.candyEval.candiesNeeded > 0).sort((a, b) => b.roiScore - a.roiScore)[0] || null;
+
+  // B. Best Main Skill Seed ROI (strictly within the active category)
+  const bestMainSeedCandidate = [...evaluated].filter(e => e.mainSeed && e.mainSeed.gainPerSeed > 0).sort((a, b) => (b.mainSeed?.gainPerSeed || 0) - (a.mainSeed?.gainPerSeed || 0))[0] || null;
+
+  // C. Best Subskill Seed ROI
+  const bestSubSeedCandidate = [...evaluated].filter(e => e.subSeed).sort((a, b) => {
+    const scoreMap = { 'STS': 3, 'IFS': 2.5, 'HSS': 2, 'InvM': 1.5, 'InvS': 1, 'SLUS': 1 };
+    return (scoreMap[b.subSeed.from] || 0) - (scoreMap[a.subSeed.from] || 0);
+  })[0] || null;
+
+  // 6. Build HTML Layout
+  const html = `
+    <!-- TOP TOOLBAR & FOCUS SELECTOR -->
+    <div class="inv-header-block">
+      <div class="inv-title-row">
+        <div>
+          <h2 class="inv-main-title">Investment &amp; Seed Optimizer</h2>
+          <p class="inv-main-desc">Smart level capping (Lv. 10–80), box leader benchmarking, and high-ROI seed investments connected to your live bag inventory.</p>
+        </div>
+        <div class="inv-context-pills">
+          <span class="inv-meta-pill">${currentRoster.length} Box Pokémon</span>
+          <span class="inv-meta-pill" onclick="window.openIslandModal('investment-seed-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="assets/Islands/Greengrass_Isle.png" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
+          <span class="inv-meta-pill">Nov 6 Bag Snapshot</span>
+        </div>
+      </div>
+
+      <!-- Segmented Focus Selector Ribbon -->
+      <div class="inv-focus-ribbon">
+        <button class="inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength">
+          Total Strength (All Factors)
+        </button>
+        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient">
+          Ingredient Specialists / Producers
+        </button>
+        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry">
+          Berry Specialists
+        </button>
+        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill">
+          Skill Specialists
+        </button>
+      </div>
+
+      <!-- Context Sub-Bar (Ingredient Icon Picker / Island / 10 Skill Sub-Modes) -->
+      <div class="inv-subcontrols-bar">
+        ${renderSubcontrolsBar()}
+      </div>
+
+      <!-- Search & Sorting Filter Row -->
+      <div class="inv-filter-strip">
+        <div class="inv-search-wrap">
+          <input type="text" id="inv-search-input" class="inv-input" placeholder="Search Pokémon or Nickname..." value="${optSearchQuery}" />
+        </div>
+        <div class="inv-sort-wrap">
+          <label class="inv-label">Sort By:</label>
+          <select id="inv-sort-select" class="inv-select">
+            <option value="roi" ${optSortBy === 'roi' ? 'selected' : ''}>ROI Efficiency (Daily Gain / Candy)</option>
+            <option value="delta" ${optSortBy === 'delta' ? 'selected' : ''}>Daily Delta (+Δ Output)</option>
+            <option value="output" ${optSortBy === 'output' ? 'selected' : ''}>Target Daily Output (Highest)</option>
+            <option value="shortfall" ${optSortBy === 'shortfall' ? 'selected' : ''}>Candies Needed (Least to Most)</option>
+            <option value="level" ${optSortBy === 'level' ? 'selected' : ''}>Current Level (Highest First)</option>
+          </select>
+        </div>
+        <label class="inv-checkbox-wrap">
+          <input type="checkbox" id="inv-ready-candy-toggle" ${optOnlyReadyCandies ? 'checked' : ''} />
+          <span>Only show candy-ready</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- TOP 3 QUICK-ACTION SUMMARY CARDS -->
+    <div class="inv-summary-cards-grid">
+      ${renderSummaryCards(bestCandyCandidate, bestMainSeedCandidate, bestSubSeedCandidate)}
+    </div>
+
+    <!-- UNIFIED OPTIMIZER TABLE -->
+    <div class="inv-table-card">
+      <div class="inv-table-wrapper">
+        <table class="inv-seed-table">
+          <thead>
+            <tr>
+              <th style="width: 28%;">Pokémon &amp; Optimal Cap</th>
+              <th style="width: 19%;">Current → Target (+Δ)</th>
+              <th style="width: 19%;">vs. Box #1 (Now vs. Raised)</th>
+              <th style="width: 17%;">Main / Sub Seed ROI</th>
+              <th style="width: 17%;">Candy Cost vs. Bag Inventory</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${evaluated.length > 0 ? evaluated.map(renderCandidateRow).join('') : `
+              <tr>
+                <td colspan="5" style="text-align:center; padding: 30px; color:#64748b;">
+                  No Pokémon matched your current search or focus filter.
+                </td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+  if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
+  bindEvents(container);
+}
+
+// Subcontrols rendering based on active focus mode
+function renderSubcontrolsBar() {
+  // 1. INGREDIENT FOCUS: Clickable Horizontal Icon Strip (No Dropdown)
+  if (optFocus === 'ingredient') {
+    return `
+      <div class="inv-sub-group" style="width: 100%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px;">
+          <label class="inv-label">Target Ingredient:</label>
+          <span class="inv-sub-hint">Includes all slot producers + skill ingredient generators (Total Ing/d = Slot + Skill).</span>
+        </div>
+        <div class="inv-ing-picker-strip">
+          <button type="button" class="inv-ing-chip ${optIngredient === 'ALL' ? 'active' : ''}" data-ing="ALL" title="All Ingredients">
+            <span>All Ingredients</span>
+          </button>
+          ${ALL_INGREDIENTS.map(ing => `
+            <button type="button" class="inv-ing-chip ${optIngredient === ing.name ? 'active' : ''}" data-ing="${ing.name}" title="${ing.name}">
+              <img src="assets/ingredients/${ing.slug}.png" alt="${ing.name}" class="inv-ing-chip-icon" onerror="this.src='assets/items/apple.png'"/>
+              <span>${ing.name}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // 2. BERRY FOCUS: Island Selector
+  if (optFocus === 'berry') {
+    return `
+      <div class="inv-sub-group">
+        <label class="inv-label">Island Setting:</label>
+        <select id="inv-berry-island" class="inv-select">
+          <option value="current" ${optBerryIsland === 'current' ? 'selected' : ''}>Current Island (${currentIsland})</option>
+          ${Object.keys(ISLAND_DB).map(isName => `
+            <option value="${isName}" ${optBerryIsland === isName ? 'selected' : ''}>${isName}</option>
+          `).join('')}
+        </select>
+        <span class="inv-sub-hint">Evaluates 2x island favorite multiplier and raw berry power scaling.</span>
+      </div>
+    `;
+  }
+
+  // 3. SKILL FOCUS: 10 Granular Functional Pills + Energy Toggle
+  if (optFocus === 'skill') {
+    return `
+      <div class="inv-sub-group" style="width:100%; flex-direction:column; align-items:flex-start; gap:8px;">
+        <div class="inv-sub-pills">
+          <button class="inv-sub-pill ${optSkillSubMode === 'all' ? 'active' : ''}" data-submode="all">All Skills</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'strength' ? 'active' : ''}" data-submode="strength">Charge Strength</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'berry_burst' ? 'active' : ''}" data-submode="berry_burst">Berry Burst</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'berry_zone' ? 'active' : ''}" data-submode="berry_zone">Berry Zone</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'team_energy' ? 'active' : ''}" data-submode="team_energy">Team Energy (E4E)</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'self_energy' ? 'active' : ''}" data-submode="self_energy">Self Energy</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'cooking_pot' ? 'active' : ''}" data-submode="cooking_pot">Pot Expansion</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'tasty_crit' ? 'active' : ''}" data-submode="tasty_crit">Tasty Crit Chance</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'skill_ingredients' ? 'active' : ''}" data-submode="skill_ingredients">Skill Ingredients</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'extra_helps' ? 'active' : ''}" data-submode="extra_helps">Extra Helps</button>
+          <button class="inv-sub-pill ${optSkillSubMode === 'dream_shards' ? 'active' : ''}" data-submode="dream_shards">Dream Shards</button>
+        </div>
+        ${optSkillSubMode === 'team_energy' ? `
+          <div class="inv-energy-toggle-wrap">
+            <span class="inv-sub-hint" style="margin-right:6px;">Rank By:</span>
+            <div class="inv-energy-toggle">
+              <button type="button" class="inv-energy-toggle-btn ${optEnergyRanking === 'energy' ? 'active' : ''}" data-energy-rank="energy">
+                Most Team Energy/d
+              </button>
+              <button type="button" class="inv-energy-toggle-btn ${optEnergyRanking === 'pace' ? 'active' : ''}" data-energy-rank="pace">
+                Fastest Trigger Pace
+              </button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="inv-sub-group">
+      <span class="inv-sub-hint">Evaluating overall production: Berries + Dish Ingredients + Skill Strengths combined.</span>
+    </div>
+  `;
+}
+
+// Summary cards HTML
+function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
+  const cSprite = candyMon ? getSpriteFromMonData(candyMon.mon) : 'assets/pokemon/default.png';
+  const cName = candyMon ? (candyMon.mon.Nickname || candyMon.mon.Pokemon) : '—';
+  const cSpec = candyMon ? candyMon.mon.Pokemon : '';
+
+  const mSprite = mainSeedMon ? getSpriteFromMonData(mainSeedMon.mon) : 'assets/pokemon/default.png';
+  const mName = mainSeedMon ? (mainSeedMon.mon.Nickname || mainSeedMon.mon.Pokemon) : '—';
+  const mSpec = mainSeedMon ? mainSeedMon.mon.Pokemon : '';
+
+  const sSprite = subSeedMon ? getSpriteFromMonData(subSeedMon.mon) : 'assets/pokemon/default.png';
+  const sName = subSeedMon ? (subSeedMon.mon.Nickname || subSeedMon.mon.Pokemon) : '—';
+  const sSpec = subSeedMon ? subSeedMon.mon.Pokemon : '';
+
+  return `
+    <!-- CARD 1: BEST CANDY ROI -->
+    <div class="inv-summary-card gold-border">
+      <div class="inv-sc-header">
+        <span class="inv-sc-badge">Best Candy Level-Up ROI</span>
+      </div>
+      <div class="inv-sc-body">
+        <img src="${cSprite}" class="inv-sc-sprite" alt="${cName}" onerror="this.src='assets/pokemon/default.png'"/>
+        <div class="inv-sc-details">
+          <div class="inv-sc-name">${cName} ${cSpec && cSpec !== cName ? `<span class="inv-sc-spec">(${cSpec})</span>` : ''}</div>
+          ${candyMon ? `
+            <div class="inv-sc-metric">+${candyMon.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${candyMon.currentMetric.unit}</div>
+            <div class="inv-sc-sub">Lv. ${candyMon.curLvl} → Lv. ${candyMon.targetLvl} • ${candyMon.candyEval.candiesNeeded} Candies</div>
+            <div class="inv-sc-status">${candyMon.candyEval.badgeHtml}</div>
+          ` : `
+            <div class="inv-sc-sub text-muted">All candidates at benchmark</div>
+          `}
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 2: BEST MAIN SKILL SEED ROI -->
+    <div class="inv-summary-card blue-border">
+      <div class="inv-sc-header">
+        <span class="inv-sc-badge">Best Main Skill Seed ROI</span>
+      </div>
+      <div class="inv-sc-body">
+        <img src="${mSprite}" class="inv-sc-sprite" alt="${mName}" onerror="this.src='assets/pokemon/default.png'"/>
+        <div class="inv-sc-details">
+          <div class="inv-sc-name">${mName} ${mSpec && mSpec !== mName ? `<span class="inv-sc-spec">(${mSpec})</span>` : ''}</div>
+          ${mainSeedMon && mainSeedMon.mainSeed ? `
+            <div class="inv-sc-metric">${mainSeedMon.mainSeed.short}</div>
+            <div class="inv-sc-sub">Lv. ${mainSeedMon.mainSeed.currentSkillLvl} → Lv. ${mainSeedMon.mainSeed.maxSkillLvl} (${mainSeedMon.mainSeed.seedsNeeded} Seeds Req)</div>
+            <div class="inv-sc-status"><span class="inv-candy-badge inv-candy-ready">High Priority Seed Target</span></div>
+          ` : `
+            <div class="inv-sc-sub text-muted">No Main Skill upgrades available in active niche</div>
+          `}
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 3: BEST SUBSKILL SEED ROI -->
+    <div class="inv-summary-card purple-border">
+      <div class="inv-sc-header">
+        <span class="inv-sc-badge">Best Subskill Seed ROI</span>
+      </div>
+      <div class="inv-sc-body">
+        <img src="${sSprite}" class="inv-sc-sprite" alt="${sName}" onerror="this.src='assets/pokemon/default.png'"/>
+        <div class="inv-sc-details">
+          <div class="inv-sc-name">${sName} ${sSpec && sSpec !== sName ? `<span class="inv-sc-spec">(${sSpec})</span>` : ''}</div>
+          ${subSeedMon && subSeedMon.subSeed ? `
+            <div class="inv-sc-metric">${subSeedMon.subSeed.short}</div>
+            <div class="inv-sc-sub">${subSeedMon.subSeed.label.replace(/^(?:Sub Seed:\s*)/i, '')}</div>
+            <div class="inv-sc-status"><span class="inv-candy-badge inv-candy-ready">Subskill Seed Ready</span></div>
+          ` : `
+            <div class="inv-sc-sub text-muted">No upgradable subskills in range</div>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Candidate row in unified table
+function renderCandidateRow(item) {
+  const sprite = getSpriteFromMonData(item.mon);
+  const name = item.mon.Nickname || item.mon.Pokemon;
+  const spec = item.mon.Pokemon;
+  const nature = item.mon.Nature || 'Hardy';
+
+  // Cap badge styling
+  let capBadgeClass = 'inv-cap-target';
+  if (item.capInfo.badgeType === 'stop') capBadgeClass = 'inv-cap-stop';
+  if (item.capInfo.badgeType === 'milestone') capBadgeClass = 'inv-cap-milestone';
+
+  // Build Details: 3 Ingredient Slots
+  const ingA = item.mon['Ingredient A'] || item.stats?.ingredient || '';
+  const ingB = item.mon['Ingredient B'] || ingA;
+  const ingC = item.mon['Ingredient C'] || ingA;
+  const ingSlots = [
+    { lvl: 1, name: ingA },
+    { lvl: 30, name: ingB },
+    { lvl: 60, name: ingC }
+  ];
+
+  const ingChainHtml = ingSlots.map(slot => {
+    const isUnlockedNow = item.curLvl >= slot.lvl;
+    const isUnlockedAtTarget = item.targetLvl >= slot.lvl;
+    const slug = slugify(slot.name);
+    let cls = 'inv-ing-slot-icon';
+    if (isUnlockedNow) cls += ' active';
+    else if (isUnlockedAtTarget) cls += ' newly-unlocked';
+    else cls += ' locked';
+    return `<img src="assets/ingredients/${slug}.png" class="${cls}" alt="${slot.name}" title="${slot.name} (Lv. ${slot.lvl})" onerror="this.src='assets/items/apple.png'"/>`;
+  }).join('');
+
+  // Skill-Ingredient mini badge (if main skill draws specific ingredients)
+  let skillIngBadgeHtml = '';
+  const drawSkillInfo = getMonSkillIngDrawPool(item.mon, item.stats, item.simTarget);
+  if (drawSkillInfo && drawSkillInfo.length > 0) {
+    const icons = drawSkillInfo.map(iName => `<img src="assets/ingredients/${slugify(iName)}.png" class="inv-mini-skill-ing-icon" alt="${iName}" title="Skill: ${iName}" onerror="this.src='assets/items/apple.png'"/>`).join('');
+    skillIngBadgeHtml = `<span class="inv-skill-ing-badge" title="Main Skill generates: ${drawSkillInfo.join(', ')}">${icons}</span>`;
+  }
+
+  // Build Details: 5 Subskill Pills (10, 25, 50, 70, 80)
+  let parsedSubskills = [];
+  try {
+    parsedSubskills = typeof item.mon.Subskills === 'string' ? JSON.parse(item.mon.Subskills) : (item.mon.Subskills || []);
+  } catch (e) {
+    parsedSubskills = [];
+  }
+
+  const subLevelKeys = [10, 25, 50, 70, 80];
+  const subskillsHtml = subLevelKeys.map(lvl => {
+    const sk = getSubskillAtLevel(parsedSubskills, lvl);
+    if (!sk) {
+      return `<span class="inv-sub-pill-mini empty locked"><span class="sub-lvl-tag">${lvl}</span> —</span>`;
+    }
+    const abbrev = SUBSKILL_ABBREVS[sk.name] || sk.name;
+    let tierCls = 'sub-white';
+    if (GOLD_SUBS.has(sk.name)) tierCls = 'sub-gold';
+    else if (SILVER_SUBS.has(sk.name)) tierCls = 'sub-silver';
+
+    let statusCls = '';
+    if (item.curLvl >= lvl) {
+      statusCls = 'unlocked';
+    } else if (item.targetLvl >= lvl) {
+      statusCls = 'target-unlocked';
+    } else {
+      statusCls = 'locked';
+    }
+
+    return `<span class="inv-sub-pill-mini ${tierCls} ${statusCls}" title="Lv. ${lvl}: ${sk.name}"><span class="sub-lvl-tag">${lvl}</span> ${abbrev}</span>`;
+  }).join('');
+
+  // Benchmark vs Box Leader (with 24x24px Leader Sprite)
+  let vsLeaderNowHtml = '';
+  let vsLeaderRaisedHtml = '';
+  const leaderSpriteImg = `<img src="${item.leaderSprite}" class="inv-leader-sprite" alt="${item.boxLeaderName}" onerror="this.src='assets/pokemon/default.png'"/>`;
+
+  if (item.isCurrentLeader) {
+    vsLeaderNowHtml = `<div class="inv-lead-crown">${leaderSpriteImg} Current #1 in Box</div>`;
+    vsLeaderRaisedHtml = `<span class="inv-lead-note">Maintains #1 dominance</span>`;
+  } else {
+    const diffNow = item.targetMetric.value - item.leaderCurrentMetricVal;
+    if (diffNow > 0) {
+      const pctNow = Math.round((diffNow / (item.leaderCurrentMetricVal || 1)) * 100);
+      vsLeaderNowHtml = `<div class="inv-bench-line positive">${leaderSpriteImg} +${diffNow.toLocaleString(undefined, { maximumFractionDigits: 1 })} (+${pctNow}% vs #1 ${item.boxLeaderName})</div>`;
+    } else {
+      const pctOfLead = Math.max(0, (item.targetMetric.value / (item.leaderCurrentMetricVal || 1)) * 100).toFixed(1);
+      let backupTag = '';
+      if (parseFloat(pctOfLead) >= 75) {
+        backupTag = ' (Strong Backup)';
+      } else if (parseFloat(pctOfLead) >= 50) {
+        backupTag = ' (Viable Niche)';
+      }
+      vsLeaderNowHtml = `<div class="inv-bench-line neutral">${leaderSpriteImg} ${pctOfLead}% of #1 ${item.boxLeaderName}${backupTag}</div>`;
+    }
+
+    if (item.overtakesRaised) {
+      vsLeaderRaisedHtml = `<div class="inv-bench-line overtakes">Overtakes #1 even if both Lv. ${item.targetLvl}</div>`;
+    } else {
+      const diffRaisedPct = Math.round(((item.leaderRaisedMetricVal - item.targetMetric.value) / (item.targetMetric.value || 1)) * 100);
+      vsLeaderRaisedHtml = `<div class="inv-bench-line trails">Current #1 wins by +${diffRaisedPct}% if also raised</div>`;
+    }
+  }
+
+  // Seed pills
+  let seedPillsHtml = '';
+  if (item.subSeed) {
+    seedPillsHtml += `
+      <div class="inv-seed-pill sub-seed-pill" title="${item.subSeed.label}">
+        <img src="assets/items/subskillseed.png" class="inv-seed-icon" alt="Sub Seed" onerror="this.style.display='none'"/>
+        <span>${item.subSeed.short}</span>
+      </div>
+    `;
+  }
+  if (item.mainSeed) {
+    seedPillsHtml += `
+      <div class="inv-seed-pill main-seed-pill" title="${item.mainSeed.label}">
+        <img src="assets/main_skill_seed.png" class="inv-seed-icon" alt="Main Seed" onerror="this.style.display='none'"/>
+        <span>${item.mainSeed.short}</span>
+      </div>
+    `;
+  }
+  if (!seedPillsHtml) {
+    if (optFocus === 'ingredient') {
+      seedPillsHtml = `<span class="text-muted" style="font-size:0.8rem;">— (Slot Producer / Maxed)</span>`;
+    } else {
+      seedPillsHtml = `<span class="text-muted" style="font-size:0.8rem;">— (Optimized)</span>`;
+    }
+  }
+
+  return `
+    <tr class="inv-row">
+      <!-- COL 1: Pokémon & Optimal Cap (Full Build Details) -->
+      <td class="inv-col-mon">
+        <div class="inv-mon-flex">
+          <img src="${sprite}" class="inv-table-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
+          <div class="inv-mon-meta">
+            <div class="inv-mon-title">
+              <strong>${name}</strong>
+              ${spec && spec !== name ? `<span class="inv-spec-tag">${spec}</span>` : ''}
+              <span class="inv-nature-pill">${nature}</span>
+            </div>
+            <div class="inv-level-step">
+              <span class="inv-lvl-cur">Lv. ${item.curLvl}</span>
+              <span class="inv-lvl-arrow">→</span>
+              <span class="inv-lvl-target">Lv. ${item.targetLvl}</span>
+            </div>
+            <!-- BUILD DETAILS -->
+            <div class="inv-build-block">
+              <div class="inv-ing-chain">
+                ${ingChainHtml}
+                ${skillIngBadgeHtml}
+              </div>
+              <div class="inv-sub-pills-row">
+                ${subskillsHtml}
+              </div>
+              ${(item.simTarget && item.simTarget.hasHB && item.simTarget.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
+                <div class="hb-team-aura-badge" style="margin-top:3px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
+                  ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} HB Team Aura: +${Math.round(item.simTarget.hbTeamAuraStrength).toLocaleString()} Str (+4 Teammates +5% Spd)
+                </div>
+              ` : ''}
+            </div>
+            <div class="inv-cap-container">
+              <span class="inv-cap-badge ${capBadgeClass}">${item.capInfo.badgeLabel}</span>
+              <div class="inv-cap-reason" title="${item.capInfo.reason}">${item.capInfo.reason}</div>
+            </div>
+          </div>
+        </div>
+      </td>
+
+      <!-- COL 2: Current → Target (+Δ) -->
+      <td class="inv-col-output">
+        <div class="inv-output-cur"><span class="inv-out-label">Now:</span> ${item.currentMetric.display}</div>
+        <div class="inv-output-target"><span class="inv-out-label">Target:</span> <strong>${item.targetMetric.display}</strong></div>
+        <div class="inv-delta-tag">
+          +${item.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })}
+          ${item.deltaPct > 0 ? `(+${Math.round(item.deltaPct)}%)` : ''}
+        </div>
+      </td>
+
+      <!-- COL 3: vs. Box #1 (Now vs. Raised) -->
+      <td class="inv-col-bench">
+        <div class="inv-bench-container">
+          ${vsLeaderNowHtml}
+          ${vsLeaderRaisedHtml}
+        </div>
+      </td>
+
+      <!-- COL 4: Main / Sub Seed ROI -->
+      <td class="inv-col-seeds">
+        <div class="inv-seeds-stack">
+          ${seedPillsHtml}
+        </div>
+      </td>
+
+      <!-- COL 5: Candy Cost vs. Bag Inventory -->
+      <td class="inv-col-candy">
+        <div class="inv-candy-cell">
+          <div class="inv-candy-req">Cost: <strong>${item.candyEval.candiesNeeded.toLocaleString()} Candies</strong></div>
+          <div class="inv-candy-status-wrap">
+            ${item.candyEval.badgeHtml}
+          </div>
+          <div class="inv-candy-sub-text">
+            ${item.candyEval.detailHtml}
+          </div>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+// ============================================================================
+// 9. EVENT LISTENERS & LOCAL BINDINGS
+// ============================================================================
+function bindEvents(container) {
+  // Focus buttons
+  container.querySelectorAll('.inv-focus-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const focus = e.currentTarget.dataset.focus;
+      if (focus && focus !== optFocus) {
+        optFocus = focus;
+        renderInvestmentSeedTab();
+      }
+    });
+  });
+
+  // Ingredient picker chip buttons
+  container.querySelectorAll('.inv-ing-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      const ing = e.currentTarget.dataset.ing;
+      if (ing && ing !== optIngredient) {
+        optIngredient = ing;
+        renderInvestmentSeedTab();
+      }
+    });
+  });
+
+  // Berry island select
+  const berryIslandSel = container.querySelector('#inv-berry-island');
+  if (berryIslandSel) {
+    berryIslandSel.addEventListener('change', (e) => {
+      optBerryIsland = e.target.value;
+      renderInvestmentSeedTab();
+    });
+  }
+
+  // Skill sub-pills
+  container.querySelectorAll('.inv-sub-pill').forEach(pill => {
+    pill.addEventListener('click', (e) => {
+      const sub = e.currentTarget.dataset.submode;
+      if (sub && sub !== optSkillSubMode) {
+        optSkillSubMode = sub;
+        renderInvestmentSeedTab();
+      }
+    });
+  });
+
+  // Energy toggle buttons
+  container.querySelectorAll('.inv-energy-toggle-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const rankMode = e.currentTarget.dataset.energyRank;
+      if (rankMode && rankMode !== optEnergyRanking) {
+        optEnergyRanking = rankMode;
+        renderInvestmentSeedTab();
+      }
+    });
+  });
+
+  // Search input
+  const searchInput = container.querySelector('#inv-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      optSearchQuery = e.target.value;
+      renderInvestmentSeedTab();
+      const newInput = document.getElementById('inv-search-input');
+      if (newInput) {
+        newInput.focus();
+        newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+      }
+    });
+  }
+
+  // Sort select
+  const sortSel = container.querySelector('#inv-sort-select');
+  if (sortSel) {
+    sortSel.addEventListener('change', (e) => {
+      optSortBy = e.target.value;
+      renderInvestmentSeedTab();
+    });
+  }
+
+  // Ready candy checkbox
+  const readyToggle = container.querySelector('#inv-ready-candy-toggle');
+  if (readyToggle) {
+    readyToggle.addEventListener('change', (e) => {
+      optOnlyReadyCandies = e.target.checked;
+      renderInvestmentSeedTab();
+    });
+  }
+}
+
+export function initInvestmentSeedUI() {
+  window.renderInvestmentSeedTab = renderInvestmentSeedTab;
+}

@@ -1,18 +1,18 @@
 import os
 import re
 
-files = [f for f in os.listdir('src') if f.endswith('.js')]
-files.append('../index.html')
+files = [os.path.join('src', f) for f in os.listdir('src') if f.endswith('.js')]
+files.append('index.html')
 
-for filename in files:
-    path = os.path.join('src', filename) if not filename.startswith('..') else filename[3:]
+TARGET_V = '83'
+
+for path in files:
     with open(path, 'r', encoding='utf-8') as f:
         content = f.read()
     
-    # Replace any ?v=X with ?v=4
-    content = re.sub(r'\.js\?v=\d+', '.js?v=4', content)
-    # Replace any .js' without ?v= with .js?v=4'
-    content = re.sub(r'\.js(["\'])', r'.js?v=4\1', content)
+    content = re.sub(r'(\.js|\.css)\?v=\d+', rf'\1?v={TARGET_V}', content)
     
     with open(path, 'w', encoding='utf-8') as f:
         f.write(content)
+
+print(f'Cache busted to v={TARGET_V}')

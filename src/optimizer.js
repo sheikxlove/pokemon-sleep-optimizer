@@ -3,10 +3,15 @@
 // 6. TAB 2: ROSTER-WIDE INVESTMENT PRIORITY ENGINE & TAB 3/4/5 SOLVERS
 // ============================================================================
 
-import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients } from './state.js?v=6';
-import { calcProduction } from './calculator.js?v=6';
-import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=6';
-import { getToggleVal } from './ui.js?v=6';
+import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients } from './state.js?v=83';
+import { calcProduction } from './calculator.js?v=83';
+import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=83';
+function getToggleVal(groupId) {
+  const group = document.getElementById(groupId);
+  if (!group) return null;
+  const active = group.querySelector('.toggle-btn.active');
+  return active ? active.dataset.val : null;
+}
 
 export function getRecipeDemandMap() {
   const demand = {};
@@ -220,11 +225,11 @@ export function runIngredientOptimizer() {
     const candyDetailsStr = `${directCandies} direct${typeCandies > 0 ? ` + ${typeCandies} type` : ''} (${combinedCandies}/${item.reqCandy} req)`;
 
     let candyBadge = item.candyShortfall === 0 ?
-      `<span class="tag-badge gap-fill">🍬 Candy Ready: ${candyDetailsStr}</span>` :
-      `<span class="tag-badge bottleneck">⚠️ Candy Shortfall: ${candyDetailsStr} (-${item.candyShortfall} needed)</span>`;
+      `<span class="tag-badge gap-fill">Candy Ready: ${candyDetailsStr}</span>` :
+      `<span class="tag-badge bottleneck">Candy Shortfall: ${candyDetailsStr} (-${item.candyShortfall} needed)</span>`;
 
     let dilutionBadge = item.slotDilutionLoss > 0 ?
-      `<span class="tag-badge bottleneck">⚠️ Slot Dilution: -${item.slotDilutionLoss.toFixed(1)}/d ${item.baseIngA} at Lv.${item.targetLevel}</span>` : '';
+      `<span class="tag-badge bottleneck">Slot Dilution: -${item.slotDilutionLoss.toFixed(1)}/d ${item.baseIngA} at Lv.${item.targetLevel}</span>` : '';
 
     resultsContainer.innerHTML += `
       <div class="priority-card">
@@ -234,11 +239,11 @@ export function runIngredientOptimizer() {
         </div>
 
         <div class="priority-mon-flex">
-          <img src="${sprite}" class="priority-mon-sprite" onerror="this.src='https://via.placeholder.com/52?text=Mon'">
+          <img src="${sprite}" class="priority-mon-sprite" onerror="this.onerror=null; this.src='https://via.placeholder.com/52?text=Mon'">
           <div class="priority-details">
             <h4>${item.nickname} &rarr; Upgrade to Lv. ${item.targetLevel}</h4>
             <div class="priority-ing-tag">
-              <img src="assets/ingredients/${slugify(item.ingName)}.png" onerror="this.src='https://via.placeholder.com/18'">
+              <img src="assets/ingredients/${slugify(item.ingName)}.png" onerror="this.onerror=null; this.src='https://via.placeholder.com/18'">
               <span>${item.ingName}: <strong>+${item.yieldGain.toFixed(1)}/d Gain</strong> (Reaches ${item.targetAmt.toFixed(1)}/d)</span>
             </div>
           </div>
@@ -261,7 +266,7 @@ export function runIngredientOptimizer() {
 
         <div class="priority-badge-row" style="margin-top:4px;">
           ${candyBadge}
-          ${item.combined2SlotYield >= item.recipeReq ? `<span class="tag-badge gap-fill">✓ Completely Sustains Dish Target</span>` : `<span class="tag-badge bottleneck">⚠️ Needs ${item.recipeReq.toFixed(0)}/d for Top Dishes</span>`}
+          ${item.combined2SlotYield >= item.recipeReq ? `<span class="tag-badge gap-fill">Completely Sustains Dish Target</span>` : `<span class="tag-badge bottleneck">Needs ${item.recipeReq.toFixed(0)}/d for Top Dishes</span>`}
           ${dilutionBadge}
         </div>
       </div>`;
@@ -346,7 +351,6 @@ export function renderEmptyRosterPrompt(container) {
   container.style.display = 'block';
   container.innerHTML = `
     <div class="empty-roster-prompt">
-      <span style="font-size: 2.2rem; display: block; margin-bottom: 8px;">📁</span>
       <h3 style="font-size: 1.1rem; color: #334155; margin: 0 0 6px;">No Roster Data Loaded</h3>
       <p style="font-size: 0.88rem; color: #64748b; margin: 0;">Please upload your <strong>roster.xlsx</strong> file using the header upload box above to populate your Pokémon box.</p>
     </div>`;
@@ -388,7 +392,7 @@ export function solveSelectedMeal() {
 
   resultsContainer.style.display = 'block';
   const timeBadge = document.getElementById('team-total-time');
-  if (timeBadge) timeBadge.textContent = `⏱️ Farming Time: ${formatTime(baseResult.metric.maxHours)}`;
+  if (timeBadge) timeBadge.textContent = `Farming Time: ${formatTime(baseResult.metric.maxHours)}`;
 
   const teamGrid = document.getElementById('team-members-grid');
   if (teamGrid) {
@@ -404,7 +408,7 @@ export function solveSelectedMeal() {
       });
       teamGrid.innerHTML += `
         <div class="solver-card" style="border-top: 4px solid ${color}">
-          <div class="solver-card-header"><img src="${sprite}" class="solver-mon-sprite" onerror="this.src='https://via.placeholder.com/38?text=Mon'">
+          <div class="solver-card-header"><img src="${sprite}" class="solver-mon-sprite" onerror="this.onerror=null; this.src='https://via.placeholder.com/38?text=Mon'">
             <div><strong>${nick}</strong><div class="solver-mon-meta">Lv. ${getVal(mon, 'Level')}</div></div>
           </div>
           <div class="solver-card-body" style="font-size:0.75rem; color:#334155;">${contribs}</div>
@@ -423,8 +427,8 @@ export function solveSelectedMeal() {
         const y = getYield(mon, ing) * (batchMultiplier / 3);
         if (y > 0) segmentsHTML += `<div class="stacked-segment" style="width: ${(y / Math.max(req, totalTeamYield)) * 100}%; background-color: ${TEAM_COLORS[idx]}"></div>`;
       });
-      let statusText = totalTeamYield >= req ? `<span style="color:#10b981">✓ Covers ${totalTeamYield.toFixed(0)}</span>` : `<span style="color:#ef4444">⚠ Shortfall (${totalTeamYield.toFixed(0)}/${req})</span>`;
-      chartBody.innerHTML += `<div class="chart-row"><div class="chart-label-row"><span><img src="assets/ingredients/${slugify(ing)}.png" class="chart-ing-icon" onerror="this.src='https://via.placeholder.com/16'">${ing} (Target: ${req})</span><span>${statusText}</span></div><div class="stacked-bar-bg">${segmentsHTML}</div></div>`;
+      let statusText = totalTeamYield >= req ? `<span style="color:#10b981">Covers ${totalTeamYield.toFixed(0)}</span>` : `<span style="color:#ef4444">Shortfall (${totalTeamYield.toFixed(0)}/${req})</span>`;
+      chartBody.innerHTML += `<div class="chart-row"><div class="chart-label-row"><span><img src="assets/ingredients/${slugify(ing)}.png" class="chart-ing-icon" onerror="this.onerror=null; this.src='https://via.placeholder.com/16'">${ing} (Target: ${req})</span><span>${statusText}</span></div><div class="stacked-bar-bg">${segmentsHTML}</div></div>`;
     });
 
     let legendHTML = '<div class="chart-legend">';
@@ -476,15 +480,15 @@ export function solveSelectedMeal() {
     
     if (topOpps.length > 0) {
       let oppsHTML = '<div class="investment-opps" style="margin-top:20px; padding:15px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">';
-      oppsHTML += '<h4 style="margin:0 0 10px; color:#1e293b; font-size:1rem;">📈 Investment Opportunities</h4>';
+      oppsHTML += '<h4 style="margin:0 0 10px; color:#1e293b; font-size:1rem;">Investment Opportunities</h4>';
       oppsHTML += '<ul style="margin:0; padding-left:0px; list-style:none; color:#334155; font-size:0.85rem; line-height:1.6;">';
       topOpps.forEach(opp => {
         if (opp.isUnlock) {
-          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ <span style="color:#10b981; font-weight:bold;">Unlocks missing ingredient!</span></span></li>`;
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.onerror=null; this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} <span style="color:#10b981; font-weight:bold;">Unlocks missing ingredient!</span></span></li>`;
         } else if (opp.deficitSaved > 0) {
-          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ <span style="color:#0284c7; font-weight:bold;">Reduces deficit by ${opp.deficitSaved.toFixed(1)}/day</span></span></li>`;
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.onerror=null; this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} <span style="color:#0284c7; font-weight:bold;">Reduces deficit by ${opp.deficitSaved.toFixed(1)}/day</span></span></li>`;
         } else {
-          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} ➔ Saves <strong>${formatTime(opp.timeSaved)}</strong> on ${batchMultiplier}-Meal Target</span></li>`;
+          oppsHTML += `<li style="display:flex; align-items:center; gap:6px; margin-bottom:6px;"><img src="${opp.sprite}" style="width:24px; height:24px; object-fit:contain;" onerror="this.onerror=null; this.src='https://via.placeholder.com/24'"> <span>Leveled <strong>${opp.nickname}</strong> to Lv.${opp.targetLvl} Saves <strong>${formatTime(opp.timeSaved)}</strong> on ${batchMultiplier}-Meal Target</span></li>`;
         }
       });
       oppsHTML += '</ul></div>';
@@ -559,7 +563,7 @@ export function runRecipeRecommender() {
     
     chartBox.innerHTML += `
       <div class="recommender-bar-row">
-        <div class="recommender-bar-label"><img src="assets/recipes/${top.recipe.image}" onerror="this.src='https://via.placeholder.com/32'">${cat}</div>
+        <div class="recommender-bar-label"><img src="assets/recipes/${top.recipe.image}" onerror="this.onerror=null; this.src='https://via.placeholder.com/32'">${cat}</div>
         <div class="recommender-bar-track">
           <div class="recommender-bar-fill" style="width: ${widthPct}%; background-color: ${chartColors[cat]}">${barText}</div>
         </div>
@@ -584,7 +588,7 @@ export function runRecipeRecommender() {
               <div class="top-recipe-stats">
                 <span>Pot: ${item.recipe.potSize}</span> | 
                 <span>Batch Power: <strong>${item.totalPower.toLocaleString()}</strong></span> | 
-                <span>⏱️ Time: ${formatTime(item.result.metric.maxHours)}</span>
+                <span>Time: ${formatTime(item.result.metric.maxHours)}</span>
               </div>
               <div style="margin-top: 8px;" class="top-recipe-team">${teamSprites}</div>
             </div>
@@ -666,8 +670,8 @@ export function runAnchorOptimizer() {
     });
 
     const statusBadge = evalItem.isSustained ? 
-      `<span style="color:#10b981; font-weight:800;">✓ Fully Sustained (${formatTime(evalItem.result.metric.maxHours)})</span>` : 
-      `<span style="color:#ef4444; font-weight:800;">⚠ Takes ${formatTime(evalItem.result.metric.maxHours)} (Exceeds ${timeLimit}h Limit)</span>`;
+      `<span style="color:#10b981; font-weight:800;">Fully Sustained (${formatTime(evalItem.result.metric.maxHours)})</span>` : 
+      `<span style="color:#ef4444; font-weight:800;">Takes ${formatTime(evalItem.result.metric.maxHours)} (Exceeds ${timeLimit}h Limit)</span>`;
 
     listContainer.innerHTML += `
       <div class="top-recipe-card">

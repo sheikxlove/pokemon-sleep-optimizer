@@ -3,12 +3,17 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=6';
-import { calcProduction } from './calculator.js?v=6';
-import { POKEMON_BASE_STATS } from './pokemonData.js?v=6';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=6';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=83';
+import { calcProduction } from './calculator.js?v=83';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=83';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=83';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=83';
 
-export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null) {
+export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null, customEventCfg = undefined) {
+  const eventCfg = customEventCfg !== undefined ? customEventCfg : getEffectiveEventConfigForTab('evaluator');
+  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
+  const favBerries = resolvedEnv.favBerries;
+  const expertSettings = resolvedEnv.expertSettings;
   const unlockedLevels = [10, 25, 50, 70, 80].filter(l => benchmarkLevel >= l);
   const defaultIngA = speciesData.ingredients?.lvl1?.[0]?.name;
   const defaultIngB = speciesData.ingredients?.lvl30?.[0]?.name;
@@ -18,6 +23,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
   let ingB = defaultIngB;
   let ingC = defaultIngC;
 
+  let customSkill = null;
   if (typeof candidateArg1 === 'string') {
     ingB = candidateArg1 || defaultIngB;
     ingC = candidateArg2 || defaultIngC;
@@ -30,6 +36,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       if (candidateArg1.ingA || candidateArg1[1]) ingA = candidateArg1.ingA || candidateArg1[1];
       if (candidateArg1.ingB || candidateArg1[30]) ingB = candidateArg1.ingB || candidateArg1[30];
       if (candidateArg1.ingC || candidateArg1[60]) ingC = candidateArg1.ingC || candidateArg1[60];
+      if (candidateArg1.mainSkill || candidateArg1.customSkill) customSkill = candidateArg1.mainSkill || candidateArg1.customSkill;
     }
   }
 
@@ -45,11 +52,14 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
     ingC,
     evolutions,
     0,
-    getActiveFavoriteBerries(),
+    favBerries,
     currentAreaBonus,
     isMaxSkillInvestment,
     activeMealIngredients,
-    getExpertSettings()
+    expertSettings,
+    eventCfg,
+    customSkill,
+    ingA
   );
 
   // 2. Spread-Constrained Ingredient Ceiling:
@@ -68,11 +78,14 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
     ingC,
     evolutions,
     0,
-    getActiveFavoriteBerries(),
+    favBerries,
     currentAreaBonus,
     isMaxSkillInvestment,
     activeMealIngredients,
-    getExpertSettings()
+    expertSettings,
+    eventCfg,
+    customSkill,
+    ingA
   );
 
   // 3. Max Skill Ceiling: Main Skill Chance Up nature (Sassy) + Skill Trigger M + Skill Trigger S + Helping Speed M + Helping Bonus + Helping Speed S
@@ -87,11 +100,14 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
     ingC,
     evolutions,
     0,
-    getActiveFavoriteBerries(),
+    favBerries,
     currentAreaBonus,
     isMaxSkillInvestment,
     activeMealIngredients,
-    getExpertSettings()
+    expertSettings,
+    eventCfg,
+    customSkill,
+    ingA
   );
 
   // 4. Per-Ingredient Theoretical Ceilings (Spread-Constrained)
@@ -101,6 +117,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
   if (benchmarkLevel >= 30 && ingB) activeCandidateIngs.push(ingB);
   if (benchmarkLevel >= 60 && ingC) activeCandidateIngs.push(ingC);
   const distinctActiveIngs = Array.from(new Set(activeCandidateIngs.filter(Boolean)));
+  if (distinctActiveIngs.length === 0 && ingA) distinctActiveIngs.push(ingA);
 
   const perIngredientCeilings = {};
   distinctActiveIngs.forEach(targetIng => {
@@ -135,6 +152,11 @@ export function detectHybrids(nature, subskills, specialty) {
     if (isBFS) tags.push({ label: "Hybrid (Skill / Berry)", type: "hybrid" });
     if (hasIngFinders) tags.push({ label: "Hybrid (Skill / Ingredient)", type: "hybrid" });
     if (tags.length === 0) tags.push({ label: "Pure Specialist", type: "specialist" });
+  } else if (specialty === "All") {
+    tags.push({ label: "Omni Specialist (All)", type: "specialist" });
+    if (isBFS) tags.push({ label: "Berry Finding", type: "hybrid" });
+    if (hasIngFinders) tags.push({ label: "Ingredient Finding", type: "hybrid" });
+    if (hasSkillTriggers) tags.push({ label: "Skill Triggering", type: "hybrid" });
   }
   
   return tags;
@@ -142,8 +164,12 @@ export function detectHybrids(nature, subskills, specialty) {
 
 export function determineVerdict(candidateOutput, ceiling, specialty) {
   let pct = 0;
+  // If candidate has Helping Bonus and HB Mode is team, credit its true team-wide speed valuation (~25% speed value, +20% over solo)
+  const isHBAura = candidateOutput.hasHB && (typeof getHBMode !== 'function' || getHBMode() === 'team');
+  const hbTeamMult = isHBAura ? 1.20 : 1.0;
+
   if (specialty === "Berries") {
-    const candBerry = parseFloat(candidateOutput.totalBerries) || 0;
+    const candBerry = (parseFloat(candidateOutput.totalBerries) || 0) * hbTeamMult;
     const peakBerry = parseFloat(ceiling.peakBerry?.totalBerries) || 1;
     pct = candBerry / peakBerry;
   } else if (specialty === "Ingredients") {
@@ -159,7 +185,7 @@ export function determineVerdict(candidateOutput, ceiling, specialty) {
       let totalYield = 0;
 
       Object.entries(perIng).forEach(([name, data]) => {
-        const candYield = candIngMap[name] || 0;
+        const candYield = (candIngMap[name] || 0) * hbTeamMult;
         const peakYield = data.peakDaily || 1;
         const itemPct = Math.min(1, Math.max(0, candYield / peakYield));
         if (itemPct > bestItemPct) bestItemPct = itemPct;
@@ -171,28 +197,39 @@ export function determineVerdict(candidateOutput, ceiling, specialty) {
       // Blend 60% best ingredient target + 40% weighted average
       pct = (bestItemPct * 0.6) + (avgWeightedPct * 0.4);
     } else {
-      const candIng = Object.values(candIngMap).reduce((a, b) => a + b, 0);
+      const candIng = (Object.values(candIngMap).reduce((a, b) => a + b, 0)) * hbTeamMult;
       const peakIng = Object.values(ceiling.peakIng?.ingYields || {}).reduce((a, b) => a + b, 0) || 1;
       pct = candIng / peakIng;
     }
   } else if (specialty === "Skills") {
-    const candSkill = parseFloat(candidateOutput.expectedSkills) || 0;
+    const candSkill = (parseFloat(candidateOutput.expectedSkills) || 0) * hbTeamMult;
     const peakSkill = parseFloat(ceiling.peakSkill?.expectedSkills) || 1;
     pct = candSkill / peakSkill;
+  } else if (specialty === "All") {
+    const candTotalStr = parseFloat(candidateOutput.totalStrength || candidateOutput.totalDailyStrength) || 
+      ((parseFloat(candidateOutput.dailyBerryStrength) || 0) + (parseFloat(candidateOutput.dailyIngredientStrength) || 0) + (parseFloat(candidateOutput.dailySkillStrength) || 0));
+    const getCeilStr = (prod) => prod ? ((parseFloat(prod.dailyBerryStrength) || 0) + (parseFloat(prod.dailyIngredientStrength) || 0) + (parseFloat(prod.dailySkillStrength) || 0)) : 1;
+    const peakStr = Math.max(getCeilStr(ceiling.peakBerry), getCeilStr(ceiling.peakIng), getCeilStr(ceiling.peakSkill), 1);
+    pct = (candTotalStr * (isHBAura && !candidateOutput.hbTeamAuraStrength ? 1.20 : 1.0)) / peakStr;
   }
 
   const p = Math.min(100, Math.max(0, pct * 100));
-  if (p >= 90) return { score: "God Roll 🟢 (Stop Searching)", pct: p, cls: "verdict-god" };
-  if (p >= 80) return { score: "High-Value Settle 🔵", pct: p, cls: "verdict-settle" };
-  if (p >= 70) return { score: "Decent Placeholder 🟡", pct: p, cls: "verdict-placeholder" };
-  return { score: "Keep Searching 🔴", pct: p, cls: "verdict-search" };
+  if (p >= 90) return { score: "God Roll (Stop Searching)", pct: p, cls: "verdict-god" };
+  if (p >= 80) return { score: "High-Value Settle ", pct: p, cls: "verdict-settle" };
+  if (p >= 70) return { score: "Decent Placeholder ", pct: p, cls: "verdict-placeholder" };
+  return { score: "Keep Searching ", pct: p, cls: "verdict-search" };
 }
 
-export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty) {
+export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty, customEventCfg = undefined) {
   let results = [];
   const roster = Array.isArray(globalData) ? globalData : (globalData.roster || []);
   
   if (roster.length === 0) return results;
+
+  const eventCfg = customEventCfg !== undefined ? customEventCfg : getEffectiveEventConfigForTab('evaluator');
+  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
+  const favBerries = resolvedEnv.favBerries;
+  const expertSettings = resolvedEnv.expertSettings;
 
   // Helper to extract mon data cleanly
   const extractMonData = (m) => {
@@ -212,8 +249,9 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     const ingC = getVal(m, 'Ingredient C') || m.ingredients?.ing60 || ingB;
     const evos = parseInt(getVal(m, 'Evolutions') || getVal(m, 'Prior Evolutions')) || 0;
     const seeds = parseInt(getVal(m, 'Skill Seeds')) || 0;
+    const mainSkill = getVal(m, 'Main Skill') || m.mainSkill || m.customSkill || null;
 
-    return { mon: m, species, nickname, level, nature, subskills, ingA, ingB, ingC, evos, seeds };
+    return { mon: m, species, nickname, level, nature, subskills, ingA, ingB, ingC, evos, seeds, mainSkill };
   };
 
   const calcMonProd = (info) => {
@@ -226,19 +264,22 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
       info.ingC,
       info.evos,
       info.seeds,
-      getActiveFavoriteBerries(),
+      favBerries,
       currentAreaBonus,
       isMaxSkillInvestment,
       activeMealIngredients,
-      getExpertSettings()
+      expertSettings,
+      eventCfg,
+      info.mainSkill,
+      info.ingA
     );
   };
 
   // 1. Berry Ranking (Favorite Berry or Same Berry Type)
-  const isFav = (getActiveFavoriteBerries() || []).includes(speciesData.berry);
+  const isFav = (favBerries || []).includes(speciesData.berry);
   let sameBerry = roster.filter(m => {
     const spName = getVal(m, 'Pokemon') || m.species || '';
-    const sd = POKEMON_BASE_STATS[spName.toLowerCase()];
+    const sd = getPokemonStats(spName);
     return sd && sd.berry === speciesData.berry;
   });
 
@@ -246,7 +287,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     // If no one in box matches the exact berry, check other favorite berry producers in box
     sameBerry = roster.filter(m => {
       const spName = getVal(m, 'Pokemon') || m.species || '';
-      const sd = POKEMON_BASE_STATS[spName.toLowerCase()];
+      const sd = getPokemonStats(spName);
       return sd && (getActiveFavoriteBerries() || []).includes(sd.berry);
     });
   }
@@ -306,19 +347,19 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
   // 2. Main Skill Ranking
   let sameSkill = roster.filter(m => {
     const spName = getVal(m, 'Pokemon') || m.species || '';
-    const sd = POKEMON_BASE_STATS[spName.toLowerCase()];
+    const sd = getPokemonStats(spName);
     return sd && sd.main_skill === speciesData.main_skill;
   });
   if (sameSkill.length === 0) {
     sameSkill = roster.filter(m => {
       const spName = getVal(m, 'Pokemon') || m.species || '';
-      const sd = POKEMON_BASE_STATS[spName.toLowerCase()];
+      const sd = getPokemonStats(spName);
       return sd && sd.specialty === 'Skills';
     });
   }
 
   const candSkillVal = parseFloat(candidateOutput.expectedSkills) || 0;
-  const skillIcon = 'assets/items/mainskillseed.png';
+  const skillIcon = 'assets/main_skill_seed.png';
 
   if (sameSkill.length > 0) {
     let scores = sameSkill.map(m => {
@@ -386,7 +427,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     // Filter box Pokémon who produce this ingredient
     const ingUsers = roster.filter(m => {
       const spName = getVal(m, 'Pokemon') || m.species || '';
-      const sd = POKEMON_BASE_STATS[spName.toLowerCase()];
+      const sd = getPokemonStats(spName);
       if (!sd) return false;
       const info = extractMonData(m);
       return (sd.ingredients.lvl1 && sd.ingredients.lvl1[0]?.name === ingName) ||

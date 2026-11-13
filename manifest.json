@@ -1,0 +1,26 @@
+{
+  "name": "Pokémon Sleep Optimization Engine",
+  "short_name": "Sleep Hub",
+  "description": "Pokémon Sleep Production, Roster, Evaluator & Team Analysis Hub",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "assets/pokemon/025.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/pokemon/150.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

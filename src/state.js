@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=6";
-import { getPokemonStats } from "./pokemonData.js?v=6";
+import { calcProduction } from "./calculator.js?v=83";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=83";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -17,6 +17,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "sandshrew": "sandshrew_family", "sandslash": "sandshrew_family",
   "cleffa": "clefairy_family", "clefairy": "clefairy_family", "clefable": "clefairy_family",
   "vulpix": "vulpix_family", "ninetales": "vulpix_family",
+  "alolan_vulpix": "vulpix_family", "alolanvulpix": "vulpix_family", "vulpixalolan": "vulpix_family", "vulpixalolanform": "vulpix_family", "alolanninetales": "vulpix_family", "alolan_ninetales": "vulpix_family", "ninetales_alolan": "vulpix_family", "ninetalesalolan": "vulpix_family", "ninetalesalolanform": "vulpix_family",
   "igglybuff": "jigglypuff_family", "jigglypuff": "jigglypuff_family", "wigglytuff": "jigglypuff_family",
   "diglett": "diglett_family", "dugtrio": "diglett_family",
   "meowth": "meowth_family", "persian": "meowth_family",
@@ -37,7 +38,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "mimejr": "mr_mime_family", "mrmime": "mr_mime_family",
   "pinsir": "pinsir_family",
   "ditto": "ditto_family",
-  "eevee": "eevee_family", "vaporeon": "eevee_family", "jolteon": "eevee_family", "flareon": "eevee_family", 
+  "eevee": "eevee_family", "vaporeon": "eevee_family", "jolteon": "eevee_family", "flareon": "eevee_family",
   "espeon": "eevee_family", "umbreon": "eevee_family", "leafeon": "eevee_family", "glaceon": "eevee_family", "sylveon": "eevee_family",
   "dratini": "dratini_family", "dragonair": "dratini_family", "dragonite": "dratini_family",
   "mew": "mew_family",
@@ -51,7 +52,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "natu": "natu_family", "xatu": "natu_family",
   "mareep": "mareep_family", "flaaffy": "mareep_family", "ampharos": "mareep_family",
   "bonsly": "sudowoodo_family", "sudowoodo": "sudowoodo_family",
-  "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family",
+  "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family", "wooperpaldean": "wooper_family", "paldeanwooper": "wooper_family", "wooperpaldeanform": "wooper_family", "clodsirepaldean": "wooper_family",
   "murkrow": "murkrow_family", "honchkrow": "murkrow_family",
   "misdreavus": "misdreavus_family", "mismagius": "misdreavus_family",
   "wobbuffet": "wobbuffet_family", "wynaut": "wobbuffet_family",
@@ -79,6 +80,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "shuppet": "shuppet_family", "banette": "shuppet_family",
   "absol": "absol_family",
   "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
+  "spheal_holiday": "spheal_family", "sphealholiday": "spheal_family", "holidayspheal": "spheal_family",
   "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
   "latias": "latias_family", "latios": "latios_family",
 
@@ -111,7 +113,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "togedemaru": "togedemaru_family",
   "mimikyu": "mimikyu_family",
   "drampa": "drampa_family", "cramorant": "cramorant_family",
-  "toxel": "toxel_family", "toxtricity": "toxel_family",
+  "toxel": "toxel_family", "toxtricity": "toxel_family", "toxtricityamped": "toxel_family", "toxtricitylowkey": "toxel_family", "toxtricityampedform": "toxel_family", "toxtricitylowkeyform": "toxel_family", "84901": "toxel_family", "84902": "toxel_family", "8001": "toxel_family",
   "sprigatito": "sprigatito_family", "floragato": "sprigatito_family", "meowscarada": "sprigatito_family",
   "fuecoco": "fuecoco_family", "crocalor": "fuecoco_family", "skeledirge": "fuecoco_family",
   "quaxly": "quaxly_family", "quaxwell": "quaxly_family", "quaquaval": "quaxly_family",
@@ -131,11 +133,17 @@ export const TEAM_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444
 // 2. IN-MEMORY DRAFT & LOCALSTORAGE STATE MANAGER
 // ============================================================================
 
-export let activeAccount = localStorage.getItem('active_account') || 'main';
+export let activeAccount = (typeof localStorage !== 'undefined' ? localStorage.getItem('active_account') : null) || 'main';
 
 export function setAccount(accountName) {
   activeAccount = accountName;
   localStorage.setItem('active_account', accountName);
+  loadAreaBonuses();
+  currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+  isGoodCampActive = (typeof localStorage !== 'undefined' ? localStorage.getItem(getAccountKey('good_camp_active')) === 'true' : false);
+  hbMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('hb_mode')) || 'team') : 'team');
+  teammateHBStacks = (typeof localStorage !== 'undefined' ? (parseInt(localStorage.getItem(getAccountKey('teammate_hb_stacks'))) || 0) : 0);
+  notifyGlobalBuffsChanged();
 }
 
 export function getAccountKey(baseKey) {
@@ -143,9 +151,9 @@ export function getAccountKey(baseKey) {
   if (baseKey === 'pkmn_sleep_roster') {
     mappedBase = 'pokemon_roster';
   }
-  
+
   const accountKey = `${mappedBase}_${activeAccount}`;
-  
+
   if (activeAccount === 'main' && !localStorage.getItem(accountKey)) {
     const legacyValue = localStorage.getItem(baseKey);
     if (legacyValue) {
@@ -155,115 +163,540 @@ export function getAccountKey(baseKey) {
   return accountKey;
 }
 
+export let candySnapshotStore = (typeof window !== 'undefined' && window.CANDY_SNAPSHOT_STORE)
+  ? window.CANDY_SNAPSHOT_STORE
+  : (typeof CANDY_SNAPSHOT_STORE !== 'undefined' ? CANDY_SNAPSHOT_STORE : { snapshots: [] });
+export let activeSnapshotId = 'entry_2';
+export let comparisonSnapshotId = 'entry_1';
+
+export function getActiveSnapshot() {
+  if (!candySnapshotStore?.snapshots?.length) return null;
+  return candySnapshotStore.snapshots.find(s => s.id === activeSnapshotId) || candySnapshotStore.snapshots[candySnapshotStore.snapshots.length - 1];
+}
+
+export function getComparisonSnapshot() {
+  if (!candySnapshotStore?.snapshots?.length) return null;
+  return candySnapshotStore.snapshots.find(s => s.id === comparisonSnapshotId) || candySnapshotStore.snapshots[0];
+}
+
+export function setActiveSnapshotId(id) {
+  activeSnapshotId = id;
+  if (candySnapshotStore) candySnapshotStore.activeSnapshotId = id;
+  saveSnapshotStore();
+  reloadDraftFromLocalStorage();
+  safeRenderCandyBag();
+}
+
+export function setComparisonSnapshotId(id) {
+  comparisonSnapshotId = id;
+  if (candySnapshotStore) candySnapshotStore.comparisonSnapshotId = id;
+  saveSnapshotStore();
+  reloadDraftFromLocalStorage();
+  safeRenderCandyBag();
+}
+
+export function saveSnapshotStore() {
+  const storeKey = getAccountKey('candy_snapshot_store');
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(storeKey, JSON.stringify(candySnapshotStore));
+  }
+}
+
 export let draftCandyList = [];
+export let baselineCandyList = [];
+export let draftItemInventory = {};
+export let baselineItemInventory = {};
 export let isDraftDirty = false;
 
-import { updateDraftStatusBanner, renderCandyBagTab } from './ui.js?v=6';
+function safeUpdateDraftUI() {
+  if (typeof window !== 'undefined' && typeof window.updateDraftStatusBanner === 'function') {
+    window.updateDraftStatusBanner();
+  }
+}
+
+function safeRenderCandyBag() {
+  if (typeof window !== 'undefined' && typeof window.renderCandyBagTab === 'function') {
+    window.renderCandyBagTab();
+  }
+}
 
 export function setIsDraftDirty(val) {
   isDraftDirty = val;
 }
 
-export function initInventoryState() {
-  if (!localStorage.getItem(getAccountKey('candy_inventory'))) {
-    localStorage.setItem(getAccountKey('candy_inventory'), JSON.stringify({
-      current: typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [],
-      history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Bag Import" }]
-    }));
+export function getCandyDelta(familyId) {
+  const cur = draftCandyList.find(i => i.familyId === familyId);
+  const base = baselineCandyList.find(b => b.familyId === familyId);
+  const curCount = cur ? cur.count : 0;
+  const baseCount = base ? base.count : 0;
+  return curCount - baseCount;
+}
+
+export function getItemDelta(category, itemKey, subKey) {
+  if (category === 'handy') {
+    const cur = draftItemInventory?.handy_candies?.[itemKey]?.count || 0;
+    const base = baselineItemInventory?.handy_candies?.[itemKey]?.count || 0;
+    return cur - base;
+  }
+  if (category === 'type') {
+    const curVal = draftItemInventory?.type_candies?.[itemKey]?.[subKey] || 0;
+    const baseVal = baselineItemInventory?.type_candies?.[itemKey]?.[subKey] || 0;
+    return curVal - baseVal;
+  }
+  return 0;
+}
+
+export function getSessionDeltaCount() {
+  let count = 0;
+  draftCandyList.forEach(item => {
+    if (getCandyDelta(item.familyId) !== 0) count++;
+  });
+  if (draftItemInventory?.handy_candies) {
+    ['handy_candy_s', 'handy_candy_m', 'handy_candy_l'].forEach(k => {
+      if (getItemDelta('handy', k) !== 0) count++;
+    });
+  }
+  if (draftItemInventory?.type_candies) {
+    Object.keys(draftItemInventory.type_candies).forEach(typeKey => {
+      if (getItemDelta('type', typeKey, 's') !== 0) count++;
+      if (getItemDelta('type', typeKey, 'm') !== 0) count++;
+    });
+  }
+  return count;
+}
+
+export function getDirtyEditsCount() {
+  const active = getActiveSnapshot();
+  if (!active || !active.pokemon_candies) return 0;
+  let edits = 0;
+  draftCandyList.forEach(item => {
+    const famKey = (item.familyId || '').replace(/_family$/, '').toLowerCase();
+    const cleanSpec = (item.species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    let savedVal = 0;
+    if (active.pokemon_candies[famKey] !== undefined) {
+      savedVal = active.pokemon_candies[famKey];
+    } else if (active.pokemon_candies[cleanSpec] !== undefined) {
+      savedVal = active.pokemon_candies[cleanSpec];
+    } else if (famKey === 'mr_mime' && active.pokemon_candies.mrmime !== undefined) {
+      savedVal = active.pokemon_candies.mrmime;
+    }
+    if (item.count !== savedVal) edits++;
+  });
+
+  const savedItems = active.items || {};
+  ['handy_candy_s', 'handy_candy_m', 'handy_candy_l'].forEach(k => {
+    const cur = draftItemInventory?.handy_candies?.[k]?.count || 0;
+    const saved = savedItems[k] || 0;
+    if (cur !== saved) edits++;
+  });
+
+  const types = draftItemInventory?.type_candies || {};
+  Object.keys(types).forEach(t => {
+    const curS = types[t]?.s || 0;
+    const curM = types[t]?.m || 0;
+    const savedS = savedItems[`candy_${t}_s`] || 0;
+    const savedM = savedItems[`candy_${t}_m`] || 0;
+    if (curS !== savedS || curM !== savedM) edits++;
+  });
+
+  return edits;
+}
+
+export function checkIsDirty() {
+  isDraftDirty = getDirtyEditsCount() > 0;
+  return isDraftDirty;
+}
+
+export function updateCandyCountDraft(familyId, newCount) {
+  const item = draftCandyList.find(i => i.familyId === familyId);
+  if (item) {
+    item.count = Math.max(0, parseInt(newCount) || 0);
+    checkIsDirty();
+    safeUpdateDraftUI();
+  }
+}
+
+export function updateItemCountDraft(category, itemKey, subKey, newCount) {
+  const val = Math.max(0, parseInt(newCount) || 0);
+  if (category === 'handy') {
+    if (!draftItemInventory.handy_candies) draftItemInventory.handy_candies = {};
+    if (!draftItemInventory.handy_candies[itemKey]) {
+      const yieldPerItem = itemKey === 'handy_candy_l' ? 100 : itemKey === 'handy_candy_m' ? 20 : 3;
+      draftItemInventory.handy_candies[itemKey] = { count: 0, yieldPerItem, totalCandies: 0 };
+    }
+    const item = draftItemInventory.handy_candies[itemKey];
+    item.count = val;
+    item.totalCandies = item.count * (item.yieldPerItem || 3);
+  } else if (category === 'type') {
+    if (!draftItemInventory.type_candies) draftItemInventory.type_candies = {};
+    if (!draftItemInventory.type_candies[itemKey]) {
+      draftItemInventory.type_candies[itemKey] = { s: 0, m: 0, totalCandies: 0 };
+    }
+    const tData = draftItemInventory.type_candies[itemKey];
+    tData[subKey] = val;
+    tData.totalCandies = (tData.s || 0) * 4 + (tData.m || 0) * 25;
+  }
+  checkIsDirty();
+  safeUpdateDraftUI();
+}
+
+export function buildMasterCandyList() {
+  const baseList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
+  const mapByFamily = new Map();
+
+  // 1. Seeded families from candies.js
+  baseList.forEach(item => {
+    if (item && item.familyId) {
+      mapByFamily.set(item.familyId, { ...item });
+    }
+  });
+
+  // 2. Ensure all families from POKEMON_BASE_STATS are included
+  if (typeof POKEMON_BASE_STATS !== 'undefined' && POKEMON_BASE_STATS) {
+    Object.keys(POKEMON_BASE_STATS).forEach(key => {
+      const stats = POKEMON_BASE_STATS[key];
+      if (!stats) return;
+      const speciesName = stats.name || stats.species || key;
+      const famId = getFamilyIdFromSpecies(speciesName);
+      if (!famId || famId === 'default_family') return;
+
+      if (!mapByFamily.has(famId)) {
+        const dexNum = typeof stats.dex === 'number' ? stats.dex : (parseInt(stats.dex || stats.id) || 999);
+        mapByFamily.set(famId, {
+          dex: dexNum,
+          species: speciesName,
+          familyId: famId,
+          count: 0
+        });
+      }
+    });
   }
 
-  if (!localStorage.getItem(getAccountKey('item_inventory'))) {
-    localStorage.setItem(getAccountKey('item_inventory'), JSON.stringify({
-      current: typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {},
-      history: [{ timestamp: new Date().toISOString(), action: "INITIAL_PHOTO_IMPORT", source: "Item Stash Import" }]
+  // 3. Ensure all families from EVOLUTION_FAMILY_MAP are included
+  Object.keys(EVOLUTION_FAMILY_MAP).forEach(slug => {
+    const famId = EVOLUTION_FAMILY_MAP[slug];
+    if (famId && !mapByFamily.has(famId)) {
+      mapByFamily.set(famId, {
+        dex: 999,
+        species: slug.charAt(0).toUpperCase() + slug.slice(1),
+        familyId: famId,
+        count: 0
+      });
+    }
+  });
+
+  const list = Array.from(mapByFamily.values());
+  list.sort((a, b) => (a.dex - b.dex) || a.species.localeCompare(b.species));
+  return list;
+}
+
+export function convertSnapshotItemsToInventory(items = {}) {
+  const allTypes = [
+    'normal', 'fire', 'water', 'electric', 'grass', 'ice',
+    'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug',
+    'rock', 'ghost', 'dragon', 'steel', 'dark', 'fairy'
+  ];
+
+  if (items.handy_candies && items.type_candies) {
+    return JSON.parse(JSON.stringify(items));
+  }
+
+  const sCount = items.handy_candy_s || 0;
+  const mCount = items.handy_candy_m || 0;
+  const lCount = items.handy_candy_l || 0;
+
+  const handy_candies = {
+    handy_candy_s: { count: sCount, yieldPerItem: 3, totalCandies: sCount * 3 },
+    handy_candy_m: { count: mCount, yieldPerItem: 20, totalCandies: mCount * 20 },
+    handy_candy_l: { count: lCount, yieldPerItem: 100, totalCandies: lCount * 100 }
+  };
+
+  const type_candies = {};
+  allTypes.forEach(t => {
+    const s = items[`candy_${t}_s`] || 0;
+    const m = items[`candy_${t}_m`] || 0;
+    type_candies[t] = {
+      s,
+      m,
+      totalCandies: s * 4 + m * 25
+    };
+  });
+
+  return { handy_candies, type_candies };
+}
+
+export function convertInventoryToSnapshotItems(inv = {}) {
+  const items = {
+    handy_candy_s: inv.handy_candies?.handy_candy_s?.count || 0,
+    handy_candy_m: inv.handy_candies?.handy_candy_m?.count || 0,
+    handy_candy_l: inv.handy_candies?.handy_candy_l?.count || 0
+  };
+
+  const types = inv.type_candies || {};
+  Object.keys(types).forEach(t => {
+    const tData = types[t] || {};
+    if (tData.s) items[`candy_${t}_s`] = tData.s;
+    if (tData.m) items[`candy_${t}_m`] = tData.m;
+  });
+
+  return items;
+}
+
+export function convertSnapshotCandiesToList(pokemonCandies = {}, masterList = []) {
+  return masterList.map(item => {
+    const famKey = (item.familyId || '').replace(/_family$/, '').toLowerCase();
+    const cleanSpec = (item.species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    let count = 0;
+    if (pokemonCandies[famKey] !== undefined) {
+      count = pokemonCandies[famKey];
+    } else if (pokemonCandies[cleanSpec] !== undefined) {
+      count = pokemonCandies[cleanSpec];
+    } else if (pokemonCandies[item.familyId] !== undefined) {
+      count = pokemonCandies[item.familyId];
+    } else if (famKey === 'mr_mime' && pokemonCandies.mrmime !== undefined) {
+      count = pokemonCandies.mrmime;
+    } else if (famKey === 'mrmime' && pokemonCandies.mr_mime !== undefined) {
+      count = pokemonCandies.mr_mime;
+    }
+
+    return {
+      dex: item.dex,
+      species: item.species,
+      familyId: item.familyId,
+      count: Math.max(0, parseInt(count) || 0)
+    };
+  });
+}
+
+export function convertListToSnapshotCandies(list = []) {
+  const map = {};
+  list.forEach(item => {
+    const famKey = (item.familyId || '').replace(/_family$/, '').toLowerCase();
+    map[famKey] = item.count;
+  });
+  return map;
+}
+
+export function initInventoryState() {
+  const storeKey = getAccountKey('candy_snapshot_store');
+  const defaultStore = (typeof window !== 'undefined' && window.CANDY_SNAPSHOT_STORE)
+    ? window.CANDY_SNAPSHOT_STORE
+    : (typeof CANDY_SNAPSHOT_STORE !== 'undefined' ? CANDY_SNAPSHOT_STORE : null);
+
+  let loaded = null;
+  try {
+    loaded = JSON.parse(localStorage.getItem(storeKey));
+  } catch(e) {}
+
+  if (!loaded || loaded.seed_version !== '2026_multi_snapshot_v1' || !Array.isArray(loaded.snapshots) || loaded.snapshots.length < 2) {
+    candySnapshotStore = JSON.parse(JSON.stringify(defaultStore || {
+      seed_version: '2026_multi_snapshot_v1',
+      activeSnapshotId: 'entry_2',
+      comparisonSnapshotId: 'entry_1',
+      snapshots: []
     }));
+    candySnapshotStore.seed_version = '2026_multi_snapshot_v1';
+    candySnapshotStore.activeSnapshotId = 'entry_2';
+    candySnapshotStore.comparisonSnapshotId = 'entry_1';
+    activeSnapshotId = 'entry_2';
+    comparisonSnapshotId = 'entry_1';
+    saveSnapshotStore();
+  } else {
+    candySnapshotStore = loaded;
+    activeSnapshotId = loaded.activeSnapshotId || 'entry_2';
+    comparisonSnapshotId = loaded.comparisonSnapshotId || 'entry_1';
   }
 
   reloadDraftFromLocalStorage();
 }
 
 export function reloadDraftFromLocalStorage() {
-  const store = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[]}');
-  const baseList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
-  draftCandyList = JSON.parse(JSON.stringify(store.current || baseList));
-  isDraftDirty = false;
-  updateDraftStatusBanner();
+  const storeKey = getAccountKey('candy_snapshot_store');
+  try {
+    const loaded = JSON.parse(localStorage.getItem(storeKey));
+    if (loaded && Array.isArray(loaded.snapshots)) {
+      candySnapshotStore = loaded;
+      if (loaded.activeSnapshotId) activeSnapshotId = loaded.activeSnapshotId;
+      if (loaded.comparisonSnapshotId) comparisonSnapshotId = loaded.comparisonSnapshotId;
+    }
+  } catch(e) {}
+
+  const activeSnap = getActiveSnapshot();
+  const compSnap = getComparisonSnapshot();
+  const masterCandies = buildMasterCandyList();
+
+  if (activeSnap) {
+    draftCandyList = convertSnapshotCandiesToList(activeSnap.pokemon_candies, masterCandies);
+    draftItemInventory = convertSnapshotItemsToInventory(activeSnap.items);
+  } else {
+    draftCandyList = [...masterCandies];
+    draftItemInventory = typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? JSON.parse(JSON.stringify(DEFAULT_ITEM_INVENTORY)) : {};
+  }
+
+  if (compSnap) {
+    baselineCandyList = convertSnapshotCandiesToList(compSnap.pokemon_candies, masterCandies);
+    baselineItemInventory = convertSnapshotItemsToInventory(compSnap.items);
+  } else {
+    baselineCandyList = JSON.parse(JSON.stringify(draftCandyList));
+    baselineItemInventory = JSON.parse(JSON.stringify(draftItemInventory));
+  }
+
+  // Also sync legacy storage keys so old callers are safe
+  const candyKey = getAccountKey('candy_inventory');
+  const itemKey = getAccountKey('item_inventory');
+  try {
+    localStorage.setItem(candyKey, JSON.stringify({ current: draftCandyList, baseline: baselineCandyList, seed_version: '2026_multi_snapshot_v1' }));
+    localStorage.setItem(itemKey, JSON.stringify({ current: draftItemInventory, baseline: baselineItemInventory, seed_version: '2026_multi_snapshot_v1' }));
+  } catch(e) {}
+
+  checkIsDirty();
+  safeUpdateDraftUI();
 }
 
-export function updateCandyCountDraft(familyId, newCount) {
-  const item = draftCandyList.find(i => i.familyId === familyId);
-  if (item) {
-    item.count = Math.max(0, newCount);
-    isDraftDirty = true;
-    updateDraftStatusBanner();
+export function commitBagDraft(asNewSnapshot = false, newLabel = null) {
+  const activeSnap = getActiveSnapshot();
+  const timestamp = new Date().toISOString();
+  const today = timestamp.split('T')[0];
+
+  if (asNewSnapshot) {
+    const dateObj = new Date(today + 'T12:00:00Z');
+    const displayDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const newId = 'entry_' + Date.now();
+    const newSnap = {
+      id: newId,
+      label: newLabel || `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1} (${displayDate})`,
+      date: today,
+      displayDate: displayDate,
+      items: convertInventoryToSnapshotItems(draftItemInventory),
+      pokemon_candies: convertListToSnapshotCandies(draftCandyList)
+    };
+    if (!candySnapshotStore.snapshots) candySnapshotStore.snapshots = [];
+    candySnapshotStore.snapshots.push(newSnap);
+    candySnapshotStore.activeSnapshotId = newId;
+    activeSnapshotId = newId;
+  } else if (activeSnap) {
+    activeSnap.pokemon_candies = convertListToSnapshotCandies(draftCandyList);
+    activeSnap.items = convertInventoryToSnapshotItems(draftItemInventory);
+    activeSnap.lastModified = timestamp;
+  }
+
+  saveSnapshotStore();
+
+  const candyKey = getAccountKey('candy_inventory');
+  const itemKey = getAccountKey('item_inventory');
+  try {
+    localStorage.setItem(candyKey, JSON.stringify({ current: draftCandyList, baseline: baselineCandyList, seed_version: '2026_multi_snapshot_v1' }));
+    localStorage.setItem(itemKey, JSON.stringify({ current: draftItemInventory, baseline: baselineItemInventory, seed_version: '2026_multi_snapshot_v1' }));
+  } catch(e) {}
+
+  isDraftDirty = false;
+  safeUpdateDraftUI();
+  pushStateToServer();
+  if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
+    window.showSyncFeedback("Bag changes committed to snapshot!");
+  } else {
+    alert("Bag changes committed to snapshot!");
+  }
+  safeRenderCandyBag();
+}
+
+export function createNewSnapshot(label, dateStr) {
+  const today = dateStr || new Date().toISOString().split('T')[0];
+  const dateObj = new Date(today + 'T12:00:00Z');
+  const displayDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const newId = 'entry_' + Date.now();
+  const newSnapshot = {
+    id: newId,
+    label: label || `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1} (${displayDate})`,
+    date: today,
+    displayDate: displayDate,
+    items: convertInventoryToSnapshotItems(draftItemInventory),
+    pokemon_candies: convertListToSnapshotCandies(draftCandyList)
+  };
+  if (!candySnapshotStore.snapshots) candySnapshotStore.snapshots = [];
+  candySnapshotStore.snapshots.push(newSnapshot);
+  candySnapshotStore.activeSnapshotId = newId;
+  activeSnapshotId = newId;
+  saveSnapshotStore();
+  reloadDraftFromLocalStorage();
+  safeRenderCandyBag();
+  if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
+    window.showSyncFeedback(`Created new snapshot: ${newSnapshot.label}`);
   }
 }
 
-export function commitBagDraft() {
-  const store = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[],"history":[]}');
-  const oldList = store.current || [];
-  const timestamp = new Date().toISOString();
-  const logs = [];
-
-  draftCandyList.forEach(newItem => {
-    const oldItem = oldList.find(o => o.familyId === newItem.familyId);
-    const oldQty = oldItem ? oldItem.count : 0;
-    const diff = newItem.count - oldQty;
-
-    if (diff !== 0) {
-      logs.push({
-        timestamp,
-        familyId: newItem.familyId,
-        species: newItem.species,
-        change: diff,
-        oldTotal: oldQty,
-        newTotal: newItem.count,
-        source: "Explicit User Save"
-      });
-    }
-  });
-
-  store.current = JSON.parse(JSON.stringify(draftCandyList));
-  store.history = [...(store.history || []), ...logs];
-
-  localStorage.setItem(getAccountKey('candy_inventory'), JSON.stringify(store));
-  isDraftDirty = false;
-  updateDraftStatusBanner();
-  alert("✅ Bag changes saved successfully!");
-  renderCandyBagTab();
-}
-
 export function discardBagDraft() {
-  reloadDraftFromLocalStorage();
-  renderCandyBagTab();
-  alert("🔄 Temporary test edits discarded. Restored last saved inventory.");
+  const activeSnap = getActiveSnapshot();
+  const masterCandies = buildMasterCandyList();
+  if (activeSnap) {
+    draftCandyList = convertSnapshotCandiesToList(activeSnap.pokemon_candies, masterCandies);
+    draftItemInventory = convertSnapshotItemsToInventory(activeSnap.items);
+  }
+  isDraftDirty = false;
+  safeUpdateDraftUI();
+  safeRenderCandyBag();
+  if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
+    window.showSyncFeedback("Edits discarded. Restored saved snapshot.");
+  } else {
+    alert("Edits discarded. Restored saved snapshot.");
+  }
 }
 
 export function exportDataJSFile() {
-  const candyStore = JSON.parse(localStorage.getItem(getAccountKey('candy_inventory')) || '{"current":[]}');
-  const list = candyStore.current || draftCandyList;
-  const jsonStr = JSON.stringify(list, null, 2);
+  const store = candySnapshotStore || { snapshots: [] };
+  const content = `// ============================================================================
+// CANDIES & ITEM INVENTORY DATASETS (MULTI-SNAPSHOT DATE HISTORY)
+// ============================================================================
 
-  const blob = new Blob([`const DEFAULT_CANDY_INVENTORY = ${jsonStr};`], { type: "application/javascript" });
+const DEFAULT_CANDY_INVENTORY = ${JSON.stringify(draftCandyList, null, 2)};
+
+const DEFAULT_ITEM_INVENTORY = ${JSON.stringify(draftItemInventory, null, 2)};
+
+const CANDY_SNAPSHOT_STORE = ${JSON.stringify(store, null, 2)};
+
+if (typeof window !== 'undefined') {
+  window.DEFAULT_CANDY_INVENTORY = DEFAULT_CANDY_INVENTORY;
+  window.DEFAULT_ITEM_INVENTORY = DEFAULT_ITEM_INVENTORY;
+  window.CANDY_SNAPSHOT_STORE = CANDY_SNAPSHOT_STORE;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    DEFAULT_CANDY_INVENTORY,
+    DEFAULT_ITEM_INVENTORY,
+    CANDY_SNAPSHOT_STORE
+  };
+}
+`;
+
+  const blob = new Blob([content], { type: "application/javascript" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "candies.js?v=6";
+  a.download = "candies.js";
   a.click();
   URL.revokeObjectURL(url);
 }
 
 export function getFamilyIdFromSpecies(speciesName) {
   if (!speciesName) return "default_family";
-  const slug = speciesName.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return EVOLUTION_FAMILY_MAP[slug] || `${slug}_family`;
+  const raw = String(speciesName).toLowerCase().trim();
+  const directSlug = raw.replace(/[^a-z0-9]/g, '');
+  if (EVOLUTION_FAMILY_MAP[directSlug]) return EVOLUTION_FAMILY_MAP[directSlug];
+
+  // Try stripping common parentheticals like (Alolan), (Paldean), (Amped), (Shiny), (Holiday), (Halloween), etc.
+  const clean = raw.replace(/\s*\([^)]*\)/g, '').trim().replace(/[^a-z0-9]/g, '');
+  if (clean && EVOLUTION_FAMILY_MAP[clean]) return EVOLUTION_FAMILY_MAP[clean];
+
+  return `${directSlug}_family`;
 }
 
 export function getEffectiveSpeciesCandy(familyId, pokemonType) {
   const fallbackList = typeof DEFAULT_CANDY_INVENTORY !== 'undefined' ? DEFAULT_CANDY_INVENTORY : [];
   const list = draftCandyList.length > 0 ? draftCandyList : fallbackList;
-  const itemStore = JSON.parse(localStorage.getItem(getAccountKey('item_inventory')) || '{"current":{}}');
-  const items = itemStore.current || (typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {});
+  const fallbackItems = typeof DEFAULT_ITEM_INVENTORY !== 'undefined' ? DEFAULT_ITEM_INVENTORY : {};
+  const items = (draftItemInventory && draftItemInventory.type_candies) ? draftItemInventory : fallbackItems;
 
   const speciesEntry = list.find(i => i.familyId === familyId);
   const directSpecies = speciesEntry ? speciesEntry.count : 0;
@@ -274,8 +707,8 @@ export function getEffectiveSpeciesCandy(familyId, pokemonType) {
 
   const handyCandies = items.handy_candies || {};
   const universalReserves = (handyCandies.handy_candy_s?.totalCandies || 0) +
-                            (handyCandies.handy_candy_m?.totalCandies || 0) +
-                            (handyCandies.handy_candy_l?.totalCandies || 0);
+    (handyCandies.handy_candy_m?.totalCandies || 0) +
+    (handyCandies.handy_candy_l?.totalCandies || 0);
 
   return {
     directSpecies,
@@ -288,40 +721,49 @@ export function getEffectiveSpeciesCandy(familyId, pokemonType) {
 
 // Global UI / Filter States
 export let globalData = [];
-export function setGlobalData(data) { 
-  globalData = data; 
+export let currentLoadedRosterAccount = null;
+export function setGlobalData(data) {
+  globalData = data;
+  currentLoadedRosterAccount = activeAccount;
   saveRoster();
 }
 
 export async function loadRoster() {
   let saved = null;
-  try {
-    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
-    const res = await fetch(`${apiBase}/api/roster?account=${activeAccount}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.length > 0) {
-        saved = JSON.stringify(data);
-      }
-    } else {
-      console.error(`API returned ${res.status}, falling back to localStorage`);
+  const accountKey = getAccountKey('pkmn_sleep_roster');
+
+  // 1. Check localStorage first (instant, pre-populated by pullStateFromServer)
+  const cachedLocal = localStorage.getItem(accountKey);
+  if (cachedLocal && cachedLocal !== '[]') {
+    saved = cachedLocal;
+  }
+  if ((!saved || saved === '[]') && activeAccount === 'main') {
+    const legacySaved = localStorage.getItem('pkmn_sleep_roster');
+    if (legacySaved && legacySaved !== '[]') {
+      saved = legacySaved;
     }
-  } catch(e) {
-    console.error('Server unreachable, falling back to localStorage:', e);
   }
 
+  // 2. If not found in localStorage, fetch from API endpoint
   if (!saved || saved === '[]') {
-    saved = localStorage.getItem(getAccountKey('pkmn_sleep_roster'));
-    // Fallback to legacy un-suffixed key if active account is 'main' and suffixed key is empty
-    if ((!saved || saved === '[]') && activeAccount === 'main') {
-      saved = localStorage.getItem('pkmn_sleep_roster');
-      if (saved && saved !== '[]') {
-        console.log("Migrating legacy pkmn_sleep_roster to _main account");
+    try {
+      const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+      const res = await fetch(`${apiBase}/api/roster?account=${activeAccount}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.length > 0) {
+          saved = JSON.stringify(data);
+          localStorage.setItem(accountKey, saved);
+        }
+      } else {
+        console.warn(`API returned ${res.status}, falling back to static file`);
       }
+    } catch (e) {
+      console.warn('Server unreachable, falling back to static file:', e);
     }
   }
 
-  // Fallback: Direct static JSON file fetch (for static hosts or offline caches)
+  // 3. Fallback: Direct static JSON file fetch (for static hosts or offline caches)
   if (!saved || saved === '[]') {
     try {
       const staticFile = activeAccount === 'main' ? 'pokemonPersonalRoster.json' : `pokemonPersonalRoster_${activeAccount}.json`;
@@ -330,6 +772,7 @@ export async function loadRoster() {
         const data = await staticRes.json();
         if (data && data.length > 0) {
           saved = JSON.stringify(data);
+          localStorage.setItem(accountKey, saved);
           console.log(`Loaded ${data.length} pokemon from static fallback ${staticFile}`);
         }
       }
@@ -341,13 +784,18 @@ export async function loadRoster() {
   if (saved && saved !== '[]') {
     try {
       globalData = JSON.parse(saved);
-      
+
       // Migration: Ensure unique IDs, canonical names, and verify ingredient validity
       let requiresSave = false;
       globalData.forEach((mon, idx) => {
         if (!mon.id) {
           mon.id = 'mon_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 6);
           requiresSave = true;
+        }
+        if (!mon.tags) {
+          mon.tags = [];
+        } else if (typeof mon.tags === 'string') {
+          try { mon.tags = JSON.parse(mon.tags); } catch(e) { mon.tags = [mon.tags]; }
         }
         const stats = getPokemonStats(mon.Pokemon);
         if (stats) {
@@ -359,22 +807,38 @@ export async function loadRoster() {
             mon.Specialty = stats.specialty;
             requiresSave = true;
           }
-          if (!mon.Dex && stats.dex) {
-            mon.Dex = stats.dex;
-            requiresSave = true;
+          if (stats.dex) {
+            if (!mon.Dex || (mon.Pokemon === 'Mimikyu' && mon.Dex === 777)) {
+              mon.Dex = stats.dex;
+              requiresSave = true;
+            }
+            if (!mon['National Dex #'] || (mon.Pokemon === 'Mimikyu' && mon['National Dex #'] === 777)) {
+              mon['National Dex #'] = stats.dex;
+              requiresSave = true;
+            }
           }
-          if (!mon['National Dex #'] && stats.dex) {
-            mon['National Dex #'] = stats.dex;
+
+          const lvl1List = stats.ingredients?.lvl1 || [];
+          const trueSlotA = lvl1List[0]?.name;
+          const hasValidSlotA = lvl1List.some(i => i.name === mon['Ingredient A']);
+          if (!hasValidSlotA && trueSlotA) {
+            mon['Ingredient A'] = trueSlotA;
             requiresSave = true;
           }
 
-          const ingA = mon['Ingredient A'];
+          const ingA = mon['Ingredient A'] || trueSlotA;
           const ingB = mon['Ingredient B'];
           const ingC = mon['Ingredient C'];
-          
-          if (ingB && !stats.ingredients.lvl30.some(i => i.name === ingB)) { mon['Ingredient B'] = ingA; requiresSave = true; }
-          if (ingC && !stats.ingredients.lvl60.some(i => i.name === ingC)) { mon['Ingredient C'] = ingA; requiresSave = true; }
-          
+
+          if (ingB && !stats.ingredients.lvl30.some(i => i.name === ingB)) {
+            mon['Ingredient B'] = stats.ingredients.lvl30[0]?.name || ingA;
+            requiresSave = true;
+          }
+          if (ingC && !stats.ingredients.lvl60.some(i => i.name === ingC)) {
+            mon['Ingredient C'] = stats.ingredients.lvl60[0]?.name || ingA;
+            requiresSave = true;
+          }
+
           // Subskill level migration (75 -> 70, 100 -> 80)
           const rawSub = mon['Subskills'];
           let parsedSub = [];
@@ -387,7 +851,7 @@ export async function loadRoster() {
                 if (parseInt(sk.level) === 100) { sk.level = 80; changed = true; }
               });
               if (changed) { mon['Subskills'] = JSON.stringify(parsedSub); requiresSave = true; }
-            } catch(e) {}
+            } catch (e) { }
           }
 
           // Recalculate Yields to fix old duplicate amount bugs
@@ -395,13 +859,13 @@ export async function loadRoster() {
           const nature = mon['Nature'] || 'Hardy';
           const evos = parseInt(mon['Evolutions']) || 0;
           const seeds = parseInt(mon['Skill Seeds']) || 0;
-          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings());
-          
+          const res = calcProduction(stats.name, lvl, nature, parsedSub, mon['Ingredient B'], mon['Ingredient C'], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon['Main Skill'] || null, mon['Ingredient A'] || null);
+
           if (res && !res.error && res.slotYields) {
             const newA = res.slotYields[0] ? parseFloat(res.slotYields[0].amount.toFixed(2)) : 0;
             const newB = res.slotYields[1] ? parseFloat(res.slotYields[1].amount.toFixed(2)) : 0;
             const newC = res.slotYields[2] ? parseFloat(res.slotYields[2].amount.toFixed(2)) : 0;
-            
+
             if (mon['Amount A'] !== newA || mon['Amount B'] !== newB || mon['Amount C'] !== newC) {
               mon['Amount A'] = newA;
               mon['Amount B'] = newB;
@@ -450,6 +914,7 @@ export async function loadRoster() {
   } else {
     globalData = [];
   }
+  currentLoadedRosterAccount = activeAccount;
 }
 
 export async function saveRoster() {
@@ -462,7 +927,8 @@ export async function saveRoster() {
       headers: { 'Content-Type': 'application/json' },
       body: dataStr
     });
-  } catch(e) {
+    pushStateToServer();
+  } catch (e) {
     console.error('Failed to save to server API:', e);
   }
 }
@@ -477,7 +943,7 @@ export async function clearRoster() {
       headers: { 'Content-Type': 'application/json' },
       body: '[]'
     });
-  } catch(e) {}
+  } catch (e) { }
 }
 
 export let activeHighlights = new Set();
@@ -524,28 +990,73 @@ export let customFavoriteBerries = [...ISLAND_DB["Greengrass Isle"].defaultBerri
 export let currentAreaBonus = 0;
 export let islandAreaBonuses = {};
 
+export function getSavedIslandAreaBonus(islandName) {
+  if (!islandName) return 0;
+  if (islandAreaBonuses[islandName] !== undefined && !isNaN(islandAreaBonuses[islandName])) {
+    return Number(islandAreaBonuses[islandName]);
+  }
+  const slug = islandName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (islandAreaBonuses[slug] !== undefined && !isNaN(islandAreaBonuses[slug])) {
+    return Number(islandAreaBonuses[slug]);
+  }
+  const underscore = islandName.toLowerCase().replace(/\s+/g, '_');
+  if (islandAreaBonuses[underscore] !== undefined && !isNaN(islandAreaBonuses[underscore])) {
+    return Number(islandAreaBonuses[underscore]);
+  }
+  const prefix = islandName.split(' ')[0].toLowerCase();
+  if (islandAreaBonuses[prefix] !== undefined && !isNaN(islandAreaBonuses[prefix])) {
+    return Number(islandAreaBonuses[prefix]);
+  }
+  return 0;
+}
+
+export function saveIslandAreaBonus(islandName, bonus) {
+  const val = Math.max(0, Math.min(85, parseInt(bonus) || 0));
+  islandAreaBonuses[islandName] = val;
+  const slug = islandName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  islandAreaBonuses[slug] = val;
+  const prefix = islandName.split(' ')[0].toLowerCase();
+  islandAreaBonuses[prefix] = val;
+  const underscore = islandName.toLowerCase().replace(/\s+/g, '_');
+  islandAreaBonuses[underscore] = val;
+
+  if (currentIsland === islandName) {
+    currentAreaBonus = val;
+  }
+
+  try {
+    const serialized = JSON.stringify(islandAreaBonuses);
+    localStorage.setItem(getAccountKey('island_area_bonuses'), serialized);
+    localStorage.setItem('island_area_bonuses', serialized);
+  } catch (e) { }
+
+  pushStateToServer();
+}
+
 export function loadAreaBonuses() {
   try {
-    const saved = localStorage.getItem(getAccountKey('island_area_bonuses'));
-    if (saved) {
-      islandAreaBonuses = JSON.parse(saved);
+    let saved = localStorage.getItem(getAccountKey('island_area_bonuses'));
+    if (!saved) {
+      saved = localStorage.getItem('island_area_bonuses');
     }
-  } catch(e) {}
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      islandAreaBonuses = { ...islandAreaBonuses, ...parsed };
+    }
+  } catch (e) { }
 }
 // Automatically load on init
 loadAreaBonuses();
 
 export function setAreaBonus(bonus) {
-  currentAreaBonus = Math.max(0, Math.min(85, parseInt(bonus) || 0));
-  islandAreaBonuses[currentIsland] = currentAreaBonus;
-  localStorage.setItem(getAccountKey('island_area_bonuses'), JSON.stringify(islandAreaBonuses));
+  saveIslandAreaBonus(currentIsland, bonus);
 }
 
 export function setCurrentIsland(islandName) {
   if (ISLAND_DB[islandName]) {
     currentIsland = islandName;
-    currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
-    
+    currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
+
     if (ISLAND_DB[islandName].type === "custom") {
       // Keep existing custom berries if switching between custom islands, or reset if they are empty
       if (customFavoriteBerries.length !== 3) {
@@ -569,6 +1080,13 @@ export function setExpertMainBerry(b) { expertMainBerry = b; }
 export function setExpertSubBerries(arr) { expertSubBerries = arr; }
 export function setExpertWeeklyBonus(b) { expertWeeklyBonus = b; }
 
+if (typeof window !== 'undefined') {
+  window.setCurrentIsland = setCurrentIsland;
+  window.setExpertMainBerry = setExpertMainBerry;
+  window.setExpertSubBerries = setExpertSubBerries;
+  window.setExpertWeeklyBonus = setExpertWeeklyBonus;
+}
+
 export function getActiveFavoriteBerries() {
   const island = ISLAND_DB[currentIsland];
   if (!island) return [];
@@ -588,7 +1106,9 @@ export function getExpertSettings() {
       island: currentIsland,
       bonus: expertWeeklyBonus,
       mainBerry: expertMainBerry,
-      subBerries: expertSubBerries
+      subBerries: expertSubBerries,
+      useExpertSlots: true,
+      isExpertMode: true
     };
   }
   return null;
@@ -599,11 +1119,324 @@ export function getExpertSettings() {
 // ============================================================================
 
 export let isMaxSkillInvestment = false;
+export function getMaxSkillSeeds() {
+  if (typeof window !== 'undefined' && window.appState && window.appState.maxSkillSeeds !== undefined) {
+    return !!window.appState.maxSkillSeeds;
+  }
+  return !!isMaxSkillInvestment;
+}
 export function setMaxSkillInvestment(val) {
   isMaxSkillInvestment = !!val;
+  if (typeof window !== 'undefined') {
+    window.appState = window.appState || {};
+    window.appState.maxSkillSeeds = isMaxSkillInvestment;
+  }
+  return isMaxSkillInvestment;
+}
+
+export function normalizeBenchmarkLevel(val) {
+  const s = String(val ?? '60').trim();
+  const lower = s.toLowerCase();
+  if (['c', 'cur', 'current', 'actual'].includes(lower)) return 'C';
+  if (['max', '100'].includes(lower)) return '100';
+  return s;
+}
+
+export function isCurrentBenchmark(val) {
+  return normalizeBenchmarkLevel(val) === 'C';
+}
+
+export let activeBenchmark = (typeof localStorage !== 'undefined' && localStorage.getItem('pkmn_sleep_benchmark_level'))
+  ? normalizeBenchmarkLevel(localStorage.getItem('pkmn_sleep_benchmark_level'))
+  : '60';
+
+if (typeof window !== 'undefined') {
+  window.appState = window.appState || {};
+  if (window.appState.benchmarkLevel === undefined) {
+    window.appState.benchmarkLevel = activeBenchmark;
+  } else {
+    activeBenchmark = normalizeBenchmarkLevel(window.appState.benchmarkLevel);
+    window.appState.benchmarkLevel = activeBenchmark;
+  }
+  if (window.appState.maxSkillSeeds === undefined) {
+    window.appState.maxSkillSeeds = isMaxSkillInvestment;
+  } else {
+    isMaxSkillInvestment = !!window.appState.maxSkillSeeds;
+  }
+  if (window.appState.activeRoleFilter === undefined) {
+    window.appState.activeRoleFilter = 'ALL';
+  }
+  if (window.appState.plannedMeals === undefined) {
+    window.appState.plannedMeals = { 1: null, 2: null, 3: null };
+  }
+  if (window.appState.selectedMeal === undefined) {
+    window.appState.selectedMeal = null;
+  }
+}
+
+export function getBenchmarkLevel() {
+  if (typeof window !== 'undefined' && window.appState && window.appState.benchmarkLevel !== undefined) {
+    return normalizeBenchmarkLevel(window.appState.benchmarkLevel);
+  }
+  return normalizeBenchmarkLevel(activeBenchmark);
+}
+
+export function setBenchmark(val) {
+  const normalized = normalizeBenchmarkLevel(val);
+  activeBenchmark = normalized;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.setItem('pkmn_sleep_benchmark_level', normalized); } catch (e) {}
+  }
+  if (typeof window !== 'undefined') {
+    window.appState = window.appState || {};
+    window.appState.benchmarkLevel = normalized;
+  }
+  return normalized;
 }
 
 export let activeMealIngredients = {}; // Map of { "Ingredient Name": multiplier }
 export function setActiveMealIngredients(map) {
   activeMealIngredients = map;
+}
+
+// ============================================================================
+// 3B. GLOBAL BUFFS & HELPING BONUS STATE (PERSISTENT ACROSS ALL TABS)
+// ============================================================================
+
+export let isGoodCampActive = (typeof localStorage !== 'undefined' ? localStorage.getItem(getAccountKey('good_camp_active')) === 'true' : false);
+export let hbMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('hb_mode')) || 'team') : 'team');
+export let teammateHBStacks = (typeof localStorage !== 'undefined' ? (parseInt(localStorage.getItem(getAccountKey('teammate_hb_stacks'))) || 0) : 0);
+
+const buffListeners = new Set();
+export function subscribeGlobalBuffs(fn) {
+  buffListeners.add(fn);
+  return () => buffListeners.delete(fn);
+}
+
+export function notifyGlobalBuffsChanged() {
+  buffListeners.forEach(fn => {
+    try { fn(); } catch (e) { console.error('Buff listener error:', e); }
+  });
+}
+
+export function getIsGoodCampActive() {
+  return isGoodCampActive;
+}
+
+export function setIsGoodCampActive(val) {
+  isGoodCampActive = !!val;
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getAccountKey('good_camp_active'), isGoodCampActive ? 'true' : 'false');
+  }
+  notifyGlobalBuffsChanged();
+}
+
+export function getHBMode() {
+  return hbMode;
+}
+
+export function setHBMode(mode) {
+  hbMode = (mode === 'solo' ? 'solo' : 'team');
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getAccountKey('hb_mode'), hbMode);
+  }
+  notifyGlobalBuffsChanged();
+}
+
+export function getTeammateHBStacks() {
+  return teammateHBStacks;
+}
+
+export function setTeammateHBStacks(count) {
+  teammateHBStacks = Math.max(0, Math.min(4, parseInt(count) || 0));
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getAccountKey('teammate_hb_stacks'), String(teammateHBStacks));
+  }
+  notifyGlobalBuffsChanged();
+}
+
+// ============================================================================
+// 4. CROSS-DEVICE STATE SYNC (LOCAL NETWORK SERVER + 1-TAP EXPORT/IMPORT)
+// ============================================================================
+
+export const SYNC_STORAGE_KEYS = [
+  'global_event_planner',
+  'global_event_tab_overrides',
+  'team_analysis_main',
+  'team_analysis_f2p',
+  'prod_comparison_main',
+  'prod_comparison_f2p',
+  'custom_event_presets',
+  'island_area_bonuses_main',
+  'island_area_bonuses_f2p',
+  'island_area_bonuses',
+  'candy_inventory_main',
+  'candy_inventory_f2p',
+  'item_inventory_main',
+  'item_inventory_f2p',
+  'good_camp_active_main',
+  'good_camp_active_f2p',
+  'hb_mode_main',
+  'hb_mode_f2p',
+  'teammate_hb_stacks_main',
+  'teammate_hb_stacks_f2p',
+  'planned_meals_main',
+  'planned_meals_f2p',
+  'pkmn_sleep_benchmark_level',
+  'active_account'
+];
+
+export let serverSyncMeta = {
+  connected: false,
+  serverIp: null,
+  tunnelUrl: null,
+  port: 1997,
+  lastSyncedAt: null
+};
+
+function notifySyncUI() {
+  if (typeof window !== 'undefined' && typeof window.updateSyncStatusUI === 'function') {
+    window.updateSyncStatusUI(serverSyncMeta);
+  }
+}
+
+export function buildFullSyncBundle() {
+  const storage = {};
+  SYNC_STORAGE_KEYS.forEach(k => {
+    const val = localStorage.getItem(k);
+    if (val !== null) storage[k] = val;
+  });
+
+  let mainRoster = [];
+  let f2pRoster = [];
+  try {
+    mainRoster = JSON.parse(localStorage.getItem('pokemon_roster_main') || '[]');
+  } catch (e) { }
+  try {
+    f2pRoster = JSON.parse(localStorage.getItem('pokemon_roster_f2p') || '[]');
+  } catch (e) { }
+
+  if (currentLoadedRosterAccount === 'main' && globalData && globalData.length > 0) {
+    mainRoster = globalData;
+  } else if (currentLoadedRosterAccount === 'f2p' && globalData && globalData.length > 0) {
+    f2pRoster = globalData;
+  }
+
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    rosters: {
+      main: mainRoster,
+      f2p: f2pRoster
+    },
+    storage
+  };
+}
+
+export async function applyFullSyncBundle(bundle, pushBackToServer = false) {
+  if (!bundle || typeof bundle !== 'object') return false;
+
+  if (bundle.rosters) {
+    if (Array.isArray(bundle.rosters.main) && bundle.rosters.main.length > 0) {
+      localStorage.setItem('pokemon_roster_main', JSON.stringify(bundle.rosters.main));
+    }
+    if (Array.isArray(bundle.rosters.f2p) && bundle.rosters.f2p.length > 0) {
+      localStorage.setItem('pokemon_roster_f2p', JSON.stringify(bundle.rosters.f2p));
+    }
+  }
+
+  if (bundle.storage && typeof bundle.storage === 'object') {
+    Object.entries(bundle.storage).forEach(([k, v]) => {
+      if (v !== null && v !== undefined) {
+        localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      }
+    });
+  }
+
+  activeAccount = localStorage.getItem('active_account') || activeAccount || 'main';
+  loadAreaBonuses();
+  currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+
+  if (pushBackToServer) {
+    await pushStateToServer();
+  }
+  return true;
+}
+
+export async function pushStateToServer() {
+  try {
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+    const bundle = buildFullSyncBundle();
+    const res = await fetch(`${apiBase}/api/state`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bundle)
+    });
+    if (res.ok) {
+      const info = await res.json();
+      serverSyncMeta.connected = true;
+      serverSyncMeta.serverIp = info.serverIp || serverSyncMeta.serverIp;
+      serverSyncMeta.port = info.port || 1997;
+      serverSyncMeta.lastSyncedAt = Date.now();
+      notifySyncUI();
+      return true;
+    }
+  } catch (e) {
+    serverSyncMeta.connected = false;
+    notifySyncUI();
+  }
+  return false;
+}
+
+export async function pullStateFromServer() {
+  try {
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
+    const res = await fetch(`${apiBase}/api/state`);
+    if (!res.ok) return false;
+
+    const payload = await res.json();
+    serverSyncMeta.connected = true;
+    serverSyncMeta.serverIp = payload.serverIp || null;
+    serverSyncMeta.tunnelUrl = payload.tunnelUrl || null;
+    serverSyncMeta.port = payload.port || 1997;
+    serverSyncMeta.lastSyncedAt = Date.now();
+
+    const serverStorage = payload.storage || {};
+    const hasServerStorage = Object.keys(serverStorage).length > 0;
+
+    // Sync rosters from server into localStorage
+    if (payload.rosters) {
+      if (Array.isArray(payload.rosters.main) && payload.rosters.main.length > 0) {
+        localStorage.setItem('pokemon_roster_main', JSON.stringify(payload.rosters.main));
+      }
+      if (Array.isArray(payload.rosters.f2p) && payload.rosters.f2p.length > 0) {
+        localStorage.setItem('pokemon_roster_f2p', JSON.stringify(payload.rosters.f2p));
+      }
+    }
+
+    if (hasServerStorage) {
+      Object.entries(serverStorage).forEach(([k, v]) => {
+        if (v !== null && v !== undefined) {
+          // Keep device's own active_account if already chosen locally unless missing
+          if (k === 'active_account' && localStorage.getItem('active_account')) return;
+          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+        }
+      });
+      loadAreaBonuses();
+      currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+    } else {
+      // Server sync file was empty; seed server with local browser state if any exists
+      const hasLocalData = SYNC_STORAGE_KEYS.some(k => localStorage.getItem(k) !== null);
+      if (hasLocalData) {
+        await pushStateToServer();
+      }
+    }
+
+    notifySyncUI();
+    return true;
+  } catch (e) {
+    serverSyncMeta.connected = false;
+    notifySyncUI();
+    return false;
+  }
 }

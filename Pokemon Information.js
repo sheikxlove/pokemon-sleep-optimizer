@@ -1612,15 +1612,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 41,
     mainSkill: "Dream Shard Magnet S",
     ingredientPools: {
-      lv1: [{ name: "Tasty Mushroom", count: 1 }],
+      lv1: [{ name: "Greengrass Soybeans", count: 1 }],
       lv30: [
-        { name: "Tasty Mushroom", count: 2 },
-        { name: "Pure Oil", count: 2 }
+        { name: "Greengrass Soybeans", count: 2 },
+        { name: "Tasty Mushroom", count: 1 }
       ],
       lv60: [
-        { name: "Tasty Mushroom", count: 3 },
-        { name: "Pure Oil", count: 3 },
-        { name: "Soothing Cacao", count: 4 }
+        { name: "Greengrass Soybeans", count: 4 },
+        { name: "Tasty Mushroom", count: 2 },
+        { name: "Honey", count: 4 }
       ]
     }
   },
@@ -2291,25 +2291,88 @@ const POKEMON_DATABASE = {
     sleepType: "Dozing",
     specialty: "All",
     berryType: "Wiki Berry",
-    berryYieldCount: 1,
+    berryYieldCount: 2,
     helpFrequency: 2900,
     baseCarryLimit: 28,
     baseIngredientDropRate: 0.192,
     baseSkillTriggerRate: 0.023,
     pityProcHelpCountLimit: 49,
     mainSkill: "Bad Dreams (Charge Strength M)",
+    classification: "Special Pokémon",
     ingredientPools: {
       lv1: [
-        { name: "Soothing Cacao", count: 1 }
+        { name: "Fancy Apple", count: 2 },
+        { name: "Fiery Herb", count: 2 },
+        { name: "Bean Sausage", count: 2 },
+        { name: "Moomoo Milk", count: 2 },
+        { name: "Honey", count: 2 },
+        { name: "Snoozy Tomato", count: 2 },
+        { name: "Greengrass Corn", count: 2 },
+        { name: "Rousing Coffee", count: 2 }
       ],
       lv30: [
-        { name: "Tasty Mushroom", count: 2 },
-        { name: "Soothing Cacao", count: 2 }
+        { name: "Fancy Apple", count: 5 },
+        { name: "Fiery Herb", count: 3 },
+        { name: "Bean Sausage", count: 4 },
+        { name: "Moomoo Milk", count: 4 },
+        { name: "Honey", count: 4 },
+        { name: "Snoozy Tomato", count: 4 },
+        { name: "Greengrass Corn", count: 3 },
+        { name: "Rousing Coffee", count: 3 }
       ],
       lv60: [
-        { name: "Bean Sausage", count: 3 },
-        { name: "Tasty Mushroom", count: 3 },
-        { name: "Soothing Cacao", count: 4 }
+        { name: "Fancy Apple", count: 7 },
+        { name: "Fiery Herb", count: 5 },
+        { name: "Bean Sausage", count: 6 },
+        { name: "Moomoo Milk", count: 6 },
+        { name: "Honey", count: 6 },
+        { name: "Snoozy Tomato", count: 6 },
+        { name: "Greengrass Corn", count: 4 },
+        { name: "Rousing Coffee", count: 4 }
+      ]
+    }
+  },
+  "Mew": {
+    pokedexNumber: 151,
+    sleepType: "Snoozing",
+    specialty: "All",
+    berryType: "Mago Berry",
+    berryYieldCount: 2,
+    helpFrequency: 2900,
+    baseCarryLimit: 26,
+    baseIngredientDropRate: 0.200,
+    baseSkillTriggerRate: 0.040,
+    pityProcHelpCountLimit: 49,
+    mainSkill: "Versatile (Metronome)",
+    classification: "Special Pokémon",
+    ingredientPools: {
+      lv1: [
+        { name: "Large Leek", count: 2 },
+        { name: "Fancy Egg", count: 2 },
+        { name: "Fiery Herb", count: 2 },
+        { name: "Bean Sausage", count: 2 },
+        { name: "Pure Oil", count: 2 },
+        { name: "Greengrass Soybeans", count: 2 },
+        { name: "Glossy Avocado", count: 2 }
+      ],
+      lv30: [
+        { name: "Large Leek", count: 3 },
+        { name: "Fancy Egg", count: 4 },
+        { name: "Fiery Herb", count: 4 },
+        { name: "Bean Sausage", count: 4 },
+        { name": "Pure Oil", count: 4 },
+        { name: "Greengrass Soybeans", count: 5 },
+        { name: "Glossy Avocado", count: 3 }
+      ],
+      lv60: [
+        { name: "Large Leek", count: 4 },
+        { name: "Fancy Egg", count: 6 },
+        { name: "Fiery Herb", count: 5 },
+        { name: "Bean Sausage", count: 7 },
+        { name: "Pure Oil", count: 6 },
+        { name: "Greengrass Soybeans", count: 7 },
+        { name: "Glossy Avocado", count: 4 },
+        { name: "Slowpoke Tail", count: 2 }
       ]
     }
   },
@@ -2678,16 +2741,16 @@ const POKEMON_DATABASE = {
     mainSkill: "Disguise (Berry Burst)",
     ingredientPools: {
       lv1: [
-        { name: "Soft Potato", count: 1 }
+        { name: "Fancy Apple", count: 1 }
       ],
       lv30: [
         { name: "Fancy Apple", count: 2 },
-        { name: "Soft Potato", count: 2 }
+        { name: "Rousing Coffee", count: 2 }
       ],
       lv60: [
-        { name: "Soothing Cacao", count: 3 },
-        { name: "Fancy Apple", count: 3 },
-        { name: "Soft Potato", count: 4 }
+        { name: "Fancy Apple", count: 4 },
+        { name: "Rousing Coffee", count: 2 },
+        { name: "Tasty Mushroom", count: 2 }
       ]
     }
   },
