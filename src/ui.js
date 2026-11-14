@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=83';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=83';
+} from './state.js?v=84';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=84';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=83';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=83";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=83";
-import { renderIcon } from './icons.js?v=83';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=83';
-import { runSeedOptimizer } from './seedOptimizer.js?v=83';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=83';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=83';
-import { renderComparisonTab } from './comparison_ui.js?v=83';
-import { renderPokedexTab } from './pokedex_ui.js?v=83';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=83';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=83';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=83';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=83';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=84';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=84";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=84";
+import { renderIcon } from './icons.js?v=84';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=84';
+import { runSeedOptimizer } from './seedOptimizer.js?v=84';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=84';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=84';
+import { renderComparisonTab } from './comparison_ui.js?v=84';
+import { renderPokedexTab } from './pokedex_ui.js?v=84';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=84';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=84';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=84';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=84';
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -292,6 +292,15 @@ export function syncAllCompactControls() {
     pill.classList.toggle('active', parseInt(pill.dataset.stacks) === stacks);
   });
 
+  const mobHbStatus = document.getElementById('mob-hb-status');
+  if (mobHbStatus) {
+    mobHbStatus.textContent = mode === 'team' ? 'ON' : 'OFF';
+  }
+  const mobHbCountVal = document.getElementById('mob-hb-count-val');
+  if (mobHbCountVal) {
+    mobHbCountVal.textContent = `+${stacks}`;
+  }
+
   document.querySelectorAll('.pill-level-deltas').forEach(el => {
     el.classList.toggle('active', !!showLevelDeltas);
   });
@@ -375,6 +384,26 @@ export function initGlobalBuffControls() {
         e.preventDefault();
         const stacks = parseInt(hbStackBtn.dataset.stacks) || 0;
         setTeammateHBStacks(stacks);
+        syncAllCompactControls();
+        refreshActiveTab();
+        return;
+      }
+
+      // Mobile HB Stepper minus/plus
+      const mobMinus = e.target.closest('#mob-hb-minus');
+      if (mobMinus) {
+        e.preventDefault();
+        const cur = getTeammateHBStacks();
+        setTeammateHBStacks(Math.max(0, cur - 1));
+        syncAllCompactControls();
+        refreshActiveTab();
+        return;
+      }
+      const mobPlus = e.target.closest('#mob-hb-plus');
+      if (mobPlus) {
+        e.preventDefault();
+        const cur = getTeammateHBStacks();
+        setTeammateHBStacks(Math.min(4, cur + 1));
         syncAllCompactControls();
         refreshActiveTab();
         return;
@@ -2323,13 +2352,13 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const directStr = Math.round(directNum).toLocaleString();
     const zoneStr = Math.round(zoneStrNum).toLocaleString();
     const zonePct = Number(zoneComp.bAvg || 0).toFixed(1);
-    mainChips = `<span class="font-bold text-blue-700">+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">+${zoneStr} Berry Zone Str (${zonePct}% Boost)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">${renderIcon('orbit', { size: 12, className: 'icon-purple' })}+${zoneStr} Berry Zone Str (${zonePct}% Boost)</span>`;
   } else if (skillLower.includes('bad dreams')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const directNum = (strComp && Number.isFinite(Number(strComp.rawStr))) ? Number(strComp.rawStr) : (row.dailySkillStr || 0);
     const directStr = Math.floor(directNum).toLocaleString();
     const drainEn = Math.abs(Number(energyComp?.dailyYield) || 0).toFixed(1);
-    mainChips = `<span class="font-bold text-blue-700">+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">-${drainEn} Energy (Drain Non-Dark)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">${renderIcon('heartPulse', { size: 12, className: 'icon-rose' })}-${drainEn} Energy (Drain Non-Dark)</span>`;
   } else if (skillLower.includes('lunar blessing')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const selfBerryComp = yields.find(y => y.type === 'berries_self');
@@ -2340,10 +2369,11 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
       ? Number(selfBerryComp.skillBerryStrength)
       : (row.dailySkillStr || 0);
     const berryStr = Math.floor(berryStrNum).toLocaleString();
+    const berryName = (row.stats?.berry || row.berry || 'Mago').toLowerCase();
     const teamPart = (teamBerryComp && Number(teamBerryComp.dailyYield) > 0)
-      ? `<span class="text-gray-300">&middot;</span><span class="text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200">+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
+      ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
       : '';
-    mainChips = `<span class="font-bold text-green-700">+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200">+${berryCount} Harvested Berries (+${berryStr} Str)</span>${teamPart}`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${renderIcon('heartPulse', { size: 12, className: 'icon-emerald' })}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} Harvested Berries (+${berryStr} Str)</span>${teamPart}`;
   } else if (skillLower.includes('bulk up') || skillLower.includes('cooking assist')) {
     const ingComp = yields.find(y => y.type === 'ingredients');
     const tastyComp = yields.find(y => y.isTasty || y.type === 'tasty_chance' || (y.formatted && (y.formatted.includes('Crit Rate') || y.formatted.includes('Tasty Chance'))));
@@ -2351,7 +2381,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const ingStrNum = (ingComp && Number.isFinite(Number(ingComp.rawStr))) ? Number(ingComp.rawStr) : (row.dailySkillStr || 0);
     const ingStr = Math.floor(ingStrNum).toLocaleString();
     const critPct = Number(tastyComp?.dailyYield || 0).toFixed(1);
-    mainChips = `<span class="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">+${ingCount} Ingredients (+${ingStr} Str)</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">+${critPct}% Crit Rate</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200"><img src="assets/skills/main_skill.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Ingredients"/>+${ingCount} Ingredients (+${ingStr} Str)</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">${renderIcon('sparkle', { size: 12, className: 'icon-purple' })}+${critPct}% Crit Rate</span>`;
   } else {
     mainChips = fallbackYieldsHtml;
   }
@@ -3839,23 +3869,33 @@ function renderSubskillPool() {
   if (!pool) return;
   pool.innerHTML = '';
 
-  const poolHeader = document.createElement('div');
-  poolHeader.style.display = 'flex';
-  poolHeader.style.justifyContent = 'space-between';
-  poolHeader.style.alignItems = 'center';
-  poolHeader.style.marginBottom = '6px';
-  poolHeader.innerHTML = `
-    <span style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.04em;">Subskills (Lv. 10 - 100)</span>
-    <button type="button" class="subskill-pool-clear-btn" style="font-size:0.72rem; padding:2px 8px; color:#ef4444; background:#fef2f2; border:1px solid #fecaca; border-radius:4px; font-weight:600; cursor:pointer;">Clear All</button>
-  `;
-  const clearBtn = poolHeader.querySelector('.subskill-pool-clear-btn');
-  if (clearBtn) {
-    clearBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      clearAddMonSubskills();
+  // Render 5 milestone slots (Lv. 10, 25, 50, 70, 80)
+  const slotsContainer = document.getElementById('add-mon-milestone-slots');
+  if (slotsContainer) {
+    slotsContainer.innerHTML = [10, 25, 50, 70, 80].map(lvl => {
+      const assigned = selectedSubskills[lvl];
+      if (assigned) {
+        return `<div class="sub-slot-pill assigned" data-lvl="${lvl}" title="Tap to remove ${assigned} from Lv. ${lvl}">
+          <span class="sub-slot-lvl">Lv.${lvl}</span>
+          <span class="sub-slot-name">${assigned}</span>
+          <span class="sub-slot-x">&times;</span>
+        </div>`;
+      }
+      return `<div class="sub-slot-pill empty" data-lvl="${lvl}">
+        <span class="sub-slot-lvl">Lv.${lvl}</span>
+        <span class="sub-slot-name">Empty</span>
+      </div>`;
+    }).join('');
+
+    slotsContainer.querySelectorAll('.sub-slot-pill.assigned').forEach(p => {
+      p.addEventListener('click', () => {
+        const lvl = parseInt(p.dataset.lvl);
+        selectedSubskills[lvl] = null;
+        renderSubskillPool();
+        updateAddMonPreview();
+      });
     });
   }
-  pool.appendChild(poolHeader);
 
   // Group by Effect
   const subskillGroups = {
@@ -3885,8 +3925,8 @@ function renderSubskillPool() {
 
   Object.entries(subskillGroups).forEach(([groupName, skills]) => {
     const groupDiv = document.createElement('div');
-    groupDiv.style.marginBottom = '8px';
-    groupDiv.innerHTML = `<div style="font-size:0.7rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase;">${groupName}</div>`;
+    groupDiv.style.marginBottom = '10px';
+    groupDiv.innerHTML = `<div style="font-size:0.72rem; font-weight:800; color:#64748b; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.02em;">${groupName}</div>`;
     const chipContainer = document.createElement('div');
     chipContainer.style.display = 'flex';
     chipContainer.style.flexWrap = 'wrap';
@@ -3894,21 +3934,27 @@ function renderSubskillPool() {
 
     skills.forEach(skill => {
       const chip = document.createElement('div');
-      chip.style.padding = '4px 8px';
+      chip.className = 'subskill-pool-chip';
+      chip.style.padding = '6px 10px';
       chip.style.borderRadius = '12px';
-      chip.style.fontSize = '0.75rem';
+      chip.style.fontSize = '0.78rem';
       chip.style.fontWeight = 'bold';
       chip.style.cursor = 'pointer';
+      chip.style.touchAction = 'manipulation';
+      chip.style.userSelect = 'none';
+      chip.style.display = 'inline-flex';
+      chip.style.alignItems = 'center';
+      chip.style.minHeight = '32px';
 
       const rStyle = styles[rarityColors[skill]];
       const usedLvl = usedMap[skill];
 
       if (usedLvl) {
         chip.style.background = rStyle.bg;
-        chip.style.border = `1px solid ${rStyle.border}`;
+        chip.style.border = `1.5px solid ${rStyle.border}`;
         chip.style.color = rStyle.text;
         chip.style.boxShadow = '0 0 0 2px #3b82f6';
-        chip.innerHTML = `<span style="background:#3b82f6; color:white; padding:1px 4px; border-radius:4px; margin-right:4px;">Lv. ${usedLvl}</span>${skill}`;
+        chip.innerHTML = `<span style="background:#3b82f6; color:white; padding:2px 5px; border-radius:4px; margin-right:5px; font-size:0.7rem; font-weight:800;">Lv.${usedLvl}</span>${skill}`;
       } else {
         chip.style.background = rStyle.bg;
         chip.style.border = `1px solid ${rStyle.border}`;

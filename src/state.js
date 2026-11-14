@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=83";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=83";
+import { calcProduction } from "./calculator.js?v=84";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=84";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -875,35 +875,6 @@ export async function loadRoster() {
           }
         }
       });
-      if (!globalData.some(m => (m.Pokemon || '').toLowerCase() === 'mismagius')) {
-        globalData.push({
-          id: 'mon_mismagius_default_' + Date.now(),
-          Pokemon: 'Mismagius',
-          Nickname: 'Sorceress',
-          Level: 50,
-          Nature: 'Sassy',
-          Evolutions: 1,
-          'Skill Seeds': 0,
-          'Ingredient A': 'Soft Potato',
-          'Ingredient B': 'Rousing Coffee',
-          'Ingredient C': 'Soft Potato',
-          Subskills: JSON.stringify([
-            { level: 10, name: 'Skill Trigger M' },
-            { level: 25, name: 'Helping Speed M' },
-            { level: 50, name: 'Skill Trigger S' },
-            { level: 70, name: 'Helping Bonus' },
-            { level: 80, name: 'Inventory Up L' }
-          ]),
-          Status: 'Current',
-          Specialty: 'Skills',
-          Dex: 429,
-          'National Dex #': 429,
-          'Amount A': 14.8,
-          'Amount B': 29.6,
-          'Amount C': 59.2
-        });
-        requiresSave = true;
-      }
       if (requiresSave) {
         saveRoster();
       }

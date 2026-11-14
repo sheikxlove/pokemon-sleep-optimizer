@@ -8,13 +8,13 @@ import {
   stopTeamOptimizer,
   getIsOptimizerRunning,
   getSpecialFlag
-} from './teamOptimizer.js?v=83';
+} from './teamOptimizer.js?v=84';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=83';
+} from './excelParser.js?v=84';
 import {
   ISLAND_DB,
   currentIsland,
@@ -26,18 +26,18 @@ import {
   getBenchmarkLevel,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=83';
-import { getPokemonStats } from './pokemonData.js?v=83';
-import { renderIcon } from './icons.js?v=83';
-import { escapeHtml, recipeSlugify } from './ui.js?v=83';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=83';
-import { simulateTeam } from './teamAnalysis.js?v=83';
+} from './state.js?v=84';
+import { getPokemonStats } from './pokemonData.js?v=84';
+import { renderIcon } from './icons.js?v=84';
+import { escapeHtml, recipeSlugify } from './ui.js?v=84';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=84';
+import { simulateTeam } from './teamAnalysis.js?v=84';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=83';
+} from './eventPlanner.js?v=84';
 
 // Local UI state for Optimizer
 let optState = {
@@ -277,7 +277,7 @@ function renderMemberBreakdown(b) {
     skillName: dp?.skill?.skillName || 'Main Skill',
     skillLevel: dp?.skill?.skillLevel || 6,
     procsCount: dp?.skill?.procs || '0.00',
-    baseSkillChipsHtml: `<span class="rx-val-chip str">+${fmt(b.skill)} Str</span>`,
+    baseSkillChipsHtml: `<span class="rx-val-chip str">${renderIcon('zap', { size: 11, className: 'icon-amber inline mr-0.5' })}+${fmt(b.skill)} Str</span>`,
     berryBurstStripHtml: '',
     incomingChipsHtml: ''
   };
@@ -815,7 +815,9 @@ function renderPinModal(currentRoster) {
       <div class="modal-content" style="max-width:650px; width:95%; max-height:85vh; display:flex; flex-direction:column;">
         <div class="modal-header">
           <h3>Pin Pokémon for Team (Up to 4)</h3>
-          <button type="button" class="close-btn" id="opt-close-pin-modal">&times;</button>
+          <button type="button" class="modal-close-btn" id="opt-close-pin-modal" aria-label="Close" title="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
         <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0;">
           Select 1 to 4 Pokémon from your box to permanently lock into the optimizer's team search.
@@ -848,7 +850,9 @@ function renderExcludeModal(currentRoster) {
       <div class="modal-content" style="max-width:650px; width:95%; max-height:85vh; display:flex; flex-direction:column;">
         <div class="modal-header">
           <h3>Exclude Pokémon from Team Search</h3>
-          <button type="button" class="close-btn" id="opt-close-exclude-modal">&times;</button>
+          <button type="button" class="modal-close-btn" id="opt-close-exclude-modal" aria-label="Close" title="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
         <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0;">
           Select any Pokémon to exclude completely from team consideration.

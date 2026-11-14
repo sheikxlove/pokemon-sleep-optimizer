@@ -72,16 +72,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=83';
-import { renderIcon } from './icons.js?v=83';
-import { getBerryStrength } from './berryData.js?v=83';
+} from './pokemonData.js?v=84';
+import { renderIcon } from './icons.js?v=84';
+import { getBerryStrength } from './berryData.js?v=84';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=83';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=83';
+} from './eventPlanner.js?v=84';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=84';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -537,19 +537,19 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
            if (cleanSkillName === "Bad Dreams" || rawSkill.includes("Bad Dreams") || compSkillValue < 0) {
              compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} ${compDailyYield.toFixed(1)} Energy (Drain Non-Dark)`;
            } else if (cleanSkillName === "Lunar Blessing") {
-             compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)</span>`;
            } else if (cleanSkillName === "Energy for Everyone S" || cleanSkillName === "Berry Juice") {
-             const selfEnergy = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Self)`;
-             const teamEnergy = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${(compDailyYield * 4).toFixed(1)} Energy (Team)`;
+             const selfEnergy = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Self)</span>`;
+             const teamEnergy = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${(compDailyYield * 4).toFixed(1)} Energy (Team)</span>`;
              compFormatted = `${selfEnergy}<br>${teamEnergy}`;
            } else if (cleanSkillName === "Heal Pulse" || rawSkill.includes("Heal Pulse")) {
              targetLabel = "Target: Lowest Energy Teammates";
-             compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)</span>`;
            } else if (cleanSkillName === "Energizing Cheer S" || rawSkill.includes("Energizing Cheer") || rawSkill.includes("Nuzzle")) {
              targetLabel = "Target: 1 Random Teammate";
-             compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy</span>`;
            } else {
-             compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy</span>`;
            }
          } else if (compSkillType === "dream_shards") {
            compFormatted = `${renderIcon('gem', { className: 'icon-sky' })} +${Math.floor(compDailyYield).toLocaleString()} Shards`;
@@ -559,7 +559,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               dailySkillStrength += rawStr;
               skillBerriesSelf += compDailyYield;
               skillBerryStrength += rawStr;
-              const selfBerriesFormatted = `<img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:20px;height:20px;vertical-align:middle;margin-right:2px;" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
+              const selfBerriesFormatted = `<img src="assets/berries/${berryName.toLowerCase()}.png" style="width:20px;height:20px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
               skillYields.push({ 
                 type: compSkillType + "_self", 
                 value: compSkillValue, 
@@ -572,7 +572,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               if (compTeamBonus > 0) {
                 const teamDailyYield = compTeamBonus * 4 * expectedSkills;
                 skillBerriesTeam += teamDailyYield;
-                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('cherry', { className: 'icon-rose' })} +${teamDailyYield.toFixed(1)} Team Berries (Strength varies)</span>`;
+                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" style="width:18px;height:18px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/> +${teamDailyYield.toFixed(1)} Team Berries (Strength varies)</span>`;
                 skillYields.push({ 
                   type: compSkillType + "_team", 
                   value: compTeamBonus * 4, 
@@ -587,12 +587,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const rawStr = compDailyYield * berryStrength * areaBonusMult;
              compRawStr = rawStr;
              dailySkillStrength += rawStr;
-             compFormatted = `<img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:2px;" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
+             compFormatted = `<img src="assets/berries/${berryName.toLowerCase()}.png" style="width:22px;height:22px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
            }
          } else if (compSkillType === "item_proc") {
               const cn = component.component_name;
               if (cleanSkillName === "Berry Juice" || cn.includes("Berry Juice") || (levelData && levelData.value && levelData.value.item === "drink")) {
-                compFormatted = `+${compDailyYield.toFixed(1)} Berry Juice`;
+                compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Berry Juice</span>`;
               } else if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
                 const expectedHelps = cleanSkillName.includes("Helpful") ? compDailyYield * 0.20 : compDailyYield;
                 

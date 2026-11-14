@@ -2669,6 +2669,274 @@ main {
   border-color: #2563eb;
 }
 
+/* Universal Modal Close Button (Clean SVG Circle) */
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.modal-close-btn:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #ef4444;
+}
+
+/* Add / Edit Mon Modal Live Preview Bar */
+.add-mon-live-preview-bar {
+  background: #1e293b;
+  color: #ffffff;
+  padding: 10px 14px;
+  flex-shrink: 0;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 1px solid #334155;
+}
+
+.add-mon-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.preview-tile {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.preview-tile-total {
+  background: rgba(6, 78, 59, 0.35);
+  border-color: #059669;
+}
+
+.preview-tile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.preview-tile-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-tile-rate {
+  font-size: 0.68rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.preview-tile-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.preview-berry-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.preview-stat-values {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.preview-val-main {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.preview-tile-berry .preview-val-main {
+  color: #facc15;
+}
+
+.preview-tile-skill .preview-val-main {
+  color: #60a5fa;
+}
+
+.preview-val-sub {
+  font-size: 0.72rem;
+  color: #4ade80;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.preview-ing-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.preview-ing-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.preview-ing-icons img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.preview-total-val {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #4ade80;
+  line-height: 1.2;
+}
+
+/* Add Mon Form Columns & Field Layout */
+.add-mon-form-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px 4px;
+}
+
+.add-mon-evos-seeds-row {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.add-mon-subskills-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.add-mon-subskills-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.add-mon-clear-btn {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  color: #ef4444;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.add-mon-clear-btn:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+/* Milestone Slots Preview Strip */
+.add-mon-milestone-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px;
+  margin-bottom: 2px;
+}
+
+.sub-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: default;
+}
+
+.sub-slot-pill.assigned {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+.sub-slot-pill.assigned:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.sub-slot-lvl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.sub-slot-pill.assigned .sub-slot-lvl {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.sub-slot-x {
+  font-size: 0.85rem;
+  margin-left: 2px;
+  opacity: 0.7;
+}
+
+.add-mon-subskill-pool {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.subskill-pool-chip {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.subskill-pool-chip:active {
+  transform: scale(0.96);
+}
+
 /* NEW TRIGGER CARDS AND MODALS */
 .trigger-card {
   display: flex;
@@ -4821,8 +5089,14 @@ main {
   .mob-front-meal-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .mob-front-meal-row::-webkit-scrollbar {
+    display: none;
   }
 
   .toggle-max-seeds-btn {
@@ -4850,6 +5124,95 @@ main {
     color: #ffffff;
     font-weight: 700;
     box-shadow: 0 1px 3px rgba(245, 158, 11, 0.35);
+  }
+
+  .mob-hb-control-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 2px 6px;
+    min-height: 36px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  .mob-hb-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+
+  .mob-hb-mode-btn .mob-hb-badge {
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+  }
+
+  .mob-hb-mode-btn.active {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .mob-hb-mode-btn.active .mob-hb-badge {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
+  }
+
+  .mob-hb-stepper {
+    display: inline-flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .mob-hb-stepper-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mob-hb-stepper-btn:hover,
+  .mob-hb-stepper-btn:active {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+
+  .mob-hb-count {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #1e293b;
+    min-width: 18px;
+    text-align: center;
+    user-select: none;
   }
 
   .mob-quick-sort-strip {
@@ -5474,6 +5837,81 @@ main {
   .add-mon-form-columns {
     grid-template-columns: 1fr !important;
     gap: 14px !important;
+  }
+
+  .add-mon-preview-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .add-mon-preview-grid .preview-tile {
+    padding: 6px 8px !important;
+  }
+
+  .add-mon-evos-seeds-row {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .add-mon-subskill-pool {
+    max-height: 280px !important;
+  }
+
+  /* Auto Team Generator Mobile Responsiveness & Touch Controls */
+  #team-optimizer-tab {
+    padding-bottom: 84px !important;
+  }
+
+  .team-opt-card {
+    padding: 12px 10px !important;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+
+  .team-opt-ctrl-bar {
+    padding: 8px 10px !important;
+  }
+
+  .opt-team-card {
+    padding: 12px 10px !important;
+  }
+
+  .opt-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .opt-total-score-block {
+    align-items: flex-start;
+    width: 100%;
+    padding-top: 4px;
+    border-top: 1px dashed #e2e8f0;
+  }
+
+  .opt-members-strip {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+  }
+
+  .opt-members-strip .opt-member-card {
+    flex: 0 0 165px !important;
+    min-width: 165px !important;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    padding: 8px 6px !important;
+  }
+
+  .team-opt-compute-footer .team-opt-btn {
+    width: 100% !important;
+    min-height: 44px;
+    font-size: 0.92rem !important;
   }
 
   #eval-benchmark-toggles {

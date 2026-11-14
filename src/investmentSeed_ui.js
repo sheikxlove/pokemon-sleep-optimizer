@@ -17,12 +17,12 @@ import {
   getFamilyIdFromSpecies,
   getEffectiveSpeciesCandy,
   getHBMode
-} from './state.js?v=83';
-import { calcProduction } from './calculator.js?v=83';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=83';
-import { BERRY_DATA } from './berryData.js?v=83';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=83';
-import { renderIcon } from './icons.js?v=83';
+} from './state.js?v=84';
+import { calcProduction } from './calculator.js?v=84';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=84';
+import { BERRY_DATA } from './berryData.js?v=84';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=84';
+import { renderIcon } from './icons.js?v=84';
 
 // ============================================================================
 // 1. CUMULATIVE CANDY EXP TABLE (Levels 1 to 80, calibrated to COST_TABLE)

@@ -11,11 +11,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=83" />
+  <link rel="stylesheet" href="styles.css?v=84" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=83"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=83"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=83"></script>
+  <script type="module" src="src/icons.js?v=84"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=84"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=84"></script>
 </head>
 <body>
   <header class="app-header">
@@ -235,15 +235,27 @@
           </div>
 
           <!-- Front-Screen Active Meal Plan & Max Seeds Bar -->
-          <div class="mob-front-meal-row flex items-center justify-between gap-2">
-            <button type="button" id="btn-quick-meal" class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-lg shadow-sm" onclick="openMealModal()" title="Active Meal Plan">
-              <svg class="w-5 h-5 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M4 8h16"/><path d="M12 4v4"/></svg>
+          <div class="mob-front-meal-row flex items-center justify-between gap-1.5 flex-wrap">
+            <button type="button" id="btn-quick-meal" class="flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg shadow-sm" onclick="openMealModal()" title="Active Meal Plan">
+              <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M4 8h16"/><path d="M12 4v4"/></svg>
               <span class="text-xs font-semibold">Select Meal</span>
             </button>
-            <button type="button" id="toggle-max-seeds" class="toggle-max-seeds-btn flex items-center gap-2 px-3 py-1.5 border border-gray-300 bg-gray-50 text-gray-700 rounded-lg text-xs font-semibold" title="Project main skill at natural maximum skill level">
-              <img src="assets/main_skill_seed.png" class="w-5 h-5 object-contain opacity-60" style="width: 20px; height: 20px;" alt="Seed" />
+            <button type="button" id="toggle-max-seeds" class="toggle-max-seeds-btn flex items-center gap-1.5 px-2.5 py-1.5 border border-gray-300 bg-gray-50 text-gray-700 rounded-lg text-xs font-semibold" title="Project main skill at natural maximum skill level">
+              <img src="assets/main_skill_seed.png" class="w-4 h-4 object-contain opacity-60" style="width: 16px; height: 16px;" alt="Seed" />
               <span>Max Seeds: OFF</span>
             </button>
+            <!-- Mobile Helping Bonus Control (Toggle + Stepper) -->
+            <div class="mob-hb-control-pill flex items-center gap-1 bg-white border border-gray-200 rounded-lg shadow-sm px-1.5 py-1" title="Helping Bonus Controls: Toggle Team Aura vs Solo & Teammate Stacks">
+              <button type="button" id="mob-toggle-hb" class="mob-hb-mode-btn pill-hb-mode active" title="Helping Bonus: Toggle Full Team Aura vs Solo">
+                <span class="mob-hb-badge">HB</span>
+                <span id="mob-hb-status" class="mob-hb-status-text">ON</span>
+              </button>
+              <div class="mob-hb-stepper flex items-center" title="Teammate Helping Bonus Stacks (0 to 4)">
+                <button type="button" class="mob-hb-stepper-btn" id="mob-hb-minus" aria-label="Decrease Helping Bonus">-</button>
+                <span id="mob-hb-count-val" class="mob-hb-count">+0</span>
+                <button type="button" class="mob-hb-stepper-btn" id="mob-hb-plus" aria-label="Increase Helping Bonus">+</button>
+              </div>
+            </div>
           </div>
 
           <!-- Always-Visible Mobile Benchmark Level Strip -->
@@ -1420,61 +1432,70 @@
     <div class="modal-content" style="max-width: 1050px; width: 95%; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <h3 id="add-mon-title">Add New Pokémon</h3>
-        <button id="close-add-modal-btn" class="modal-close-btn">&times;</button>
+        <button id="close-add-modal-btn" class="modal-close-btn" aria-label="Close modal" title="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
-      <!-- Full-Width Live Preview Banner -->
-      <div style="background:#1e293b; color:white; padding:10px 15px; flex-shrink: 0; display:flex; justify-content:space-between; align-items:center;">
-        <div style="display:flex; gap: 20px; flex: 1; align-items:center;">
-          <!-- Berries -->
-          <div style="display:flex; align-items:center; gap:8px;">
-            <img id="live-berry-icon" src="assets/items/sitrusberry.png" style="width:28px;">
-            <div style="display:flex; flex-direction:column;">
-              <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="live-berry-name">Berry</span>
-              <div style="display:flex; align-items:baseline; gap:4px;">
-                <span style="font-size:1.2rem; font-weight:bold; color:#facc15;" id="live-berries">0.0</span>
-                <span style="font-size:0.75rem; color:#4ade80;" id="live-berry-str">+0</span>
+      <!-- Full-Width Responsive Live Preview Banner -->
+      <div class="add-mon-live-preview-bar">
+        <div class="add-mon-preview-grid">
+          <!-- 1. Berry Output Tile -->
+          <div class="preview-tile preview-tile-berry">
+            <div class="preview-tile-header">
+              <span class="preview-tile-label" id="live-berry-name">Berry</span>
+            </div>
+            <div class="preview-tile-body">
+              <img id="live-berry-icon" src="assets/items/sitrusberry.png" class="preview-berry-icon" alt="Berry" onerror="this.src='assets/berries/sitrus.png'">
+              <div class="preview-stat-values">
+                <span class="preview-val-main font-bold" id="live-berries">0.0</span>
+                <span class="preview-val-sub" id="live-berry-str">+0</span>
               </div>
             </div>
           </div>
-          
-          <!-- Skills -->
-          <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px;">
-            <div style="display:flex; flex-direction:column;">
-              <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="live-skill-name">Main Skill</span>
-              <div style="display:flex; align-items:baseline; gap:4px;">
-                <span style="font-size:1.2rem; font-weight:bold; color:#60a5fa;" id="live-skills">0.0</span>
-                <span style="font-size:0.75rem; color:#cbd5e1;" id="live-skill-rate">Rate: 0%</span>
+
+          <!-- 2. Main Skill Tile -->
+          <div class="preview-tile preview-tile-skill">
+            <div class="preview-tile-header">
+              <span class="preview-tile-label" id="live-skill-name">Main Skill</span>
+              <span class="preview-tile-rate" id="live-skill-rate">Rate: 0%</span>
+            </div>
+            <div class="preview-tile-body">
+              <div class="preview-stat-values">
+                <span class="preview-val-main font-bold" id="live-skills">0.0</span>
+                <span class="preview-val-sub">procs/d</span>
               </div>
             </div>
           </div>
-          
-          <!-- Ingredients -->
-          <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px; flex: 1;">
-            <div style="display:flex; flex-direction:column; width:100%;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;">Ingredients</span>
-                <span style="font-size:0.7rem; color:#cbd5e1;" id="live-ing-rate">Rate: 0%</span>
+
+          <!-- 3. Ingredients Tile -->
+          <div class="preview-tile preview-tile-ing">
+            <div class="preview-tile-header">
+              <span class="preview-tile-label">Ingredients</span>
+              <span class="preview-tile-rate" id="live-ing-rate">Rate: 0%</span>
+            </div>
+            <div class="preview-tile-body preview-ing-body">
+              <div id="live-ings" class="preview-ing-icons">
+                <span style="color:#94a3b8; font-size:0.8rem;">--</span>
               </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height: 24px;" id="live-ings">
-                  <span style="color:#94a3b8; font-size:0.8rem;">--</span>
-                </div>
-                <span style="font-size:0.85rem; color:#4ade80; white-space:nowrap;" id="live-ing-str">+0</span>
-              </div>
+              <span class="preview-val-sub" id="live-ing-str">+0</span>
             </div>
           </div>
-        </div>
-        
-        <!-- Total -->
-        <div style="display:flex; flex-direction:column; align-items:flex-end; border-left:1px solid #334155; padding-left:20px; min-width: 120px;">
-          <div style="font-size:0.75rem; color:#cbd5e1; font-weight:bold;">TOTAL STRENGTH</div>
-          <div style="font-size:1.5rem; font-weight:bold; color:#4ade80;" id="live-str">0</div>
+
+          <!-- 4. Total Strength Tile -->
+          <div class="preview-tile preview-tile-total">
+            <div class="preview-tile-header">
+              <span class="preview-tile-label">TOTAL STRENGTH</span>
+            </div>
+            <div class="preview-tile-body preview-total-body">
+              <span class="preview-total-val" id="live-str">0</span>
+            </div>
+          </div>
         </div>
       </div>
       
-      <div style="overflow-y: auto; flex: 1; padding: 0 5px;">
-        <div class="add-mon-form-columns" style="display: grid; grid-template-columns: minmax(500px, 1.5fr) minmax(350px, 1fr); gap: 20px; padding: 15px 0;">
+      <div style="overflow-y: auto; overflow-x: hidden; flex: 1; padding: 0 5px; box-sizing: border-box; width: 100%;">
+        <div class="add-mon-form-columns">
         <!-- Left Column: Config & Live Preview -->
         <div style="display: flex; flex-direction: column; gap: 15px;">
           <!-- Basic Info -->
@@ -1541,25 +1562,25 @@
           </div>
           
           <!-- Evos / Seeds -->
-          <div style="display:flex; gap:15px;">
+          <div class="add-mon-evos-seeds-row" style="display:flex; gap:15px;">
             <div style="flex:1;">
               <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Prior Evolutions</label>
-              <div id="add-mon-evos-grid" style="display:flex; gap:5px; margin-top:5px;">
-                <button class="evo-btn active" data-val="0">0</button>
-                <button class="evo-btn" data-val="1" style="display:none;">1</button>
-                <button class="evo-btn" data-val="2" style="display:none;">2</button>
+              <div id="add-mon-evos-grid" style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
+                <button type="button" class="evo-btn active" data-val="0">0</button>
+                <button type="button" class="evo-btn" data-val="1" style="display:none;">1</button>
+                <button type="button" class="evo-btn" data-val="2" style="display:none;">2</button>
               </div>
             </div>
             <div style="flex:1;">
               <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Skill Seeds</label>
               <div id="add-mon-seeds-grid" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;">
-                <button class="seed-btn active" data-val="0">0</button>
-                <button class="seed-btn" data-val="1">1</button>
-                <button class="seed-btn" data-val="2">2</button>
-                <button class="seed-btn" data-val="3">3</button>
-                <button class="seed-btn" data-val="4">4</button>
-                <button class="seed-btn" data-val="5">5</button>
-                <button class="seed-btn" data-val="6">6</button>
+                <button type="button" class="seed-btn active" data-val="0">0</button>
+                <button type="button" class="seed-btn" data-val="1">1</button>
+                <button type="button" class="seed-btn" data-val="2">2</button>
+                <button type="button" class="seed-btn" data-val="3">3</button>
+                <button type="button" class="seed-btn" data-val="4">4</button>
+                <button type="button" class="seed-btn" data-val="5">5</button>
+                <button type="button" class="seed-btn" data-val="6">6</button>
               </div>
             </div>
           </div>
@@ -1574,20 +1595,20 @@
         </div>
         
         <!-- Right Column: Subskills -->
-        <div style="display: flex; flex-direction: column; gap: 15px;">
-          <!-- Subskills -->
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Subskills</label>
-              <button id="add-mon-clear-subskills-btn" type="button" class="secondary-btn" style="font-size:0.75rem; padding:2px 8px; color:#ef4444; border:1px solid #fecaca; background:#fef2f2; border-radius:4px; cursor:pointer; font-weight:600;">Clear All</button>
-            </div>
-            
-            <!-- Subskill Pool -->
-            <div id="subskill-pool" style="display:flex; flex-direction:column; gap:12px; margin-top:5px; max-height:100%; overflow-y:auto; padding:10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
-              <!-- Tiered Chips injected via JS -->
-            </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <!-- Subskills Header -->
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Subskills (Lv. 10 - 100)</label>
+            <button id="add-mon-clear-subskills-btn" type="button" class="secondary-btn" style="font-size:0.75rem; padding:3px 10px; color:#ef4444; border:1px solid #fecaca; background:#fef2f2; border-radius:6px; cursor:pointer; font-weight:700;">Clear All</button>
           </div>
+
+          <!-- Selected Milestone Slots Strip -->
+          <div id="add-mon-milestone-slots" class="add-mon-milestone-strip"></div>
           
+          <!-- Subskill Pool -->
+          <div id="subskill-pool" class="add-mon-subskill-pool">
+            <!-- Tiered Chips injected via JS -->
+          </div>
         </div>
         </div>
       </div>
@@ -1921,9 +1942,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=83"></script>
-  <script src="candies.js?v=83"></script>
-  <script type="module" src="src/main.js?v=83"></script>
+  <script src="recipes.js?v=84"></script>
+  <script src="candies.js?v=84"></script>
+  <script type="module" src="src/main.js?v=84"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
