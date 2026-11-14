@@ -8,13 +8,13 @@ import {
   stopTeamOptimizer,
   getIsOptimizerRunning,
   getSpecialFlag
-} from './teamOptimizer.js?v=84';
+} from './teamOptimizer.js?v=88';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=84';
+} from './excelParser.js?v=88';
 import {
   ISLAND_DB,
   currentIsland,
@@ -26,18 +26,18 @@ import {
   getBenchmarkLevel,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=84';
-import { getPokemonStats } from './pokemonData.js?v=84';
-import { renderIcon } from './icons.js?v=84';
-import { escapeHtml, recipeSlugify } from './ui.js?v=84';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=84';
-import { simulateTeam } from './teamAnalysis.js?v=84';
+} from './state.js?v=88';
+import { getPokemonStats } from './pokemonData.js?v=88';
+import { renderIcon } from './icons.js?v=88';
+import { escapeHtml, recipeSlugify } from './ui.js?v=88';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=88';
+import { simulateTeam } from './teamAnalysis.js?v=88';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=84';
+} from './eventPlanner.js?v=88';
 
 // Local UI state for Optimizer
 let optState = {
@@ -449,7 +449,7 @@ export function renderTeamOptimizer() {
 
   const currentRoster = getCurrentRoster();
   const isCamp = getIsGoodCampActive();
-  const isRunning = getIsOptimizerRunning();
+  const isRunning = getIsOptimizerRunning() || !!optState.progressInfo;
 
   const targetIsland = currentIsland || optState.selectedIsland || 'Greengrass Isle';
   optState.selectedIsland = targetIsland;
@@ -1073,7 +1073,7 @@ function attachOptimizerListeners(container, currentRoster) {
   const runBtn = container.querySelector('#team-opt-run-btn');
   if (runBtn) {
     runBtn.addEventListener('click', () => {
-      startOptimization(currentRoster);
+      startOptimization(getCurrentRoster());
     });
   }
   const stopBtn = container.querySelector('#team-opt-stop-btn');
@@ -1086,7 +1086,12 @@ function attachOptimizerListeners(container, currentRoster) {
   }
 }
 
-function startOptimization(currentRoster) {
+function startOptimization(passedRoster) {
+  const currentRoster = (passedRoster && passedRoster.length > 0) ? passedRoster : getCurrentRoster();
+  if (!currentRoster || currentRoster.length === 0) {
+    alert('No Pokémon found in your roster. Please add Pokémon to your Box first.');
+    return;
+  }
   const targetIsland = currentIsland || optState.selectedIsland || 'Greengrass Isle';
   const effectiveFavBerries = (typeof getActiveFavoriteBerries === 'function' && getActiveFavoriteBerries().length > 0)
     ? getActiveFavoriteBerries()

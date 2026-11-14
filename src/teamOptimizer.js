@@ -19,22 +19,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=84';
-import { getBerryStrength } from './berryData.js?v=84';
+} from './calculator.js?v=88';
+import { getBerryStrength } from './berryData.js?v=88';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=84';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=84';
+} from './pokemonData.js?v=88';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=88';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=84';
-import { getVal } from './excelParser.js?v=84';
+} from './eventPlanner.js?v=88';
+import { getVal } from './excelParser.js?v=88';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -840,6 +840,7 @@ self.onmessage = function(e) {
 
   const F_STRIDE = 80;
   const I_STRIDE = 16;
+  const NUM_INGREDIENTS = 20;
   const dracoExtraSelfBerries = Number(eonDracoExtraSelf) || 0;
   const hpBoostedPerTargetTbl = Array.isArray(eonHealPulseBoostTable) ? eonHealPulseBoostTable : [0, 1, 2, 2, 3, 4, 4];
   const hpBasePerTargetTbl = Array.isArray(eonHealPulseBaseTable) ? eonHealPulseBaseTable : [0, 1, 2, 2, 3, 4, 4];
@@ -1725,7 +1726,11 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     });
     if (eligiblePool.length < 5) {
       isOptimizerRunning = false;
-      if (onDone) onDone({ topTeams: [], totalChecked: 0, durationMs: 0 });
+      if (onError) {
+        onError(new Error(`At least 5 eligible Pokémon are needed to generate a team (found ${eligiblePool.length}). Check your exclusions or add more Pokémon to your Box.`));
+      } else if (onDone) {
+        onDone({ topTeams: [], totalChecked: 0, durationMs: 0 });
+      }
       return;
     }
 
@@ -1903,7 +1908,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       };
 
       worker.onerror = function (err) {
-        console.error('Worker error:', err);
+        console.error('Worker error details:', err.message, 'line:', err.lineno, 'col:', err.colno, err);
         completedWorkers++;
         if (completedWorkers >= numWorkers) {
           finalizeOptimizer();
