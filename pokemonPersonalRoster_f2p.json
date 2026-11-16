@@ -944,25 +944,5 @@
     "Amount C": 0,
     "Specialty": "Ingredients",
     "Dex": 711
-  },
-  {
-    "id": "mon_mismagius_default_1794532633827",
-    "Pokemon": "Mismagius",
-    "Nickname": "Sorceress",
-    "Level": 50,
-    "Nature": "Sassy",
-    "Evolutions": 1,
-    "Skill Seeds": 0,
-    "Ingredient A": "Soft Potato",
-    "Ingredient B": "Rousing Coffee",
-    "Ingredient C": "Soft Potato",
-    "Subskills": "[{\"level\":10,\"name\":\"Skill Trigger M\"},{\"level\":25,\"name\":\"Helping Speed M\"},{\"level\":50,\"name\":\"Skill Trigger S\"},{\"level\":70,\"name\":\"Helping Bonus\"},{\"level\":80,\"name\":\"Inventory Up L\"}]",
-    "Status": "Current",
-    "Specialty": "Skills",
-    "Dex": 429,
-    "National Dex #": 429,
-    "Amount A": 14.8,
-    "Amount B": 29.6,
-    "Amount C": 59.2
   }
 ]

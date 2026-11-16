@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=88';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=89';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1359,7 +1359,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Soothing Cacao",
-          "count": 2
+          "count": 1
         }
       ],
       "lvl60": [
@@ -2500,22 +2500,22 @@ export const POKEMON_BASE_STATS = {
           "count": 2
         },
         {
-          "name": "Large Leek",
-          "count": 1
+          "name": "Rousing Coffee",
+          "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Large Leek",
-          "count": 2
+          "name": "Fancy Egg",
+          "count": 4
         },
         {
           "name": "Rousing Coffee",
-          "count": 2
+          "count": 3
         },
         {
-          "name": "Fancy Egg",
-          "count": 4
+          "name": "Large Leek",
+          "count": 2
         }
       ]
     }
@@ -3509,31 +3509,31 @@ export const POKEMON_BASE_STATS = {
     "ingredients": {
       "lvl1": [
         {
-          "name": "Moomoo Milk",
+          "name": "Fancy Egg",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Fancy Egg",
           "count": 2
         },
         {
-          "name": "Moomoo Milk",
-          "count": 2
+          "name": "Large Leek",
+          "count": 1
         }
       ],
       "lvl60": [
         {
-          "name": "Bean Sausage",
-          "count": 3
+          "name": "Fancy Egg",
+          "count": 4
         },
         {
-          "name": "Soft Potato",
-          "count": 3
+          "name": "Large Leek",
+          "count": 2
         },
         {
-          "name": "Moomoo Milk",
+          "name": "Honey",
           "count": 4
         }
       ]

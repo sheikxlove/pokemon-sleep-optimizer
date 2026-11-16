@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=88';
+import { simulateTeam } from './teamAnalysis.js?v=89';
 import { 
   globalData, 
   getAccountKey, 
@@ -19,11 +19,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=88';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=88';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=88';
-import { renderIcon } from './icons.js?v=88';
-import { calcProduction } from './calculator.js?v=88';
+} from './state.js?v=89';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=89';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=89';
+import { renderIcon } from './icons.js?v=89';
+import { calcProduction } from './calculator.js?v=89';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -43,8 +43,8 @@ import {
   getEventSummaryBadges,
   getEffectiveEventConfigForTab,
   getGlobalEventConfig
-} from './eventPlanner.js?v=88';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=88';
+} from './eventPlanner.js?v=89';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=89';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
