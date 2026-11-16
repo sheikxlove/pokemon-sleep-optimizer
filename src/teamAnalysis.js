@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=89';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=89';
-import { getBerryStrength } from './berryData.js?v=89';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=89';
-import { renderIcon } from './icons.js?v=89';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=89';
+} from './calculator.js?v=90';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=90';
+import { getBerryStrength } from './berryData.js?v=90';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=90';
+import { renderIcon } from './icons.js?v=90';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=90';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=89';
+} from './eventPlanner.js?v=90';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE

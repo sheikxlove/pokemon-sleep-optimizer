@@ -514,6 +514,12 @@ const DEFAULT_CANDY_INVENTORY = [
     "count": 9
   },
   {
+    "dex": 546,
+    "species": "Cottonee",
+    "familyId": "cottonee_family",
+    "count": 0
+  },
+  {
     "dex": 557,
     "species": "Dwebble",
     "familyId": "dwebble_family",

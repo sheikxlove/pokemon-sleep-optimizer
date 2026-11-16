@@ -3,8 +3,8 @@
 // 4. ROBUST NULL-SAFE EXCEL FILE PARSER
 // ============================================================================
 
-import { globalData, setGlobalData } from './state.js?v=89';
-import { getPokemonStats } from './pokemonData.js?v=89';
+import { globalData, setGlobalData } from './state.js?v=90';
+import { getPokemonStats } from './pokemonData.js?v=90';
 function refreshUIAfterDataLoad() {
   if (typeof window !== 'undefined') {
     if (typeof window.renderApp === 'function') window.renderApp();

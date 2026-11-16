@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=89';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=89';
+} from './state.js?v=90';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=90';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=89';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=89";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=89";
-import { renderIcon } from './icons.js?v=89';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=89';
-import { runSeedOptimizer } from './seedOptimizer.js?v=89';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=89';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=89';
-import { renderComparisonTab } from './comparison_ui.js?v=89';
-import { renderPokedexTab } from './pokedex_ui.js?v=89';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=89';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=89';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=89';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=89';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=90';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=90";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=90";
+import { renderIcon } from './icons.js?v=90';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=90';
+import { runSeedOptimizer } from './seedOptimizer.js?v=90';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=90';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=90';
+import { renderComparisonTab } from './comparison_ui.js?v=90';
+import { renderPokedexTab } from './pokedex_ui.js?v=90';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=90';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=90';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=90';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=90';
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -2331,7 +2331,7 @@ function formatBoxLevelBadge(baseLvl, simLvl, isBenchCurrent) {
   const safeBase = parseInt(baseLvl) || 1;
   const safeSim = parseInt(simLvl) || safeBase;
   if (!isBenchCurrent && safeSim > safeBase) {
-    return `<span class="bg-blue-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded mob-card-lvl-badge proj">Lv. ${safeBase} &#8594; ${safeSim} [PROJ]</span>`;
+    return `<span class="bg-blue-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded mob-card-lvl-badge proj">Lv. ${safeBase} &#8594; ${safeSim}</span>`;
   }
   return `<span class="bg-gray-800 text-white text-[11px] font-bold px-1.5 py-0.5 rounded mob-card-lvl-badge">Lv. ${safeBase}</span>`;
 }
@@ -3058,7 +3058,7 @@ export function renderRosterTable(data) {
               <!-- Row 1: Nickname and Level -->
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <strong style="font-size:0.92rem; color:#1e293b; line-height:1.1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px;">${row.nickname}</strong>
-                <span style="font-size:0.75rem; color:#64748b; font-weight:bold; line-height:1.1; white-space:nowrap;">Lv. ${row.level} ${row.simLvl > row.level ? `<span style="color:#2563eb;">(Proj. ${row.simLvl})</span>` : ''}</span>
+                <span style="font-size:0.75rem; color:#64748b; font-weight:bold; line-height:1.1; white-space:nowrap;">Lv. ${row.level}${row.simLvl > row.level ? ` <span style="color:#2563eb;">&rarr; ${row.simLvl}</span>` : ''}</span>
                 ${eventBadgesHTML}
               </div>
               <!-- Row 2: Ingredients and Nature -->

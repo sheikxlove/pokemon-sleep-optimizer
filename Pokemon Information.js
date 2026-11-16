@@ -2403,6 +2403,31 @@ const POKEMON_DATABASE = {
       ]
     }
   },
+  "Whimsicott": {
+    pokedexNumber: 547,
+    sleepType: "Snoozing",
+    specialty: "Ingredients",
+    berryType: "Pecha Berry",
+    berryYieldCount: 1,
+    helpFrequency: 2400,
+    baseCarryLimit: 22,
+    baseIngredientDropRate: 0.199,
+    baseSkillTriggerRate: 0.038,
+    pityProcHelpCountLimit: 78,
+    mainSkill: "Charge Energy S",
+    ingredientPools: {
+      lv1: [{ name: "Snackable Nuts", count: 2 }],
+      lv30: [
+        { name: "Snackable Nuts", count: 5 },
+        { name: "Glossy Avocado", count: 3 }
+      ],
+      lv60: [
+        { name: "Snackable Nuts", count: 7 },
+        { name: "Glossy Avocado", count: 5 },
+        { name: "Snoozy Tomato", count: 7 }
+      ]
+    }
+  },
   "Crustle": {
     pokedexNumber: 558,
     sleepType: "Dozing",

@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=89";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=89";
+import { calcProduction } from "./calculator.js?v=90";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=90";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -98,6 +98,7 @@ export const EVOLUTION_FAMILY_MAP = {
 
   // Gen 5+
   "munna": "munna_family", "musharna": "munna_family",
+  "cottonee": "cottonee_family", "whimsicott": "cottonee_family",
   "dwebble": "dwebble_family", "crustle": "dwebble_family",
   "foongus": "foongus_family", "amoonguss": "foongus_family",
   "rufflet": "rufflet_family", "braviary": "rufflet_family",

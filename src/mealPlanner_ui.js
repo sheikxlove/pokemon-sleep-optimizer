@@ -20,13 +20,13 @@ import {
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs
-} from './state.js?v=89';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=89';
-import { getPokemonStats } from './pokemonData.js?v=89';
-import { BERRY_DATA } from './berryData.js?v=89';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=89';
-import { recipeSlugify, escapeHtml } from './ui.js?v=89';
-import { renderIcon } from './icons.js?v=89';
+} from './state.js?v=90';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=90';
+import { getPokemonStats } from './pokemonData.js?v=90';
+import { BERRY_DATA } from './berryData.js?v=90';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=90';
+import { recipeSlugify, escapeHtml } from './ui.js?v=90';
+import { renderIcon } from './icons.js?v=90';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY

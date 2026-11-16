@@ -15,9 +15,9 @@
     "good_camp_active_main": "false",
     "teammate_hb_stacks_main": "0",
     "planned_meals_main": "{\"1\":null,\"2\":null,\"3\":null}",
-    "pkmn_sleep_benchmark_level": "50",
+    "pkmn_sleep_benchmark_level": "C",
     "hb_mode_f2p": "solo",
     "planned_meals_f2p": "{\"1\":null,\"2\":null,\"3\":null}"
   },
-  "updatedAt": 1794867397072
+  "updatedAt": 1794868445191
 }
