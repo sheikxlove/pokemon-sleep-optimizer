@@ -61,23 +61,42 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=93';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=93';
+} from './state.js?v=96';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=96';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=93';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=93";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=93";
-import { renderIcon } from './icons.js?v=93';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=93';
-import { runSeedOptimizer } from './seedOptimizer.js?v=93';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=93';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=93';
-import { renderComparisonTab } from './comparison_ui.js?v=93';
-import { renderPokedexTab } from './pokedex_ui.js?v=93';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=93';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=93';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=93';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=93';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=96';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=96";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=96";
+import { renderIcon } from './icons.js?v=96';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=96';
+import { runSeedOptimizer } from './seedOptimizer.js?v=96';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=96';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=96';
+import { renderComparisonTab } from './comparison_ui.js?v=96';
+import { renderPokedexTab } from './pokedex_ui.js?v=96';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=96';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=96';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=96';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=96';
+import {
+  ALL_BERRIES_LIST,
+  SKILL_FILTER_CATEGORIES,
+  SUBSKILL_FILTER_TIERS,
+  SUBSKILL_FILTER_ABBREVS,
+  isSkillMatch,
+  parseMonSubskillNames,
+  parseMonTags,
+  matchesMultiFactorFilters
+} from './rosterFilters.js?v=96';
+export {
+  SKILL_FILTER_CATEGORIES,
+  SUBSKILL_FILTER_TIERS,
+  SUBSKILL_FILTER_ABBREVS,
+  isSkillMatch,
+  parseMonSubskillNames,
+  parseMonTags,
+  matchesMultiFactorFilters
+};
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -983,6 +1002,54 @@ function syncAppStateMeals() {
     window.appState.selectedMeal = primaryDish;
   }
   return primaryDish;
+}
+
+/**
+ * Returns an ordered snapshot of active planned meal slots (1..3) with dish art filenames.
+ */
+export function getPlannedMealsSummary() {
+  const list = [];
+  [1, 2, 3].forEach(slot => {
+    const r = activeMealSlots[slot];
+    if (r && r.name) {
+      list.push({
+        slot,
+        name: r.name,
+        image: r.image || (recipeSlugify(r.name) + '.png'),
+        category: r.category || ''
+      });
+    }
+  });
+  return list;
+}
+
+/**
+ * Restores planned meal slots from a saved Team Session snapshot and refreshes meal state.
+ */
+export function applyPlannedMealsSummary(plannedList) {
+  ensureRecipesDataMap();
+  activeMealSlots[1] = null;
+  activeMealSlots[2] = null;
+  activeMealSlots[3] = null;
+  if (Array.isArray(plannedList)) {
+    plannedList.forEach(item => {
+      if (!item || !item.name) return;
+      const sId = Number(item.slot);
+      if (sId >= 1 && sId <= 3 && window.RECIPES_DATA_MAP && window.RECIPES_DATA_MAP[item.name]) {
+        activeMealSlots[sId] = window.RECIPES_DATA_MAP[item.name];
+      }
+    });
+  }
+  savePlannedMealsToStorage();
+  computeActiveMealIngredients();
+  updateMealTriggerCard();
+  updateModalMealSummary();
+  if (isMealGridBuilt) updateMealRecipeVisibility();
+  updateRosterMealSynergy();
+}
+if (typeof window !== 'undefined') {
+  window.getPlannedMealsSummary = getPlannedMealsSummary;
+  window.applyPlannedMealsSummary = applyPlannedMealsSummary;
 }
 
 export function savePlannedMealsToStorage() {
@@ -2094,112 +2161,6 @@ if (typeof window !== 'undefined') {
 
 export function handleFilterChange() { renderApp(); }
 
-export const SKILL_FILTER_CATEGORIES = [
-  {
-    category: "Energy Recovery",
-    skills: [
-      "Energy for Everyone S",
-      "Lunar Blessing",
-      "Berry Juice",
-      "Energizing Cheer S",
-      "Heal Pulse",
-      "Charge Energy S",
-      "Moonlight"
-    ]
-  },
-  {
-    category: "Strength & Berry Burst",
-    skills: [
-      "Charge Strength S",
-      "Charge Strength M",
-      "Aura Sphere",
-      "Berry Burst",
-      "Draco Meteor",
-      "Psystrike (Berry Zone)",
-      "Bad Dreams"
-    ]
-  },
-  {
-    category: "Ingredients & Cooking",
-    skills: [
-      "Ingredient Magnet S",
-      "Ingredient Draw S",
-      "Hyper Cutter",
-      "Super Luck",
-      "Plus",
-      "Cooking Power-Up S",
-      "Tasty Chance S",
-      "Mystical Fire (Cooking Advance S)"
-    ]
-  },
-  {
-    category: "Support & Utility",
-    skills: [
-      "Extra Helpful S",
-      "Helper Boost",
-      "Dream Shard Magnet S",
-      "Metronome",
-      "Skill Copy",
-      "Transform"
-    ]
-  }
-];
-
-export function isSkillMatch(filterSkill, monSkill) {
-  if (!filterSkill || !monSkill) return false;
-  const f = filterSkill.trim().toLowerCase();
-  const m = monSkill.trim().toLowerCase();
-  if (f === m) return true;
-
-  const mMatch = m.match(/^(.*?)\s*\((.*?)\)$/);
-  const mBase = mMatch ? mMatch[1].trim() : m;
-  const mVariant = mMatch ? mMatch[2].trim() : '';
-
-  const fMatch = f.match(/^(.*?)\s*\((.*?)\)$/);
-  const fBase = fMatch ? fMatch[1].trim() : f;
-  const fVariant = fMatch ? fMatch[2].trim() : '';
-
-  if (fBase === mBase || fBase === mVariant || (fVariant && (fVariant === mBase || fVariant === mVariant))) {
-    return true;
-  }
-
-  // Consolidated & merged aliases
-  if (f.includes('mystical fire') || f.includes('cooking advance')) {
-    if (m.includes('mystical fire') || m.includes('cooking advance')) return true;
-  }
-  if (f.includes('psystrike') || f.includes('berry zone')) {
-    if (m.includes('psystrike') || m.includes('berry zone')) return true;
-  }
-  if (f.includes('ingredient draw') || f.includes('cooking assist')) {
-    if (m.includes('ingredient draw') || m.includes('cooking assist') || m.includes('bulk up')) return true;
-  }
-  if (f === 'berry juice') {
-    if (m.includes('berry juice')) return true;
-  }
-  if (f.includes('energy for everyone')) {
-    if (m.includes('energy for everyone')) return true;
-  }
-  if (f.includes('energizing cheer')) {
-    if (m.includes('energizing cheer') || m.includes('nuzzle') || m.includes('heal pulse')) return true;
-  }
-  if (f === 'heal pulse') {
-    if (m.includes('heal pulse')) return true;
-  }
-  if (f.includes('berry burst')) {
-    if (m.includes('berry burst') || m.includes('disguise')) return true;
-  }
-  if (f.includes('ingredient magnet')) {
-    if (m.includes('ingredient magnet') || m.includes('present')) return true;
-  }
-  if (f.includes('skill copy') || f.includes('transform')) {
-    if (m.includes('skill copy') || m.includes('transform')) return true;
-  }
-
-  if (m.includes(fBase) || (fVariant && m.includes(fVariant))) return true;
-
-  return false;
-}
-
 export function getFilteredData() {
   return getCurrentRoster();
 }
@@ -2473,64 +2434,7 @@ export function renderRosterTable(data) {
 
   // Apply multi-category filters
   if (hasActiveFilters()) {
-    baseFiltered = baseFiltered.filter(mon => {
-      const ingA = getVal(mon, 'Ingredient A'), ingB = getVal(mon, 'Ingredient B'), ingC = getVal(mon, 'Ingredient C');
-      if (activeFilters.ingredients.size > 0) {
-        const hasIng = [...activeFilters.ingredients].every(f => ingA === f || ingB === f || ingC === f);
-        if (!hasIng) return false;
-      }
-      if (activeFilters.skills.size > 0) {
-        let sk = getVal(mon, 'Main Skill');
-        if (!sk) {
-          const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');
-          sk = stats?.main_skill || '';
-        }
-        if (typeof sk === 'object') sk = sk.name || '';
-        sk = typeof sk === 'string' ? sk : '';
-        const matchFound = [...activeFilters.skills].some(filterSkill => isSkillMatch(filterSkill, sk));
-        if (!matchFound) return false;
-      }
-      if (activeFilters.types.size > 0) {
-        // Berry-based Sleep type lookup
-        const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');
-        const berryType = stats?.berry ? BERRY_SLEEP_TYPE[stats.berry] : null;
-        if (!berryType) return false;
-        const matchFound = [...activeFilters.types].some(t => t.toLowerCase() === berryType.toLowerCase());
-        if (!matchFound) return false;
-      }
-      if (activeFilters.specialties.size > 0) {
-        const spec = getVal(mon, 'Specialty') || mon._stats?.specialty || mon.stats?.specialty || '';
-        if (!activeFilters.specialties.has(spec)) return false;
-      }
-      if (activeFilters.subskills && activeFilters.subskills.size > 0) {
-        let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
-        if (typeof rawSubs === 'string') {
-          try { rawSubs = JSON.parse(rawSubs); } catch (e) { rawSubs = []; }
-        }
-        const monSubNames = (Array.isArray(rawSubs) ? rawSubs : []).map(s => {
-          const sName = typeof s === 'string' ? s : (s?.name || '');
-          return sName.toLowerCase().trim();
-        });
-        const matchFound = [...activeFilters.subskills].every(filterSub => {
-          const lowerFilter = filterSub.toLowerCase().trim();
-          return monSubNames.includes(lowerFilter);
-        });
-        if (!matchFound) return false;
-      }
-      if (activeFilters.tags && activeFilters.tags.size > 0) {
-        let rawTags = mon.tags || getVal(mon, 'tags') || [];
-        if (typeof rawTags === 'string') {
-          try { rawTags = JSON.parse(rawTags); } catch (e) { rawTags = rawTags ? [rawTags] : []; }
-        }
-        const monTagList = (Array.isArray(rawTags) ? rawTags : []).map(t => String(t).toLowerCase().trim());
-        const matchFound = [...activeFilters.tags].every(filterTag => {
-          const lowerFilter = String(filterTag).toLowerCase().trim();
-          return monTagList.includes(lowerFilter);
-        });
-        if (!matchFound) return false;
-      }
-      return true;
-    });
+    baseFiltered = baseFiltered.filter(mon => matchesMultiFactorFilters(mon, activeFilters));
   }
 
   const dashCtx = getDashboardEffectiveContext();
@@ -3562,48 +3466,13 @@ function populateFilterModal() {
   // Subskill chips categorized by Tier
   const subGrid = document.getElementById('filter-subskill-grid');
   if (subGrid) {
-    const subskillTiers = [
-      {
-        tier: "Gold (Special)",
-        skills: ["Energy Recovery Bonus", "Berry Finding S", "Helping Bonus", "Skill Level Up M", "Sleep EXP Bonus", "Dream Shard Bonus", "Research EXP Bonus"],
-        baseBg: '#fef08a',
-        activeBg: '#ca8a04',
-        baseColor: '#854d0e',
-        activeColor: '#ffffff',
-        border: '#ca8a04'
-      },
-      {
-        tier: "Silver",
-        skills: ["Helping Speed M", "Ingredient Finder M", "Skill Trigger M", "Skill Level Up S", "Inventory Up L", "Inventory Up M"],
-        baseBg: '#e2e8f0',
-        activeBg: '#475569',
-        baseColor: '#334155',
-        activeColor: '#ffffff',
-        border: '#94a3b8'
-      },
-      {
-        tier: "White",
-        skills: ["Helping Speed S", "Ingredient Finder S", "Skill Trigger S", "Inventory Up S"],
-        baseBg: '#f8fafc',
-        activeBg: '#64748b',
-        baseColor: '#475569',
-        activeColor: '#ffffff',
-        border: '#cbd5e1'
-      }
-    ];
-
     subGrid.style.display = 'flex';
     subGrid.style.flexDirection = 'column';
     subGrid.style.gap = '8px';
-    subGrid.innerHTML = subskillTiers.map(cat => {
+    subGrid.innerHTML = SUBSKILL_FILTER_TIERS.map(cat => {
       const pillsHtml = cat.skills.map(sk => {
         const active = activeFilters.subskills && activeFilters.subskills.has(sk);
-        const abbrev = {
-          "Berry Finding S": "BFS", "Helping Bonus": "HB", "Helping Speed M": "HSM", "Helping Speed S": "HSS",
-          "Ingredient Finder M": "IFM", "Ingredient Finder S": "IFS", "Skill Trigger M": "STM", "Skill Trigger S": "STS",
-          "Skill Level Up M": "SLUM", "Skill Level Up S": "SLUS", "Inventory Up L": "InvL", "Inventory Up M": "InvM", "Inventory Up S": "InvS",
-          "Sleep EXP Bonus": "SleepEXP", "Dream Shard Bonus": "DSB", "Energy Recovery Bonus": "ERB", "Research EXP Bonus": "ResEXP"
-        }[sk] || sk;
+        const abbrev = SUBSKILL_FILTER_ABBREVS[sk] || sk;
         const bg = active ? cat.activeBg : cat.baseBg;
         const color = active ? cat.activeColor : cat.baseColor;
         const border = active ? `2px solid ${cat.activeBg}` : `1px solid ${cat.border}`;
@@ -3629,16 +3498,7 @@ function populateFilterModal() {
   if (tagSec && tagGrid) {
     const allRosterTags = new Set();
     data.forEach(mon => {
-      let tArr = mon.tags || getVal(mon, 'tags') || [];
-      if (typeof tArr === 'string') {
-        try { tArr = JSON.parse(tArr); } catch (e) { tArr = tArr ? [tArr] : []; }
-      }
-      if (Array.isArray(tArr)) {
-        tArr.forEach(t => {
-          const clean = String(t).trim();
-          if (clean) allRosterTags.add(clean);
-        });
-      }
+      parseMonTags(mon).forEach(t => allRosterTags.add(t));
     });
 
     if (allRosterTags.size === 0) {

@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=93';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=93';
-import { getBerryStrength } from './berryData.js?v=93';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=93';
-import { renderIcon } from './icons.js?v=93';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=93';
+} from './calculator.js?v=96';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=96';
+import { getBerryStrength } from './berryData.js?v=96';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=96';
+import { renderIcon } from './icons.js?v=96';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=96';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=93';
+} from './eventPlanner.js?v=96';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -54,7 +54,7 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
       bedtimeEnergy: 150,
       dailyHealPerMember,
       isReadyForSleepSwap: true,
-      energyTierLabel: 'Peak 81–150% (Force Max Override)'
+      energyTierLabel: '2.22x Speed (Max Energy)'
     };
   }
 
@@ -82,21 +82,22 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   }
 
   const bedtimeEnergy = Math.round(energy);
-  let avgSpeedMultiplier = totalSpeed / steps;
+  const avgSpeedMultiplier = totalSpeed / steps;
   const isReadyForSleepSwap = bedtimeEnergy >= 130;
 
   let energyTierLabel = '1.00x Base Speed (0–20% Energy)';
-  if (avgSpeedMultiplier >= 2.15) {
-    avgSpeedMultiplier = 2.2222;
-    energyTierLabel = '2.22x Speed (Peak 81%+ All-Day)';
+  if (avgSpeedMultiplier >= 2.22) {
+    energyTierLabel = '2.22x Speed (General Decay · Full 81%+)';
+  } else if (avgSpeedMultiplier >= 2.10) {
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · High)`;
   } else if (avgSpeedMultiplier >= 1.90) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (61–80% Sustained)`;
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 61–80%)`;
   } else if (avgSpeedMultiplier >= 1.70) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (41–60% Decay)`;
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 41–60%)`;
   } else if (avgSpeedMultiplier >= 1.50) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (21–40% Decay)`;
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 21–40%)`;
   } else {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (Low / No Healers)`;
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · Low)`;
   }
 
   return {
@@ -1754,6 +1755,7 @@ export function simulateTeam(teamSlots, options = {}) {
     dailyMaxPotSlots: dailyMaxPotSlots * periodMultiplier,
     bagSurplus: bagSurplus * periodMultiplier,
     cookedRecipesList,
+    hasPlannedMeals,
     energySim,
     dailyHealPerMember: totalTeamEnergyInjected,
     bedtimeEndingEnergy: minBedtimeEndingEnergy,
@@ -1767,6 +1769,7 @@ export function simulateTeam(teamSlots, options = {}) {
         return {
           name,
           qty,
+          dailyQty,
           inPot: usedInPot * periodMultiplier,
           inSurplus: inSurplus * periodMultiplier
         };
