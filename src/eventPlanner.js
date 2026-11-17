@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=92';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=93';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -639,8 +639,8 @@ export function resolveEffectiveBerriesAndExpert(arg1 = {}, arg2 = null, arg3 = 
       mainBerry: mainBerry || 'Grepa',
       expertSubBerries: subBerries,
       subBerries,
-      // Main Favorite Berry in Expert Mode receives 2.4x berry multiplier while Sub-Favorite Berries receive 2.0x
-      pinMain24x: !!(hasCustomExpertPin || (islandInfo && islandInfo.expertBonus) || expertBonus === 'berry')
+      // Main Favorite Berry in Expert Mode receives 2.4x ONLY when Weekly Bonus is 'berry' (or explicit Event Planner custom Expert pin)
+      pinMain24x: !!(expertBonus === 'berry' || (hasCustomExpertPin && override.useExpertSlots))
     };
     return { favBerries, expertSettings, isExpertMode: true };
   }

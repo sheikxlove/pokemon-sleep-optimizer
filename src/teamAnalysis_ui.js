@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=92';
+import { simulateTeam } from './teamAnalysis.js?v=93';
 import { 
   globalData, 
   getAccountKey, 
@@ -14,16 +14,18 @@ import {
   isMaxSkillInvestment,
   activeMealIngredients,
   getExpertSettings,
+  expertMainBerry,
+  expertSubBerries,
   expertWeeklyBonus,
   pushStateToServer,
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=92';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=92';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=92';
-import { renderIcon } from './icons.js?v=92';
-import { calcProduction } from './calculator.js?v=92';
+} from './state.js?v=93';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=93';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=93';
+import { renderIcon } from './icons.js?v=93';
+import { calcProduction } from './calculator.js?v=93';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -43,8 +45,8 @@ import {
   getEventSummaryBadges,
   getEffectiveEventConfigForTab,
   getGlobalEventConfig
-} from './eventPlanner.js?v=92';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=92';
+} from './eventPlanner.js?v=93';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=93';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -165,6 +167,8 @@ export function updateTeamIslandTriggerCard() {
     }
   }
   if (berrySlotsEl) {
+    const activeBonus = (expertSettings && (expertSettings.expertWeeklyBonus || expertSettings.bonus)) || '';
+    const isBerryBonus = activeBonus === 'berry' || !!(expertSettings && expertSettings.pinMain24x);
     let bHtml = '';
     favBerries.forEach(b => {
       let roleClass = '';
@@ -172,7 +176,7 @@ export function updateTeamIslandTriggerCard() {
       if (isExpertMode && expertSettings) {
         if (expertSettings.expertMainBerry === b || expertSettings.mainBerry === b) {
           roleClass = 'main-fav';
-          roleText = `${b} (Main 2.4x)`;
+          roleText = isBerryBonus ? `${b} (Main 2.4x)` : `${b} (Main 2.0x)`;
         } else {
           roleClass = 'sub-fav';
         }
@@ -184,6 +188,19 @@ export function updateTeamIslandTriggerCard() {
         </span>
       `;
     });
+    if (isExpertMode && activeBonus && activeBonus !== 'none') {
+      const labelMap = {
+        berry: 'Berry (2.4x)',
+        ingredient: 'Ingredient (+1/+2)',
+        skill: 'Skill (1.25x)'
+      };
+      const bLabel = labelMap[activeBonus] || activeBonus;
+      bHtml += `
+        <span class="island-bonus-pill-clean active" title="Active Weekly Bonus">
+          ${bLabel}
+        </span>
+      `;
+    }
     berrySlotsEl.innerHTML = bHtml;
   }
 }
@@ -594,9 +611,9 @@ export function resolveTeamIslandContext() {
   const islandInfo = ISLAND_DB[teamState.island] || ISLAND_DB["Greengrass Isle"];
   let defaultFavBerries = [];
   if (islandInfo.expertBonus) {
-    const globalFavs = currentIsland === teamState.island ? getActiveFavoriteBerries() : [];
-    defaultFavBerries = globalFavs.length > 0
-      ? globalFavs
+    const expertSelected = [expertMainBerry, ...(expertSubBerries || [])].filter(Boolean);
+    defaultFavBerries = expertSelected.length > 0
+      ? expertSelected
       : (Array.isArray(islandInfo.berries) ? [...islandInfo.berries] : getActiveFavoriteBerries());
   } else if (islandInfo.type === "fixed") {
     defaultFavBerries = Array.isArray(islandInfo.berries) ? [...islandInfo.berries] : [];
@@ -604,19 +621,22 @@ export function resolveTeamIslandContext() {
     defaultFavBerries = getActiveFavoriteBerries();
   }
 
-  if (islandInfo.expertBonus && expertWeeklyBonus !== teamState._syncedWeeklyBonus) {
-    teamState.expertBonus = expertWeeklyBonus || 'none';
-    teamState._syncedWeeklyBonus = expertWeeklyBonus;
-  } else if (!islandInfo.expertBonus) {
+  if (islandInfo.expertBonus) {
+    if (expertWeeklyBonus !== teamState._syncedWeeklyBonus) {
+      teamState.expertBonus = expertWeeklyBonus || 'none';
+      teamState._syncedWeeklyBonus = expertWeeklyBonus;
+    }
+  } else {
     teamState.expertBonus = 'none';
   }
 
+  const activeTeamExpertBonus = islandInfo.expertBonus ? (teamState.expertBonus || 'none') : 'none';
   const effectiveEventConfig = getEffectiveEventConfigForTab('teamAnalysis');
   const resolved = resolveEffectiveBerriesAndExpert({
     islandName: teamState.island,
     islandInfo,
     defaultFavBerries,
-    expertBonus: islandInfo.expertBonus ? (expertWeeklyBonus || teamState.expertBonus || 'berry') : 'none',
+    expertBonus: activeTeamExpertBonus,
     eventConfig: effectiveEventConfig
   });
 

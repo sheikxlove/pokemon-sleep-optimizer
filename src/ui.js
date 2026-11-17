@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=92';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=92';
+} from './state.js?v=93';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=93';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=92';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=92";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=92";
-import { renderIcon } from './icons.js?v=92';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=92';
-import { runSeedOptimizer } from './seedOptimizer.js?v=92';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=92';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=92';
-import { renderComparisonTab } from './comparison_ui.js?v=92';
-import { renderPokedexTab } from './pokedex_ui.js?v=92';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=92';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=92';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=92';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=92';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=93';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=93";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=93";
+import { renderIcon } from './icons.js?v=93';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=93';
+import { runSeedOptimizer } from './seedOptimizer.js?v=93';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=93';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=93';
+import { renderComparisonTab } from './comparison_ui.js?v=93';
+import { renderPokedexTab } from './pokedex_ui.js?v=93';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=93';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=93';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=93';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=93';
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -480,14 +480,16 @@ export function updateIslandTriggerCard() {
   const artUrl = ISLAND_ART_MAP[currentIsland] || "assets/Islands/Greengrass_Isle.png";
 
   const isExpert = !!(expertSettings && expertSettings.useExpertSlots);
+  const bType = (expertSettings && (expertSettings.expertWeeklyBonus || expertSettings.bonus)) || expertWeeklyBonus;
+  const isBerryBonus = bType === 'berry' || !!(expertSettings && expertSettings.pinMain24x);
   let berriesHTML = '';
   favBerries.forEach(b => {
     let roleClass = '';
     let roleText = b;
     if (isExpert) {
-      if (expertSettings.expertMainBerry === b) {
+      if (expertSettings.expertMainBerry === b || expertSettings.mainBerry === b) {
         roleClass = 'main-fav';
-        roleText = `${b} (Main 2.4x)`;
+        roleText = isBerryBonus ? `${b} (Main 2.4x)` : `${b} (Main 2.0x)`;
       } else if (expertSettings.expertSubBerries && expertSettings.expertSubBerries.includes(b)) {
         roleClass = 'sub-fav';
         roleText = b;
@@ -501,8 +503,7 @@ export function updateIslandTriggerCard() {
     `;
   });
 
-  const bType = (expertSettings && (expertSettings.expertWeeklyBonus || expertSettings.bonus)) || expertWeeklyBonus;
-  if (isExpert && bType) {
+  if (isExpert && bType && bType !== 'none') {
     const labelMap = {
       berry: 'Berry (2.4x)',
       ingredient: 'Ingredient (+1/+2)',
