@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=91';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=91';
+} from './state.js?v=92';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=92';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=91';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=91";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=91";
-import { renderIcon } from './icons.js?v=91';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=91';
-import { runSeedOptimizer } from './seedOptimizer.js?v=91';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=91';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=91';
-import { renderComparisonTab } from './comparison_ui.js?v=91';
-import { renderPokedexTab } from './pokedex_ui.js?v=91';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=91';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=91';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=91';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=91';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=92';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=92";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=92";
+import { renderIcon } from './icons.js?v=92';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=92';
+import { runSeedOptimizer } from './seedOptimizer.js?v=92';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=92';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=92';
+import { renderComparisonTab } from './comparison_ui.js?v=92';
+import { renderPokedexTab } from './pokedex_ui.js?v=92';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=92';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=92';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=92';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=92';
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -1095,7 +1095,7 @@ export function setupMealModal() {
 
   if (typeof window !== 'undefined') {
     window.clearAllPlannedMeals = clearAllPlannedMeals;
-    window.clearMealSearch = function() {
+    window.clearMealSearch = function () {
       const input = document.getElementById('meal-search-input');
       if (input) input.value = '';
       mealModalSearchQuery = '';
@@ -1104,7 +1104,7 @@ export function setupMealModal() {
       if (isMealGridBuilt) updateMealRecipeVisibility();
     };
 
-    window.clearMealSlot = function(slotId) {
+    window.clearMealSlot = function (slotId) {
       if (activeMealSlots[slotId]) {
         activeMealSlots[slotId] = null;
         savePlannedMealsToStorage();
@@ -1643,7 +1643,7 @@ export function switchTab(targetId) {
   let targetContent = document.getElementById(resolvedId);
   if (!targetContent) {
     targetContent = document.getElementById(resolvedId.replace('-tab', '')) ||
-                    document.getElementById('tab-' + resolvedId.replace('-tab', ''));
+      document.getElementById('tab-' + resolvedId.replace('-tab', ''));
   }
   if (targetContent) {
     targetContent.style.display = 'block';
@@ -1984,7 +1984,7 @@ export function setShowLevelDeltas(val) {
   showLevelDeltas = !!val;
   try {
     localStorage.setItem('pkmn_sleep_show_level_deltas', showLevelDeltas ? 'true' : 'false');
-  } catch (e) {}
+  } catch (e) { }
   syncAllCompactControls();
   const desk = document.getElementById('show-level-deltas-toggle');
   if (desk) desk.checked = showLevelDeltas;
@@ -2504,7 +2504,7 @@ export function renderRosterTable(data) {
       if (activeFilters.subskills && activeFilters.subskills.size > 0) {
         let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
         if (typeof rawSubs === 'string') {
-          try { rawSubs = JSON.parse(rawSubs); } catch(e) { rawSubs = []; }
+          try { rawSubs = JSON.parse(rawSubs); } catch (e) { rawSubs = []; }
         }
         const monSubNames = (Array.isArray(rawSubs) ? rawSubs : []).map(s => {
           const sName = typeof s === 'string' ? s : (s?.name || '');
@@ -2519,7 +2519,7 @@ export function renderRosterTable(data) {
       if (activeFilters.tags && activeFilters.tags.size > 0) {
         let rawTags = mon.tags || getVal(mon, 'tags') || [];
         if (typeof rawTags === 'string') {
-          try { rawTags = JSON.parse(rawTags); } catch(e) { rawTags = rawTags ? [rawTags] : []; }
+          try { rawTags = JSON.parse(rawTags); } catch (e) { rawTags = rawTags ? [rawTags] : []; }
         }
         const monTagList = (Array.isArray(rawTags) ? rawTags : []).map(t => String(t).toLowerCase().trim());
         const matchFound = [...activeFilters.tags].every(filterTag => {
@@ -3630,7 +3630,7 @@ function populateFilterModal() {
     data.forEach(mon => {
       let tArr = mon.tags || getVal(mon, 'tags') || [];
       if (typeof tArr === 'string') {
-        try { tArr = JSON.parse(tArr); } catch(e) { tArr = tArr ? [tArr] : []; }
+        try { tArr = JSON.parse(tArr); } catch (e) { tArr = tArr ? [tArr] : []; }
       }
       if (Array.isArray(tArr)) {
         tArr.forEach(t => {
@@ -4251,7 +4251,7 @@ export function renderTagModalContent() {
 
   if (!Array.isArray(mon.tags)) {
     if (typeof mon.tags === 'string') {
-      try { mon.tags = JSON.parse(mon.tags); } catch(e) { mon.tags = mon.tags ? [mon.tags] : []; }
+      try { mon.tags = JSON.parse(mon.tags); } catch (e) { mon.tags = mon.tags ? [mon.tags] : []; }
     } else {
       mon.tags = [];
     }
@@ -4284,7 +4284,7 @@ export function renderTagModalContent() {
     globalData.forEach(m => {
       let tArr = m.tags || [];
       if (typeof tArr === 'string') {
-        try { tArr = JSON.parse(tArr); } catch(e) { tArr = [tArr]; }
+        try { tArr = JSON.parse(tArr); } catch (e) { tArr = [tArr]; }
       }
       if (Array.isArray(tArr)) {
         tArr.forEach(t => {
@@ -4619,7 +4619,7 @@ export function openAddMonModal() {
 
   document.querySelectorAll('.seed-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('.seed-btn[data-val="0"]').classList.add('active');
-  
+
   selectedNature = "Hardy";
   setAddMonNature("Hardy");
 

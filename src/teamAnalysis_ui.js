@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=91';
+import { simulateTeam } from './teamAnalysis.js?v=92';
 import { 
   globalData, 
   getAccountKey, 
@@ -19,11 +19,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=91';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=91';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=91';
-import { renderIcon } from './icons.js?v=91';
-import { calcProduction } from './calculator.js?v=91';
+} from './state.js?v=92';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=92';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=92';
+import { renderIcon } from './icons.js?v=92';
+import { calcProduction } from './calculator.js?v=92';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -43,8 +43,8 @@ import {
   getEventSummaryBadges,
   getEffectiveEventConfigForTab,
   getGlobalEventConfig
-} from './eventPlanner.js?v=91';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=91';
+} from './eventPlanner.js?v=92';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=92';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -607,6 +607,8 @@ export function resolveTeamIslandContext() {
   if (islandInfo.expertBonus && expertWeeklyBonus !== teamState._syncedWeeklyBonus) {
     teamState.expertBonus = expertWeeklyBonus || 'none';
     teamState._syncedWeeklyBonus = expertWeeklyBonus;
+  } else if (!islandInfo.expertBonus) {
+    teamState.expertBonus = 'none';
   }
 
   const effectiveEventConfig = getEffectiveEventConfigForTab('teamAnalysis');
@@ -614,7 +616,7 @@ export function resolveTeamIslandContext() {
     islandName: teamState.island,
     islandInfo,
     defaultFavBerries,
-    expertBonus: (islandInfo.expertBonus && expertWeeklyBonus) ? expertWeeklyBonus : teamState.expertBonus,
+    expertBonus: islandInfo.expertBonus ? (expertWeeklyBonus || teamState.expertBonus || 'berry') : 'none',
     eventConfig: effectiveEventConfig
   });
 

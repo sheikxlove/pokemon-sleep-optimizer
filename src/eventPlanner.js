@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=91';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=92';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -596,8 +596,7 @@ export function resolveEffectiveBerriesAndExpert(arg1 = {}, arg2 = null, arg3 = 
 
   const override = eventConfig?.berryOverride;
   const isExpertMode = !!(
-    (islandInfo && islandInfo.expertBonus) ||
-    (typeof expertBonus === 'string' && expertBonus !== 'none') ||
+    (islandInfo ? islandInfo.expertBonus : (typeof expertBonus === 'string' && expertBonus !== 'none')) ||
     (incomingExpertSettings && (incomingExpertSettings.useExpertSlots || incomingExpertSettings.isExpertMode || (typeof incomingExpertSettings.island === 'string' && incomingExpertSettings.island.includes('Expert')))) ||
     (override && override.enabled && override.useExpertSlots)
   );
