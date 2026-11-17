@@ -15469,3 +15469,339 @@ padding: 1px 5px;
   width: 12px;
   height: 12px;
 }
+
+/* ============================================================================
+   TEAM ANALYSIS OVERHAUL: COMPACT CONTROLS, MULTI-TEAM SESSIONS & GLOWS
+   ============================================================================ */
+.dashboard-controls-bar .mini-toggles {
+  width: auto !important;
+  margin-bottom: 0 !important;
+  scale: 1 !important;
+  justify-content: flex-start;
+}
+
+#team-controls-bar.team-compact-controls {
+  padding: 8px 12px;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#team-controls-bar.team-compact-controls .dashboard-ctrl-row-1 {
+  gap: 12px;
+  padding-bottom: 6px;
+}
+
+#team-controls-bar.team-compact-controls .dashboard-ctrl-row-2 {
+  gap: 10px;
+  padding-top: 0;
+}
+
+#team-controls-bar.team-compact-controls .ctrl-subgroup {
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+#team-controls-bar.team-compact-controls .ctrl-row-label {
+  font-size: 0.75rem;
+}
+
+#team-controls-bar.team-compact-controls .pill-switch {
+  padding: 2px 8px 2px 4px;
+  min-height: 26px;
+  font-size: 0.72rem;
+}
+
+.team-sessions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-wrap: wrap;
+}
+
+.team-sessions-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.team-sessions-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.team-session-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: all 0.15s ease;
+  min-width: 140px;
+}
+
+.team-session-card:hover {
+  background: #ffffff;
+  border-color: #60a5fa;
+}
+
+.team-session-card.active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2), 0 2px 5px rgba(37, 99, 235, 0.12);
+}
+
+.session-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.session-card-name {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-inline-rename-input {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f172a;
+  border: 1px solid #2563eb;
+  border-radius: 4px;
+  padding: 0 4px;
+  width: 105px;
+  background: #ffffff;
+}
+
+.session-card-island {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #475569;
+  background: #e2e8f0;
+  border-radius: 4px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.team-session-card.active .session-card-island {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.session-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.session-card-sprites {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.session-mini-sprite {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.session-empty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  margin: 0 4px;
+  display: inline-block;
+}
+
+.session-card-str {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0284c7;
+  white-space: nowrap;
+}
+
+.team-sessions-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.team-session-action-btn {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.team-session-action-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.team-session-action-btn.primary {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.team-session-action-btn.primary:hover {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+
+.team-session-action-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.event-planner-panel.compact-drawer-only {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+.event-planner-panel.compact-drawer-only .event-spotlight-quick-bar,
+.event-planner-panel.compact-drawer-only .event-planner-drawer {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+/* Compact Aggregate Summary Dock */
+#team-aggregate-dock.compact-dock {
+  padding: 8px 14px;
+  margin: 6px 0 10px 0;
+  border-radius: 12px;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-content {
+  gap: 14px;
+  align-items: center;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-power-box {
+  min-width: 240px;
+  gap: 3px;
+}
+
+.team-dock-strength-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-stat-main {
+  font-size: 1.18rem;
+  line-height: 1.15;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-stat-sub {
+  font-size: 0.78rem;
+  margin-top: 0;
+}
+
+.team-dock-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-pot-badge {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  margin-top: 2px;
+  gap: 4px;
+}
+
+#team-aggregate-dock.compact-dock .team-energy-badge-pill {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  margin-top: 2px;
+}
+
+.team-dock-section-hdr {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-basket-box {
+  flex: 1.25;
+  min-width: 220px;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-basket-chips {
+  gap: 4px;
+  max-height: 84px;
+}
+
+.team-basket-chip.icon-only-chip {
+  padding: 2px 6px;
+  gap: 3px;
+  font-size: 0.74rem;
+  border-radius: 6px;
+}
+
+#team-aggregate-dock.compact-dock .team-dock-share-box {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* Favorite Berry & Active Meal Ingredient Yellowish Glows */
+.fav-berry-icon-glow {
+  box-shadow: 0 0 0 2px #fbbf24, 0 0 8px #f59e0b;
+  border-radius: 50%;
+  background: #fffbeb;
+}
+
+.fav-berry-block-glow {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+}
+
+.meal-matched-glow {
+  background: #fffbeb !important;
+  border: 1.5px solid #f59e0b !important;
+  box-shadow: 0 0 0 1px #fde68a, 0 0 8px rgba(245, 158, 11, 0.45) !important;
+  color: #92400e !important;
+  font-weight: 800 !important;
+}

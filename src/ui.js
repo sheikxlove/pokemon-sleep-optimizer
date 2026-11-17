@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=90';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=90';
+} from './state.js?v=91';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=91';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=90';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=90";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=90";
-import { renderIcon } from './icons.js?v=90';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=90';
-import { runSeedOptimizer } from './seedOptimizer.js?v=90';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=90';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=90';
-import { renderComparisonTab } from './comparison_ui.js?v=90';
-import { renderPokedexTab } from './pokedex_ui.js?v=90';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=90';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=90';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=90';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=90';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=91';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=91";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=91";
+import { renderIcon } from './icons.js?v=91';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=91';
+import { runSeedOptimizer } from './seedOptimizer.js?v=91';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=91';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=91';
+import { renderComparisonTab } from './comparison_ui.js?v=91';
+import { renderPokedexTab } from './pokedex_ui.js?v=91';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=91';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=91';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=91';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=91';
 export let currentRenderedRows = [];
 export let mobileRosterSearchQuery = '';
 export let mobileQuickSpecialty = 'ALL';
@@ -516,14 +516,23 @@ export function updateIslandTriggerCard() {
     `;
   }
 
-  document.querySelectorAll('.active-island-name').forEach(el => el.textContent = islandNameStr);
+  document.querySelectorAll('.active-island-name').forEach(el => {
+    if (el.id === 'team-active-island-name' || el.closest('#team-island-trigger-card')) return;
+    el.textContent = islandNameStr;
+  });
   document.querySelectorAll('.active-island-art').forEach(el => {
+    if (el.closest('#team-island-trigger-card')) return;
     el.src = artUrl;
     el.alt = currentIsland;
   });
   document.querySelectorAll('.island-berry-slots').forEach(el => {
+    if (el.id === 'team-island-berry-slots' || el.closest('#team-island-trigger-card')) return;
     el.innerHTML = berriesHTML;
   });
+
+  if (typeof window !== 'undefined' && typeof window.updateTeamIslandTriggerCard === 'function') {
+    window.updateTeamIslandTriggerCard();
+  }
 
   const mobLabel = document.getElementById('mobile-header-island-label');
   if (mobLabel) {
@@ -610,10 +619,21 @@ const ISLAND_ART_MAP = {
   "Cyan Expert": "assets/Islands/Cyan Beach Expert.jpeg"
 };
 
+function getActiveModalIsland() {
+  const isTeamModal = (islandModalContext === 'team-analysis-tab');
+  if (isTeamModal && typeof window !== 'undefined' && typeof window.getTeamAnalysisIsland === 'function') {
+    return window.getTeamAnalysisIsland() || currentIsland;
+  }
+  return currentIsland;
+}
+
 function renderIslandGrid() {
   const grid = document.getElementById('island-grid');
   if (!grid) return;
   grid.innerHTML = '';
+
+  const isTeamModal = (islandModalContext === 'team-analysis-tab');
+  const activeModalIsland = getActiveModalIsland();
 
   const islands = [
     "Greengrass Isle", "Cyan Beach", "Taupe Hollow", "Snowdrop Tundra",
@@ -623,7 +643,7 @@ function renderIslandGrid() {
 
   islands.forEach(island => {
     const card = document.createElement('div');
-    const isActive = currentIsland === island;
+    const isActive = activeModalIsland === island;
     card.className = `island-card ${isActive ? 'active' : ''}`;
     card.dataset.island = island;
 
@@ -671,7 +691,11 @@ function renderIslandGrid() {
 
     if (!isActive) {
       card.addEventListener('click', () => {
-        setCurrentIsland(island);
+        if (isTeamModal && typeof window !== 'undefined' && typeof window.setTeamAnalysisIsland === 'function') {
+          window.setTeamAnalysisIsland(island);
+        } else {
+          setCurrentIsland(island);
+        }
         renderIslandGrid();
         updateIslandTriggerCard();
         setTimeout(rerenderForIslandChange, 0);
@@ -688,16 +712,19 @@ function renderIslandGrid() {
         saveIslandAreaBonus(island, val);
         if (currentIsland === island) {
           setAreaBonus(val);
-          updateIslandTriggerCard();
-          setTimeout(rerenderForIslandChange, 0);
         }
+        if (typeof window !== 'undefined' && typeof window.syncTeamIslandBonus === 'function') {
+          window.syncTeamIslandBonus(island, val);
+        }
+        updateIslandTriggerCard();
+        setTimeout(rerenderForIslandChange, 0);
       };
       inlineInput.addEventListener('input', handleBonusInput);
       inlineInput.addEventListener('change', handleBonusInput);
     }
   });
 
-  const islandData = ISLAND_DB[currentIsland];
+  const islandData = ISLAND_DB[activeModalIsland];
   const settingsPanel = document.getElementById('island-settings-panel');
   const berryPickerPanel = document.getElementById('berry-picker-panel');
   const expertBonusSection = document.getElementById('expert-bonus-section');
@@ -707,13 +734,13 @@ function renderIslandGrid() {
     settingsPanel.style.display = 'block';
     berryPickerPanel.style.display = 'block';
     expertBonusSection.style.display = 'none';
-    if (titleEl) titleEl.textContent = `${currentIsland}: Select 3 Favorite Berries`;
+    if (titleEl) titleEl.textContent = `${activeModalIsland}: Select 3 Favorite Berries`;
     renderUnifiedBerryPicker();
   } else if (islandData && islandData.expertBonus) {
     settingsPanel.style.display = 'block';
     berryPickerPanel.style.display = 'block';
     expertBonusSection.style.display = 'block';
-    const islandTitle = currentIsland.endsWith("Expert") ? currentIsland : `${currentIsland} Expert`;
+    const islandTitle = activeModalIsland.endsWith("Expert") ? activeModalIsland : `${activeModalIsland} Expert`;
     if (titleEl) titleEl.textContent = `${islandTitle} Settings`;
     renderUnifiedBerryPicker();
   } else {
@@ -735,9 +762,10 @@ if (typeof window !== 'undefined') {
   };
 }
 function renderUnifiedBerryPicker() {
-  const islandData = ISLAND_DB[currentIsland];
+  const activeModalIsland = getActiveModalIsland();
+  const islandData = ISLAND_DB[activeModalIsland];
   const isExpert = islandData && islandData.expertBonus;
-  const isCyan = currentIsland === 'Cyan Expert';
+  const isCyan = activeModalIsland === 'Cyan Expert';
   const cyanRestricted = ["Oran", "Pecha", "Pamtre"];
 
   let slots = [null, null, null];
@@ -2705,9 +2733,7 @@ export function renderRosterTable(data) {
     const highlightStyle = isFavorite
       ? (isMainFav ? `box-shadow: 0 0 0 2px #d97706, 0 0 8px #f59e0b; border-radius:50%; background:#fffbeb;` : `box-shadow: 0 0 0 2px #fbbf24, 0 0 8px #f59e0b; border-radius:50%; background:#fffbeb;`)
       : ``;
-    const starBadge = isFavorite
-      ? (isMainFav ? `<span style="position:absolute; top:-6px; right:-6px; font-size:0.75rem; line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.3));" title="2.4x Main Fav">Main</span>` : `<span style="position:absolute; top:-6px; right:-6px; font-size:0.75rem; line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.3));" title="Favorite Berry">Fav</span>`)
-      : ``;
+    const starBadge = ``;
 
     let deltaBerryStrHtml = '';
     let mobDeltaBerryStrHtml = '';

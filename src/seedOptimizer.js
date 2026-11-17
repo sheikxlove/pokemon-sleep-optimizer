@@ -6,10 +6,10 @@ import {
   currentAreaBonus,
   activeMealIngredients,
   getExpertSettings
-} from './state.js?v=90';
-import { calcProduction } from './calculator.js?v=90';
-import { MAIN_SKILLS_DB, getPokemonStats } from './pokemonData.js?v=90';
-import { getSpriteFromMonData } from './excelParser.js?v=90';
+} from './state.js?v=91';
+import { calcProduction } from './calculator.js?v=91';
+import { MAIN_SKILLS_DB, getPokemonStats } from './pokemonData.js?v=91';
+import { getSpriteFromMonData } from './excelParser.js?v=91';
 
 // Map specific skills to their benchmark optimal levels
 const SKILL_BENCHMARKS = {

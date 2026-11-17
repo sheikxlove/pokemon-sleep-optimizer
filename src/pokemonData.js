@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=90';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=91';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -4323,6 +4323,52 @@ export const POKEMON_BASE_STATS = {
       ]
     }
   },
+  "whimsicott": {
+    "id": 547,
+    "dex": 547,
+    "name": "Whimsicott",
+    "specialty": "Ingredients",
+    "berry": "Pecha",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.199,
+    "base_skill_rate": 0.038,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snackable Nuts",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snackable Nuts",
+          "count": 5
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Snackable Nuts",
+          "count": 7
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 5
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
+        }
+      ]
+    }
+  },
   "crustle": {
     "id": 558,
     "dex": 558,
@@ -5923,7 +5969,7 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
       MAIN_SKILLS_DB[skill.skill_name] = [];
     }
     MAIN_SKILLS_DB[skill.skill_name].push(skill);
-    
+
     if (skill.skill_variant && skill.skill_variant !== skill.skill_name) {
       if (!MAIN_SKILLS_DB[skill.skill_variant]) {
         MAIN_SKILLS_DB[skill.skill_variant] = [];

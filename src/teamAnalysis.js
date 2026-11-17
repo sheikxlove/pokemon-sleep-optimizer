@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=90';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=90';
-import { getBerryStrength } from './berryData.js?v=90';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=90';
-import { renderIcon } from './icons.js?v=90';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=90';
+} from './calculator.js?v=91';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=91';
+import { getBerryStrength } from './berryData.js?v=91';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=91';
+import { renderIcon } from './icons.js?v=91';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=91';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=90';
+} from './eventPlanner.js?v=91';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1358,9 +1358,9 @@ export function simulateTeam(teamSlots, options = {}) {
     }
 
     personalSkillStrArr[idx] = personalDailySkillStr;
-    const scaledBerryStrength = Math.floor(dailyBerryStrength * periodMultiplier);
-    const scaledIngStrength = Math.floor(dailyIngredientStrength * periodMultiplier);
-    const scaledSkillStrength = Math.floor(dailySkillStrength * periodMultiplier);
+    const scaledBerryStrength = Math.floor(dailyBerryStrength) * periodMultiplier;
+    const scaledIngStrength = Math.floor(dailyIngredientStrength) * periodMultiplier;
+    const scaledSkillStrength = Math.floor(dailySkillStrength) * periodMultiplier;
     const totalMemberStrength = scaledBerryStrength + scaledIngStrength + scaledSkillStrength;
 
     membersResult.push({
@@ -1428,14 +1428,14 @@ export function simulateTeam(teamSlots, options = {}) {
           if (match) {
             const val = parseFloat(match[1]) || 0;
             totalTeamTastyChance += val;
-            memberDailyTastyPct[mIdx] += (period === "weekly" ? (val / 7) : val);
+            memberDailyTastyPct[mIdx] += val;
           }
         }
       });
     }
   });
 
-  const dailyTastyCritBonus = period === "weekly" ? (totalTeamTastyChance / 7) : totalTeamTastyChance;
+  const dailyTastyCritBonus = totalTeamTastyChance;
   const fullCookingSummary = computeCookingEventMetrics(eventConfig, period, dailyTastyCritBonus / 3);
 
   // --------------------------------------------------------------------------
@@ -1446,7 +1446,7 @@ export function simulateTeam(teamSlots, options = {}) {
   const isGoodCampActive = isGoodCamp;
   const campMultiplier = isGoodCampActive ? 1.5 : 1.0;
   const effectivePotPerMeal = Math.round(basePot * campMultiplier);
-  const dailyMaxPotSlots = (3 * effectivePotPerMeal) + Math.floor(periodMultiplier === 7 ? totalTeamPotExpansion / 7 : totalTeamPotExpansion);
+  const dailyMaxPotSlots = (3 * effectivePotPerMeal) + Math.floor(totalTeamPotExpansion);
 
   // Total daily ingredients produced
   const totalDailyIngs = Object.values(teamIngredientBasket).reduce((sum, qty) => sum + (qty / periodMultiplier), 0);
@@ -1458,7 +1458,7 @@ export function simulateTeam(teamSlots, options = {}) {
     candidateRecipes = candidateRecipes.filter(r => r.category === category);
   }
   // Allow recipes that fit within single-meal pot capacity
-  const maxMealCapacity = effectivePotPerMeal + Math.floor((periodMultiplier === 7 ? totalTeamPotExpansion / 7 : totalTeamPotExpansion) / 3);
+  const maxMealCapacity = effectivePotPerMeal + Math.floor(totalTeamPotExpansion / 3);
   candidateRecipes = candidateRecipes.filter(r => (r.potSize || 15) <= maxMealCapacity);
   candidateRecipes.sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)));
 
@@ -1472,27 +1472,47 @@ export function simulateTeam(teamSlots, options = {}) {
   let totalRecipePower = 0;
   const recipeUsedMap = {};
   const cookedRecipesList = [];
+  const hasPlannedMeals = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
 
-  // Assign up to 3 daily meals from the candidate recipe pool
-  for (let meal = 1; meal <= 3; meal++) {
-    for (const rec of candidateRecipes) {
-      let canMake = true;
-      for (const [ingName, reqCount] of Object.entries(rec.ingredients || {})) {
-        if ((dailyPool[ingName] || 0) < reqCount) {
-          canMake = false;
-          break;
-        }
+  if (hasPlannedMeals) {
+    // Evaluate against the user's selected Meal Plan targets & multipliers
+    Object.entries(activeMealIngredients).forEach(([ingName, mealData]) => {
+      const avail = dailyPool[ingName] || 0;
+      if (avail <= 0) return;
+      const target = (Number(mealData.target) || 0) * (cookingMetrics.effectiveTargetPotMult || 1.0);
+      const mult = Number(mealData.multiplier) || 1.0;
+      const baseVal = INGREDIENT_BASE_STRENGTH[ingName] || 90;
+      const remainingCap = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+      const useAmt = Math.min(avail, target, remainingCap);
+      if (useAmt > 0) {
+        dailyPool[ingName] -= useAmt;
+        recipeUsedMap[ingName] = (recipeUsedMap[ingName] || 0) + useAmt;
+        recipeIngredientsUsed += useAmt;
+        totalRecipePower += useAmt * baseVal * mult;
       }
-      if (canMake) {
+    });
+  } else {
+    // Assign up to 3 daily meals from the candidate recipe pool
+    for (let meal = 1; meal <= 3; meal++) {
+      for (const rec of candidateRecipes) {
+        let canMake = true;
         for (const [ingName, reqCount] of Object.entries(rec.ingredients || {})) {
-          dailyPool[ingName] -= reqCount;
-          recipeUsedMap[ingName] = (recipeUsedMap[ingName] || 0) + reqCount;
-          recipeIngredientsUsed += reqCount;
+          if ((dailyPool[ingName] || 0) < reqCount) {
+            canMake = false;
+            break;
+          }
         }
-        const power = rec.maxPower || Math.round((rec.basePower || 0) * 3.58);
-        totalRecipePower += power;
-        cookedRecipesList.push(rec);
-        break; // Best viable meal chosen for this slot
+        if (canMake) {
+          for (const [ingName, reqCount] of Object.entries(rec.ingredients || {})) {
+            dailyPool[ingName] -= reqCount;
+            recipeUsedMap[ingName] = (recipeUsedMap[ingName] || 0) + reqCount;
+            recipeIngredientsUsed += reqCount;
+          }
+          const power = rec.maxPower || Math.round((rec.basePower || 0) * 3.58);
+          totalRecipePower += power;
+          cookedRecipesList.push(rec);
+          break; // Best viable meal chosen for this slot
+        }
       }
     }
   }
@@ -1534,9 +1554,12 @@ export function simulateTeam(teamSlots, options = {}) {
       const dailyMonAmt = amount / periodMultiplier;
       const totalProduced = teamIngredientBasket[name] ? (teamIngredientBasket[name] / periodMultiplier) : 0;
       if (totalProduced > 0) {
-        const usedInPot = (recipeUsedMap[name] || 0) + (fillerUsedMap[name] || 0);
-        const monShare = dailyMonAmt * (usedInPot / totalProduced);
-        monPotVal += monShare * (INGREDIENT_BASE_STRENGTH[name] || 90);
+        const baseVal = INGREDIENT_BASE_STRENGTH[name] || 90;
+        const rUsed = recipeUsedMap[name] || 0;
+        const fUsed = fillerUsedMap[name] || 0;
+        const rMult = (hasPlannedMeals && activeMealIngredients[name]) ? (Number(activeMealIngredients[name].multiplier) || 1.0) : 1.0;
+        const monShareVal = dailyMonAmt * (((rUsed * rMult) + fUsed) / totalProduced) * baseVal;
+        monPotVal += monShareVal;
       }
     });
     totalTeamPotValue += monPotVal;
@@ -1548,14 +1571,14 @@ export function simulateTeam(teamSlots, options = {}) {
   membersResult.forEach((m, mIdx) => {
     if (!m) return;
     const share = totalTeamPotValue > 0 ? (memberPotValues[mIdx] / totalTeamPotValue) : (1 / 5);
-    m.ingStrength = Math.floor(scaledTotalTeamIngStr * share);
+    m.ingStrength = Math.floor(totalDailyIngredientStrength * share) * periodMultiplier;
 
     // Model Tasty Chance S / Crit Boost as Tangible Cooking Skill Strength:
     // Expected Daily Crit Bonus = Daily Base Meal Output * (Daily Tasty Chance Proc % * (Crit Multiplier - 1))
     const dailyTastyPct = memberDailyTastyPct[mIdx] || 0;
     if (dailyTastyPct > 0 && totalDailyIngredientStrength > 0) {
       const expectedDailyCritBonus = totalDailyIngredientStrength * ((dailyTastyPct / 100) * (critMultiplier - 1));
-      const scaledCritBonus = Math.round(expectedDailyCritBonus * periodMultiplier);
+      const scaledCritBonus = Math.round(expectedDailyCritBonus) * periodMultiplier;
       if (scaledCritBonus > 0) {
         m.skillStrength += scaledCritBonus;
         personalSkillStrArr[mIdx] = (personalSkillStrArr[mIdx] || 0) + expectedDailyCritBonus;
@@ -1724,8 +1747,8 @@ export function simulateTeam(teamSlots, options = {}) {
     totalDailyBerries: totalDailyBerries.toFixed(1),
     totalDailyIngs: (totalDailyIngs * periodMultiplier).toFixed(1),
     totalDailySkills: totalDailySkills.toFixed(2),
-    totalPotExpansion: totalTeamPotExpansion,
-    totalTastyChance: totalTeamTastyChance,
+    totalPotExpansion: totalTeamPotExpansion * periodMultiplier,
+    totalTastyChance: totalTeamTastyChance * periodMultiplier,
     cookingSummary: fullCookingSummary,
     potUsed: potUsed * periodMultiplier,
     dailyMaxPotSlots: dailyMaxPotSlots * periodMultiplier,

@@ -11,11 +11,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=90" />
+  <link rel="stylesheet" href="styles.css?v=91" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=90"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=90"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=90"></script>
+  <script type="module" src="src/icons.js?v=91"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=91"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=91"></script>
 </head>
 <body>
   <header class="app-header">
@@ -395,24 +395,26 @@
       <div id="team-event-banner" class="tab-event-status-banner" style="display: none;"></div>
 
       <div class="team-analysis-container">
-        <!-- Upgraded Native Team Analysis Control Bar (In-Place 2-Row Design) -->
-        <div id="team-controls-bar" class="controls-bar dashboard-controls-bar" data-tab="team">
-          <!-- ROW 1: Level Benchmark, Target Island, Period & Event Planner -->
-          <div class="dashboard-ctrl-row-1">
-            <div class="ctrl-subgroup benchmark-subgroup">
-              <span class="ctrl-row-label">Level Benchmark:</span>
-              <div id="team-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
-                <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30">30</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50">50</button>
-                <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60">60</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70">70</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80">80</button>
+        <!-- Upgraded Native Team Analysis Control Bar (Compact Multi-Session + 2-Row Design) -->
+        <div id="team-controls-bar" class="controls-bar dashboard-controls-bar team-compact-controls" data-tab="team">
+          <!-- SESSION BAR: Multi-Team Saved Sessions with Team Sprite Preview & Total Strength -->
+          <div id="team-sessions-bar" class="team-sessions-bar">
+            <div class="team-sessions-left">
+              <span class="ctrl-row-label">Saved Teams:</span>
+              <div id="team-sessions-strip" class="team-sessions-strip">
+                <!-- Session preview cards injected via teamAnalysis_ui.js -->
               </div>
-              <button type="button" id="team-sync-benchmarks-btn" class="secondary-btn" style="padding:3px 7px; font-size:0.72rem; white-space:nowrap;" title="Sync all Pokémon to selected benchmark">Sync</button>
             </div>
+            <div class="team-sessions-actions">
+              <button type="button" id="team-session-new-btn" class="team-session-action-btn primary" title="Create a new empty or default team session">+ New Team</button>
+              <button type="button" id="team-session-dup-btn" class="team-session-action-btn" title="Duplicate current team session to compare variations">Duplicate</button>
+              <button type="button" id="team-session-rename-btn" class="team-session-action-btn" title="Rename active team session">Rename</button>
+              <button type="button" id="team-session-del-btn" class="team-session-action-btn danger" title="Delete active team session">Delete</button>
+            </div>
+          </div>
 
+          <!-- ROW 1: Target Island, Meal Plan, Level Benchmark & Period -->
+          <div class="dashboard-ctrl-row-1">
             <div class="ctrl-subgroup island-subgroup">
               <span class="ctrl-row-label">Target Island:</span>
               <div id="team-island-trigger-card" class="trigger-card compact-island-card island-trigger-card" onclick="openIslandModal('team-analysis-tab')">
@@ -422,51 +424,6 @@
                   <div id="team-island-berry-slots" class="island-berry-slots"></div>
                 </div>
               </div>
-            </div>
-
-            <div class="ctrl-subgroup" style="gap:4px;">
-              <span class="ctrl-row-label">Period:</span>
-              <div id="team-period-toggles" class="toggle-group mini-toggles">
-                <button type="button" class="toggle-btn active" data-val="daily">Daily</button>
-                <button type="button" class="toggle-btn" data-val="weekly">Weekly (x7)</button>
-              </div>
-            </div>
-
-            <button type="button" id="team-open-event-btn" class="header-event-btn" onclick="window.openEventPlannerModal('teamAnalysis')" style="padding:3px 8px; font-size:0.75rem; white-space:nowrap;" title="Configure Global Event Rules">Event Planner</button>
-          </div>
-
-          <!-- ROW 2: Toggles (Max Seeds, Good Camp, Bedtime), Meal Plan Widget & Visible Metrics -->
-          <div class="dashboard-ctrl-row-2">
-            <div class="ctrl-subgroup toggles-subgroup">
-              <button type="button" class="pill-switch pill-max-skills has-large-icon" id="team-pill-max-skills" title="Project main skill at natural maximum skill level across all helpers">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">
-                  <img src="assets/main_skill_seed.png" style="width:30px;height:30px;object-fit:contain;" class="pill-label-icon" alt="Max Skill Seeds" onerror="this.style.display='none'"/>
-                  Max Skill Seeds
-                </span>
-              </button>
-
-              <button type="button" class="pill-switch pill-good-camp has-large-icon" id="team-good-camp-btn" title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">
-                  <img src="assets/good_camp_ticket.png" style="width:30px;height:30px;object-fit:contain;" class="pill-label-icon" alt="Good Camp" onerror="this.src='assets/items/apple.png'"/>
-                  Good Camp
-                </span>
-              </button>
-
-              <button type="button" class="pill-switch pill-sleep-swap active" id="team-pill-sleep-swap" title="130–150% Bedtime Target: Maintain peak daytime speed (2.22x) and end day with >=130% energy so you can swap to Night Sleepers without sub-100% morning dips">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">130–150% Bedtime / 2-Healer Swap</span>
-              </button>
             </div>
 
             <div class="ctrl-subgroup meal-subgroup">
@@ -487,10 +444,82 @@
               </div>
             </div>
 
+            <div class="ctrl-subgroup benchmark-subgroup">
+              <span class="ctrl-row-label">Benchmark:</span>
+              <div id="team-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
+                <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30">30</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50">50</button>
+                <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60">60</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70">70</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80">80</button>
+              </div>
+              <button type="button" id="team-sync-benchmarks-btn" class="secondary-btn" style="padding:3px 7px; font-size:0.72rem; white-space:nowrap;" title="Sync all Pokémon to selected benchmark">Sync</button>
+            </div>
+
+            <div class="ctrl-subgroup" style="gap:4px; margin-left:auto;">
+              <span class="ctrl-row-label">Period:</span>
+              <div id="team-period-toggles" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn active" data-val="daily">Daily</button>
+                <button type="button" class="toggle-btn" data-val="weekly">Weekly (x7)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2: Toggles (Max Seeds, Good Camp, Bedtime), Inline Event Planner & Visible Metrics -->
+          <div class="dashboard-ctrl-row-2">
+            <div class="ctrl-subgroup toggles-subgroup">
+              <button type="button" class="pill-switch pill-max-skills has-large-icon" id="team-pill-max-skills" title="Project main skill at natural maximum skill level across all helpers">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/main_skill_seed.png" style="width:20px;height:20px;object-fit:contain;" class="pill-label-icon" alt="Max Skill Seeds" onerror="this.style.display='none'"/>
+                  Max Seeds
+                </span>
+              </button>
+
+              <button type="button" class="pill-switch pill-good-camp has-large-icon" id="team-good-camp-btn" title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/good_camp_ticket.png" style="width:20px;height:20px;object-fit:contain;" class="pill-label-icon" alt="Good Camp" onerror="this.src='assets/items/apple.png'"/>
+                  Good Camp
+                </span>
+              </button>
+
+              <button type="button" class="pill-switch pill-sleep-swap active" id="team-pill-sleep-swap" title="130–150% Bedtime Target: Maintain peak daytime speed (2.22x) and end day with >=130% energy so you can swap to Night Sleepers without sub-100% morning dips">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">130–150% Bedtime</span>
+              </button>
+            </div>
+
+            <div class="ctrl-subgroup event-inline-subgroup">
+              <label for="event-preset-select" class="ctrl-row-label">Event:</label>
+              <select id="event-preset-select" class="team-select event-preset-select" style="padding:3px 8px; font-size:0.74rem; height:28px;">
+                <option value="standard">Standard Week</option>
+                <option value="type_spotlight">Type Spotlight</option>
+                <option value="cooking_week">Cooking Week</option>
+                <option value="all_skill_week">All-Skill Week</option>
+                <option value="custom">Custom Event</option>
+              </select>
+              <div id="event-active-summary-pills" class="event-summary-strip" style="display:none;"></div>
+              <button type="button" id="event-reset-btn" class="event-mini-btn danger" style="display:none; padding:2px 6px; font-size:0.7rem;" title="Reset all event modifiers to Standard Week">Reset</button>
+              <button type="button" id="event-expand-btn" class="event-expand-btn" style="padding:3px 8px; font-size:0.72rem;">Modifiers</button>
+              <button type="button" id="team-open-event-btn" class="header-event-btn" onclick="window.openEventPlannerModal('teamAnalysis')" style="display:none;" title="Configure Global Event Rules">Event Planner</button>
+            </div>
+
             <div class="ctrl-subgroup" style="margin-left:auto;">
-              <span class="ctrl-row-label">Visible Metrics:</span>
+              <span class="ctrl-row-label">Metrics:</span>
               <div class="team-metric-pills-bar" id="team-metric-pills-bar">
-                <button type="button" id="toggle-metric-total" class="team-pill-btn active">Total Strength</button>
+                <button type="button" id="toggle-metric-total" class="team-pill-btn active">Total</button>
                 <button type="button" id="toggle-metric-berry" class="team-pill-btn active">Berry</button>
                 <button type="button" id="toggle-metric-ing" class="team-pill-btn active">Ing</button>
                 <button type="button" id="toggle-metric-skill" class="team-pill-btn active">Skill</button>
@@ -501,29 +530,8 @@
           </div>
         </div>
 
-        <!-- Expandable Event Bonus & Weekly Planner Bar -->
-        <div id="team-event-planner-panel" class="event-planner-panel">
-          <div class="event-planner-header">
-            <div class="event-preset-group">
-              <label for="event-preset-select" class="event-bar-title">Event &amp; Weekly Planner:</label>
-              <select id="event-preset-select" class="team-select event-preset-select">
-                <option value="standard">Standard Week (No Event)</option>
-                <option value="type_spotlight">Type Spotlight Event (Halloween / Type Week)</option>
-                <option value="cooking_week">Cooking Week (Packed Portions)</option>
-                <option value="all_skill_week">Collaboration / All-Skill Week</option>
-                <option value="custom">Custom Event Builder</option>
-              </select>
-            </div>
-
-            <div id="event-active-summary-pills" class="event-summary-strip">
-              <span class="ev-chip-muted">No active event modifiers</span>
-            </div>
-
-            <div class="event-header-actions">
-              <button type="button" id="event-reset-btn" class="event-mini-btn danger" style="display:none;" title="Reset all event modifiers to Standard Week">↺ Reset</button>
-              <button type="button" id="event-expand-btn" class="event-expand-btn">Event Modifiers </button>
-            </div>
-          </div>
+        <!-- Expandable Event Bonus & Weekly Planner Drawer Container -->
+        <div id="team-event-planner-panel" class="event-planner-panel compact-drawer-only">
 
           <!-- Quick Multi-Select Spotlight Type Bar (Auto-shown on Type Spotlight Event) -->
           <div id="event-spotlight-quick-bar" class="event-spotlight-quick-bar" style="display:none;">
@@ -615,22 +623,26 @@
         </div>
 
         <!-- Clean Light-Themed Inline Team Summary Card (Desktop) + Ultra-Compact Banner (< 768px Mobile) -->
-        <div id="team-aggregate-dock" class="team-aggregate-dock">
+        <div id="team-aggregate-dock" class="team-aggregate-dock compact-dock">
           <div id="team-dock-mobile-compact" class="ta-mob-only ta-mob-summary"></div>
           <div class="team-dock-content ta-desk-only">
             <!-- Team Power Summary Banner -->
             <div class="team-dock-power-box">
-              <div id="team-dock-daily-str" class="team-dock-stat-main">Daily: 0 Str</div>
-              <div id="team-dock-weekly-str" class="team-dock-stat-sub">Weekly: 0 Str</div>
-              <div id="team-dock-pot-summary" class="team-dock-pot-badge"></div>
-              <div id="team-dock-energy-sustainability" class="team-dock-energy-badge-wrap"></div>
-              <div id="team-dock-buffs" class="team-dock-buffs" style="display:none; gap:6px; margin-top:6px; flex-wrap:wrap;"></div>
+              <div class="team-dock-strength-row">
+                <div id="team-dock-daily-str" class="team-dock-stat-main">Daily: 0 Str</div>
+                <div id="team-dock-weekly-str" class="team-dock-stat-sub">Weekly: 0 Str</div>
+              </div>
+              <div class="team-dock-meta-row">
+                <div id="team-dock-pot-summary" class="team-dock-pot-badge"></div>
+                <div id="team-dock-energy-sustainability" class="team-dock-energy-badge-wrap"></div>
+              </div>
+              <div id="team-dock-buffs" class="team-dock-buffs" style="display:none; gap:4px; margin-top:2px; flex-wrap:wrap;"></div>
             </div>
 
             <!-- Consolidated Ingredient Basket -->
             <div class="team-dock-basket-box">
-              <div style="font-size:0.75rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-                <img src="assets/ingredients/fancyapple.png" style="width:15px;height:15px;" alt="" /> Team Ingredient Basket (Sustained Yield)
+              <div class="team-dock-section-hdr">
+                <img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;" alt="" /> Ingredient Basket
               </div>
               <div id="team-dock-ing-basket" class="team-dock-basket-chips">
                 <!-- Chips injected via JS -->
@@ -639,8 +651,8 @@
 
             <!-- Team Contribution Share Bar -->
             <div class="team-dock-share-box">
-              <div style="font-size:0.75rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-                <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-sky" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"></line><line x1="18" x2="18" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="16"></line></svg> Team Contribution Share
+              <div class="team-dock-section-hdr">
+                <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-sky" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"></line><line x1="18" x2="18" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="16"></line></svg> Team Contribution Share
               </div>
               <div id="team-dock-share-bar" class="team-dock-share-bar">
                 <!-- Segments injected via JS -->
@@ -1942,9 +1954,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=90"></script>
-  <script src="candies.js?v=90"></script>
-  <script type="module" src="src/main.js?v=90"></script>
+  <script src="recipes.js?v=91"></script>
+  <script src="candies.js?v=91"></script>
+  <script type="module" src="src/main.js?v=91"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
