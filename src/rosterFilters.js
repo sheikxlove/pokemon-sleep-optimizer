@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal } from './excelParser.js?v=96';
-import { getPokemonStats } from './pokemonData.js?v=96';
+import { getVal } from './excelParser.js?v=97';
+import { getPokemonStats } from './pokemonData.js?v=97';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -108,6 +108,44 @@ export const BERRY_SLEEP_TYPE_MAP = {
   'Wiki': 'Dark', 'Yache': 'Dragon'
 };
 
+export const POKEMON_TYPES_LIST = [
+  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+];
+
+export const SLEEP_TYPES_LIST = ['Dozing', 'Snoozing', 'Slumbering'];
+
+export const EVO_STAGE_FILTERS = ['Stage 1', 'Stage 2', 'Stage 3', 'Final Evolution'];
+
+export const NATURE_STAT_EFFECTS = {
+  Hardy: { up: '', down: '' },
+  Docile: { up: '', down: '' },
+  Serious: { up: '', down: '' },
+  Bashful: { up: '', down: '' },
+  Quirky: { up: '', down: '' },
+  Lonely: { up: 'Spd', down: 'En' },
+  Brave: { up: 'Spd', down: 'EXP' },
+  Adamant: { up: 'Spd', down: 'Ing' },
+  Naughty: { up: 'Spd', down: 'Skill' },
+  Bold: { up: 'En', down: 'Spd' },
+  Relaxed: { up: 'En', down: 'EXP' },
+  Impish: { up: 'En', down: 'Ing' },
+  Lax: { up: 'En', down: 'Skill' },
+  Timid: { up: 'EXP', down: 'Spd' },
+  Hasty: { up: 'EXP', down: 'En' },
+  Jolly: { up: 'EXP', down: 'Ing' },
+  Naive: { up: 'EXP', down: 'Skill' },
+  Modest: { up: 'Ing', down: 'Spd' },
+  Mild: { up: 'Ing', down: 'En' },
+  Quiet: { up: 'Ing', down: 'EXP' },
+  Rash: { up: 'Ing', down: 'Skill' },
+  Calm: { up: 'Skill', down: 'Spd' },
+  Gentle: { up: 'Skill', down: 'En' },
+  Sassy: { up: 'Skill', down: 'EXP' },
+  Careful: { up: 'Skill', down: 'Ing' }
+};
+
 /** Matches a filter main-skill category entry against a Pokemon's skill string (including variants). */
 export function isSkillMatch(filterSkill, monSkill) {
   if (!filterSkill || !monSkill) return false;
@@ -187,6 +225,25 @@ export function matchesMultiFactorFilters(mon, filters) {
     const berryType = stats?.berry ? BERRY_SLEEP_TYPE_MAP[stats.berry] : null;
     if (!berryType) return false;
     const matchFound = [...filters.types].some(t => t.toLowerCase() === berryType.toLowerCase());
+    if (!matchFound) return false;
+  }
+  if (filters.sleepTypes && filters.sleepTypes.size > 0) {
+    const sleepType = (stats?.sleep_type || '').toLowerCase();
+    if (!sleepType) return false;
+    const matchFound = [...filters.sleepTypes].some(st => st.toLowerCase() === sleepType);
+    if (!matchFound) return false;
+  }
+  if (filters.evoStages && filters.evoStages.size > 0) {
+    const evo = stats?.evolution_info;
+    const stageNum = evo ? Number(evo.stage || 1) : 1;
+    const maxStage = evo ? Number(evo.max_stages || stageNum) : stageNum;
+    const matchFound = [...filters.evoStages].some(tag => {
+      if (tag === 'Stage 1') return stageNum === 1;
+      if (tag === 'Stage 2') return stageNum === 2;
+      if (tag === 'Stage 3') return stageNum >= 3;
+      if (tag === 'Final Evolution') return stageNum >= maxStage;
+      return false;
+    });
     if (!matchFound) return false;
   }
   if (filters.skills && filters.skills.size > 0) {

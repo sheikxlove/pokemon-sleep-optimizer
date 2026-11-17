@@ -3,9 +3,9 @@
 // 6. TAB 2: ROSTER-WIDE INVESTMENT PRIORITY ENGINE & TAB 3/4/5 SOLVERS
 // ============================================================================
 
-import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients } from './state.js?v=96';
-import { calcProduction } from './calculator.js?v=96';
-import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=96';
+import { globalData, getFamilyIdFromSpecies, getEffectiveSpeciesCandy, COST_TABLE, TEAM_COLORS, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients } from './state.js?v=97';
+import { calcProduction } from './calculator.js?v=97';
+import { getVal, getYield, getCurrentRoster, slugify, getSpriteFromMonData, formatTime } from './excelParser.js?v=97';
 function getToggleVal(groupId) {
   const group = document.getElementById(groupId);
   if (!group) return null;

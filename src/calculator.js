@@ -72,16 +72,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=96';
-import { renderIcon } from './icons.js?v=96';
-import { getBerryStrength } from './berryData.js?v=96';
+} from './pokemonData.js?v=97';
+import { renderIcon } from './icons.js?v=97';
+import { getBerryStrength } from './berryData.js?v=97';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=96';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=96';
+} from './eventPlanner.js?v=97';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=97';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)

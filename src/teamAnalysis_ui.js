@@ -3,13 +3,13 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=96';
-import { 
-  globalData, 
-  getAccountKey, 
-  ISLAND_DB, 
-  currentIsland, 
-  islandAreaBonuses, 
+import { simulateTeam } from './teamAnalysis.js?v=97';
+import {
+  globalData,
+  getAccountKey,
+  ISLAND_DB,
+  currentIsland,
+  islandAreaBonuses,
   getActiveFavoriteBerries,
   isMaxSkillInvestment,
   activeMealIngredients,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=96';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=96';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=96';
-import { renderIcon } from './icons.js?v=96';
-import { calcProduction } from './calculator.js?v=96';
+} from './state.js?v=97';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=97';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=97';
+import { renderIcon } from './icons.js?v=97';
+import { calcProduction } from './calculator.js?v=97';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -45,17 +45,22 @@ import {
   getEventSummaryBadges,
   getEffectiveEventConfigForTab,
   getGlobalEventConfig
-} from './eventPlanner.js?v=96';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=96';
+} from './eventPlanner.js?v=97';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=97';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
   SUBSKILL_FILTER_ABBREVS,
+  POKEMON_TYPES_LIST,
+  SLEEP_TYPES_LIST,
+  EVO_STAGE_FILTERS,
+  NATURE_STAT_EFFECTS,
+  BERRY_SLEEP_TYPE_MAP,
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=96';
+} from './rosterFilters.js?v=97';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -546,15 +551,15 @@ export function renderTeamSessionsStrip() {
     const mealsList = Array.isArray(sess.plannedMeals) ? sess.plannedMeals : [];
     const mealsHtml = mealsList.length > 0
       ? mealsList.map(m => {
-          const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
-          return `
+        const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
+        return `
             <span class="session-modal-meal-pill" title="${escapeSafeText(m.name)}">
               <span class="meal-slot-tag">${slotLbl}</span>
               <img src="assets/dishes/${m.image}" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" />
               <span>${escapeSafeText(m.name)}</span>
             </span>
           `;
-        }).join('')
+      }).join('')
       : `<span class="session-modal-muted">None (Optimal Pot Scoring)</span>`;
 
     const dailyVal = Math.round(sess.lastDailyStrength || 0);
@@ -568,9 +573,9 @@ export function renderTeamSessionsStrip() {
       <div class="session-modal-card-top">
         <div class="session-modal-title-group">
           ${isRenaming
-            ? `<input type="text" id="team-session-inline-rename" class="session-inline-rename-input modal-rename" value="${safeName}" maxlength="32" />`
-            : `<strong class="session-modal-name">${safeName}</strong>`
-          }
+        ? `<input type="text" id="team-session-inline-rename" class="session-inline-rename-input modal-rename" value="${safeName}" maxlength="32" />`
+        : `<strong class="session-modal-name">${safeName}</strong>`
+      }
           ${isActive ? `<span class="session-active-pill">Active</span>` : ''}
           <span class="session-card-island">${escapeSafeText(sess.island || 'Greengrass Isle')}</span>
           <span class="session-energy-tag">${energyLabel}</span>
@@ -669,7 +674,7 @@ export function renderTeamSessionsStrip() {
 }
 
 export function initTeamAnalysisTab() {
-  window.toggleMobileTeamControls = function() {
+  window.toggleMobileTeamControls = function () {
     const bar = document.getElementById('team-controls-bar');
     const btn = document.getElementById('team-mobile-settings-toggle');
     if (!bar) return;
@@ -677,7 +682,7 @@ export function initTeamAnalysisTab() {
     if (btn) btn.classList.toggle('active', bar.classList.contains('mob-controls-open'));
   };
 
-  window.toggleTeamDockExpand = function() {
+  window.toggleTeamDockExpand = function () {
     const dock = document.getElementById('team-aggregate-dock');
     const lbl = document.getElementById('team-dock-expand-label');
     if (!dock) return;
@@ -855,7 +860,7 @@ function loadTeamState() {
     }
     teamState.eventConfig = normalizeEventConfig(teamState.eventConfig);
     ensureTeamSessionsInitialized();
-  } catch(e) {
+  } catch (e) {
     console.error("Failed to load teamState:", e);
     teamState.eventConfig = createDefaultEventConfig();
     ensureTeamSessionsInitialized();
@@ -866,7 +871,7 @@ function saveTeamState() {
   try {
     localStorage.setItem(getAccountKey(TEAM_STORAGE_KEY), JSON.stringify(teamState));
     pushStateToServer();
-  } catch(e) {
+  } catch (e) {
     console.error("Failed to save teamState:", e);
   }
 }
@@ -974,9 +979,9 @@ function populateEventPresetDropdowns() {
   `;
   const savedGroupHtml = savedPresets.length > 0
     ? `<optgroup label="Saved Custom Presets">${savedPresets.map(p => {
-        const safeName = String(p.name || 'Custom').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-        return `<option value="saved:${p.id}">${safeName}</option>`;
-      }).join('')}</optgroup>`
+      const safeName = String(p.name || 'Custom').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+      return `<option value="saved:${p.id}">${safeName}</option>`;
+    }).join('')}</optgroup>`
     : '';
 
   const currentVal = teamState.eventConfig?.presetId || 'standard';
@@ -1727,39 +1732,53 @@ function renderBerryOverridePanel(cfg) {
 
 let pickerState = {
   sortKey: 'totalStr', // 'totalStr' | 'berryStr' | 'ingYield' | 'skillProcs' | 'level'
-  roleFilter: 'all', // 'all' | 'Berries' | 'Ingredients' | 'Skills' | 'All'
   favBerryOnly: false
 };
 
 const pickerFilterState = {
-  drawerOpen: false,
+  activePopover: null, // 'types' | 'specialties' | 'sleepTypes' | 'ingredients' | 'berries' | 'evoStages' | 'skills' | 'subskills' | null
+  types: new Set(),
+  specialties: new Set(),
+  sleepTypes: new Set(),
   ingredients: new Set(),
   berries: new Set(),
+  evoStages: new Set(),
   skills: new Set(),
-  specialties: new Set(),
   subskills: new Set(),
   tags: new Set()
 };
 
 function countActivePickerFilters() {
   return (
+    pickerFilterState.types.size +
+    pickerFilterState.specialties.size +
+    pickerFilterState.sleepTypes.size +
     pickerFilterState.ingredients.size +
     pickerFilterState.berries.size +
+    pickerFilterState.evoStages.size +
     pickerFilterState.skills.size +
-    pickerFilterState.specialties.size +
     pickerFilterState.subskills.size +
     pickerFilterState.tags.size
   );
 }
 
 function resetPickerFilters() {
+  pickerFilterState.activePopover = null;
+  pickerFilterState.types.clear();
+  pickerFilterState.specialties.clear();
+  pickerFilterState.sleepTypes.clear();
   pickerFilterState.ingredients.clear();
   pickerFilterState.berries.clear();
+  pickerFilterState.evoStages.clear();
   pickerFilterState.skills.clear();
-  pickerFilterState.specialties.clear();
   pickerFilterState.subskills.clear();
   pickerFilterState.tags.clear();
-  renderPickerFilterDrawer();
+  pickerState.favBerryOnly = false;
+  const searchInput = document.getElementById('team-picker-search');
+  if (searchInput) searchInput.value = '';
+  const favBtn = document.getElementById('team-picker-fav-filter-btn');
+  if (favBtn) favBtn.classList.remove('active');
+  renderPickerFilterControls();
   renderPickerMonGrid();
 }
 
@@ -1770,48 +1789,51 @@ function togglePickerFilter(cat, value) {
   } else {
     pickerFilterState[cat].add(value);
   }
-  renderPickerFilterDrawer();
+  renderPickerFilterControls();
   renderPickerMonGrid();
 }
 
-function renderPickerFilterDrawer() {
-  const drawer = document.getElementById('team-picker-filter-drawer');
-  const toggleBtn = document.getElementById('team-picker-filter-toggle-btn');
-  const countBadge = document.getElementById('team-picker-filter-count');
-  const activeTotal = countActivePickerFilters();
+function clearPickerCategory(cat) {
+  if (!pickerFilterState[cat]) return;
+  pickerFilterState[cat].clear();
+  renderPickerFilterControls();
+  renderPickerMonGrid();
+}
 
-  if (toggleBtn) {
-    toggleBtn.classList.toggle('open', pickerFilterState.drawerOpen);
-    toggleBtn.setAttribute('aria-expanded', String(pickerFilterState.drawerOpen));
+const POPOVER_TITLES = {
+  types: 'Pokémon Type',
+  specialties: 'Specialty',
+  sleepTypes: 'Sleep Type',
+  ingredients: 'Ingredient (Icons Only)',
+  berries: 'Berry (Icons Only)',
+  evoStages: 'Evolution Stage',
+  skills: 'Main Skill',
+  subskills: 'Subskill'
+};
+
+function renderPickerPopoverContent() {
+  const popEl = document.getElementById('team-picker-popover');
+  if (!popEl) return;
+
+  const activeCat = pickerFilterState.activePopover;
+  if (!activeCat) {
+    popEl.style.display = 'none';
+    popEl.innerHTML = '';
+    return;
   }
-  if (countBadge) {
-    countBadge.style.display = activeTotal > 0 ? 'inline-flex' : 'none';
-    countBadge.textContent = String(activeTotal);
-  }
-  if (drawer) {
-    drawer.style.display = pickerFilterState.drawerOpen ? 'block' : 'none';
-  }
-  if (!drawer || !pickerFilterState.drawerOpen) return;
 
   const data = globalData || [];
-  const allIngs = new Set();
-  const allSpecialties = new Set();
-  const allRosterTags = new Set();
-  data.forEach(mon => {
-    ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(k => {
-      const v = getVal(mon, k);
-      if (v) allIngs.add(v);
-    });
-    const st = getPokemonStats(getVal(mon, 'Pokemon') || '');
-    const sp = getVal(mon, 'Specialty') || st?.specialty || '';
-    if (sp) allSpecialties.add(sp);
-    parseMonTags(mon).forEach(t => allRosterTags.add(t));
-  });
+  let bodyHtml = '';
 
-  // 1. Ingredients (Icons Only)
-  const ingGrid = document.getElementById('picker-filter-ing-grid');
-  if (ingGrid) {
-    ingGrid.innerHTML = [...allIngs].sort().map(ing => {
+  if (activeCat === 'ingredients') {
+    const allIngs = new Set();
+    data.forEach(mon => {
+      ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(k => {
+        const v = getVal(mon, k);
+        if (v) allIngs.add(v);
+      });
+    });
+    const listHtml = [...allIngs].sort().map(ing => {
       const active = pickerFilterState.ingredients.has(ing);
       return `
         <button type="button" class="picker-icon-filter-btn ${active ? 'active' : ''}" data-cat="ingredients" data-val="${escapeSafeText(ing)}" title="${escapeSafeText(ing)}">
@@ -1819,12 +1841,9 @@ function renderPickerFilterDrawer() {
         </button>
       `;
     }).join('');
-  }
-
-  // 2. Berries (Icons Only)
-  const berryGrid = document.getElementById('picker-filter-berry-grid');
-  if (berryGrid) {
-    berryGrid.innerHTML = ALL_BERRIES_LIST.map(b => {
+    bodyHtml = `<div class="picker-filter-icon-grid">${listHtml}</div>`;
+  } else if (activeCat === 'berries') {
+    const listHtml = ALL_BERRIES_LIST.map(b => {
       const active = pickerFilterState.berries.has(b);
       return `
         <button type="button" class="picker-icon-filter-btn ${active ? 'active' : ''}" data-cat="berries" data-val="${escapeSafeText(b)}" title="${escapeSafeText(b)} Berry">
@@ -1832,12 +1851,34 @@ function renderPickerFilterDrawer() {
         </button>
       `;
     }).join('');
-  }
-
-  // 3. Main Skills
-  const skillGrid = document.getElementById('picker-filter-skill-grid');
-  if (skillGrid) {
-    skillGrid.innerHTML = SKILL_FILTER_CATEGORIES.map(cat => {
+    bodyHtml = `<div class="picker-filter-icon-grid">${listHtml}</div>`;
+  } else if (activeCat === 'types') {
+    const pills = POKEMON_TYPES_LIST.map(tp => {
+      const active = pickerFilterState.types.has(tp);
+      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="types" data-val="${escapeSafeText(tp)}">${escapeSafeText(tp)}</button>`;
+    }).join('');
+    bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
+  } else if (activeCat === 'specialties') {
+    const specs = ['Berries', 'Ingredients', 'Skills', 'All'];
+    const pills = specs.map(sp => {
+      const active = pickerFilterState.specialties.has(sp);
+      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="specialties" data-val="${escapeSafeText(sp)}">${escapeSafeText(sp)}</button>`;
+    }).join('');
+    bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
+  } else if (activeCat === 'sleepTypes') {
+    const pills = SLEEP_TYPES_LIST.map(st => {
+      const active = pickerFilterState.sleepTypes.has(st);
+      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="sleepTypes" data-val="${escapeSafeText(st)}">${escapeSafeText(st)}</button>`;
+    }).join('');
+    bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
+  } else if (activeCat === 'evoStages') {
+    const pills = EVO_STAGE_FILTERS.map(ev => {
+      const active = pickerFilterState.evoStages.has(ev);
+      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="evoStages" data-val="${escapeSafeText(ev)}">${escapeSafeText(ev)}</button>`;
+    }).join('');
+    bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
+  } else if (activeCat === 'skills') {
+    bodyHtml = SKILL_FILTER_CATEGORIES.map(cat => {
       const pills = cat.skills.map(sk => {
         const active = pickerFilterState.skills.has(sk);
         return `<button type="button" class="picker-text-filter-chip skill ${active ? 'active' : ''}" data-cat="skills" data-val="${escapeSafeText(sk)}">${escapeSafeText(sk)}</button>`;
@@ -1849,21 +1890,8 @@ function renderPickerFilterDrawer() {
         </div>
       `;
     }).join('');
-  }
-
-  // 4. Specialties
-  const specGrid = document.getElementById('picker-filter-specialty-grid');
-  if (specGrid) {
-    specGrid.innerHTML = [...allSpecialties].sort().map(sp => {
-      const active = pickerFilterState.specialties.has(sp);
-      return `<button type="button" class="picker-text-filter-chip spec ${active ? 'active' : ''}" data-cat="specialties" data-val="${escapeSafeText(sp)}">${escapeSafeText(sp)}</button>`;
-    }).join('');
-  }
-
-  // 5. Subskills
-  const subGrid = document.getElementById('picker-filter-subskill-grid');
-  if (subGrid) {
-    subGrid.innerHTML = SUBSKILL_FILTER_TIERS.map(tierCat => {
+  } else if (activeCat === 'subskills') {
+    bodyHtml = SUBSKILL_FILTER_TIERS.map(tierCat => {
       const pills = tierCat.skills.map(sk => {
         const active = pickerFilterState.subskills.has(sk);
         const abbrev = SUBSKILL_FILTER_ABBREVS[sk] || sk;
@@ -1881,51 +1909,165 @@ function renderPickerFilterDrawer() {
     }).join('');
   }
 
-  // 6. Custom Tags
+  const activeCount = pickerFilterState[activeCat]?.size || 0;
+  popEl.innerHTML = `
+    <div class="picker-popover-head">
+      <span class="picker-popover-title">${POPOVER_TITLES[activeCat] || activeCat}</span>
+      <div class="picker-popover-actions">
+        ${activeCount > 0 ? `<button type="button" class="picker-popover-clear-btn" id="team-picker-pop-clear-btn">Clear</button>` : ''}
+        <button type="button" class="picker-popover-close-btn" id="team-picker-pop-close-btn" title="Close">&times;</button>
+      </div>
+    </div>
+    <div class="picker-popover-body">${bodyHtml}</div>
+  `;
+  popEl.style.display = 'block';
+
+  popEl.querySelectorAll('[data-cat][data-val]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePickerFilter(btn.dataset.cat, btn.dataset.val);
+    });
+  });
+
+  const popClearBtn = popEl.querySelector('#team-picker-pop-clear-btn');
+  if (popClearBtn) {
+    popClearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearPickerCategory(activeCat);
+    });
+  }
+  const popCloseBtn = popEl.querySelector('#team-picker-pop-close-btn');
+  if (popCloseBtn) {
+    popCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pickerFilterState.activePopover = null;
+      renderPickerFilterControls();
+    });
+  }
+}
+
+function renderPickerFilterControls() {
+  const pillsWrap = document.getElementById('team-picker-filter-pills');
+  if (pillsWrap) {
+    pillsWrap.querySelectorAll('.picker-dropdown-pill').forEach(btn => {
+      const cat = btn.dataset.pop;
+      const isOpen = pickerFilterState.activePopover === cat;
+      const count = pickerFilterState[cat]?.size || 0;
+      btn.classList.toggle('open', isOpen);
+      btn.classList.toggle('has-selection', count > 0);
+      btn.setAttribute('aria-expanded', String(isOpen));
+      const badge = btn.querySelector('.pill-badge');
+      if (badge) {
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+        badge.textContent = String(count);
+      }
+      const caret = btn.querySelector('.pill-caret');
+      if (caret) {
+        caret.innerHTML = isOpen ? '&#9652;' : '&#9662;';
+      }
+    });
+  }
+
+  // Tags strip in Left Panel
   const tagGrid = document.getElementById('picker-filter-tag-grid');
   if (tagGrid) {
+    const allRosterTags = new Set();
+    (globalData || []).forEach(mon => parseMonTags(mon).forEach(t => allRosterTags.add(t)));
     if (allRosterTags.size === 0) {
-      tagGrid.innerHTML = '<span style="font-size:0.74rem; color:#94a3b8; font-style:italic;">No custom tags in roster.</span>';
+      tagGrid.innerHTML = '<span class="picker-tags-empty">No tags in roster</span>';
     } else {
       tagGrid.innerHTML = [...allRosterTags].sort().map(t => {
         const active = pickerFilterState.tags.has(t);
         return `<button type="button" class="picker-text-filter-chip tag ${active ? 'active' : ''}" data-cat="tags" data-val="${escapeSafeText(t)}">#${escapeSafeText(t)}</button>`;
       }).join('');
+      tagGrid.querySelectorAll('[data-cat="tags"]').forEach(btn => {
+        btn.addEventListener('click', () => togglePickerFilter('tags', btn.dataset.val));
+      });
     }
   }
 
-  drawer.querySelectorAll('[data-cat][data-val]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      togglePickerFilter(btn.dataset.cat, btn.dataset.val);
-    });
-  });
+  const resetBtn = document.getElementById('team-picker-filter-reset-btn');
+  const queryVal = document.getElementById('team-picker-search')?.value?.trim() || '';
+  const hasAnyFilter = countActivePickerFilters() > 0 || pickerState.favBerryOnly || queryVal.length > 0;
+  if (resetBtn) {
+    resetBtn.style.display = hasAnyFilter ? 'inline-flex' : 'none';
+  }
+
+  renderPickerPopoverContent();
 }
 
 function setupPickerModal() {
   const modal = document.getElementById('team-picker-modal');
   const closeBtn = document.getElementById('team-picker-close-btn');
+  const clearSlotBtn = document.getElementById('team-picker-clear-slot-btn');
   const searchInput = document.getElementById('team-picker-search');
-  const filterToggleBtn = document.getElementById('team-picker-filter-toggle-btn');
   const filterResetBtn = document.getElementById('team-picker-filter-reset-btn');
+  const sortSelect = document.getElementById('team-picker-sort-select');
+  const favBtn = document.getElementById('team-picker-fav-filter-btn');
+  const pillsWrap = document.getElementById('team-picker-filter-pills');
 
   if (closeBtn && modal) {
-    closeBtn.addEventListener('click', () => modal.style.display = 'none');
+    closeBtn.addEventListener('click', () => {
+      pickerFilterState.activePopover = null;
+      modal.style.display = 'none';
+    });
   }
 
   if (modal) {
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.style.display = 'none';
+      if (e.target === modal) {
+        pickerFilterState.activePopover = null;
+        modal.style.display = 'none';
+        return;
+      }
+      const anchor = document.getElementById('team-picker-filter-anchor');
+      if (pickerFilterState.activePopover && anchor && !anchor.contains(e.target)) {
+        pickerFilterState.activePopover = null;
+        renderPickerFilterControls();
+      }
+    });
+  }
+
+  if (clearSlotBtn) {
+    clearSlotBtn.addEventListener('click', () => {
+      if (activeSlotPickerIndex !== null) {
+        if (activeSlotPickerIndex >= 10) {
+          const sIdx = activeSlotPickerIndex - 10;
+          if (teamState.sleepSwapSlots && teamState.sleepSwapSlots[sIdx]) {
+            teamState.sleepSwapSlots[sIdx].monNickname = null;
+            teamState.sleepSwapSlots[sIdx].monId = null;
+          }
+        } else {
+          if (!teamState.slots[activeSlotPickerIndex]) {
+            teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
+          }
+          teamState.slots[activeSlotPickerIndex].monNickname = null;
+          teamState.slots[activeSlotPickerIndex].monId = null;
+          teamState.slots[activeSlotPickerIndex].overrideLevel = null;
+        }
+        pickerFilterState.activePopover = null;
+        saveTeamState();
+        if (modal) modal.style.display = 'none';
+        renderTeamAnalysisTab();
+      }
     });
   }
 
   if (searchInput) {
-    searchInput.addEventListener('input', () => renderPickerMonGrid());
+    searchInput.addEventListener('input', () => {
+      renderPickerFilterControls();
+      renderPickerMonGrid();
+    });
   }
 
-  if (filterToggleBtn) {
-    filterToggleBtn.addEventListener('click', () => {
-      pickerFilterState.drawerOpen = !pickerFilterState.drawerOpen;
-      renderPickerFilterDrawer();
+  if (pillsWrap) {
+    pillsWrap.querySelectorAll('.picker-dropdown-pill').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const cat = btn.dataset.pop;
+        pickerFilterState.activePopover = (pickerFilterState.activePopover === cat) ? null : cat;
+        renderPickerFilterControls();
+      });
     });
   }
 
@@ -1933,32 +2075,18 @@ function setupPickerModal() {
     filterResetBtn.addEventListener('click', resetPickerFilters);
   }
 
-  // Sort Pills
-  document.querySelectorAll('#team-picker-sort-pills .team-picker-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#team-picker-sort-pills .team-picker-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      pickerState.sortKey = btn.dataset.sort;
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      pickerState.sortKey = sortSelect.value || 'totalStr';
       renderPickerMonGrid();
     });
-  });
+  }
 
-  // Role Filter Pills
-  document.querySelectorAll('#team-picker-role-pills .team-picker-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#team-picker-role-pills .team-picker-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      pickerState.roleFilter = btn.dataset.role;
-      renderPickerMonGrid();
-    });
-  });
-
-  // Favorite Berry Filter Toggle
-  const favBtn = document.getElementById('team-picker-fav-filter-btn');
   if (favBtn) {
     favBtn.addEventListener('click', () => {
       pickerState.favBerryOnly = !pickerState.favBerryOnly;
       favBtn.classList.toggle('active', pickerState.favBerryOnly);
+      renderPickerFilterControls();
       renderPickerMonGrid();
     });
   }
@@ -1970,9 +2098,9 @@ function updatePickerContextHeader() {
   if (ctxSpan) {
     const berryIcons = favBerries.length > 0
       ? favBerries.map(b => {
-          const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
-          return `<span style="display:inline-flex;align-items:center;gap:2px;" title="${b} (${isMain24 ? '2.4x Main' : '2.0x Fav'})"><img src="assets/items/${slugify(b)}berry.png" style="width:14px;height:14px;vertical-align:middle;"></span>`;
-        }).join(' ')
+        const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
+        return `<span style="display:inline-flex;align-items:center;gap:2px;" title="${b} (${isMain24 ? '2.4x Main' : '2.0x Fav'})"><img src="assets/items/${slugify(b)}berry.png" style="width:14px;height:14px;vertical-align:middle;"></span>`;
+      }).join(' ')
       : '<span style="color:#94a3b8;">None pinned</span>';
     ctxSpan.innerHTML = `${renderIcon('mapPin', { size: 13, className: 'w-3.5 h-3.5 icon-emerald' })} ${teamState.island} (+${teamState.areaBonus}% Bonus) &bull; Fav: ${berryIcons}`;
   }
@@ -2006,6 +2134,7 @@ function updatePickerContextHeader() {
 
 function openTeamPicker(slotIndex) {
   activeSlotPickerIndex = slotIndex;
+  pickerFilterState.activePopover = null;
   const modal = document.getElementById('team-picker-modal');
   const title = document.getElementById('team-picker-title');
   const search = document.getElementById('team-picker-search');
@@ -2019,8 +2148,11 @@ function openTeamPicker(slotIndex) {
   }
   if (search) search.value = '';
 
+  const sortSelect = document.getElementById('team-picker-sort-select');
+  if (sortSelect) sortSelect.value = pickerState.sortKey || 'totalStr';
+
   updatePickerContextHeader();
-  renderPickerFilterDrawer();
+  renderPickerFilterControls();
 
   if (modal) modal.style.display = 'flex';
   renderPickerMonGrid();
@@ -2029,6 +2161,7 @@ function openTeamPicker(slotIndex) {
 function renderPickerMonGrid() {
   const grid = document.getElementById('team-picker-grid');
   const searchInput = document.getElementById('team-picker-search');
+  const countEl = document.getElementById('team-picker-count-label');
   if (!grid) return;
   grid.innerHTML = '';
 
@@ -2038,6 +2171,15 @@ function renderPickerMonGrid() {
   const { favBerries, expertSettings } = resolveTeamIslandContext();
   const periodMult = teamState.period === 'weekly' ? 7 : 1;
   const hasMealFilterBoost = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
+
+  let currentSlotCfg = null;
+  if (activeSlotPickerIndex !== null) {
+    if (activeSlotPickerIndex >= 10) {
+      currentSlotCfg = teamState.sleepSwapSlots?.[activeSlotPickerIndex - 10] || null;
+    } else {
+      currentSlotCfg = teamState.slots?.[activeSlotPickerIndex] || null;
+    }
+  }
 
   // 1. Calculate production on active island + active meal plan for each roster entry
   const computedList = roster.map(mon => {
@@ -2056,15 +2198,18 @@ function renderPickerMonGrid() {
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
     let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
     if (typeof rawSubs === 'string') {
-      try { rawSubs = JSON.parse(rawSubs); } catch(e) { rawSubs = []; }
+      try { rawSubs = JSON.parse(rawSubs); } catch (e) { rawSubs = []; }
     }
     const unlockedSubs = [];
     const milestoneLevels = [10, 25, 50, 70, 80];
-    milestoneLevels.forEach(lvl => {
-      if (effLevel >= lvl) {
-        const found = rawSubs.find(s => parseInt(s.level) === lvl || (parseInt(s.level) === 75 && lvl === 70) || (parseInt(s.level) === 100 && lvl === 80));
-        if (found && found.name) unlockedSubs.push({ level: lvl, name: found.name });
-      }
+    const allMilestoneSubs = milestoneLevels.map(lvl => {
+      const found = (Array.isArray(rawSubs) ? rawSubs : []).find(
+        s => parseInt(s?.level) === lvl || (parseInt(s?.level) === 75 && lvl === 70) || (parseInt(s?.level) === 100 && lvl === 80)
+      );
+      const subName = found && found.name ? found.name : null;
+      const unlocked = effLevel >= lvl;
+      if (subName && unlocked) unlockedSubs.push({ level: lvl, name: subName });
+      return { level: lvl, name: subName, unlocked };
     });
 
     const ingA = getVal(mon, 'Ingredient A') || mon.ingredients?.[0] || stats.ingredients.lvl1[0]?.name;
@@ -2098,6 +2243,13 @@ function renderPickerMonGrid() {
       (effLevel >= 30 && Boolean(activeMealIngredients[ingB])) ||
       (effLevel >= 60 && Boolean(activeMealIngredients[ingC]))
     );
+    const monType = BERRY_SLEEP_TYPE_MAP[stats.berry] || BERRY_TO_TYPE[stats.berry] || '';
+    const isSelectedInSlot = Boolean(
+      currentSlotCfg && (
+        (currentSlotCfg.monId && mon.id && currentSlotCfg.monId === mon.id) ||
+        (currentSlotCfg.monNickname && currentSlotCfg.monNickname.toLowerCase() === nick.toLowerCase())
+      )
+    );
 
     return {
       mon,
@@ -2108,10 +2260,12 @@ function renderPickerMonGrid() {
       nature,
       stats,
       berry: stats.berry,
-      monType: BERRY_TO_TYPE[stats.berry] || '',
+      monType,
+      allMilestoneSubs,
       isFav,
       isMain24x,
       matchesMeal,
+      isSelectedInSlot,
       ingA,
       ingB,
       ingC,
@@ -2128,12 +2282,8 @@ function renderPickerMonGrid() {
     };
   }).filter(Boolean);
 
-  // 2. Filter across Role, Favorite Berry, Expandable Multi-Factor Filters & All-Factor Text Search
+  // 2. Filter across Multi-Factor Popover Filters, Favorite Berry & All-Factor Text Search
   let filtered = computedList.filter(item => {
-    if (pickerState.roleFilter !== 'all' && item.stats.specialty !== pickerState.roleFilter) {
-      return false;
-    }
-
     if (pickerState.favBerryOnly && !item.isFav) {
       return false;
     }
@@ -2168,7 +2318,7 @@ function renderPickerMonGrid() {
       const tagKeywords = item.tagsList.map(t => `${t} #${t}`).join(' ');
       const favKeyword = item.isFav ? 'favorite fav' : '';
 
-      const text = `${item.nick} ${item.species} ${item.stats.specialty} ${item.monType} ${item.berry} ${item.nature} ${item.ingA} ${item.ingB} ${item.ingC} ${mainSkill} ${effectKeywords.join(' ')} ${subKeywords} ${tagKeywords} ${favKeyword}`.toLowerCase();
+      const text = `${item.nick} ${item.species} ${item.stats.specialty} ${item.stats.sleep_type || ''} ${item.monType} ${item.berry} ${item.nature} ${item.ingA} ${item.ingB} ${item.ingC} ${mainSkill} ${effectKeywords.join(' ')} ${subKeywords} ${tagKeywords} ${favKeyword}`.toLowerCase();
       if (!text.includes(q)) return false;
     }
 
@@ -2192,94 +2342,81 @@ function renderPickerMonGrid() {
     }
   });
 
-  // 4. Render Clear Slot Card first
-  const clearCard = document.createElement('div');
-  clearCard.className = 'team-picker-card empty-action';
-  clearCard.innerHTML = `
-    <div style="font-size:1.8rem; margin-bottom:4px;">Clear</div>
-    <strong style="color:#ef4444; font-size:0.85rem;">Clear Slot</strong>
-  `;
-  clearCard.addEventListener('click', () => {
-    if (activeSlotPickerIndex !== null) {
-      if (activeSlotPickerIndex >= 10) {
-        const sIdx = activeSlotPickerIndex - 10;
-        if (teamState.sleepSwapSlots && teamState.sleepSwapSlots[sIdx]) {
-          teamState.sleepSwapSlots[sIdx].monNickname = null;
-          teamState.sleepSwapSlots[sIdx].monId = null;
-        }
-      } else {
-        teamState.slots[activeSlotPickerIndex].monNickname = null;
-        teamState.slots[activeSlotPickerIndex].overrideLevel = null;
-      }
-      saveTeamState();
-      document.getElementById('team-picker-modal').style.display = 'none';
-      renderTeamAnalysisTab();
-    }
-  });
-  grid.appendChild(clearCard);
+  if (countEl) {
+    countEl.textContent = `${filtered.length} / ${computedList.length} Pokémon`;
+  }
 
   if (filtered.length === 0) {
     const emptyMsg = document.createElement('div');
-    emptyMsg.style.cssText = 'grid-column: 1 / -1; text-align:center; padding:24px 12px; color:#64748b; font-size:0.85rem; font-weight:600;';
+    emptyMsg.style.cssText = 'text-align:center; padding:28px 14px; color:#64748b; font-size:0.84rem; font-weight:600;';
     emptyMsg.textContent = 'No Pokémon match your search or selected filters.';
     grid.appendChild(emptyMsg);
     return;
   }
 
-  // 5. Render Pokémon Cards
+  // 4. Render Compact Horizontal Pokémon Selection Rows
+  const pUnit = teamState.period === 'weekly' ? '/wk' : '/d';
   filtered.forEach(item => {
     const sprite = getSpriteFromMonData(item.mon);
-    const card = document.createElement('div');
-    card.className = `team-picker-card ${item.isFav ? 'is-favorite-card' : ''} ${item.matchesMeal ? 'is-meal-matched-card' : ''}`;
+    const row = document.createElement('div');
+    row.className = `picker-mon-row ${item.isSelectedInSlot ? 'is-active-slot-mon' : ''} ${item.isFav ? 'is-favorite-card' : ''} ${item.matchesMeal ? 'is-meal-matched-card' : ''}`;
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
 
     const matchA = Boolean(activeMealIngredients && activeMealIngredients[item.ingA]);
     const matchB = Boolean(item.level >= 30 && activeMealIngredients && activeMealIngredients[item.ingB]);
     const matchC = Boolean(item.level >= 60 && activeMealIngredients && activeMealIngredients[item.ingC]);
 
+    const subChipsHtml = item.allMilestoneSubs.map(s => {
+      if (!s.name) {
+        return `<span class="picker-sub-chip sub-empty" title="Lv.${s.level}: Empty">--</span>`;
+      }
+      const info = getSubskillBadgeInfo(s.name);
+      return `<span class="picker-sub-chip ${info.cls} ${s.unlocked ? '' : 'sub-locked'}" title="Lv.${s.level}: ${escapeSafeText(info.fullName)} (${s.unlocked ? 'Unlocked' : 'Locked'})">${escapeSafeText(info.acronym)}</span>`;
+    }).join('');
+
+    const natEffect = NATURE_STAT_EFFECTS[item.nature] || { up: '', down: '' };
+    const natHtml = natEffect.up
+      ? `<span class="picker-nature-badge" title="${escapeSafeText(item.nature)} (+${natEffect.up}, -${natEffect.down})"><span class="nat-up">&#9652;${natEffect.up}</span> <span class="nat-down">&#9662;${natEffect.down}</span></span>`
+      : `<span class="picker-nature-badge neutral" title="${escapeSafeText(item.nature)} (Neutral)">${escapeSafeText(item.nature)}</span>`;
+
     const ingIconsHtml = `
-      <div style="display:flex; align-items:center; gap:4px;">
-        <img src="assets/ingredients/${slugify(item.ingA)}.png" class="${matchA ? 'fav-berry-icon-glow' : ''}" style="width:14px;height:14px;" title="Lv.1: ${item.ingA}">
-        <img src="assets/ingredients/${slugify(item.ingB)}.png" class="${matchB ? 'fav-berry-icon-glow' : ''}" style="width:14px;height:14px; ${item.level < 30 ? 'opacity:0.35;' : ''}" title="Lv.30: ${item.ingB}">
-        <img src="assets/ingredients/${slugify(item.ingC)}.png" class="${matchC ? 'fav-berry-icon-glow' : ''}" style="width:14px;height:14px; ${item.level < 60 ? 'opacity:0.35;' : ''}" title="Lv.60: ${item.ingC}">
+      <div class="picker-row-ings">
+        <img src="assets/ingredients/${slugify(item.ingA)}.png" class="${matchA ? 'fav-berry-icon-glow' : ''}" title="Lv.1: ${escapeSafeText(item.ingA)}" alt="${escapeSafeText(item.ingA)}" />
+        <img src="assets/ingredients/${slugify(item.ingB)}.png" class="${matchB ? 'fav-berry-icon-glow' : ''}" style="${item.level < 30 ? 'opacity:0.35;' : ''}" title="Lv.30: ${escapeSafeText(item.ingB)}" alt="${escapeSafeText(item.ingB)}" />
+        <img src="assets/ingredients/${slugify(item.ingC)}.png" class="${matchC ? 'fav-berry-icon-glow' : ''}" style="${item.level < 60 ? 'opacity:0.35;' : ''}" title="Lv.60: ${escapeSafeText(item.ingC)}" alt="${escapeSafeText(item.ingC)}" />
       </div>
     `;
 
-    const pUnit = teamState.period === 'weekly' ? '/wk' : '/d';
-    const mealTagLabel = item.matchesMeal ? ' (Meal)' : '';
+    const metricStrLabel = item.matchesMeal ? `<span class="picker-row-meal-pill">Meal</span>` : '';
+    const speciesLabel = item.nick.toLowerCase() !== item.species.toLowerCase()
+      ? `<span class="picker-row-species">${escapeSafeText(item.species)}</span>`
+      : '';
 
-    card.innerHTML = `
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-        <img src="${sprite}" style="width:40px; height:40px; object-fit:contain; flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-        <div style="overflow:hidden; flex:1;">
-          <div style="font-weight:800; font-size:0.85rem; color:#0f172a; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${item.nick}</div>
-          <div style="font-size:0.72rem; color:#64748b;">
-            Lv. ${item.level} &bull; <span style="color:#334155; font-weight:600;">${item.nature}</span>
-          </div>
+    row.innerHTML = `
+      <div class="picker-row-left">
+        <div class="picker-row-title-line">
+          <span class="picker-lvl-badge">${item.level}</span>
+          <span class="picker-row-name">${escapeSafeText(item.nick)}</span>
+          ${speciesLabel}
+          <span class="picker-row-str">${metricStrLabel}<strong>+${item.totalStr.toLocaleString()}</strong><small>${pUnit}</small></span>
         </div>
-        <img src="assets/berries/${slugify(item.berry)}.png" class="${item.isFav ? 'fav-berry-icon-glow' : ''}" style="width:18px; height:18px; flex-shrink:0;" title="${item.berry} Berry${item.isFav ? ' (Favorite)' : ''}" alt="${item.berry}" />
+        <div class="picker-row-meta-line">
+          <div class="picker-row-subs">${subChipsHtml}</div>
+          ${natHtml}
+          <span class="picker-row-spec">${escapeSafeText(item.stats.specialty)}</span>
+        </div>
       </div>
-
-      <!-- Island & Meal Plan Adjusted Strength -->
-      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:2px;">
-        <span style="font-size:0.68rem; font-weight:bold; color:#64748b; text-transform:uppercase;">Strength${pUnit}${mealTagLabel}:</span>
-        <strong style="font-size:0.95rem; color:#15803d; font-weight:900;">+${item.totalStr.toLocaleString()}</strong>
-      </div>
-
-      <!-- Secondary Metric Line -->
-      <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-top:3px; border-top:1px solid #f1f5f9; padding-top:4px;">
-        <span title="Berries${pUnit}" style="display:inline-flex; align-items:center; gap:2px;">${renderIcon('cherry', { size: 12, className: 'w-3 h-3 icon-rose' })} <strong>${item.dailyBerries.toFixed(1)}</strong></span>
-        <span title="Ingredients${pUnit}" style="display:inline-flex; align-items:center; gap:2px;">${renderIcon('utensilsCrossed', { size: 12, className: 'w-3 h-3 icon-emerald' })} <strong>${item.ingYield.toFixed(1)}</strong></span>
-        <span title="Skill Procs${pUnit} (Skill Lv.${item.skillLevel})" style="display:inline-flex; align-items:center; gap:2px;">${renderIcon('zap', { size: 12, className: 'w-3 h-3 icon-amber' })} <strong>${item.skillProcs.toFixed(1)}</strong></span>
-      </div>
-
-      <!-- Role & Ingredients Footer -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
-        <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">${item.stats.specialty}</span>
+      <div class="picker-row-right">
+        <div class="picker-row-art-wrap">
+          <img src="assets/berries/${slugify(item.berry)}.png" class="picker-row-berry ${item.isFav ? 'fav-berry-icon-glow' : ''}" title="${escapeSafeText(item.berry)} Berry${item.isFav ? ' (Favorite)' : ''}" alt="${escapeSafeText(item.berry)}" />
+          <img src="${sprite}" class="picker-row-sprite" alt="${escapeSafeText(item.nick)}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+        </div>
         ${ingIconsHtml}
       </div>
     `;
 
-    card.addEventListener('click', () => {
+    const selectThisMon = () => {
       if (activeSlotPickerIndex !== null) {
         if (activeSlotPickerIndex >= 10) {
           const sIdx = activeSlotPickerIndex - 10;
@@ -2287,19 +2424,35 @@ function renderPickerMonGrid() {
             { monNickname: null, monId: null, role: 'Night Energy Healer' },
             { monNickname: null, monId: null, role: 'Morning Berry Burst' }
           ];
+          if (!teamState.sleepSwapSlots[sIdx]) {
+            teamState.sleepSwapSlots[sIdx] = { monNickname: null, monId: null };
+          }
           teamState.sleepSwapSlots[sIdx].monNickname = item.nick;
-          teamState.sleepSwapSlots[sIdx].monId = item.mon.id;
+          teamState.sleepSwapSlots[sIdx].monId = item.mon.id || null;
         } else {
+          if (!teamState.slots[activeSlotPickerIndex]) {
+            teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
+          }
           teamState.slots[activeSlotPickerIndex].monNickname = item.nick;
-          teamState.slots[activeSlotPickerIndex].monId = item.mon.id;
+          teamState.slots[activeSlotPickerIndex].monId = item.mon.id || null;
         }
+        pickerFilterState.activePopover = null;
         saveTeamState();
-        document.getElementById('team-picker-modal').style.display = 'none';
+        const pickerModal = document.getElementById('team-picker-modal');
+        if (pickerModal) pickerModal.style.display = 'none';
         renderTeamAnalysisTab();
+      }
+    };
+
+    row.addEventListener('click', selectThisMon);
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectThisMon();
       }
     });
 
-    grid.appendChild(card);
+    grid.appendChild(row);
   });
 }
 
@@ -2309,14 +2462,14 @@ function buildMobileTeamSlotHTML({
 }) {
   const ingIconsHtml = (member.ingYields || []).length > 0
     ? member.ingYields.map(ing => {
-        const isMatched = Boolean(activeMealIngredients && activeMealIngredients[ing.name]);
-        return `
+      const isMatched = Boolean(activeMealIngredients && activeMealIngredients[ing.name]);
+      return `
           <span class="ta-mob-ing-item ${isMatched ? 'meal-matched-glow' : ''}" title="${ing.name}: ${ing.amount.toFixed(1)}${pSuffix}">
             <img src="assets/ingredients/${slugify(ing.name)}.png" alt="${ing.name}" onerror="this.style.display='none'" />
             <span>${ing.amount.toFixed(1)}</span>
           </span>
         `;
-      }).join('')
+    }).join('')
     : '<span class="ta-mob-muted">0.0</span>';
 
   const speedVal = Number(member.energyMultiplier || 1).toFixed(2);
@@ -2448,9 +2601,9 @@ export function renderTeamAnalysisTab() {
   if (berriesSlot) {
     berriesSlot.innerHTML = favBerries.length > 0
       ? favBerries.map(b => {
-          const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
-          return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} Berry (${isMain24 ? '2.4x Main Fav' : '2.0x Fav'})">${isMain24 ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:20px; height:20px; vertical-align:middle;"></span>`;
-        }).join(' ')
+        const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
+        return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} Berry (${isMain24 ? '2.4x Main Fav' : '2.0x Fav'})">${isMain24 ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:20px; height:20px; vertical-align:middle;"></span>`;
+      }).join(' ')
       : `<span style="font-size:0.72rem; color:#94a3b8;">None</span>`;
   }
 
@@ -2509,14 +2662,13 @@ export function renderTeamAnalysisTab() {
         `;
       }
       sBtn.addEventListener('click', () => {
-        const wasActive = (activeMobileCarouselSlot === sIdx);
         activeMobileCarouselSlot = sIdx;
         mobSlotBar.querySelectorAll('.team-mob-slot-btn').forEach((b, j) => b.classList.toggle('active', j === sIdx));
         const cards = container.querySelectorAll('.team-member-col-card');
         if (cards[sIdx]) {
           cards[sIdx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
-        if (!m && wasActive) {
+        if (!m) {
           openTeamPicker(sIdx);
         }
       });
@@ -2534,15 +2686,16 @@ export function renderTeamAnalysisTab() {
     card.dataset.slotIndex = i;
 
     if (!member) {
-      // Empty Slot
+      // Empty Slot — make entire card clickable so tapping '+' or blank slot opens picker
+      card.style.cursor = 'pointer';
       card.innerHTML = `
         <div class="team-col-header empty-header">
           <span style="font-size:0.75rem; font-weight:bold; color:#64748b; text-transform:uppercase;">Slot ${i + 1}</span>
           <div style="font-size:2rem; margin:16px 0; color:#cbd5e1;">+</div>
-          <button class="primary-btn team-swap-btn" data-slot="${i}">Select Pokémon</button>
+          <button type="button" class="primary-btn team-swap-btn" data-slot="${i}">Select Pokémon</button>
         </div>
       `;
-      card.querySelector('.team-swap-btn').addEventListener('click', () => openTeamPicker(i));
+      card.addEventListener('click', () => openTeamPicker(i));
       container.appendChild(card);
       continue;
     }
@@ -2695,14 +2848,14 @@ export function renderTeamAnalysisTab() {
             </div>
             <div class="rx-ing-chips-row">
               ${member.ingYields.length > 0 ? member.ingYields.map(ing => {
-                const isMatched = Boolean(activeMealIngredients && activeMealIngredients[ing.name]);
-                return `
+      const isMatched = Boolean(activeMealIngredients && activeMealIngredients[ing.name]);
+      return `
                   <div class="ing-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${ing.name}: ${ing.amount.toFixed(1)}${pSuffix}${isMatched ? ' (Active Meal Match!)' : ''}">
                     <img src="assets/ingredients/${slugify(ing.name)}.png" class="w-4 h-4" alt="${ing.name}" onerror="this.style.display='none'" />
                     <span>${ing.amount.toFixed(1)}</span>
                   </div>
                 `;
-              }).join('') : '<span style="font-size:0.68rem; color:#94a3b8;">0.0</span>'}
+    }).join('') : '<span style="font-size:0.68rem; color:#94a3b8;">0.0</span>'}
             </div>
           </div>
         ` : ''}
@@ -3193,14 +3346,14 @@ function updateTeamAggregateDock(sim) {
 
     const basketHtml = sim.ingredientBasket.length > 0
       ? sim.ingredientBasket.map(item => {
-          const isMatched = Boolean(activeMealIngredients && activeMealIngredients[item.name]);
-          return `
+        const isMatched = Boolean(activeMealIngredients && activeMealIngredients[item.name]);
+        return `
             <span class="ta-mob-ing-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${item.name}: ${item.qty.toFixed(1)}/d${isMatched ? ' (Active Meal Match)' : ''}">
               <img src="assets/ingredients/${slugify(item.name)}.png" class="w-3.5 h-3.5 object-contain" alt="${item.name}" onerror="this.style.display='none'" />
               <span>${item.qty.toFixed(0)}</span>
             </span>
           `;
-        }).join('')
+      }).join('')
       : '<span class="ta-mob-muted">No ingredients produced</span>';
 
     const segmentsHtml = sim.members.map((m, idx) => {

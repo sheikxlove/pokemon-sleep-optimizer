@@ -3,29 +3,29 @@
 // Dedicated Cross-Team Synergy & Simulation Engine
 // ============================================================================
 
-import { 
-  calcFrequency, 
-  calcIngRate, 
-  formatTime, 
+import {
+  calcFrequency,
+  calcIngRate,
+  formatTime,
   calcProduction,
-  INGREDIENT_BASE_STRENGTH, 
+  INGREDIENT_BASE_STRENGTH,
   BERRY_INFO,
   NATURE_SKILL_MULT,
   NATURE_FREQ_MULT,
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=96';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=96';
-import { getBerryStrength } from './berryData.js?v=96';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=96';
-import { renderIcon } from './icons.js?v=96';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=96';
+} from './calculator.js?v=97';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=97';
+import { getBerryStrength } from './berryData.js?v=97';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=97';
+import { renderIcon } from './icons.js?v=97';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=97';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=96';
+} from './eventPlanner.js?v=97';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -157,7 +157,7 @@ export function simulateTeam(teamSlots, options = {}) {
 
     const nickname = getVal(mon, 'Nickname') || mon.nickname || species;
     const actualLevel = parseInt(getVal(mon, 'Level') || mon.level) || 30;
-    
+
     // Resolve effective level based on benchmark
     let effLevel = actualLevel;
     if (slot.overrideLevel) {
@@ -167,11 +167,11 @@ export function simulateTeam(teamSlots, options = {}) {
     }
 
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
-    
+
     // Extract subskills
     let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
     if (typeof rawSubs === 'string') {
-      try { rawSubs = JSON.parse(rawSubs); } catch(e) { rawSubs = []; }
+      try { rawSubs = JSON.parse(rawSubs); } catch (e) { rawSubs = []; }
     }
     const unlockedSubs = [];
     const allMilestoneSubs = [];
@@ -263,7 +263,7 @@ export function simulateTeam(teamSlots, options = {}) {
   // Helper to get component value at effective level
   function getComponentValue(component, level, sameTypeCount = 1) {
     if (!component || !component.levels || component.levels.length === 0) return 0;
-    const avail = component.levels.map(l => l.level).sort((a,b) => a-b);
+    const avail = component.levels.map(l => l.level).sort((a, b) => a - b);
     const target = Math.min(level, avail[avail.length - 1]);
     const found = component.levels.find(l => l.level === target) || component.levels[0];
     if (!found) return 0;
@@ -284,7 +284,7 @@ export function simulateTeam(teamSlots, options = {}) {
 
   function getComponentTeamBonus(component, level, sameTypeCount = 1) {
     if (!component || !component.levels || component.levels.length === 0) return 0;
-    const avail = component.levels.map(l => l.level).sort((a,b) => a-b);
+    const avail = component.levels.map(l => l.level).sort((a, b) => a - b);
     const target = Math.min(level, avail[avail.length - 1]);
     const found = component.levels.find(l => l.level === target) || component.levels[0];
     if (!found || typeof found.value !== 'object') return 0;
@@ -641,8 +641,8 @@ export function simulateTeam(teamSlots, options = {}) {
       inventory = Math.floor(inventory * 1.2);
     }
 
-    const avgIngCount = unlockedIngredients.length > 0 
-      ? unlockedIngredients.reduce((sum, i) => sum + i.count + expertIngBonus + eventIngBonus, 0) / unlockedIngredients.length 
+    const avgIngCount = unlockedIngredients.length > 0
+      ? unlockedIngredients.reduce((sum, i) => sum + i.count + expertIngBonus + eventIngBonus, 0) / unlockedIngredients.length
       : 1;
     const avgItemsPerHelp = ((1 - ingRate) * totalBerryPerHelp) + (ingRate * avgIngCount);
     const helpsToFill = inventory / Math.max(0.1, avgItemsPerHelp);
