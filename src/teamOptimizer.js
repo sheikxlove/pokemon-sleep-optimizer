@@ -19,22 +19,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=97';
-import { getBerryStrength } from './berryData.js?v=97';
+} from './calculator.js?v=98';
+import { getBerryStrength } from './berryData.js?v=98';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=97';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=97';
+} from './pokemonData.js?v=98';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=98';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=97';
-import { getVal } from './excelParser.js?v=97';
+} from './eventPlanner.js?v=98';
+import { getVal } from './excelParser.js?v=98';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -164,7 +164,7 @@ export function buildEnergyLookupTables(morningBase = 100, morningBank = 0) {
       e = Math.min(150, Math.max(0, e + stepInflow - 1.0));
     }
     const avgSpd = totalSpd / steps;
-    speedTable[heal] = avgSpd >= 2.15 ? 2.2222 : avgSpd;
+    speedTable[heal] = avgSpd;
     bedtimeEnergyTable[heal] = Math.round(e);
   }
   return { speedTable, bedtimeEnergyTable };
@@ -172,13 +172,13 @@ export function buildEnergyLookupTables(morningBase = 100, morningBank = 0) {
 
 /**
  * Builds O(1) lookup tables parameterized by:
- * - erbTier: 0 (100% baseline), 1 (+14 ERB = 114%), 2 (+28 ERB = 128%)
+ * - erbTier: 0 (100% morning wake baseline for non-ERB slots), 1 (105% morning wake baseline for ERB holder)
  * - bankVal: 0..120 (0 when morningTriggerBank is false, 0..120 when true)
  * - healHalf: 0..800 (daily inflow 0.0..400.0 in 0.5 increments)
  * Exact 1:1 math with simulateDailyEnergyCurve in teamAnalysis.js.
  */
 export function buildMultiTierEnergyTables(hasMorningBank = false) {
-  const erbBases = [100, 114, 128];
+  const erbBases = [100, 105];
   const bankStride = hasMorningBank ? (LUT_BANK_MAX + 1) : 1;
   const totalEntries = erbBases.length * bankStride * LUT_INFLOW_STEPS;
   const speedTable = new Float32Array(totalEntries);
@@ -205,7 +205,7 @@ export function buildMultiTierEnergyTables(hasMorningBank = false) {
           e = Math.min(150, Math.max(0, e + stepInflow - 1.0));
         }
         const avgSpd = totalSpd / steps;
-        speedTable[baseOffset + h] = avgSpd >= 2.15 ? 2.2222 : avgSpd;
+        speedTable[baseOffset + h] = avgSpd;
         bedtimeEnergyTable[baseOffset + h] = Math.round(e);
       }
     }
@@ -431,6 +431,8 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) &&
       (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
 
+    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species);
+
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;
     if (isExpertMode && expertSettings) {
       if (isMainFav && (expertSettings.bonus === 'berry' || expertSettings.pinMain24x)) {
@@ -439,6 +441,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
         berryStrengthMult = 2.0;
       }
     }
+    berryStrengthMult *= (monEvent.berryStrengthMult || 1.0);
 
     const finalBerryStrength = berryStrengthBase * berryStrengthMult;
     const finalBerryStrWithArea = finalBerryStrength * areaBonusMult;
@@ -456,11 +459,10 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     }
 
     const berryDropCount = stats?.berry_count || (stats?.specialty === 'Berries' || stats?.specialty === 'All' ? 2 : 1);
-    const berryPerHelp = berryDropCount + (hasBFS ? 1 : 0);
+    const berryPerHelp = berryDropCount + (hasBFS ? 1 : 0) + (monEvent.extraBerryDrop || 0);
     const lvlFactor = (501 - Math.min(lvl, 100)) / 500;
     const natureMult = NATURE_FREQ_MULT[nature] ?? 1.0;
     const baseFreqSec = stats?.base_freq_s ?? 3600;
-    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species);
 
     // Pass 1 & Pass 2 base helps across hbStacks 0..5 (exact teamAnalysis.js parity)
     const baseHelps = new Float32Array(6);
@@ -988,12 +990,9 @@ self.onmessage = function(e) {
 
     fSlots[0] = fIdx0; fSlots[1] = fIdx1; fSlots[2] = fIdx2; fSlots[3] = fIdx3; fSlots[4] = fIdx4;
 
-    // 1. Helping Bonus, ERB, Dark count & Eon Duo Detection
+    // 1. Helping Bonus, Dark count & Eon Duo Detection
     const hbCount = iData[pIdx0 + 1] + iData[pIdx1 + 1] + iData[pIdx2 + 1] + iData[pIdx3 + 1] + iData[pIdx4 + 1];
     const hbClamped = hbCount > 5 ? 5 : hbCount;
-    const erbCount = iData[pIdx0 + 2] + iData[pIdx1 + 2] + iData[pIdx2 + 2] + iData[pIdx3 + 2] + iData[pIdx4 + 2];
-    const erbTier = erbCount >= 2 ? 2 : (erbCount === 1 ? 1 : 0);
-    const sleepBonusEnergy = erbTier === 2 ? 28.0 : (erbTier === 1 ? 14.0 : 0.0);
 
     const nonDarkCount = (iData[pIdx0 + 8] ? 0 : 1) +
                          (iData[pIdx1 + 8] ? 0 : 1) +
@@ -1010,7 +1009,8 @@ self.onmessage = function(e) {
     const hasLatias = (sf0 === 3 || sf1 === 3 || sf2 === 3 || sf3 === 3 || sf4 === 3);
 
     // 2. Pass 1 Energy Injection & Individual Slot Energy Curve Simulation (1:1 simulateTeam parity)
-    let totalTeamEnergyInjected = mealEnergyFlat + sleepBonusEnergy;
+    // Only the slot with ERB wakes at 105% energy; the rest of the team wakes at 100% energy.
+    let totalTeamEnergyInjected = mealEnergyFlat;
     let healerCount = 0;
     let healerSum = 0.0;
 
@@ -1040,13 +1040,14 @@ self.onmessage = function(e) {
       ? ((healerCount >= 2 ? 2.0 : 1.0) * avgHealerEnergy)
       : 0.0;
 
-    const tierBaseOffset = erbTier * bankStride * inflowSteps;
     let minBedtimeEnergy = 150;
 
     for (let s = 0; s < 5; s++) {
       const pIdx = pSlots[s];
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
+      const slotHasERB = iData[pIdx + 2] > 0 ? 1 : 0;
+      const tierBaseOffset = slotHasERB * bankStride * inflowSteps;
       const nat = fData[fIdx + 64] || 1.0;
       const selfE = (sCode === 15) ? (fData[fIdx + 69 + hbClamped] * fData[fIdx + 10]) : 0.0;
       const selfBank = (morningTriggerBank && sCode === 15) ? fData[fIdx + 10] : 0.0;
@@ -1809,7 +1810,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       };
     });
 
-    const effectiveBasePot = Math.round(69 * (isGoodCamp ? 1.5 : 1.0));
+    const effectiveBasePot = Math.round((69 + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0));
     const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank);
     const sortedIngIndices = new Int32Array(SORTED_ING_INDICES);
 

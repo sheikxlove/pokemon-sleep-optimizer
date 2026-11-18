@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=97';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=97';
-import { getBerryStrength } from './berryData.js?v=97';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=97';
-import { renderIcon } from './icons.js?v=97';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=97';
+} from './calculator.js?v=98';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=98';
+import { getBerryStrength } from './berryData.js?v=98';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=98';
+import { renderIcon } from './icons.js?v=98';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=98';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=97';
+} from './eventPlanner.js?v=98';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -54,6 +54,8 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
       bedtimeEnergy: 150,
       dailyHealPerMember,
       isReadyForSleepSwap: true,
+      energyShortTier: 'Max',
+      energySpeedText: '2.22x',
       energyTierLabel: '2.22x Speed (Max Energy)'
     };
   }
@@ -86,25 +88,35 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   const isReadyForSleepSwap = bedtimeEnergy >= 130;
 
   let energyTierLabel = '1.00x Base Speed (0–20% Energy)';
+  let energyShortTier = '<20%';
   if (avgSpeedMultiplier >= 2.22) {
     energyTierLabel = '2.22x Speed (General Decay · Full 81%+)';
+    energyShortTier = '81%+';
   } else if (avgSpeedMultiplier >= 2.10) {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · High)`;
+    energyShortTier = '81%+';
   } else if (avgSpeedMultiplier >= 1.90) {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 61–80%)`;
+    energyShortTier = '61–80%';
   } else if (avgSpeedMultiplier >= 1.70) {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 41–60%)`;
+    energyShortTier = '41–60%';
   } else if (avgSpeedMultiplier >= 1.50) {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 21–40%)`;
+    energyShortTier = '21–40%';
   } else {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · Low)`;
+    energyShortTier = '<20%';
   }
+  const energySpeedText = `${avgSpeedMultiplier.toFixed(2)}x`;
 
   return {
     avgSpeedMultiplier,
     bedtimeEnergy,
     dailyHealPerMember,
     isReadyForSleepSwap,
+    energyShortTier,
+    energySpeedText,
     energyTierLabel
   };
 }
@@ -175,6 +187,7 @@ export function simulateTeam(teamSlots, options = {}) {
     }
     const unlockedSubs = [];
     const allMilestoneSubs = [];
+    let memberHasERB = false;
     const milestoneLevels = [10, 25, 50, 70, 80];
     milestoneLevels.forEach(lvl => {
       const found = rawSubs.find(s => parseInt(s.level) === lvl || (parseInt(s.level) === 75 && lvl === 70) || (parseInt(s.level) === 100 && lvl === 80));
@@ -188,6 +201,7 @@ export function simulateTeam(teamSlots, options = {}) {
           totalHelpingBonusCount++;
         } else if (lowerSub === 'energy recovery bonus' || lowerSub === 'erb') {
           totalERBCount++;
+          memberHasERB = true;
         }
       }
     });
@@ -210,6 +224,7 @@ export function simulateTeam(teamSlots, options = {}) {
       nature,
       subskills: unlockedSubs,
       allSubskills: allMilestoneSubs,
+      hasERB: memberHasERB,
       ingA,
       ingB,
       ingC,
@@ -391,28 +406,15 @@ export function simulateTeam(teamSlots, options = {}) {
     }
   });
 
-  // Calculate sleep energy multiplier & morning baseline from active ERB stacks (capped at 1.28x)
-  let teamSleepEnergyMultiplier = 1.0;
-  let morningEnergyBaseline = 100;
-  let sleepBonusEnergy = 0;
-  if (totalERBCount === 1) {
-    teamSleepEnergyMultiplier = 1.14;
-    morningEnergyBaseline = 114;
-    sleepBonusEnergy = 14;
-  } else if (totalERBCount >= 2) {
-    teamSleepEnergyMultiplier = 1.28;
-    morningEnergyBaseline = 128;
-    sleepBonusEnergy = 28;
-  }
+  // Calculate sleep energy multiplier & morning baseline from active ERB stacks:
+  // Team sleep recovery is capped at 100%, except the Pokémon that has ERB unlocked, which wakes at 105% energy.
+  const teamSleepEnergyMultiplier = totalERBCount > 0 ? Number(Math.min(1.70, 1 + 0.14 * totalERBCount).toFixed(2)) : 1.0;
+  const morningEnergyBaseline = 100;
+  const sleepBonusEnergy = totalERBCount > 0 ? 5 : 0;
 
   // Inject +15 flat daily energy (+5 Energy across 3 meals) into 24-hour energy decay curve when active
   if (cookingMetrics.bonusMealEnergy) {
     totalTeamEnergyInjected += cookingMetrics.dailyMealEnergyInjected; // +15
-  }
-
-  // Inject ERB sleep bonus (+14 for 1 stack, +28 for 2+ stacks) into morning baseline energy
-  if (sleepBonusEnergy > 0) {
-    totalTeamEnergyInjected += sleepBonusEnergy;
   }
 
   // Count active team healers for morning trigger bank modeling
@@ -450,13 +452,15 @@ export function simulateTeam(teamSlots, options = {}) {
     : 0;
 
   // Run dynamic energy curve simulation for EACH individual member slot!
+  // Only the Pokémon with ERB wakes at 105% energy; the rest of the team wakes at 100% energy.
   const memberEnergySims = memberConfigs.map((cfg, idx) => {
     if (!cfg) return null;
     const natMult = NATURE_ENERGY_MULT[cfg.nature] ?? 1.0;
     const memberTotalInflow = (totalTeamEnergyInjected * natMult) + (slotSelfEnergy[idx] * natMult);
     const memberBank = (morningBankEnergy * natMult) + (slotSelfMorningBank[idx] * natMult);
+    const memberMorningBase = cfg.hasERB ? 105 : 100;
     return simulateDailyEnergyCurve(memberTotalInflow, {
-      morningBase: morningEnergyBaseline,
+      morningBase: memberMorningBase,
       hasMorningBank: !!morningTriggerBank,
       morningBankEnergy: memberBank,
       forceMaxEnergy: !!forceMaxEnergy
@@ -478,7 +482,7 @@ export function simulateTeam(teamSlots, options = {}) {
 
   const teamEnergyMultiplier = avgSpeedMult;
   const mealEnergyTag = cookingMetrics.bonusMealEnergy ? " • +15 Dish Energy" : "";
-  const erbEnergyTag = totalERBCount > 0 ? ` • +${sleepBonusEnergy} Sleep ERB (${morningEnergyBaseline} Base)` : "";
+  const erbEnergyTag = totalERBCount > 0 ? ` • ERB (105% Self / 100% Team Wake)` : "";
   const darkraiTag = darkraiDebuff > 0 ? ` • -${darkraiDebuff.toFixed(1)} Darkrai Drain (Non-Dark)` : "";
   const morningBankTag = morningBankEnergy > 0 ? ` • +${morningBankEnergy} Morning Bank` : "";
   const energyTags = `${mealEnergyTag}${erbEnergyTag}${darkraiTag}${morningBankTag}`;
@@ -517,7 +521,7 @@ export function simulateTeam(teamSlots, options = {}) {
         berryStrengthMult = 2.0;
       }
     }
-    const finalBerryStrength = berryStrengthBase * berryStrengthMult;
+    const finalBerryStrength = berryStrengthBase * berryStrengthMult * (monEvent.berryStrengthMult || 1.0);
 
     let expertSpeedBonus = 0;
     let expertSkillLvlBonus = 0;
@@ -579,7 +583,7 @@ export function simulateTeam(teamSlots, options = {}) {
     let bfsBonus = 0;
     if (cfg.subskills.some(sk => sk.name === "Berry Finding S")) bfsBonus = 1;
     const berryDropCount = stats.berry_count || (stats.specialty === "Berries" || stats.specialty === "All" ? 2 : 1);
-    const totalBerryPerHelp = berryDropCount + bfsBonus;
+    const totalBerryPerHelp = berryDropCount + bfsBonus + (monEvent.extraBerryDrop || 0);
 
     const helpsWithBerry = helpsPerDay * (1 - ingRate);
     const dailyBerries = helpsWithBerry * totalBerryPerHelp;
@@ -633,7 +637,7 @@ export function simulateTeam(teamSlots, options = {}) {
       });
     }
 
-    let inventory = stats.base_inventory || 15;
+    let inventory = (stats.base_inventory || 15) + ((cfg.evos || 0) * 5) + (monEvent.carryLimitBonus || 0);
     if (cfg.subskills.some(sk => sk.name === "Inventory Up L")) inventory += 18;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up M")) inventory += 12;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up S")) inventory += 6;
@@ -1402,6 +1406,9 @@ export function simulateTeam(teamSlots, options = {}) {
       totalStrength: totalMemberStrength,
       teamEnergyStatus: `${memberSim.energyTierLabel}${energyTags}`,
       energyBand: memberSim.energyTierLabel,
+      energyShortTier: memberSim.energyShortTier || (forceMaxEnergy ? 'Max' : '81%+'),
+      energySpeedText: memberSim.energySpeedText || `${Number(memberSpeedMult || 1).toFixed(2)}x`,
+      hasERB: !!cfg.hasERB,
       // Strength breakdown percentages
       berryPct: totalMemberStrength > 0 ? (scaledBerryStrength / totalMemberStrength) * 100 : 0,
       ingPct: totalMemberStrength > 0 ? (scaledIngStrength / totalMemberStrength) * 100 : 0,
@@ -1443,7 +1450,7 @@ export function simulateTeam(teamSlots, options = {}) {
   // STRICT POT SPACE CAP & 3 DAILY MEALS SOLVER
   // Excess ingredients beyond 3x Pot Capacity yield 0 Snorlax Strength!
   // --------------------------------------------------------------------------
-  const basePot = basePotSize || 69;
+  const basePot = (basePotSize || 69) + (fullCookingSummary.potFlatBonus || 0);
   const isGoodCampActive = isGoodCamp;
   const campMultiplier = isGoodCampActive ? 1.5 : 1.0;
   const effectivePotPerMeal = Math.round(basePot * campMultiplier);

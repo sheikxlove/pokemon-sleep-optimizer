@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=97';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=98';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -70,11 +70,14 @@ export function createEmptyRule(overrides = {}) {
     berries: [],       // e.g. ['Bluk', 'Leppa']
     specialties: [],   // e.g. ['Berries', 'Ingredients', 'Skills']
     skillEffects: ['ingredients'], // e.g. ['ingredients']
+    berryStrengthMult: 1.0, // 1.0 | 1.25 | 1.5 | 2.0 | custom
+    extraBerryDrop: 0,      // 0 | 1 | 2
     extraIngDrop: 0,       // 0 | 1 | 2
-    skillTriggerMult: 1.0, // 1.0 | 1.25 | 1.5
-    skillLevelBoost: 0,    // 0 | 1 | 2 | 3
-    skillEffectMult: 1.0,  // 1.0 | 1.25 | 1.5 | 2.0
-    skillEffectTarget: 'ingredients', // 'all' | effect category id
+    carryLimitBonus: 0,    // 0 | 5 | 10 | 15 | custom
+    skillTriggerMult: 1.0, // 1.0 | 1.25 | 1.5 | 2.0 | custom
+    skillLevelBoost: 0,    // 0 | 1 | 2 | 3 | 5
+    skillEffectMult: 1.0,  // 1.0 | 1.25 | 1.5 | 2.0 | custom
+    skillEffectTarget: 'all', // 'all' | effect category id
     ...overrides
   };
 }
@@ -92,8 +95,9 @@ export function createDefaultEventConfig() {
       expertSubBerries: []
     },
     cooking: {
-      dishStrengthMult: 1.0, // 1.0 | 1.25 | 1.5
-      potSizeMult: 1.0,      // 1.0 | 1.5 | 2.0 | 4.0
+      dishStrengthMult: 1.0, // 1.0 | 1.25 | 1.5 | 2.0 | custom
+      potSizeMult: 1.0,      // 1.0 | 1.5 | 2.0 | 3.0 | 4.0 | custom
+      potFlatBonus: 0,       // +0 | +10 | +20 | +30 | custom
       basePotSize: 69,
       bonusMealEnergy: false // +5 Energy per meal (+15 daily across 3 meals)
     }
@@ -121,6 +125,7 @@ export function normalizeEventConfig(raw) {
     cooking: {
       dishStrengthMult: Number(raw.cooking?.dishStrengthMult) || 1.0,
       potSizeMult: Number(raw.cooking?.potSizeMult) || 1.0,
+      potFlatBonus: Math.max(0, Number(raw.cooking?.potFlatBonus) || 0),
       basePotSize: Number(raw.cooking?.basePotSize) || 69,
       bonusMealEnergy: !!(raw.cooking && raw.cooking.bonusMealEnergy)
     }
@@ -460,7 +465,10 @@ export function getComponentEffectMultiplier(skillEffectMults, effectCategory) {
 export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') {
   const empty = {
     matched: false,
+    berryStrengthMult: 1.0,
+    extraBerryDrop: 0,
     extraIngDrop: 0,
+    carryLimitBonus: 0,
     skillTriggerMult: 1.0,
     skillLevelBoost: 0,
     skillEffectMults: {},
@@ -470,7 +478,10 @@ export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') 
     return empty;
   }
 
+  let berryStrengthMult = 1.0;
+  let extraBerryDrop = 0;
   let extraIngDrop = 0;
+  let carryLimitBonus = 0;
   let skillTriggerMult = 1.0;
   let skillLevelBoost = 0;
   const skillEffectMults = {};
@@ -486,8 +497,17 @@ export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') 
       ingEmoji = rule.badgeEmoji;
     }
 
+    const bMult = Number(rule.berryStrengthMult) || 1.0;
+    if (bMult > 0 && bMult !== 1.0) berryStrengthMult *= bMult;
+
+    const addBerry = Math.max(0, Number(rule.extraBerryDrop) || 0);
+    if (addBerry > 0) extraBerryDrop += addBerry;
+
     const addIng = Math.max(0, Number(rule.extraIngDrop) || 0);
     if (addIng > 0) extraIngDrop += addIng;
+
+    const addCarry = Math.max(0, Number(rule.carryLimitBonus) || 0);
+    if (addCarry > 0) carryLimitBonus += addCarry;
 
     const trigMult = Number(rule.skillTriggerMult) || 1.0;
     if (trigMult > 0 && trigMult !== 1.0) skillTriggerMult *= trigMult;
@@ -508,13 +528,41 @@ export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') 
   if (!matched) return empty;
 
   const badges = [];
+  if (Math.abs(berryStrengthMult - 1.0) > 0.001) {
+    const cleanMult = Number(berryStrengthMult.toFixed(2));
+    badges.push({
+      key: 'berry_mult',
+      text: `${cleanMult}x Berry`,
+      shortText: `${cleanMult}x Berry`,
+      cls: 'ev-buff-berry',
+      title: `Event Bonus: ${cleanMult}x Berry Strength multiplier`
+    });
+  }
+  if (extraBerryDrop > 0) {
+    badges.push({
+      key: 'berry_drop',
+      text: `+${extraBerryDrop} Berry`,
+      shortText: `+${extraBerryDrop} Berry`,
+      cls: 'ev-buff-berry',
+      title: `Event Bonus: +${extraBerryDrop} extra berry per berry help`
+    });
+  }
   if (extraIngDrop > 0) {
     badges.push({
       key: 'ing',
-      text: `${ingEmoji} +${extraIngDrop} Ing`,
+      text: `${ingEmoji ? ingEmoji + ' ' : ''}+${extraIngDrop} Ing`,
       shortText: `+${extraIngDrop} Ing`,
       cls: 'ev-buff-ing',
       title: `Event Bonus: +${extraIngDrop} flat ingredient per regular ingredient help across unlocked slots`
+    });
+  }
+  if (carryLimitBonus > 0) {
+    badges.push({
+      key: 'carry',
+      text: `+${carryLimitBonus} Carry`,
+      shortText: `+${carryLimitBonus} Carry`,
+      cls: 'ev-buff-lvl',
+      title: `Event Bonus: +${carryLimitBonus} carry limit capacity`
     });
   }
   if (Math.abs(skillTriggerMult - 1.0) > 0.001) {
@@ -552,7 +600,10 @@ export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') 
 
   return {
     matched: badges.length > 0,
+    berryStrengthMult,
+    extraBerryDrop,
     extraIngDrop,
+    carryLimitBonus,
     skillTriggerMult,
     skillLevelBoost,
     skillEffectMults,
@@ -672,23 +723,21 @@ export function computeCookingEventMetrics(eventConfig, period = 'daily', extraD
   const cooking = eventConfig?.cooking ? eventConfig.cooking : (eventConfig || {});
   const dishMult = Number(cooking.dishStrengthMult) || 1.0;
   const potToggle = Number(cooking.potSizeMult) || 1.0;
-  const basePot = Number(cooking.basePotSize) || 69;
+  const potFlatBonus = Math.max(0, Number(cooking.potFlatBonus) || 0);
+  const basePot = (Number(cooking.basePotSize) || 69) + potFlatBonus;
   const bonusMealEnergy = !!cooking.bonusMealEnergy;
 
   let weekdayPotMult = 1.0;
   let sundayPotMult = 2.0;
   let isSundayPeakMode = false;
 
-  if (potToggle === 1.5) {
-    weekdayPotMult = 1.5;
-    sundayPotMult = 3.0;
-  } else if (potToggle === 2.0) {
-    weekdayPotMult = 2.0;
-    sundayPotMult = 4.0;
-  } else if (potToggle === 4.0) {
+  if (potToggle === 4.0) {
     weekdayPotMult = 4.0;
     sundayPotMult = 4.0;
     isSundayPeakMode = true;
+  } else if (potToggle !== 1.0 && potToggle > 0) {
+    weekdayPotMult = potToggle;
+    sundayPotMult = potToggle * 2.0;
   }
 
   const weeklyWeightedPotMult = isSundayPeakMode
@@ -739,6 +788,7 @@ export function computeCookingEventMetrics(eventConfig, period = 'daily', extraD
   return {
     dishStrengthMult: dishMult,
     potSizeMult: potToggle,
+    potFlatBonus,
     weekdayPotMult,
     sundayPotMult,
     weeklyWeightedPotMult,
@@ -759,10 +809,22 @@ export function computeCookingEventMetrics(eventConfig, period = 'daily', extraD
 export function isEventActive(eventConfig) {
   if (!eventConfig) return false;
   if (eventConfig.presetId && eventConfig.presetId !== 'standard') return true;
-  if (Array.isArray(eventConfig.rules) && eventConfig.rules.some(r => r.enabled)) return true;
+  if (Array.isArray(eventConfig.rules) && eventConfig.rules.some(r => {
+    if (!r.enabled) return false;
+    return (
+      (Number(r.berryStrengthMult) || 1.0) !== 1.0 ||
+      (Number(r.extraBerryDrop) || 0) > 0 ||
+      (Number(r.extraIngDrop) || 0) > 0 ||
+      (Number(r.carryLimitBonus) || 0) > 0 ||
+      (Number(r.skillTriggerMult) || 1.0) !== 1.0 ||
+      (Number(r.skillLevelBoost) || 0) > 0 ||
+      (Number(r.skillEffectMult) || 1.0) !== 1.0
+    );
+  })) return true;
   if (eventConfig.berryOverride?.enabled) return true;
   if ((Number(eventConfig.cooking?.dishStrengthMult) || 1.0) !== 1.0) return true;
   if ((Number(eventConfig.cooking?.potSizeMult) || 1.0) !== 1.0) return true;
+  if ((Number(eventConfig.cooking?.potFlatBonus) || 0) > 0) return true;
   if (eventConfig.cooking?.bonusMealEnergy) return true;
   return false;
 }
@@ -810,7 +872,10 @@ export function getEventSummaryBadges(eventConfig) {
     }
 
     const parts = [];
+    if (r.berryStrengthMult && r.berryStrengthMult !== 1.0) parts.push(`${r.berryStrengthMult}x Berry`);
+    if (r.extraBerryDrop > 0) parts.push(`+${r.extraBerryDrop} Berry`);
     if (r.extraIngDrop > 0) parts.push(`+${r.extraIngDrop} Ing`);
+    if (r.carryLimitBonus > 0) parts.push(`+${r.carryLimitBonus} Carry`);
     if (r.skillTriggerMult && r.skillTriggerMult !== 1.0) parts.push(`${r.skillTriggerMult}x Skill`);
     if (r.skillLevelBoost > 0) parts.push(`+${r.skillLevelBoost} Lv`);
     if (r.skillEffectMult && r.skillEffectMult !== 1.0) {
@@ -827,8 +892,11 @@ export function getEventSummaryBadges(eventConfig) {
   }
   if ((Number(cook.potSizeMult) || 1.0) !== 1.0) {
     const p = Number(cook.potSizeMult);
-    const lbl = p === 2.0 ? '2x Pot (4x Sun)' : (p === 1.5 ? '1.5x Pot (3x Sun)' : `${p}x Sun Pot`);
+    const lbl = p === 2.0 ? '2x Pot (4x Sun)' : (p === 1.5 ? '1.5x Pot (3x Sun)' : `${p}x Pot`);
     chips.push({ text: lbl, cls: 'ev-chip-cook' });
+  }
+  if ((Number(cook.potFlatBonus) || 0) > 0) {
+    chips.push({ text: `+${Number(cook.potFlatBonus)} Pot`, cls: 'ev-chip-cook' });
   }
   if (cook.bonusMealEnergy) {
     chips.push({ text: `+5 Energy/Meal (+15/d)`, cls: 'ev-chip-energy' });

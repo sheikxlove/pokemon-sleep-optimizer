@@ -17026,3 +17026,561 @@ padding: 1px 5px;
     padding: 4px 9px;
   }
 }
+
+/* ============================================================================
+   SWAP PICKER SORT PILLS, SPECIFIC-INGREDIENT TARGET, METRIC CHIPS & NATURE
+   ============================================================================ */
+
+.picker-sort-pills-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.picker-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.picker-sort-btn:hover {
+  border-color: #94a3b8;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.picker-sort-btn.active {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+}
+
+.picker-sort-ing-target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  margin-top: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.picker-sort-ing-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.picker-sort-ing-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.picker-sort-ing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.picker-sort-ing-btn.all-btn {
+  width: auto;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.picker-sort-ing-btn img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.picker-sort-ing-btn:hover {
+  border-color: #60a5fa;
+  background: #eff6ff;
+}
+
+.picker-sort-ing-btn.active {
+  background: #1e293b;
+  border-color: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.picker-row-metrics-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 1px 0;
+}
+
+.picker-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  line-height: 1.3;
+}
+
+.picker-metric-chip img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.picker-metric-chip strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-metric-chip small {
+  font-size: 0.63rem;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.picker-metric-chip.berry {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.picker-metric-chip.ing {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+
+.picker-metric-chip.skill {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.picker-metric-chip.is-sorted {
+  box-shadow: 0 0 0 1.5px #2563eb;
+}
+
+.picker-mon-row.is-active-slot-mon .picker-metric-chip {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #f8fafc;
+}
+
+.picker-nature-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.picker-nature-badge.has-effect {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+/* ============================================================================
+   CONCISE NON-CLIPPING GENERAL DECAY / MAX ENERGY PILL
+   ============================================================================ */
+
+#team-analysis-tab .team-energy-band-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#team-analysis-tab .team-energy-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.71rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+#team-analysis-tab .team-energy-pill .energy-tier-sep {
+  opacity: 0.6;
+}
+
+#team-analysis-tab .team-energy-pill .energy-tier-icon {
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   RAENONX-STYLE EVENT BONUS MATRIX (#global-event-modal)
+   ============================================================================ */
+
+.rx-event-modal-card {
+  max-width: 820px !important;
+  width: 95% !important;
+}
+
+.rx-event-top-ribbon {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+}
+
+.rx-event-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rx-event-row {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+}
+
+.rx-event-row.target-row {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.rx-row-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.79rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.rx-row-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rx-pills-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rx-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.13s ease;
+  white-space: nowrap;
+}
+
+.rx-pill-btn:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.rx-pill-btn.active-base {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.rx-pill-btn.active {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+}
+
+.rx-dual-subrows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rx-subrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.rx-subrow-lbl {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #475569;
+  min-width: 72px;
+}
+
+.rx-inline-base-pot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.rx-inline-base-pot input {
+  width: 48px;
+  padding: 2px 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+  color: #0f172a;
+}
+
+.rx-sub-picker-grid {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.rx-sub-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.rx-berry-icon-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+
+.rx-berry-icon-pill img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.rx-berry-icon-pill:hover {
+  border-color: #60a5fa;
+  background: #eff6ff;
+}
+
+.rx-berry-icon-pill.active {
+  background: #dbeafe;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.rx-berry-icon-pill.expert-main {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.rx-berry-tag {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+
+.rx-berry-tag.main {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.rx-berry-tag.sub {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.rx-event-berry-drawer {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.rx-event-berry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.rx-sub-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.rx-expert-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+.rx-rule-tabs-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.rx-rule-tab-btn,
+.rx-add-rule-mini-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.69rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rx-add-rule-mini-btn {
+  margin-left: auto;
+}
+
+.rx-rule-tab-btn.active {
+  background: #1e293b;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.rx-rule-tab-btn.del {
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.rx-event-save-footer {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .picker-sort-pills-bar {
+    width: 100%;
+    gap: 4px;
+  }
+
+  .picker-sort-btn {
+    padding: 4px 8px;
+    font-size: 0.69rem;
+  }
+
+  .picker-metric-chip {
+    padding: 1px 5px;
+    font-size: 0.67rem;
+  }
+
+  .rx-event-row {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .rx-subrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .rx-inline-base-pot {
+    margin-left: 0;
+  }
+}

@@ -31,17 +31,18 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=97';
+} from './eventPlanner.js?v=98';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=97';
-import { renderIcon } from './icons.js?v=97';
+} from './state.js?v=98';
+import { renderIcon } from './icons.js?v=98';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
+let activeMatrixRuleIdx = 0;
 
 export const TAB_LABELS = {
   dashboard: 'Visual Dashboard',
@@ -362,47 +363,10 @@ function renderModalBody() {
     notifyGlobalEventChanges({ source: 'scopeToggle', tabKey });
   };
 
-  // 5. Spotlight Types Strip (if Type Spotlight)
-  const spotlightContainer = document.getElementById('modal-event-spotlight-bar');
-  const spotlightStrip = document.getElementById('modal-event-spotlight-strip');
-  if (spotlightContainer && spotlightStrip) {
-    if (cfg.presetId === 'type_spotlight') {
-      spotlightContainer.style.display = 'flex';
-      const selected = cfg.spotlightTypes || ['Ghost'];
-      spotlightStrip.innerHTML = TYPE_BERRY_LIST.map(item => {
-        const isSel = selected.includes(item.type);
-        return `
-          <button type="button" class="event-type-chip ${isSel ? 'active' : ''}" data-type="${item.type}" onclick="window.toggleSpotlightType('${item.type}')">
-            <img src="assets/berries/${item.berry.toLowerCase()}.png" class="event-chip-berry-img" alt="${item.berry}">
-            <span>${item.type}</span>
-          </button>
-        `;
-      }).join('');
-    } else {
-      spotlightContainer.style.display = 'none';
-      spotlightStrip.innerHTML = '';
-    }
-  }
+  // 5. Render RaenonX-Style Event Bonus Matrix
+  renderRaenonXEventMatrix(cfg);
 
-  window.toggleSpotlightType = (typeName) => {
-    const cur = [...(cfg.spotlightTypes || ['Ghost'])];
-    const idx = cur.indexOf(typeName);
-    if (idx >= 0) {
-      if (cur.length > 1) cur.splice(idx, 1);
-    } else {
-      cur.push(typeName);
-    }
-    cfg.spotlightTypes = cur;
-    const updated = buildPresetEventConfig('type_spotlight', cfg, loadSavedEventPresets());
-    setGlobalEventConfig(updated);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'spotlightType' });
-  };
-
-  // 6. Targeted Helper Rules List
-  renderRulesList(cfg);
-
-  // 7. Custom Preset Save / Delete Controls
+  // 6. Custom Preset Save / Delete Controls
   const presetNameInput = document.getElementById('modal-custom-preset-name');
   const savePresetBtn = document.getElementById('modal-save-preset-btn');
   const deletePresetBtn = document.getElementById('modal-delete-preset-btn');
@@ -432,12 +396,6 @@ function renderModalBody() {
       notifyGlobalEventChanges({ source: 'deletePreset' });
     };
   }
-
-  // 8. Custom Favorite Berry Override Controls
-  renderBerryOverrideControls(cfg);
-
-  // 9. Cooking & Dish Controls
-  renderCookingControls(cfg);
 }
 
 /**
@@ -446,496 +404,598 @@ function renderModalBody() {
 function handlePresetSelection(presetId) {
   const currentCfg = getGlobalEventConfig();
   const nextCfg = buildPresetEventConfig(presetId, currentCfg, loadSavedEventPresets());
+  activeMatrixRuleIdx = 0;
   setGlobalEventConfig(nextCfg);
   renderModalBody();
   notifyGlobalEventChanges({ source: 'presetSelect', presetId });
 }
 
+function ensureEditableRule(cfg) {
+  if (!Array.isArray(cfg.rules)) cfg.rules = [];
+  if (cfg.rules.length === 0) {
+    cfg.rules.push(createEmptyRule({ targetMode: 'all' }));
+    activeMatrixRuleIdx = 0;
+  }
+  if (activeMatrixRuleIdx >= cfg.rules.length || activeMatrixRuleIdx < 0) {
+    activeMatrixRuleIdx = 0;
+  }
+  return cfg.rules[activeMatrixRuleIdx];
+}
+
+function getPreviewRule(cfg) {
+  if (!Array.isArray(cfg.rules) || cfg.rules.length === 0) {
+    return createEmptyRule({ targetMode: 'all' });
+  }
+  if (activeMatrixRuleIdx >= cfg.rules.length || activeMatrixRuleIdx < 0) {
+    activeMatrixRuleIdx = 0;
+  }
+  return cfg.rules[activeMatrixRuleIdx];
+}
+
 /**
- * Renders the list of targeted helper rules.
+ * Renders the RaenonX-style row-by-row Event Bonus Matrix inside #global-event-matrix-body.
  */
-function renderRulesList(cfg) {
-  const container = document.getElementById('modal-event-rules-list');
-  const addBtn = document.getElementById('modal-event-add-rule-btn');
+function renderRaenonXEventMatrix(cfg) {
+  const container = document.getElementById('global-event-matrix-body');
   if (!container) return;
 
-  if (addBtn) {
-    addBtn.onclick = () => {
-      cfg.rules.push(createEmptyRule({
-        targetMode: 'all',
-        extraIngDrop: 1,
-        skillTriggerMult: 1.25,
-        skillLevelBoost: 0
-      }));
-      cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'addRule' });
-    };
-  }
+  const rule = getPreviewRule(cfg);
+  const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, potFlatBonus: 0, basePotSize: 69, bonusMealEnergy: false };
+  const ov = cfg.berryOverride || { enabled: false, useExpertSlots: false, pinnedBerries: [], expertMainBerry: '', expertSubBerries: [] };
 
-  if (!cfg.rules || cfg.rules.length === 0) {
-    container.innerHTML = `
-      <div class="event-no-rules-card">
-        <span>No targeted helper bonus rules defined. Click "Add Rule" above to create one.</span>
-      </div>
-    `;
-    return;
-  }
+  const bStrMult = Number(rule.berryStrengthMult) || 1.0;
+  const cDishMult = Number(cook.dishStrengthMult) || 1.0;
+  const sEffMult = Number(rule.skillEffectMult) || 1.0;
+  const extraBerry = Number(rule.extraBerryDrop) || 0;
+  const extraIng = Number(rule.extraIngDrop) || 0;
+  const potMult = Number(cook.potSizeMult) || 1.0;
+  const potFlat = Number(cook.potFlatBonus) || 0;
+  const basePotSize = Number(cook.basePotSize) || 69;
+  const mealEn = !!cook.bonusMealEnergy;
+  const carryBonus = Number(rule.carryLimitBonus) || 0;
+  const sRateMult = Number(rule.skillTriggerMult) || 1.0;
+  const sLvlBoost = Number(rule.skillLevelBoost) || 0;
+  const sTarget = rule.skillEffectTarget || 'all';
 
-  container.innerHTML = cfg.rules.map((rule, idx) => `
-    <div class="event-rule-card ${rule.enabled ? '' : 'disabled'}" data-rule-idx="${idx}">
-      <div class="event-rule-top">
-        <label class="event-rule-toggle">
-          <input type="checkbox" ${rule.enabled ? 'checked' : ''} onchange="window.updateRuleField(${idx}, 'enabled', this.checked)" />
-          <span class="event-rule-idx-badge">Rule #${idx + 1}</span>
-        </label>
-        <button type="button" class="event-rule-del-btn" onclick="window.deleteRule(${idx})" title="Remove Rule">
-          ${renderIcon('trash2', { size: 14, className: 'w-3.5 h-3.5' })}
-        </button>
-      </div>
-
-      <div class="event-rule-grid">
-        <div class="event-field-group">
-          <label>Target Filter:</label>
-          <select class="team-select" onchange="window.updateRuleTargetMode(${idx}, this.value)">
-            <option value="all" ${rule.targetMode === 'all' ? 'selected' : ''}>All Pokémon</option>
-            <option value="berry_type" ${rule.targetMode === 'berry_type' ? 'selected' : ''}>By Berry / Type</option>
-            <option value="specialty" ${rule.targetMode === 'specialty' ? 'selected' : ''}>By Specialty</option>
-            <option value="skill_effect" ${rule.targetMode === 'skill_effect' ? 'selected' : ''}>By Main Skill Effect</option>
-          </select>
-        </div>
-
-        ${renderRuleTargetDetails(rule, idx)}
-
-        <div class="event-modifiers-subgrid">
-          <div class="event-field-group">
-            <label>Extra Ing Drop:</label>
-            <div class="toggle-group mini-toggles">
-              <button type="button" class="toggle-btn ${rule.extraIngDrop === 0 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'extraIngDrop', 0)">+0</button>
-              <button type="button" class="toggle-btn ${rule.extraIngDrop === 1 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'extraIngDrop', 1)">+1</button>
-              <button type="button" class="toggle-btn ${rule.extraIngDrop === 2 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'extraIngDrop', 2)">+2</button>
-            </div>
-          </div>
-
-          <div class="event-field-group">
-            <label>Skill Trigger Rate:</label>
-            <div class="toggle-group mini-toggles">
-              <button type="button" class="toggle-btn ${rule.skillTriggerMult === 1.0 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillTriggerMult', 1.0)">1.0x</button>
-              <button type="button" class="toggle-btn ${rule.skillTriggerMult === 1.25 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillTriggerMult', 1.25)">1.25x</button>
-              <button type="button" class="toggle-btn ${rule.skillTriggerMult === 1.5 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillTriggerMult', 1.5)">1.5x</button>
-            </div>
-          </div>
-
-          <div class="event-field-group">
-            <label>Skill Level Boost:</label>
-            <div class="toggle-group mini-toggles">
-              <button type="button" class="toggle-btn ${rule.skillLevelBoost === 0 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillLevelBoost', 0)">+0</button>
-              <button type="button" class="toggle-btn ${rule.skillLevelBoost === 1 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillLevelBoost', 1)">+1</button>
-              <button type="button" class="toggle-btn ${rule.skillLevelBoost === 2 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillLevelBoost', 2)">+2</button>
-              <button type="button" class="toggle-btn ${rule.skillLevelBoost === 3 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillLevelBoost', 3)">+3</button>
-            </div>
-            <div class="event-sub-caption" style="margin-top:2px; font-size:0.7rem; color:#64748b;">Capped at natural max level (Lv. 6 / Lv. 7)</div>
-          </div>
-
-          <div class="event-field-group">
-            <label>Skill Effect Output:</label>
-            <div style="display:flex; gap:4px; align-items:center;">
-              <div class="toggle-group mini-toggles" style="flex:1;">
-                <button type="button" class="toggle-btn ${rule.skillEffectMult === 1.0 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillEffectMult', 1.0)">1.0x</button>
-                <button type="button" class="toggle-btn ${rule.skillEffectMult === 1.25 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillEffectMult', 1.25)">1.25x</button>
-                <button type="button" class="toggle-btn ${rule.skillEffectMult === 1.5 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillEffectMult', 1.5)">1.5x</button>
-                <button type="button" class="toggle-btn ${rule.skillEffectMult === 2.0 ? 'active' : ''}" onclick="window.updateRuleField(${idx}, 'skillEffectMult', 2.0)">2.0x</button>
-              </div>
-              <select class="team-select" style="width:110px; font-size:0.75rem;" onchange="window.updateRuleField(${idx}, 'skillEffectTarget', this.value)">
-                <option value="ingredients" ${rule.skillEffectTarget === 'ingredients' ? 'selected' : ''}>Ing Skills</option>
-                <option value="energy" ${rule.skillEffectTarget === 'energy' ? 'selected' : ''}>Energy Skills</option>
-                <option value="berries" ${rule.skillEffectTarget === 'berries' ? 'selected' : ''}>Berry Skills</option>
-                <option value="strength" ${rule.skillEffectTarget === 'strength' ? 'selected' : ''}>Str Skills</option>
-                <option value="all" ${rule.skillEffectTarget === 'all' ? 'selected' : ''}>All Skills</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  window.updateRuleField = (ruleIdx, field, val) => {
-    if (!cfg.rules[ruleIdx]) return;
-    cfg.rules[ruleIdx][field] = val;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'updateRuleField' });
-  };
-
-  window.updateRuleTargetMode = (ruleIdx, mode) => {
-    if (!cfg.rules[ruleIdx]) return;
-    cfg.rules[ruleIdx].targetMode = mode;
-    if (mode === 'berry_type' && (!cfg.rules[ruleIdx].berries || cfg.rules[ruleIdx].berries.length === 0)) {
-      cfg.rules[ruleIdx].berries = ['Bluk'];
-    }
-    if (mode === 'specialty' && (!cfg.rules[ruleIdx].specialties || cfg.rules[ruleIdx].specialties.length === 0)) {
-      cfg.rules[ruleIdx].specialties = ['Ingredients'];
-    }
-    if (mode === 'skill_effect' && (!cfg.rules[ruleIdx].skillEffects || cfg.rules[ruleIdx].skillEffects.length === 0)) {
-      cfg.rules[ruleIdx].skillEffects = ['ingredients'];
-    }
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'updateRuleTargetMode' });
-  };
-
-  window.deleteRule = (ruleIdx) => {
-    cfg.rules.splice(ruleIdx, 1);
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'deleteRule' });
-  };
-}
-
-function renderRuleTargetDetails(rule, ruleIdx) {
-  if (rule.targetMode === 'berry_type') {
-    const sel = rule.berries || [];
-    return `
-      <div class="event-field-group">
-        <label>Target Types/Berries:</label>
-        <div class="event-type-chip-grid">
-          ${TYPE_BERRY_LIST.map(item => {
-            const isSel = sel.includes(item.berry);
-            return `
-              <button type="button" class="event-type-chip ${isSel ? 'active' : ''}" onclick="window.toggleRuleBerry(${ruleIdx}, '${item.berry}')">
-                <img src="assets/berries/${item.berry.toLowerCase()}.png" class="event-chip-berry-img" alt="${item.berry}">
-                <span>${item.type}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  if (rule.targetMode === 'specialty') {
-    const sel = rule.specialties || [];
-    const specs = [
-      { id: 'Berries', icon: renderIcon('cherry', { size: 13, className: 'w-3.5 h-3.5 icon-rose mr-1' }), label: 'Berries' },
-      { id: 'Ingredients', icon: renderIcon('utensilsCrossed', { size: 13, className: 'w-3.5 h-3.5 icon-emerald mr-1' }), label: 'Ingredients' },
-      { id: 'Skills', icon: renderIcon('orbit', { size: 13, className: 'w-3.5 h-3.5 icon-purple mr-1' }), label: 'Skills' }
-    ];
-    return `
-      <div class="event-field-group">
-        <label>Target Specialties:</label>
-        <div style="display:flex; gap:6px;">
-          ${specs.map(s => {
-            const isSel = sel.includes(s.id);
-            return `
-              <button type="button" class="team-pill-btn ${isSel ? 'active' : ''}" onclick="window.toggleRuleSpecialty(${ruleIdx}, '${s.id}')">
-                ${s.icon}<span>${s.label}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  if (rule.targetMode === 'skill_effect') {
-    const sel = rule.skillEffects || ['ingredients'];
-    return `
-      <div class="event-field-group">
-        <label>Target Skill Effects:</label>
-        <div class="event-type-chip-grid">
-          ${SKILL_EFFECT_OPTIONS.map(opt => {
-            const isSel = sel.includes(opt.id);
-            return `
-              <button type="button" class="event-type-chip ${isSel ? 'active' : ''}" onclick="window.toggleRuleSkillEffect(${ruleIdx}, '${opt.id}')">
-                <span>${opt.label}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  return '';
-}
-
-if (typeof window !== 'undefined') {
-  window.toggleRuleBerry = (ruleIdx, berryName) => {
-    const cfg = getGlobalEventConfig();
-    if (!cfg.rules[ruleIdx]) return;
-    const list = [...(cfg.rules[ruleIdx].berries || [])];
-    const idx = list.indexOf(berryName);
-    if (idx >= 0) list.splice(idx, 1);
-    else list.push(berryName);
-    cfg.rules[ruleIdx].berries = list;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'toggleRuleBerry' });
-  };
-
-  window.toggleRuleSpecialty = (ruleIdx, specId) => {
-    const cfg = getGlobalEventConfig();
-    if (!cfg.rules[ruleIdx]) return;
-    const list = [...(cfg.rules[ruleIdx].specialties || [])];
-    const idx = list.indexOf(specId);
-    if (idx >= 0) list.splice(idx, 1);
-    else list.push(specId);
-    cfg.rules[ruleIdx].specialties = list;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'toggleRuleSpecialty' });
-  };
-
-  window.toggleRuleSkillEffect = (ruleIdx, effectId) => {
-    const cfg = getGlobalEventConfig();
-    if (!cfg.rules[ruleIdx]) return;
-    const list = [...(cfg.rules[ruleIdx].skillEffects || [])];
-    const idx = list.indexOf(effectId);
-    if (idx >= 0) list.splice(idx, 1);
-    else list.push(effectId);
-    cfg.rules[ruleIdx].skillEffects = list;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'toggleRuleSkillEffect' });
-  };
-}
-
-/**
- * Renders berry override controls.
- */
-function renderBerryOverrideControls(cfg) {
-  const toggleBtn = document.getElementById('modal-berry-pin-toggle');
-  const clearBtn = document.getElementById('modal-berry-pin-clear');
-  const bodyEl = document.getElementById('modal-berry-pin-body');
-  if (!bodyEl) return;
-
-  const ov = cfg.berryOverride || { enabled: false, useExpertSlots: false, pinnedBerries: [] };
-
-  if (toggleBtn) {
-    toggleBtn.className = `team-pill-btn ${ov.enabled ? 'active' : ''}`;
-    toggleBtn.textContent = ov.enabled ? 'Pinning Active' : 'Pin Berries';
-    toggleBtn.onclick = () => {
-      ov.enabled = !ov.enabled;
-      if (ov.enabled && (!ov.pinnedBerries || ov.pinnedBerries.length === 0)) {
-        ov.pinnedBerries = ['Bluk'];
-      }
-      cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'toggleBerryPin' });
-    };
-  }
-
-  if (clearBtn) {
-    clearBtn.onclick = () => {
-      ov.enabled = false;
-      ov.pinnedBerries = [];
-      ov.expertMainBerry = '';
-      ov.expertSubBerries = [];
-      cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'clearBerryPin' });
-    };
-  }
-
-  if (!ov.enabled) {
-    bodyEl.innerHTML = `<span class="event-sub-caption" style="display:block; padding:4px 0;">Island baseline favorite berries apply. Click "Pin Berries" to override favorites globally.</span>`;
-    return;
-  }
-
-  let html = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-      <span class="event-sub-caption">Select Favorite Berries (click icon):</span>
-      <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; cursor:pointer; font-weight:600; color:#475569;">
-        <input type="checkbox" ${ov.useExpertSlots ? 'checked' : ''} onchange="window.toggleExpertBerryMode(this.checked)" />
-        <span>Expert Mode (2.4x / 2.0x)</span>
-      </label>
-    </div>
-  `;
-
-  if (ov.useExpertSlots) {
-    html += `
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px;">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <label style="font-size:0.72rem; font-weight:bold; color:#d97706;">Main (2.4x):</label>
-          <select class="team-select" style="font-size:0.75rem; padding:2px 6px;" onchange="window.setExpertMainBerry(this.value)">
-            <option value="">(None)</option>
-            ${TYPE_BERRY_LIST.map(b => `<option value="${b.berry}" ${ov.expertMainBerry === b.berry ? 'selected' : ''}>${b.type} (${b.berry})</option>`).join('')}
-          </select>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px; font-size:0.72rem;">
-          <span style="color:#475569; font-weight:bold;">Sub (2.0x, max 2):</span>
-          <span style="font-weight:700; color:#0284c7;">${(ov.expertSubBerries || []).length > 0 ? ov.expertSubBerries.join(', ') : 'Click icons below'}</span>
-        </div>
-      </div>
-    `;
-  }
-
-  html += `
-    <div class="event-berry-icon-grid">
-      ${TYPE_BERRY_LIST.map(item => {
-        let isSel = false;
-        let badgeHtml = '';
-        let badgeCls = '';
-        if (ov.useExpertSlots) {
-          if (ov.expertMainBerry === item.berry) {
-            isSel = true;
-            badgeHtml = '<span class="berry-badge main">2.4x</span>';
-            badgeCls = 'expert-main';
-          } else if ((ov.expertSubBerries || []).includes(item.berry)) {
-            isSel = true;
-            badgeHtml = '<span class="berry-badge sub">2.0x</span>';
-            badgeCls = 'expert-sub';
-          }
-        } else {
-          isSel = (ov.pinnedBerries || []).includes(item.berry);
-          if (isSel) {
-            badgeHtml = `<span class="berry-badge fav">${renderIcon('check', { size: 10, className: 'text-white' })}</span>`;
-          }
-        }
-        return `
-          <button type="button" class="event-berry-icon-btn ${isSel ? 'active ' + badgeCls : ''}" 
-                  data-berry="${item.berry}"
-                  title="${item.berry} Berry (${item.type})" 
-                  onclick="window.togglePinnedBerry('${item.berry}')">
-            <img src="assets/berries/${item.berry.toLowerCase()}.png" alt="${item.berry}" width="24" height="24" class="event-berry-icon-img" />
-            ${badgeHtml}
+  const ruleTabsHtml = (Array.isArray(cfg.rules) && cfg.rules.length > 1)
+    ? `
+      <div class="rx-rule-tabs-bar">
+        ${cfg.rules.map((r, idx) => `
+          <button type="button" class="rx-rule-tab-btn ${idx === activeMatrixRuleIdx ? 'active' : ''}" data-rule-tab="${idx}">
+            Rule #${idx + 1} (${r.targetMode === 'all' ? 'All' : r.targetMode === 'berry_type' ? 'Berry' : r.targetMode === 'specialty' ? 'Specialty' : 'Skill'})
           </button>
-        `;
-      }).join('')}
+        `).join('')}
+        <button type="button" class="rx-rule-tab-btn add" id="rx-add-rule-tab-btn" title="Add another targeted rule">+ Rule</button>
+        <button type="button" class="rx-rule-tab-btn del" id="rx-del-rule-tab-btn" title="Delete current rule">&times;</button>
+      </div>
+    `
+    : `
+      <button type="button" class="rx-add-rule-mini-btn" id="rx-add-rule-tab-btn" title="Add an additional targeted helper bonus rule">+ Add Rule</button>
+    `;
+
+  let targetSubRowHtml = '';
+  if (rule.targetMode === 'berry_type') {
+    const selBerries = Array.isArray(rule.berries) ? rule.berries : [];
+    targetSubRowHtml = `
+      <div class="rx-sub-picker-grid">
+        ${TYPE_BERRY_LIST.map(item => {
+          const isSel = selBerries.includes(item.berry);
+          return `
+            <button type="button" class="rx-berry-icon-pill ${isSel ? 'active' : ''}" data-action="toggle-rule-berry" data-val="${item.berry}" title="${item.berry} Berry">
+              <img src="assets/berries/${item.berry.toLowerCase()}.png" alt="${item.berry}" draggable="false" />
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else if (rule.targetMode === 'specialty') {
+    const selSpecs = Array.isArray(rule.specialties) ? rule.specialties : [];
+    const specs = ['Berries', 'Ingredients', 'Skills'];
+    targetSubRowHtml = `
+      <div class="rx-sub-picker-row">
+        ${specs.map(sp => `
+          <button type="button" class="rx-pill-btn ${selSpecs.includes(sp) ? 'active' : ''}" data-action="toggle-rule-spec" data-val="${sp}">${sp}</button>
+        `).join('')}
+      </div>
+    `;
+  } else if (rule.targetMode === 'skill_effect') {
+    const selEffs = Array.isArray(rule.skillEffects) ? rule.skillEffects : ['ingredients'];
+    targetSubRowHtml = `
+      <div class="rx-sub-picker-row">
+        ${SKILL_EFFECT_OPTIONS.map(opt => `
+          <button type="button" class="rx-pill-btn ${selEffs.includes(opt.id) ? 'active' : ''}" data-action="toggle-rule-eff" data-val="${opt.id}">${opt.label}</button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  let eventBerrySubHtml = '';
+  if (ov.enabled) {
+    eventBerrySubHtml = `
+      <div class="rx-event-berry-drawer">
+        <div class="rx-event-berry-top">
+          <span class="rx-sub-caption">Tap berry icons to pin favorite berries:</span>
+          <label class="rx-expert-chk">
+            <input type="checkbox" id="rx-expert-berry-toggle" ${ov.useExpertSlots ? 'checked' : ''} />
+            <span>Expert Mode (2.4x Main / 2.0x Sub)</span>
+          </label>
+        </div>
+        <div class="rx-sub-picker-grid">
+          ${TYPE_BERRY_LIST.map(item => {
+            let isSel = false;
+            let badgeHtml = '';
+            let badgeCls = '';
+            if (ov.useExpertSlots) {
+              if (ov.expertMainBerry === item.berry) {
+                isSel = true;
+                badgeHtml = '<span class="rx-berry-tag main">2.4x</span>';
+                badgeCls = 'expert-main';
+              } else if ((ov.expertSubBerries || []).includes(item.berry)) {
+                isSel = true;
+                badgeHtml = '<span class="rx-berry-tag sub">2.0x</span>';
+                badgeCls = 'expert-sub';
+              }
+            } else {
+              isSel = (ov.pinnedBerries || []).includes(item.berry);
+            }
+            return `
+              <button type="button" class="rx-berry-icon-pill ${isSel ? 'active ' + badgeCls : ''}" data-action="toggle-pin-berry" data-val="${item.berry}" title="${item.berry} Berry">
+                <img src="assets/berries/${item.berry.toLowerCase()}.png" alt="${item.berry}" draggable="false" />
+                ${badgeHtml}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const pinnedCount = ov.useExpertSlots
+    ? ((ov.expertMainBerry ? 1 : 0) + (ov.expertSubBerries?.length || 0))
+    : (ov.pinnedBerries?.length || 0);
+
+  container.innerHTML = `
+    <!-- Target Scope Row -->
+    <div class="rx-event-row target-row">
+      <div class="rx-row-label">
+        ${renderIcon('sliders', { size: 14, className: 'icon-purple' })}
+        <span>Helper Target</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'all' ? 'active-base' : ''}" data-action="target-mode" data-val="all">All Pokémon</button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-action="target-mode" data-val="berry_type">By Berry</button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-action="target-mode" data-val="specialty">By Specialty</button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-action="target-mode" data-val="skill_effect">By Skill Effect</button>
+          ${ruleTabsHtml}
+        </div>
+        ${targetSubRowHtml}
+      </div>
+    </div>
+
+    <!-- 1. Berry Strength Multiplier -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('flame', { size: 14, className: 'icon-rose' })}
+        <span>Berry</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(bStrMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="berryStrengthMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(bStrMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="berryStrengthMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(bStrMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="berryStrengthMult" data-val="1.5">1.50x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(bStrMult - 2.0) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="berryStrengthMult" data-val="2">2.00x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Cooking Dish Multiplier -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('flame', { size: 14, className: 'icon-amber' })}
+        <span>Cooking</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.5">1.50x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="2">2.00x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Skill Output Multiplier -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('flame', { size: 14, className: 'icon-blue' })}
+        <span>Skill</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.5">1.50x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 2.0) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="2">2.00x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Event Berry Override (Icons Only) -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        <img src="assets/berries/leppa.png" class="w-4 h-4 object-contain" alt="" />
+        <span>Event Berry</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${!ov.enabled ? 'active-base' : ''}" data-action="event-berry-mode" data-val="base">Base (Island)</button>
+          <button type="button" class="rx-pill-btn ${ov.enabled ? 'active' : ''}" data-action="event-berry-mode" data-val="custom">Custom Pin (${pinnedCount > 0 ? pinnedCount + ' pinned' : '-'})</button>
+        </div>
+        ${eventBerrySubHtml}
+      </div>
+    </div>
+
+    <!-- 5. Berry Count + -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('plusCircle', { size: 14, className: 'icon-emerald' })}
+        <span>Berry Count +</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${extraBerry === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraBerryDrop" data-val="0">Base (+0)</button>
+          <button type="button" class="rx-pill-btn ${extraBerry === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraBerryDrop" data-val="1">Custom (+1)</button>
+          <button type="button" class="rx-pill-btn ${extraBerry === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraBerryDrop" data-val="2">Custom (+2)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Ingredient Count + -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('plusCircle', { size: 14, className: 'icon-amber' })}
+        <span>Ingredient Count +</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${extraIng === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="0">Base (+0)</button>
+          <button type="button" class="rx-pill-btn ${extraIng === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="1">Default (+1)</button>
+          <button type="button" class="rx-pill-btn ${extraIng === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="2">Custom (+2)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Pot Capacity (Multiplier & Flat Bonus) -->
+    <div class="rx-event-row pot-row">
+      <div class="rx-row-label">
+        ${renderIcon('cookingPot', { size: 14, className: 'icon-rose' })}
+        <span>Pot Capacity</span>
+      </div>
+      <div class="rx-row-controls rx-dual-subrows">
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Multiplier</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs(potMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="potSizeMult" data-val="1">Base (1.00x)</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(potMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="potSizeMult" data-val="1.5">1.50x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(potMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="potSizeMult" data-val="2">2.00x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(potMult - 3.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="potSizeMult" data-val="3">3.00x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(potMult - 4.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="potSizeMult" data-val="4">4.00x Sun</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Flat Bonus</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${potFlat === 0 ? 'active-base' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="0">Base (+0)</button>
+            <button type="button" class="rx-pill-btn ${potFlat === 10 ? 'active' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="10">+10</button>
+            <button type="button" class="rx-pill-btn ${potFlat === 20 ? 'active' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="20">+20</button>
+            <button type="button" class="rx-pill-btn ${potFlat === 30 ? 'active' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="30">+30</button>
+            <span class="rx-inline-base-pot">
+              <label for="modal-base-pot-input">Base Pot:</label>
+              <input type="number" id="modal-base-pot-input" min="15" max="200" value="${basePotSize}" />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Meal Energy Recovery -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('heartPulse', { size: 14, className: 'icon-emerald' })}
+        <span>Meal Energy Recovery</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${!mealEn ? 'active-base' : ''}" data-action="meal-energy" data-val="0">Base (0)</button>
+          <button type="button" class="rx-pill-btn ${mealEn ? 'active' : ''}" data-action="meal-energy" data-val="1">+5 / meal (+15/d)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Carry Limit -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('package', { size: 14, className: 'icon-amber' })}
+        <span>Carry Limit</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${carryBonus === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="0">Base (+0)</button>
+          <button type="button" class="rx-pill-btn ${carryBonus === 5 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="5">+5</button>
+          <button type="button" class="rx-pill-btn ${carryBonus === 10 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="10">+10</button>
+          <button type="button" class="rx-pill-btn ${carryBonus === 15 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="15">+15</button>
+          <button type="button" class="rx-pill-btn ${carryBonus === 20 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="20">+20</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Skill Rate ^ -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('zap', { size: 14, className: 'icon-purple' })}
+        <span>Skill Rate ^</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(sRateMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="skillTriggerMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sRateMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillTriggerMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sRateMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillTriggerMult" data-val="1.5">1.50x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sRateMult - 2.0) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillTriggerMult" data-val="2">2.00x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11. Skill Level ^ -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('zap', { size: 14, className: 'icon-blue' })}
+        <span>Skill Level ^</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${sLvlBoost === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="skillLevelBoost" data-val="0">Base (+0)</button>
+          <button type="button" class="rx-pill-btn ${sLvlBoost === 1 ? 'active' : ''}" data-action="rule-num" data-field="skillLevelBoost" data-val="1">+1</button>
+          <button type="button" class="rx-pill-btn ${sLvlBoost === 2 ? 'active' : ''}" data-action="rule-num" data-field="skillLevelBoost" data-val="2">+2</button>
+          <button type="button" class="rx-pill-btn ${sLvlBoost === 3 ? 'active' : ''}" data-action="rule-num" data-field="skillLevelBoost" data-val="3">+3</button>
+          <button type="button" class="rx-pill-btn ${sLvlBoost === 5 ? 'active' : ''}" data-action="rule-num" data-field="skillLevelBoost" data-val="5">+5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12. Skill Effect Boost ^ Target -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        ${renderIcon('sparkles', { size: 14, className: 'icon-purple' })}
+        <span>Skill Effect Boost ^</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${sTarget === 'all' ? 'active-base' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="all">All Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'ingredients' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="ingredients">Ing Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'energy' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="energy">Energy Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'berries' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="berries">Berry Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'strength' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="strength">Strength Skills</button>
+        </div>
+      </div>
     </div>
   `;
 
-  bodyEl.innerHTML = html;
-
-  window.toggleExpertBerryMode = (useExpert) => {
-    ov.useExpertSlots = !!useExpert;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'toggleExpertBerryMode' });
-  };
-
-  window.setExpertMainBerry = (berry) => {
-    ov.expertMainBerry = berry;
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'setExpertMainBerry' });
-  };
-
-  window.togglePinnedBerry = (berry) => {
-    if (ov.useExpertSlots) {
-      if (ov.expertMainBerry === berry) {
-        ov.expertMainBerry = '';
-      } else {
-        const subs = [...(ov.expertSubBerries || [])];
-        const idx = subs.indexOf(berry);
-        if (idx >= 0) {
-          subs.splice(idx, 1);
-        } else {
-          if (subs.length >= 2) subs.shift();
-          subs.push(berry);
-        }
-        ov.expertSubBerries = subs;
-      }
-    } else {
-      const list = [...(ov.pinnedBerries || [])];
-      const idx = list.indexOf(berry);
-      if (idx >= 0) list.splice(idx, 1);
-      else list.push(berry);
-      ov.pinnedBerries = list;
-    }
-    cfg.presetId = 'custom';
-    setGlobalEventConfig(cfg);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'togglePinnedBerry' });
-  };
-}
-
-/**
- * Renders cooking, pot size, and dish energy controls.
- */
-function renderCookingControls(cfg) {
-  const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, basePotSize: 69, bonusMealEnergy: false };
-
-  // Dish Strength
-  const dishToggles = document.getElementById('modal-dish-mult-toggles');
-  if (dishToggles) {
-    const cur = Number(cook.dishStrengthMult) || 1.0;
-    dishToggles.querySelectorAll('.toggle-btn').forEach(btn => {
-      const val = Number(btn.dataset.val) || 1.0;
-      if (Math.abs(val - cur) < 0.01) btn.classList.add('active');
-      else btn.classList.remove('active');
-      btn.onclick = () => {
-        cook.dishStrengthMult = val;
-        cfg.presetId = 'custom';
-        setGlobalEventConfig(cfg);
-        renderModalBody();
-        notifyGlobalEventChanges({ source: 'dishStrength' });
-      };
-    });
-  }
-
-  // Pot Size
-  const potToggles = document.getElementById('modal-pot-mult-toggles');
-  if (potToggles) {
-    const cur = Number(cook.potSizeMult) || 1.0;
-    potToggles.querySelectorAll('.toggle-btn').forEach(btn => {
-      const val = Number(btn.dataset.val) || 1.0;
-      if (Math.abs(val - cur) < 0.01) btn.classList.add('active');
-      else btn.classList.remove('active');
-      btn.onclick = () => {
-        cook.potSizeMult = val;
-        cfg.presetId = 'custom';
-        setGlobalEventConfig(cfg);
-        renderModalBody();
-        notifyGlobalEventChanges({ source: 'potSize' });
-      };
-    });
-  }
-
-  // Base Pot Size Input
-  const basePotInput = document.getElementById('modal-base-pot-input');
-  if (basePotInput) {
-    basePotInput.value = cook.basePotSize || 69;
-    basePotInput.onchange = (e) => {
-      cook.basePotSize = Math.max(15, Math.min(200, Number(e.target.value) || 69));
+  // Wire all interactive matrix controls
+  container.querySelectorAll('[data-action="rule-num"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const field = btn.dataset.field;
+      const val = Number(btn.dataset.val);
+      r[field] = val;
       cfg.presetId = 'custom';
       setGlobalEventConfig(cfg);
-      notifyGlobalEventChanges({ source: 'basePotSize' });
-    };
-  }
+      renderModalBody();
+      notifyGlobalEventChanges({ source: field });
+    });
+  });
 
-  // Meal Energy Bonus
-  const mealEnergyBtn = document.getElementById('modal-meal-energy-toggle');
-  const mealEnergyState = document.getElementById('modal-meal-energy-state');
-  if (mealEnergyBtn && mealEnergyState) {
-    const isBonus = !!cook.bonusMealEnergy;
-    if (isBonus) {
-      mealEnergyBtn.classList.add('active');
-      mealEnergyState.textContent = 'ON (+15/d)';
-      mealEnergyState.className = 'event-toggle-pill on';
-    } else {
-      mealEnergyBtn.classList.remove('active');
-      mealEnergyState.textContent = 'OFF';
-      mealEnergyState.className = 'event-toggle-pill off';
-    }
-    mealEnergyBtn.onclick = () => {
-      cook.bonusMealEnergy = !cook.bonusMealEnergy;
+  container.querySelectorAll('[data-action="rule-str"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const field = btn.dataset.field;
+      r[field] = btn.dataset.val;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: field });
+    });
+  });
+
+  container.querySelectorAll('[data-action="cook-num"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const field = btn.dataset.field;
+      const val = Number(btn.dataset.val);
+      cfg.cooking[field] = val;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: field });
+    });
+  });
+
+  container.querySelectorAll('[data-action="meal-energy"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cfg.cooking.bonusMealEnergy = btn.dataset.val === '1';
       cfg.presetId = 'custom';
       setGlobalEventConfig(cfg);
       renderModalBody();
       notifyGlobalEventChanges({ source: 'bonusMealEnergy' });
-    };
+    });
+  });
+
+  container.querySelectorAll('[data-action="target-mode"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const mode = btn.dataset.val;
+      r.targetMode = mode;
+      if (mode === 'berry_type' && (!r.berries || r.berries.length === 0)) {
+        r.berries = ['Bluk'];
+      } else if (mode === 'specialty' && (!r.specialties || r.specialties.length === 0)) {
+        r.specialties = ['Ingredients'];
+      } else if (mode === 'skill_effect' && (!r.skillEffects || r.skillEffects.length === 0)) {
+        r.skillEffects = ['ingredients'];
+      }
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'targetMode' });
+    });
+  });
+
+  container.querySelectorAll('[data-action="toggle-rule-berry"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const berry = btn.dataset.val;
+      const list = [...(r.berries || [])];
+      const idx = list.indexOf(berry);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(berry);
+      r.berries = list;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'toggleRuleBerry' });
+    });
+  });
+
+  container.querySelectorAll('[data-action="toggle-rule-spec"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const sp = btn.dataset.val;
+      const list = [...(r.specialties || [])];
+      const idx = list.indexOf(sp);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(sp);
+      r.specialties = list;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'toggleRuleSpec' });
+    });
+  });
+
+  container.querySelectorAll('[data-action="toggle-rule-eff"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = ensureEditableRule(cfg);
+      const eff = btn.dataset.val;
+      const list = [...(r.skillEffects || [])];
+      const idx = list.indexOf(eff);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(eff);
+      r.skillEffects = list;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'toggleRuleEff' });
+    });
+  });
+
+  container.querySelectorAll('[data-action="event-berry-mode"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isCustom = btn.dataset.val === 'custom';
+      cfg.berryOverride.enabled = isCustom;
+      if (isCustom && (!cfg.berryOverride.pinnedBerries || cfg.berryOverride.pinnedBerries.length === 0) && !cfg.berryOverride.expertMainBerry) {
+        cfg.berryOverride.pinnedBerries = ['Leppa'];
+      }
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'eventBerryMode' });
+    });
+  });
+
+  const expertChk = container.querySelector('#rx-expert-berry-toggle');
+  if (expertChk) {
+    expertChk.addEventListener('change', (e) => {
+      cfg.berryOverride.useExpertSlots = !!e.target.checked;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'expertBerryToggle' });
+    });
+  }
+
+  container.querySelectorAll('[data-action="toggle-pin-berry"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const berry = btn.dataset.val;
+      const bOv = cfg.berryOverride;
+      bOv.enabled = true;
+      if (bOv.useExpertSlots) {
+        if (!bOv.expertMainBerry) {
+          bOv.expertMainBerry = berry;
+        } else if (bOv.expertMainBerry === berry) {
+          bOv.expertMainBerry = '';
+        } else {
+          const subs = [...(bOv.expertSubBerries || [])];
+          const idx = subs.indexOf(berry);
+          if (idx >= 0) subs.splice(idx, 1);
+          else {
+            if (subs.length >= 2) subs.shift();
+            subs.push(berry);
+          }
+          bOv.expertSubBerries = subs;
+        }
+      } else {
+        const list = [...(bOv.pinnedBerries || [])];
+        const idx = list.indexOf(berry);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(berry);
+        bOv.pinnedBerries = list;
+      }
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'togglePinnedBerry' });
+    });
+  });
+
+  const basePotInput = container.querySelector('#modal-base-pot-input');
+  if (basePotInput) {
+    basePotInput.addEventListener('change', (e) => {
+      cfg.cooking.basePotSize = Math.max(15, Math.min(200, Number(e.target.value) || 69));
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      notifyGlobalEventChanges({ source: 'basePotSize' });
+    });
+  }
+
+  container.querySelectorAll('[data-rule-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeMatrixRuleIdx = Number(btn.dataset.ruleTab) || 0;
+      renderModalBody();
+    });
+  });
+
+  const addRuleBtn = container.querySelector('#rx-add-rule-tab-btn');
+  if (addRuleBtn) {
+    addRuleBtn.addEventListener('click', () => {
+      ensureEditableRule(cfg);
+      cfg.rules.push(createEmptyRule({ targetMode: 'berry_type', berries: ['Leppa'], extraIngDrop: 1 }));
+      activeMatrixRuleIdx = cfg.rules.length - 1;
+      cfg.presetId = 'custom';
+      setGlobalEventConfig(cfg);
+      renderModalBody();
+      notifyGlobalEventChanges({ source: 'addRule' });
+    });
+  }
+
+  const delRuleBtn = container.querySelector('#rx-del-rule-tab-btn');
+  if (delRuleBtn) {
+    delRuleBtn.addEventListener('click', () => {
+      if (Array.isArray(cfg.rules) && cfg.rules.length > 1) {
+        cfg.rules.splice(activeMatrixRuleIdx, 1);
+        activeMatrixRuleIdx = Math.max(0, activeMatrixRuleIdx - 1);
+        cfg.presetId = 'custom';
+        setGlobalEventConfig(cfg);
+        renderModalBody();
+        notifyGlobalEventChanges({ source: 'deleteRule' });
+      }
+    });
   }
 }

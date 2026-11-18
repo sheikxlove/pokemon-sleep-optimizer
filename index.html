@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=97" />
+  <link rel="stylesheet" href="styles.css?v=98" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=97"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=97"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=97"></script>
+  <script type="module" src="src/icons.js?v=98"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=98"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=98"></script>
 </head>
 
 <body>
@@ -971,9 +971,6 @@
 
             <div class="picker-pills-anchor-wrap" id="team-picker-filter-anchor">
               <div class="picker-filter-pills-wrap" id="team-picker-filter-pills">
-                <button type="button" class="picker-dropdown-pill" data-pop="types">
-                  <span>Pokémon Type</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
                 <button type="button" class="picker-dropdown-pill" data-pop="specialties">
                   <span>Specialty</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
                 </button>
@@ -985,9 +982,6 @@
                 </button>
                 <button type="button" class="picker-dropdown-pill" data-pop="berries">
                   <span>Berry</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="evoStages">
-                  <span>Evolution Stage</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
                 </button>
                 <button type="button" class="picker-dropdown-pill" data-pop="skills">
                   <span>Main Skill</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
@@ -1029,17 +1023,16 @@
             <div class="picker-right-controls">
               <div class="picker-right-ctrl-row">
                 <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
-                <div class="picker-sort-select-wrap">
-                  <label for="team-picker-sort-select" class="picker-sort-lbl">Sort:</label>
-                  <select id="team-picker-sort-select" class="picker-sort-select">
-                    <option value="totalStr">Strength (Desc)</option>
-                    <option value="berryStr">Berry Strength</option>
-                    <option value="ingYield">Ingredient Yield</option>
-                    <option value="skillProcs">Skill Procs</option>
-                    <option value="level">Level (High to Low)</option>
-                  </select>
+                <div class="picker-sort-pills-bar" id="team-picker-sort-pills">
+                  <span class="picker-sort-lbl">SORT:</span>
+                  <button type="button" class="picker-sort-btn active" data-sort="totalStr">Strength</button>
+                  <button type="button" class="picker-sort-btn" data-sort="berryStr">Berry Strength</button>
+                  <button type="button" class="picker-sort-btn" data-sort="ingYield">Ingredient Yield</button>
+                  <button type="button" class="picker-sort-btn" data-sort="skillProcs">Skill Count</button>
                 </div>
               </div>
+              <!-- Optional Specific-Ingredient Yield Sort Sub-Bar (shown when sorting by Ingredient Yield) -->
+              <div id="team-picker-sort-ing-target" class="picker-sort-ing-target" style="display:none;"></div>
             </div>
 
             <div id="team-picker-grid" class="team-picker-list">
@@ -2489,11 +2482,11 @@
     </div>
   </div>
 
-  <!-- GLOBAL EVENT BONUS & WEEKLY PLANNER MODAL -->
+  <!-- GLOBAL EVENT BONUS & WEEKLY PLANNER MODAL (RaenonX-Style Event Bonus Matrix) -->
   <div id="global-event-modal" class="modal-overlay hidden" style="display: none; z-index: 10120;">
     <div class="modal-overlay-backdrop" id="global-event-modal-overlay"></div>
-    <div class="modal-card modal-lg event-modal-card">
-      <div class="modal-header">
+    <div class="modal-card modal-lg event-modal-card rx-event-modal-card">
+      <div class="modal-header rx-event-modal-header">
         <div class="modal-title-wrap">
           <h3 class="modal-title">
             <svg class="lucide-icon w-5 h-5 inline-block align-middle icon-purple" xmlns="http://www.w3.org/2000/svg"
@@ -2504,14 +2497,13 @@
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            <span>Event Bonus &amp; Weekly Planner</span>
+            <span>Event Bonus</span>
           </h3>
-          <span class="modal-subtitle">Configure limited-time event rules, island berry overrides, and view simulation
-            scopes.</span>
+          <span class="modal-subtitle">One-tap event modifiers for General Decay &amp; Max Energy simulations.</span>
         </div>
         <div class="modal-header-actions">
           <button type="button" id="modal-event-reset-btn" class="event-reset-header-btn" style="display:none;"
-            title="Reset to standard non-event baseline">
+            title="Reset all rows to Base (1.0x / +0)">
             <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle" xmlns="http://www.w3.org/2000/svg" width="14"
               height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round" aria-hidden="true">
@@ -2520,7 +2512,7 @@
               <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
               <path d="M8 16H3v5"></path>
             </svg>
-            <span>Reset Baseline</span>
+            <span>Reset Base</span>
           </button>
           <button type="button" id="global-event-modal-close" class="modal-close-btn" aria-label="Close modal">
             <svg class="lucide-icon w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg" width="16"
@@ -2533,9 +2525,9 @@
         </div>
       </div>
 
-      <div class="modal-body event-modal-body">
-        <!-- Unified Top Control Ribbon (Preset Dropdown, Active Chips, Spotlight Bar, Scopes) -->
-        <div class="event-ribbon-card">
+      <div class="modal-body event-modal-body rx-event-modal-body">
+        <!-- Top Bar: Quick Base / Active Toggle + Event Preset + Simulation Scopes -->
+        <div class="event-ribbon-card rx-event-top-ribbon">
           <div class="event-ribbon-row-1">
             <div class="event-preset-group">
               <label for="modal-event-preset-select" class="event-ribbon-label">Event Preset:</label>
@@ -2544,152 +2536,25 @@
             <div id="modal-event-summary-strip" class="event-summary-strip"></div>
           </div>
 
-          <!-- Quick Multi-Select Spotlight Type Bar (Visible during Type Spotlight) -->
-          <div id="modal-event-spotlight-bar" class="event-spotlight-ribbon" style="display:none;">
-            <span class="event-ribbon-label">Spotlight Type(s):</span>
-            <div id="modal-event-spotlight-strip" class="event-spotlight-grid"></div>
-          </div>
-
-          <!-- Compact Tab Simulation Scopes -->
           <div class="event-scope-ribbon">
             <div class="event-scope-caption-group">
-              <span class="event-ribbon-label">Simulation Scopes:</span>
-              <span class="event-scope-subtext">Toggle event simulation vs. standard baseline per view:</span>
+              <span class="event-ribbon-label">Apply Event To:</span>
             </div>
             <div id="modal-event-scope-toggles" class="modal-scope-grid"></div>
           </div>
         </div>
 
-        <!-- 2 Columns: Targeted Helper Rules & Global Environment / Cooking -->
-        <div class="event-drawer-columns">
-          <!-- Column 1: Targeted Helper Bonus Rules -->
-          <div class="event-drawer-card">
-            <div class="event-card-header">
-              <div>
-                <h4>Targeted Helper Bonuses</h4>
-                <span class="event-sub-caption">Match helpers by All, Berry/Type, Specialty, or Skill Effect.</span>
-              </div>
-              <button type="button" id="modal-event-add-rule-btn" class="event-btn-primary">
-                <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle mr-1" xmlns="http://www.w3.org/2000/svg"
-                  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14"></path>
-                  <path d="M12 5v14"></path>
-                </svg>
-                <span>Add Rule</span>
-              </button>
-            </div>
+        <!-- RaenonX-Style Event Bonus Matrix Container -->
+        <div id="global-event-matrix-body" class="rx-event-matrix"></div>
 
-            <div id="modal-event-rules-list" class="event-rules-list"></div>
-
-            <!-- Custom Event Preset Save / Delete Controls -->
-            <div class="event-preset-save-bar">
-              <input type="text" id="modal-custom-preset-name" class="event-preset-input"
-                placeholder="Save custom preset as (e.g. Entei Fire Week)..." />
-              <button type="button" id="modal-save-preset-btn" class="event-mini-btn primary">Save</button>
-              <button type="button" id="modal-delete-preset-btn" class="event-mini-btn danger"
-                style="display:none;">Delete</button>
-            </div>
-          </div>
-
-          <!-- Column 2: Global Environment & Cooking Modifiers -->
-          <div class="event-drawer-card">
-            <div class="event-card-header">
-              <div>
-                <h4>Island &amp; Cooking Overrides</h4>
-                <span class="event-sub-caption">Pin favorite berries, dish/pot multipliers, and meal energy.</span>
-              </div>
-            </div>
-
-            <!-- Berry Override (Icon-Only, 36x36px, no berry text) -->
-            <div class="event-env-section">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <label class="event-env-label">
-                  <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-rose mr-1"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"></path>
-                    <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"></path>
-                  </svg>
-                  <span>Favorite Berry Override:</span>
-                </label>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <button type="button" id="modal-berry-pin-toggle" class="team-pill-btn">Pin Berries</button>
-                  <button type="button" id="modal-berry-pin-clear" class="event-mini-btn">Clear</button>
-                </div>
-              </div>
-              <div id="modal-berry-pin-body" class="event-berry-pin-body"></div>
-            </div>
-
-            <!-- Cooking Multipliers (Dish Mult, Pot Mult, Inline Base Pot Size) -->
-            <div class="event-env-section">
-              <div class="event-cook-grid">
-                <div class="event-cook-card">
-                  <label class="event-env-label">
-                    <img src="assets/dishes/cutsukiyakicurry.png" class="event-cook-icon-img" alt="" />
-                    <span>Dish Multiplier:</span>
-                  </label>
-                  <div id="modal-dish-mult-toggles" class="toggle-group mini-toggles">
-                    <button type="button" class="toggle-btn active" data-val="1">1.0x</button>
-                    <button type="button" class="toggle-btn" data-val="1.25">1.25x</button>
-                    <button type="button" class="toggle-btn" data-val="1.5">1.5x</button>
-                  </div>
-                </div>
-
-                <div class="event-cook-card">
-                  <div class="event-cook-card-header">
-                    <label class="event-env-label" style="margin-bottom:0;">
-                      <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-rose mr-1"
-                        xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M2 12h20"></path>
-                        <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path>
-                        <path d="m4 8 16-4"></path>
-                        <path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"></path>
-                      </svg>
-                      <span>Pot Multiplier:</span>
-                    </label>
-                    <div class="event-inline-pot-size"
-                      style="display:flex; align-items:center; gap:3px; font-size:0.72rem;">
-                      <span style="color:#64748b; font-weight:700;">Base:</span>
-                      <input type="number" id="modal-base-pot-input" min="15" max="200" value="69"
-                        style="width:44px; padding:2px 4px; border:1px solid #cbd5e1; border-radius:5px; font-weight:700; font-size:0.75rem; text-align:center;" />
-                    </div>
-                  </div>
-                  <div id="modal-pot-mult-toggles" class="toggle-group mini-toggles">
-                    <button type="button" class="toggle-btn active" data-val="1">1.0x</button>
-                    <button type="button" class="toggle-btn" data-val="1.5">1.5x</button>
-                    <button type="button" class="toggle-btn" data-val="2">2.0x</button>
-                    <button type="button" class="toggle-btn" data-val="4">4.0x</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Dish Energy Recovery Bonus -->
-            <div class="event-env-section" style="border-bottom:none; padding-bottom:0;">
-              <label class="event-env-label">Dish Energy Recovery Bonus:</label>
-              <button type="button" id="modal-meal-energy-toggle" class="event-energy-toggle-btn">
-                <span style="display:inline-flex; align-items:center; gap:6px;">
-                  <svg class="lucide-icon w-4 h-4 inline-block align-middle icon-emerald"
-                    xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path
-                      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z">
-                    </path>
-                    <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"></path>
-                  </svg>
-                  <span>+5 Energy from Dishes (+15 Daily Energy across 3 Meals)</span>
-                </span>
-                <span id="modal-meal-energy-state" class="event-toggle-pill">OFF</span>
-              </button>
-            </div>
-          </div>
+        <!-- Custom Event Preset Save / Delete Footer Bar -->
+        <div class="event-preset-save-bar rx-event-save-footer">
+          <span class="event-ribbon-label">Save Preset:</span>
+          <input type="text" id="modal-custom-preset-name" class="event-preset-input"
+            placeholder="Custom preset name (e.g. Entei Fire Week)..." />
+          <button type="button" id="modal-save-preset-btn" class="event-mini-btn primary">Save Preset</button>
+          <button type="button" id="modal-delete-preset-btn" class="event-mini-btn danger"
+            style="display:none;">Delete Preset</button>
         </div>
       </div>
     </div>
@@ -2746,9 +2611,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=97"></script>
-  <script src="candies.js?v=97"></script>
-  <script type="module" src="src/main.js?v=97"></script>
+  <script src="recipes.js?v=98"></script>
+  <script src="candies.js?v=98"></script>
+  <script type="module" src="src/main.js?v=98"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

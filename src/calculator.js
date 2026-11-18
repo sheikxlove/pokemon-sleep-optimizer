@@ -72,16 +72,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=97';
-import { renderIcon } from './icons.js?v=97';
-import { getBerryStrength } from './berryData.js?v=97';
+} from './pokemonData.js?v=98';
+import { renderIcon } from './icons.js?v=98';
+import { getBerryStrength } from './berryData.js?v=98';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=97';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=97';
+} from './eventPlanner.js?v=98';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=98';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -197,7 +197,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       berryStrengthMult = 2.0;
     }
   }
-  const berryStrength = berryStrengthBase * berryStrengthMult;
+  const berryStrength = berryStrengthBase * berryStrengthMult * (monEvent.berryStrengthMult || 1.0);
   const areaBonusMult = 1 + (areaBonus / 100);
 
   // Expert Speed Modifiers
@@ -270,7 +270,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     bfsBonus = 1;
   }
   const berryDropCount = stats.berry_count || (stats.specialty === "Berries" || stats.specialty === "All" ? 2 : 1);
-  const totalBerryPerHelp = berryDropCount + bfsBonus;
+  const totalBerryPerHelp = berryDropCount + bfsBonus + (monEvent.extraBerryDrop || 0);
 
   // Construct ingredient array based on level and user overrides
   const allIngredients = [];
@@ -736,7 +736,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const totalBerries = helpsWithBerry * totalBerryPerHelp;
   const dailyBerryStrength = totalBerries * berryStrength * areaBonusMult;
 
-  let inventory = (stats.base_inventory || 15) + ((evolutions || 0) * 5);
+  let inventory = (stats.base_inventory || 15) + ((evolutions || 0) * 5) + (monEvent.carryLimitBonus || 0);
   if (subskills.some(sk => sk.name === "Inventory Up L" && isSubskillUnlocked(sk, level))) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && isSubskillUnlocked(sk, level))) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && isSubskillUnlocked(sk, level))) inventory += 6;

@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal } from './excelParser.js?v=97';
-import { getPokemonStats } from './pokemonData.js?v=97';
+import { getVal } from './excelParser.js?v=98';
+import { getPokemonStats } from './pokemonData.js?v=98';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",

@@ -8,13 +8,13 @@ import {
   stopTeamOptimizer,
   getIsOptimizerRunning,
   getSpecialFlag
-} from './teamOptimizer.js?v=97';
+} from './teamOptimizer.js?v=98';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=97';
+} from './excelParser.js?v=98';
 import {
   ISLAND_DB,
   currentIsland,
@@ -26,18 +26,18 @@ import {
   getBenchmarkLevel,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=97';
-import { getPokemonStats } from './pokemonData.js?v=97';
-import { renderIcon } from './icons.js?v=97';
-import { escapeHtml, recipeSlugify } from './ui.js?v=97';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=97';
-import { simulateTeam } from './teamAnalysis.js?v=97';
+} from './state.js?v=98';
+import { getPokemonStats } from './pokemonData.js?v=98';
+import { renderIcon } from './icons.js?v=98';
+import { escapeHtml, recipeSlugify } from './ui.js?v=98';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=98';
+import { simulateTeam } from './teamAnalysis.js?v=98';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=97';
+} from './eventPlanner.js?v=98';
 
 // Local UI state for Optimizer
 let optState = {
@@ -379,7 +379,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
         <div class="team-opt-param-card">
           <div class="param-card-hdr">${renderIcon('heartPulse', { size: 14 })} Energy Mode &amp; Curve</div>
           <ul class="param-card-list">
-            <li><strong>Morning Baseline:</strong> 100% (+14% for 1 ERB, +28% for 2+ ERB + matching sleep inflow${cookingMetrics?.bonusMealEnergy ? '; +15 Meal Energy' : ''})</li>
+            <li><strong>Morning Baseline:</strong> 100% team wake cap (105% for individual ERB holder${cookingMetrics?.bonusMealEnergy ? '; +15 Meal Energy' : ''})</li>
             <li><strong>Bedtime Target:</strong> ${optState.enforceBedtimeEnergy ? 'Strictly &ge;130% min slot bedtime (Sleep-Swap)' : 'Unfiltered (All energy curves evaluated)'}</li>
             <li><strong>Morning Trigger Bank:</strong> ${optState.morningTriggerBank ? 'Enabled (+1–2 banked healer triggers at wake)' : 'Disabled'}</li>
             <li><strong>Speed Curve:</strong> ${optState.forceMaxEnergy ? 'Force Max 150% Override (2.22x)' : '81%+: 2.22x | 61%: 1.92x | 41%: 1.72x | 21%: 1.52x | &lt;21%: 1.00x'}</li>
@@ -426,7 +426,7 @@ function renderCardAuditStrip(team) {
     `<span class="opt-audit-chip berry">Fav Berry: ${a.favoredMatchCount}/5 (+${a.areaBonus}% Area)</span>`,
     expertLabel ? `<span class="opt-audit-chip expert">${expertLabel}</span>` : '',
     `<span class="opt-audit-chip hb">HB: +${a.hbBoostPct}% Spd (${a.hbCount} stacks)</span>`,
-    `<span class="opt-audit-chip energy">Energy: Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Base ${a.morningBaseline}%${a.erbCount > 0 ? ` (${a.erbCount} ERB)` : ''} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
+    `<span class="opt-audit-chip energy">Energy: Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Wake ${a.erbCount > 0 ? `105% ERB / 100% Team` : '100%'} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
     `<span class="opt-audit-chip cook">Pot: ${Math.round(a.potUsed)}/${Math.round(a.dailyMaxPotSlots)} (${a.cookedRecipesCount}/3 Meals)</span>`,
     a.totalTastyChance > 0 ? `<span class="opt-audit-chip tasty">Tasty: +${a.totalTastyChance.toFixed(1)}% @ ${a.critMultiplier.toFixed(1)}x${critAddStr ? ` (${critAddStr})` : ''}</span>` : '',
     a.isGoodCamp ? `<span class="opt-audit-chip camp"><img src="assets/good_camp_ticket.png" alt="" class="w-3.5 h-3.5 inline object-contain" onerror="this.style.display='none'"/> Good Camp Active</span>` : '',
