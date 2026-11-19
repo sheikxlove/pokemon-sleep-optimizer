@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=98';
-import { calcProduction } from './calculator.js?v=98';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=98';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=98';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=98';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=99';
+import { calcProduction } from './calculator.js?v=99';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=99';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=99';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=99';
 
 export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null, customEventCfg = undefined) {
   const eventCfg = customEventCfg !== undefined ? customEventCfg : getEffectiveEventConfigForTab('evaluator');

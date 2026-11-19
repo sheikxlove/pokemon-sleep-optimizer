@@ -61,23 +61,23 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=98';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=98';
+} from './state.js?v=99';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=99';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=98';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=98";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=98";
-import { renderIcon } from './icons.js?v=98';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=98';
-import { runSeedOptimizer } from './seedOptimizer.js?v=98';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=98';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=98';
-import { renderComparisonTab } from './comparison_ui.js?v=98';
-import { renderPokedexTab } from './pokedex_ui.js?v=98';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=98';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=98';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=98';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=98';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=99';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=99";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=99";
+import { renderIcon } from './icons.js?v=99';
+import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=99';
+import { runSeedOptimizer } from './seedOptimizer.js?v=99';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=99';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=99';
+import { renderComparisonTab } from './comparison_ui.js?v=99';
+import { renderPokedexTab } from './pokedex_ui.js?v=99';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=99';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=99';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=99';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=99';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +87,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=98';
+} from './rosterFilters.js?v=99';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -702,7 +702,7 @@ function renderIslandGrid() {
         <div class="island-bonus-row" onclick="event.stopPropagation()">
           <label class="island-bonus-label" for="${inputId}">Area Bonus:</label>
           <div class="island-bonus-input-wrap">
-            <input type="number" id="${inputId}" class="island-bonus-input" min="0" max="85" value="${savedBonus}">
+            <input type="number" id="${inputId}" class="island-bonus-input" min="0" max="95" value="${savedBonus}">
             <span class="island-bonus-pct">%</span>
           </div>
         </div>
@@ -728,7 +728,7 @@ function renderIslandGrid() {
     const inlineInput = document.getElementById(inputId);
     if (inlineInput) {
       const handleBonusInput = (e) => {
-        const val = Math.max(0, Math.min(85, parseInt(e.target.value) || 0));
+        const val = Math.max(0, Math.min(95, parseInt(e.target.value) || 0));
         saveIslandAreaBonus(island, val);
         if (currentIsland === island) {
           setAreaBonus(val);

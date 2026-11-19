@@ -48,11 +48,12 @@ export function getAverageIngredientStrength(speciesName = '', activeMealIngredi
   
   if (speciesName) {
     const sp = speciesName.toLowerCase();
-    if (sp === 'crustle') pool = ["Glossy Avocado", "Soft Potato", "Pure Oil"];
-    else if (sp === 'ribombee') pool = ["Honey", "Greengrass Corn", "Pure Oil"];
-    else if (sp === 'sandslash') pool = ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
+    if (sp === 'crustle' || sp === 'dwebble') pool = ["Glossy Avocado", "Soft Potato", "Pure Oil"];
+    else if (sp === 'ribombee' || sp === 'cutiefly') pool = ["Honey", "Greengrass Corn", "Pure Oil"];
+    else if (sp === 'sandslash' || sp === 'sandshrew') pool = ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
     else if (sp === 'hawlucha') pool = ["Fiery Herb", "Bean Sausage", "Warming Ginger"];
-    else if (sp === 'cramorant') pool = ["Soft Potato", "Pure Oil", "Glossy Avocado"];
+    else if (sp === 'mawile') pool = ["Soft Potato", "Pure Oil", "Snoozy Tomato", "Greengrass Corn"];
+    else if (sp === 'honchkrow' || sp === 'murkrow') pool = ["Tasty Mushroom", "Bean Sausage", "Greengrass Soybeans", "Rousing Coffee"];
   }
 
   if (!pool.length) return 0;
@@ -72,16 +73,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=98';
-import { renderIcon } from './icons.js?v=98';
-import { getBerryStrength } from './berryData.js?v=98';
+} from './pokemonData.js?v=99';
+import { renderIcon } from './icons.js?v=99';
+import { getBerryStrength } from './berryData.js?v=99';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=98';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=98';
+} from './eventPlanner.js?v=99';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks } from './state.js?v=99';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -478,12 +479,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              pool = ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
            } else if (sp === 'hawlucha') {
              pool = ["Fiery Herb", "Bean Sausage", "Warming Ginger"];
-           } else if (sp === 'cramorant') {
-             pool = ["Soft Potato", "Pure Oil", "Glossy Avocado"];
            } else if (sp === 'delibird') {
              pool = ["Fancy Egg", "Fancy Apple"];
-           } else if (sp === "farfetch'd" || sp === "farfetchd") {
-             pool = ["Large Leek", "Bean Sausage", "Warming Ginger"];
            } else if (cleanSkillName.includes("Plus") && (component.component_name === "Extra Ingredients" || component.component_name.includes("Extra"))) {
              const defLvl1 = stats.ingredients?.lvl1?.[0]?.name || stats.ingredients?.lvl1?.name || 'Fancy Apple';
              pool = [actualIngredients[0]?.name || defLvl1];
@@ -508,8 +505,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  shardsPerProc += (entry.count || 0) * ((entry.probability || 0) / 100);
                });
                if (shardsPerProc === 0) {
-                 const superLuckShardLookup = { 1: 126, 2: 181.44, 3: 259.56, 4: 362.88, 5: 504, 6: 705.6, 7: 1008 };
-                 shardsPerProc = superLuckShardLookup[actualSkillLevel] || 126;
+                 // Fixed 4,000 (11.2%) and 20,000 (2.8%) Dream Shard rolls at all levels = 1,008 expected Shards/proc
+                 shardsPerProc = 1008;
                }
                const dailyShards = expectedSkills * shardsPerProc;
                compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:2px;"><img src="assets/items/dreamshard.png" style="width:16px;height:16px;vertical-align:middle;" onerror="this.src='assets/icons/gem.svg'"/>+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
@@ -582,6 +579,11 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
            compFormatted = `${renderIcon('gem', { className: 'icon-sky' })} +${Math.floor(compDailyYield).toLocaleString()} Shards`;
          } else if (compSkillType === "berries") {
            if (component.component_name.includes("Berry Burst") || cleanSkillName === "Draco Meteor" || cleanSkillName === "Lunar Blessing" || cleanSkillName.includes("Disguise")) {
+              const isDisguiseSkill = cleanSkillName.includes("Disguise") || rawSkill.includes("Disguise");
+              const burstEffectiveProcs = isDisguiseSkill
+                ? (expectedSkills + 2 * (1 - Math.pow(1 - 0.185, Math.max(0, expectedSkills))))
+                : expectedSkills;
+              compDailyYield = compSkillValue * burstEffectiveProcs;
               const rawStr = compDailyYield * berryStrength * areaBonusMult;
               dailySkillStrength += rawStr;
               skillBerriesSelf += compDailyYield;
@@ -597,7 +599,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               });
               
               if (compTeamBonus > 0) {
-                const teamDailyYield = compTeamBonus * 4 * expectedSkills;
+                const teamDailyYield = compTeamBonus * 4 * burstEffectiveProcs;
                 skillBerriesTeam += teamDailyYield;
                 const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" style="width:18px;height:18px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/> +${teamDailyYield.toFixed(1)} Team Berries (Strength varies)</span>`;
                 skillYields.push({ 

@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=98';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=99';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -98,7 +98,7 @@ export function createDefaultEventConfig() {
       dishStrengthMult: 1.0, // 1.0 | 1.25 | 1.5 | 2.0 | custom
       potSizeMult: 1.0,      // 1.0 | 1.5 | 2.0 | 3.0 | 4.0 | custom
       potFlatBonus: 0,       // +0 | +10 | +20 | +30 | custom
-      basePotSize: 69,
+      basePotSize: 87,
       bonusMealEnergy: false // +5 Energy per meal (+15 daily across 3 meals)
     }
   };
@@ -126,7 +126,7 @@ export function normalizeEventConfig(raw) {
       dishStrengthMult: Number(raw.cooking?.dishStrengthMult) || 1.0,
       potSizeMult: Number(raw.cooking?.potSizeMult) || 1.0,
       potFlatBonus: Math.max(0, Number(raw.cooking?.potFlatBonus) || 0),
-      basePotSize: Number(raw.cooking?.basePotSize) || 69,
+      basePotSize: Math.max(21, Math.min(87, Number(raw.cooking?.basePotSize) || 87)),
       bonusMealEnergy: !!(raw.cooking && raw.cooking.bonusMealEnergy)
     }
   };
@@ -724,7 +724,7 @@ export function computeCookingEventMetrics(eventConfig, period = 'daily', extraD
   const dishMult = Number(cooking.dishStrengthMult) || 1.0;
   const potToggle = Number(cooking.potSizeMult) || 1.0;
   const potFlatBonus = Math.max(0, Number(cooking.potFlatBonus) || 0);
-  const basePot = (Number(cooking.basePotSize) || 69) + potFlatBonus;
+  const basePot = Math.max(21, Math.min(87, Number(cooking.basePotSize) || 87)) + potFlatBonus;
   const bonusMealEnergy = !!cooking.bonusMealEnergy;
 
   let weekdayPotMult = 1.0;

@@ -19,22 +19,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=98';
-import { getBerryStrength } from './berryData.js?v=98';
+} from './calculator.js?v=99';
+import { getBerryStrength } from './berryData.js?v=99';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=98';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=98';
+} from './pokemonData.js?v=99';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=99';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=98';
-import { getVal } from './excelParser.js?v=98';
+} from './eventPlanner.js?v=99';
+import { getVal } from './excelParser.js?v=99';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -144,7 +144,7 @@ export const LUT_BANK_MAX = 120;
 /**
  * Legacy helper retained for backward compatibility; returns single 100%-baseline LUT.
  */
-export function buildEnergyLookupTables(morningBase = 100, morningBank = 0) {
+export function buildEnergyLookupTables(morningBase = 100, morningBank = 0, bonusMealEnergy = false) {
   const speedTable = new Float32Array(500);
   const bedtimeEnergyTable = new Int16Array(500);
   const steps = 96; // 96 10-minute intervals in 16 waking hours (-96 natural energy decay)
@@ -154,11 +154,14 @@ export function buildEnergyLookupTables(morningBase = 100, morningBank = 0) {
     let e = Math.min(150, morningBase + morningBank);
     let totalSpd = 0;
     for (let s = 0; s < steps; s++) {
+      if (s === 8 || s === 40 || s === 72) {
+        const mealGain = (e >= 81 ? 1 : (e >= 61 ? 2 : (e >= 41 ? 3 : (e >= 21 ? 4 : 5)))) + (bonusMealEnergy ? 5 : 0);
+        e = Math.min(150, e + mealGain);
+      }
       let spd = 1.0;
-      if (e >= 81) spd = 2.2222;
-      else if (e >= 61) spd = 1.92;
-      else if (e >= 41) spd = 1.72;
-      else if (e >= 21) spd = 1.52;
+      if (e >= 80) spd = 2.2222;
+      else if (e >= 60) spd = 1.92;
+      else if (e >= 40) spd = 1.72;
       else spd = 1.00;
       totalSpd += spd;
       e = Math.min(150, Math.max(0, e + stepInflow - 1.0));
@@ -172,13 +175,13 @@ export function buildEnergyLookupTables(morningBase = 100, morningBank = 0) {
 
 /**
  * Builds O(1) lookup tables parameterized by:
- * - erbTier: 0 (100% morning wake baseline for non-ERB slots), 1 (105% morning wake baseline for ERB holder)
+ * - erbTier: 0 (100% morning wake baseline), 1 (105% morning wake baseline for ERB holder), 2 (88% morning wake baseline for -Energy nature with 0x team ERB)
  * - bankVal: 0..120 (0 when morningTriggerBank is false, 0..120 when true)
  * - healHalf: 0..800 (daily inflow 0.0..400.0 in 0.5 increments)
  * Exact 1:1 math with simulateDailyEnergyCurve in teamAnalysis.js.
  */
-export function buildMultiTierEnergyTables(hasMorningBank = false) {
-  const erbBases = [100, 105];
+export function buildMultiTierEnergyTables(hasMorningBank = false, bonusMealEnergy = false) {
+  const erbBases = [100, 105, 88];
   const bankStride = hasMorningBank ? (LUT_BANK_MAX + 1) : 1;
   const totalEntries = erbBases.length * bankStride * LUT_INFLOW_STEPS;
   const speedTable = new Float32Array(totalEntries);
@@ -195,11 +198,14 @@ export function buildMultiTierEnergyTables(hasMorningBank = false) {
         let e = initEnergy;
         let totalSpd = 0;
         for (let s = 0; s < steps; s++) {
+          if (s === 8 || s === 40 || s === 72) {
+            const mealGain = (e >= 81 ? 1 : (e >= 61 ? 2 : (e >= 41 ? 3 : (e >= 21 ? 4 : 5)))) + (bonusMealEnergy ? 5 : 0);
+            e = Math.min(150, e + mealGain);
+          }
           let spd = 1.0;
-          if (e >= 81) spd = 2.2222;
-          else if (e >= 61) spd = 1.92;
-          else if (e >= 41) spd = 1.72;
-          else if (e >= 21) spd = 1.52;
+          if (e >= 80) spd = 2.2222;
+          else if (e >= 60) spd = 1.92;
+          else if (e >= 40) spd = 1.72;
           else spd = 1.00;
           totalSpd += spd;
           e = Math.min(150, Math.max(0, e + stepInflow - 1.0));
@@ -596,12 +602,18 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     // Energy component resolution (Pass 1 & morning bank)
     if (energyComp) {
       let energyVal = getOptComponentValue(energyComp, pass1SkillLvl);
-      if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
+      if (cleanName === 'Minus' || cleanName.includes('Minus')) {
+        const minusTable = [0, 8, 10, 13, 17, 23, 30, 35];
+        energyVal = minusTable[Math.min(7, Math.max(1, pass1SkillLvl))] || 30;
+      } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
         const hpTable = [0, 10, 12, 14, 16, 18, 22];
         energyVal = hpTable[Math.min(6, Math.max(1, pass1SkillLvl))] || 22;
-      } else if (cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
-        const cheerTable = [0, 14, 17, 23, 29, 38, 50];
-        energyVal = cheerTable[Math.min(6, Math.max(1, pass1SkillLvl))] || 50;
+      } else if (cleanName === 'Nuzzle' || cleanName.includes('Nuzzle')) {
+        const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
+        energyVal = nuzzleTable[Math.min(6, Math.max(1, pass1SkillLvl))] || 35;
+      } else if (cleanName.includes('Energizing Cheer')) {
+        const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+        energyVal = cheerTable[Math.min(6, Math.max(1, pass1SkillLvl))] || 44;
       }
       if (energyVal === 0) energyVal = 18;
       energyVal *= energyEffMult;
@@ -615,6 +627,9 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
         skillCode = SKILL_CODE.ENERGY_HEAL_PULSE;
         pass1EnergyPerProc = energyVal;
+      } else if (cleanName === 'Minus' || cleanName.includes('Minus')) {
+        skillCode = SKILL_CODE.MINUS;
+        pass1EnergyPerProc = energyVal;
       } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
         skillCode = cleanName.includes('Nuzzle') ? SKILL_CODE.ENERGY_NUZZLE : SKILL_CODE.ENERGY_CHEER;
         pass1EnergyPerProc = energyVal;
@@ -625,18 +640,24 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
 
       // Check Team Healer status & Morning Trigger Bank value (teamAnalysis.js:425-443)
       if (
-        (energyComp.target === 'team' || energyComp.target === 'all' || cleanName.includes('Energy for Everyone') || cleanName.includes('Lunar Blessing') || cleanName.includes('Heal Pulse') || cleanName.includes('Energizing Cheer')) &&
+        (energyComp.target === 'team' || energyComp.target === 'all' || cleanName.includes('Energy for Everyone') || cleanName.includes('Lunar Blessing') || cleanName.includes('Heal Pulse') || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) &&
         skillCode !== SKILL_CODE.BAD_DREAMS
       ) {
-        isTeamHealer = 1;
+        isTeamHealer = cleanName.includes('Minus') ? 2 : 1; // 2 = conditional on Plus/Minus pair
         const bankLvl = isMaxSkillInvestment ? 6 : Math.min(6, 1 + evos + seeds + skillLevelBonus);
         let bankE = getOptComponentValue(energyComp, bankLvl) || 18;
         if (cleanName.includes('Heal Pulse')) {
           const hpTable = [0, 10, 12, 14, 16, 18, 22];
           bankE = (hpTable[bankLvl] || 22) * (2 / 5);
-        } else if (cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
-          const cheerTable = [0, 14, 17, 23, 29, 38, 50];
-          bankE = (cheerTable[bankLvl] || 50) * 0.20;
+        } else if (cleanName.includes('Nuzzle')) {
+          const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
+          bankE = (nuzzleTable[bankLvl] || 35) * 0.20;
+        } else if (cleanName.includes('Energizing Cheer')) {
+          const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+          bankE = (cheerTable[bankLvl] || 44) * 0.20;
+        } else if (cleanName.includes('Minus')) {
+          const minusTable = [0, 8, 10, 13, 17, 23, 30, 35];
+          bankE = (minusTable[bankLvl] || 30) * 0.20;
         }
         pass1BankContribution = bankE;
       }
@@ -760,6 +781,15 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     for (let h = 0; h <= 5; h++) floatBuffer[fOffset + 69 + h] = pass1BaseHelps[h] * actualSkillRate;
     floatBuffer[fOffset + 75] = pass1BankContribution;
     floatBuffer[fOffset + 76] = (skillCode === SKILL_CODE.BERRY_BURST_LATIOS) ? (baseDracoExtraSelf * berryEffMult) : 0;
+    const plusExtraTbl = [0, 6, 7, 9, 10, 12, 13, 14];
+    const ingEffMult = getComponentEffectMultiplier(monEvent?.skillEffectMults, 'ingredients');
+    floatBuffer[fOffset + 77] = (skillCode === SKILL_CODE.PLUS)
+      ? ((plusExtraTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 13) * ingEffMult)
+      : 0;
+    const slotAIngIdx = INGREDIENT_INDEX_MAP[ingA] !== undefined ? INGREDIENT_INDEX_MAP[ingA] : 0;
+    floatBuffer[fOffset + 78] = (skillCode === SKILL_CODE.PLUS)
+      ? (floatBuffer[fOffset + 77] * (INGREDIENT_BASE_VALS[slotAIngIdx] || 90) * cookingMetrics.dishEvalMult * areaBonusMult)
+      : 0;
 
     // Populate Int32Array at offset (idx * INT_STRIDE)
     const iOffset = idx * INT_STRIDE;
@@ -773,6 +803,8 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     intBuffer[iOffset + 7] = hashSpeciesId(speciesIdClean);
     intBuffer[iOffset + 8] = isDarkType;
     intBuffer[iOffset + 9] = isTeamHealer;
+    intBuffer[iOffset + 10] = slotAIngIdx;
+    intBuffer[iOffset + 11] = (cleanLower.includes('disguise') || rawMainSkill.toLowerCase().includes('disguise')) ? 1 : 0;
 
     mon._atomicRates = {
       baseHelpInterval,
@@ -1009,8 +1041,16 @@ self.onmessage = function(e) {
     const hasLatias = (sf0 === 3 || sf1 === 3 || sf2 === 3 || sf3 === 3 || sf4 === 3);
 
     // 2. Pass 1 Energy Injection & Individual Slot Energy Curve Simulation (1:1 simulateTeam parity)
-    // Only the slot with ERB wakes at 105% energy; the rest of the team wakes at 100% energy.
-    let totalTeamEnergyInjected = mealEnergyFlat;
+    // Only the slot with ERB wakes at 105% energy; -Energy nature wakes at 88% if 0x ERB on team; others wake at 100%.
+    const erbCount = iData[pIdx0 + 2] + iData[pIdx1 + 2] + iData[pIdx2 + 2] + iData[pIdx3 + 2] + iData[pIdx4 + 2];
+    const pmCount = ((iData[pIdx0 + 4] === 6 || iData[pIdx0 + 4] === 7) ? 1 : 0) +
+                    ((iData[pIdx1 + 4] === 6 || iData[pIdx1 + 4] === 7) ? 1 : 0) +
+                    ((iData[pIdx2 + 4] === 6 || iData[pIdx2 + 4] === 7) ? 1 : 0) +
+                    ((iData[pIdx3 + 4] === 6 || iData[pIdx3 + 4] === 7) ? 1 : 0) +
+                    ((iData[pIdx4 + 4] === 6 || iData[pIdx4 + 4] === 7) ? 1 : 0);
+    const hasPlusMinusSynergy = pmCount >= 2;
+
+    let totalTeamEnergyInjected = 0.0;
     let healerCount = 0;
     let healerSum = 0.0;
 
@@ -1026,10 +1066,11 @@ self.onmessage = function(e) {
         totalTeamEnergyInjected += (p1Procs * eVal);
       } else if (sCode === 14) { // Heal Pulse (2 targets)
         totalTeamEnergyInjected += (p1Procs * eVal * 0.4);
-      } else if (sCode === 13 || sCode === 17) { // Energizing Cheer / Nuzzle (1 ally)
+      } else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) { // Energizing Cheer / Nuzzle / Paired Minus (1 ally)
         totalTeamEnergyInjected += (p1Procs * eVal * 0.2);
       }
-      if (iData[pIdx + 9] === 1) {
+      const hFlag = iData[pIdx + 9];
+      if (hFlag === 1 || (hFlag === 2 && hasPlusMinusSynergy)) {
         healerCount++;
         healerSum += fData[fIdx + 75];
       }
@@ -1047,8 +1088,9 @@ self.onmessage = function(e) {
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
       const slotHasERB = iData[pIdx + 2] > 0 ? 1 : 0;
-      const tierBaseOffset = slotHasERB * bankStride * inflowSteps;
       const nat = fData[fIdx + 64] || 1.0;
+      const tierIdx = slotHasERB ? 1 : ((nat < 1.0 && erbCount === 0) ? 2 : 0);
+      const tierBaseOffset = tierIdx * bankStride * inflowSteps;
       const selfE = (sCode === 15) ? (fData[fIdx + 69 + hbClamped] * fData[fIdx + 10]) : 0.0;
       const selfBank = (morningTriggerBank && sCode === 15) ? fData[fIdx + 10] : 0.0;
       const mInflow = (totalTeamEnergyInjected * nat) + (selfE * nat);
@@ -1155,7 +1197,24 @@ self.onmessage = function(e) {
         }
         const selfBerryStr = fData[fIdx + 7];
         const memBerrySum = (fData[fIdx0 + 7] + fData[fIdx1 + 7] + fData[fIdx2 + 7] + fData[fIdx3 + 7] + fData[fIdx4 + 7]) - selfBerryStr;
-        skillStrSlots[slot] += procs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
+        const isDisguise = iData[pIdx + 11] === 1;
+        const effBurstProcs = isDisguise ? (procs + 2.0 * (1.0 - Math.pow(0.815, procs > 0.0 ? procs : 0.0))) : procs;
+        skillStrSlots[slot] += effBurstProcs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
+      } else if (sCode === 6 && hasPlusMinusSynergy) {
+        // Plus (Ingredient Magnet S) Pair Synergy Bonus: extra Slot A ingredient strength
+        skillStrSlots[slot] += procs * fData[fIdx + 78];
+      } else if (sCode === 17) {
+        // Nuzzle (Energizing Cheer S): Lucky Teammate Main Skill Activation Bonus
+        const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
+        let actSum = 0.0;
+        for (let t = 0; t < 5; t++) {
+          if (t === slot) continue;
+          const tfIdx = fSlots[t];
+          const pTarget = fData[tfIdx + 8];
+          const pAct = 1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), sLvl);
+          actSum += pAct * fData[tfIdx + 68];
+        }
+        skillStrSlots[slot] += procs * (actSum * 0.25);
       } else if (sCode === 14) {
         // Heal Pulse (Latias): Extra Helps on 2 targets (DB Eon Duo resonance when Latios is on team)
         const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
@@ -1202,6 +1261,17 @@ self.onmessage = function(e) {
                   (h4 * fData[fIdx4 + 24 + k]);
       teamIngYields[k] = amt;
       dailyPool[k] = amt;
+    }
+    if (hasPlusMinusSynergy) {
+      for (let slot = 0; slot < 5; slot++) {
+        const pIdx = pSlots[slot];
+        if (iData[pIdx + 4] === 6) {
+          const slotAIngIdx = iData[pIdx + 10];
+          const extraAmt = procsSlots[slot] * fData[fSlots[slot] + 77];
+          teamIngYields[slotAIngIdx] += extraAmt;
+          dailyPool[slotAIngIdx] += extraAmt;
+        }
+      }
     }
 
     const potExpFloor = Math.floor(totalPotExp);
@@ -1744,9 +1814,12 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const critBonusMult = Math.max(0, (cookingSummary.weekdayCritMult || 2.0) - 1.0);
 
     const allRecipes = window.RECIPES_DATA || [];
-    const catRecipes = allRecipes
-      .filter(r => (r.category || '').toLowerCase().startsWith(category.toLowerCase().slice(0, 4)))
-      .sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)));
+    const catRecipes = (category && category !== 'ALL')
+      ? allRecipes
+          .filter(r => (r.category || '').toLowerCase().startsWith(category.toLowerCase().slice(0, 4)))
+          .sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)))
+      : [...allRecipes]
+          .sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)));
 
     // 2. Guaranteed Archetype Candidate Pool Selection (never drops pure berry carries or recipe/synergy specialists)
     const selectionResult = selectGuaranteedCandidatePool(eligiblePool, catRecipes, {
@@ -1810,8 +1883,9 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       };
     });
 
-    const effectiveBasePot = Math.round((69 + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0));
-    const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank);
+    const userBasePot = Math.max(21, Math.min(87, Number(params.basePotSize) || 87));
+    const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0));
+    const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank, !!cookingMetrics.bonusMealEnergy);
     const sortedIngIndices = new Int32Array(SORTED_ING_INDICES);
 
     // Pull canonical Eon Duo resonance parameters from Main Skills DB

@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=98" />
+  <link rel="stylesheet" href="styles.css?v=99" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=98"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=98"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=98"></script>
+  <script type="module" src="src/icons.js?v=99"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=99"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=99"></script>
 </head>
 
 <body>
@@ -642,6 +642,22 @@
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div class="ctrl-subgroup cooking-pot-dish-subgroup" style="gap:4px;">
+              <label for="team-dish-category-select" class="ctrl-row-label">Dish:</label>
+              <select id="team-dish-category-select" class="team-select"
+                style="padding:3px 6px; font-size:0.74rem; height:28px;"
+                title="Weekly dish category (or All Dishes during cooking events)">
+                <option value="ALL">All Dishes</option>
+                <option value="Curry">Curries</option>
+                <option value="Salad">Salads</option>
+                <option value="Dessert">Desserts</option>
+              </select>
+              <label for="team-base-pot-input" class="ctrl-row-label" style="margin-left:2px;">Pot:</label>
+              <input type="number" id="team-base-pot-input" min="21" max="87" step="3" value="87"
+                style="width:48px; padding:2px 5px; font-size:0.74rem; height:28px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;"
+                title="Base Pot Capacity (21 to 87, before Good Camp / Cooking Power-Up / Event bonuses)" />
             </div>
 
             <div class="ctrl-subgroup benchmark-subgroup">
@@ -2611,9 +2627,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=98"></script>
-  <script src="candies.js?v=98"></script>
-  <script type="module" src="src/main.js?v=98"></script>
+  <script src="recipes.js?v=99"></script>
+  <script src="candies.js?v=99"></script>
+  <script type="module" src="src/main.js?v=99"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

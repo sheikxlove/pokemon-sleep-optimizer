@@ -20,13 +20,13 @@ import {
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs
-} from './state.js?v=98';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=98';
-import { getPokemonStats } from './pokemonData.js?v=98';
-import { BERRY_DATA } from './berryData.js?v=98';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=98';
-import { recipeSlugify, escapeHtml } from './ui.js?v=98';
-import { renderIcon } from './icons.js?v=98';
+} from './state.js?v=99';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=99';
+import { getPokemonStats } from './pokemonData.js?v=99';
+import { BERRY_DATA } from './berryData.js?v=99';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=99';
+import { recipeSlugify, escapeHtml } from './ui.js?v=99';
+import { renderIcon } from './icons.js?v=99';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -75,7 +75,7 @@ export const TYPE_FILTER_PILLS = [
 let plannerState = {
   selectedRecipeName: '"Bounce" Curry Udon',
   selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
-  potCapacity: 69,
+  potCapacity: 87,
   targetFarmingWindow: 3, // 1 (1 Cook), 3 (3 Cooks / 1 Day), 21 (21 Cooks / 1 Week)
   optimizationStrategy: 'power', // 'power' (Highest Power) | 'speed' (Fastest Time) | 'efficiency' (Fewest Slots)
   showOnlyMakeable: false,
@@ -802,9 +802,9 @@ export function renderMealRecipePlannerTab() {
           <label class="meal-ctrl-label">Pot Capacity: ${effectivePot !== plannerState.potCapacity ? `<span style="color:#9333ea; font-weight:800;">(Effective: ${effectivePot} )</span>` : ''}</label>
           <div class="meal-btn-group" id="pot-capacity-toggles">
             <button class="meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57 Std</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69 Max</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 81 ? 'active' : ''}" data-val="81">81 Exp</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity >= 115 ? 'active' : ''}" data-val="115">115+ Camp</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69 Pot</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87 Max</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity >= 130 ? 'active' : ''}" data-val="131">131 Camp</button>
           </div>
         </div>
 

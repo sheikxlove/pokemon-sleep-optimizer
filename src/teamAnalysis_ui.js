@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=98';
+import { simulateTeam } from './teamAnalysis.js?v=99';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=98';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=98';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=98';
-import { renderIcon } from './icons.js?v=98';
-import { calcProduction } from './calculator.js?v=98';
+} from './state.js?v=99';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=99';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=99';
+import { renderIcon } from './icons.js?v=99';
+import { calcProduction } from './calculator.js?v=99';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,8 +47,8 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=98';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=98';
+} from './eventPlanner.js?v=99';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=99';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -62,7 +62,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=98';
+} from './rosterFilters.js?v=99';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -109,7 +109,8 @@ export let teamState = {
   sleepSwapMode: true,
   morningTriggerBank: false,
   forceMaxEnergy: false,
-  basePotSize: 69,
+  basePotSize: 87,
+  dishCategory: "ALL",
   sleepSwapSlots: [
     { monNickname: null, monId: null },
     { monNickname: null, monId: null }
@@ -768,6 +769,12 @@ function syncGlobalControlVisuals() {
     b.classList.toggle('active', bLvl === activeBench);
   });
 
+  const dishSel = document.getElementById('team-dish-category-select');
+  if (dishSel) dishSel.value = teamState.dishCategory || 'ALL';
+
+  const potInp = document.getElementById('team-base-pot-input');
+  if (potInp) potInp.value = teamState.basePotSize || 87;
+
   const metricMap = {
     'toggle-metric-total': 'totalStrength',
     'toggle-metric-berry': 'berryStats',
@@ -852,7 +859,12 @@ function loadTeamState() {
       if (teamState.sleepSwapMode === undefined) teamState.sleepSwapMode = true;
       if (teamState.morningTriggerBank === undefined) teamState.morningTriggerBank = false;
       if (teamState.forceMaxEnergy === undefined) teamState.forceMaxEnergy = false;
-      if (teamState.basePotSize === undefined) teamState.basePotSize = 69;
+      if (!teamState.basePotSize || teamState.basePotSize === 69) {
+        teamState.basePotSize = 87;
+      } else {
+        teamState.basePotSize = Math.max(21, Math.min(87, Number(teamState.basePotSize) || 87));
+      }
+      if (!teamState.dishCategory) teamState.dishCategory = 'ALL';
       if (!teamState.sleepSwapSlots || teamState.sleepSwapSlots.length !== 2) {
         teamState.sleepSwapSlots = [
           { monNickname: null, monId: null },
@@ -947,6 +959,26 @@ function setupGlobalControls() {
       teamState.slots.forEach(slot => {
         slot.overrideLevel = null;
       });
+      saveTeamState();
+      renderTeamAnalysisTab();
+    });
+  }
+
+  // 4b. Dish Category & Base Pot Size (21-87) Controls
+  const dishSel = document.getElementById('team-dish-category-select');
+  if (dishSel) {
+    dishSel.addEventListener('change', (e) => {
+      teamState.dishCategory = e.target.value || 'ALL';
+      saveTeamState();
+      renderTeamAnalysisTab();
+    });
+  }
+  const potInp = document.getElementById('team-base-pot-input');
+  if (potInp) {
+    potInp.addEventListener('change', (e) => {
+      const clamped = Math.max(21, Math.min(87, parseInt(e.target.value, 10) || 87));
+      teamState.basePotSize = clamped;
+      e.target.value = clamped;
       saveTeamState();
       renderTeamAnalysisTab();
     });
@@ -2737,7 +2769,8 @@ export function renderTeamAnalysisTab() {
     sleepSwapMode: teamState.sleepSwapMode,
     morningTriggerBank: teamState.morningTriggerBank,
     forceMaxEnergy: teamState.forceMaxEnergy,
-    basePotSize: teamState.basePotSize || 69
+    basePotSize: teamState.basePotSize || 87,
+    category: teamState.dishCategory || 'ALL'
   });
 
   // Sync active session preview & strength

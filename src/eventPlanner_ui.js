@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=98';
+} from './eventPlanner.js?v=99';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=98';
-import { renderIcon } from './icons.js?v=98';
+} from './state.js?v=99';
+import { renderIcon } from './icons.js?v=99';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -440,7 +440,7 @@ function renderRaenonXEventMatrix(cfg) {
   if (!container) return;
 
   const rule = getPreviewRule(cfg);
-  const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, potFlatBonus: 0, basePotSize: 69, bonusMealEnergy: false };
+  const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, potFlatBonus: 0, basePotSize: 87, bonusMealEnergy: false };
   const ov = cfg.berryOverride || { enabled: false, useExpertSlots: false, pinnedBerries: [], expertMainBerry: '', expertSubBerries: [] };
 
   const bStrMult = Number(rule.berryStrengthMult) || 1.0;
@@ -450,7 +450,7 @@ function renderRaenonXEventMatrix(cfg) {
   const extraIng = Number(rule.extraIngDrop) || 0;
   const potMult = Number(cook.potSizeMult) || 1.0;
   const potFlat = Number(cook.potFlatBonus) || 0;
-  const basePotSize = Number(cook.basePotSize) || 69;
+  const basePotSize = Math.max(21, Math.min(87, Number(cook.basePotSize) || 87));
   const mealEn = !!cook.bonusMealEnergy;
   const carryBonus = Number(rule.carryLimitBonus) || 0;
   const sRateMult = Number(rule.skillTriggerMult) || 1.0;
@@ -691,8 +691,8 @@ function renderRaenonXEventMatrix(cfg) {
             <button type="button" class="rx-pill-btn ${potFlat === 20 ? 'active' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="20">+20</button>
             <button type="button" class="rx-pill-btn ${potFlat === 30 ? 'active' : ''}" data-action="cook-num" data-field="potFlatBonus" data-val="30">+30</button>
             <span class="rx-inline-base-pot">
-              <label for="modal-base-pot-input">Base Pot:</label>
-              <input type="number" id="modal-base-pot-input" min="15" max="200" value="${basePotSize}" />
+              <label for="modal-base-pot-input">Base Pot (21–87):</label>
+              <input type="number" id="modal-base-pot-input" min="21" max="87" value="${basePotSize}" />
             </span>
           </div>
         </div>
@@ -958,7 +958,7 @@ function renderRaenonXEventMatrix(cfg) {
   const basePotInput = container.querySelector('#modal-base-pot-input');
   if (basePotInput) {
     basePotInput.addEventListener('change', (e) => {
-      cfg.cooking.basePotSize = Math.max(15, Math.min(200, Number(e.target.value) || 69));
+      cfg.cooking.basePotSize = Math.max(21, Math.min(87, Number(e.target.value) || 87));
       cfg.presetId = 'custom';
       setGlobalEventConfig(cfg);
       notifyGlobalEventChanges({ source: 'basePotSize' });

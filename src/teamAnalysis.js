@@ -15,37 +15,39 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=98';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=98';
-import { getBerryStrength } from './berryData.js?v=98';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=98';
-import { renderIcon } from './icons.js?v=98';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=98';
+} from './calculator.js?v=99';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=99';
+import { getBerryStrength } from './berryData.js?v=99';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=99';
+import { renderIcon } from './icons.js?v=99';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=99';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=98';
+} from './eventPlanner.js?v=99';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
 // ----------------------------------------------------------------------------
 /**
- * Simulates the exact Pokémon Sleep 24-hour energy decay and speed brackets:
- * - Energy depletes at -1 energy per 10 minutes (-144 energy/day)
- * - Brackets:
- *   81–150%: 2.22x speed (0.45x interval)
- *   61–80%:  1.92x speed (0.52x interval)
- *   41–60%:  1.72x speed (0.58x interval)
- *   21–40%:  1.52x speed (0.66x interval)
- *   1–20%:   1.00x base speed (1.00x interval)
+ * Simulates the exact Pokémon Sleep 24-hour energy decay, 3-meal energy recovery, and speed brackets:
+ * - Energy depletes at -1 energy per 10 minutes
+ * - 3 Daily Meals recover +1 (81–150%), +2 (61–80%), +3 (41–60%), +4 (21–40%), or +5 (0–20%) Energy
+ * - Speed Brackets:
+ *   80–150%: 2.22x speed (0.45x interval)
+ *   60–79%:  1.92x speed (0.52x interval)
+ *   40–59%:  1.72x speed (0.58x interval)
+ *   0–39.9%: 1.00x normal frequency (1.00x interval)
  */
 export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   const {
     morningBase = 100,
     hasMorningBank = false,
     morningBankEnergy = 0,
-    forceMaxEnergy = false
+    forceMaxEnergy = false,
+    includeStandardMealRecovery = true,
+    bonusMealEnergy = false
   } = options;
 
   if (forceMaxEnergy) {
@@ -66,15 +68,27 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   let totalSpeed = 0;
 
   for (let s = 0; s < steps; s++) {
+    // 3 Daily Meals (Breakfast s=8, Lunch s=40, Dinner s=72)
+    if (s === 8 || s === 40 || s === 72) {
+      let mealGain = 0;
+      if (includeStandardMealRecovery) {
+        mealGain += energy >= 81 ? 1 : (energy >= 61 ? 2 : (energy >= 41 ? 3 : (energy >= 21 ? 4 : 5)));
+      }
+      if (bonusMealEnergy) {
+        mealGain += 5;
+      }
+      if (mealGain > 0) {
+        energy = Math.min(150, energy + mealGain);
+      }
+    }
+
     let speed = 1.0;
-    if (energy >= 81) {
+    if (energy >= 80) {
       speed = 2.2222;
-    } else if (energy >= 61) {
+    } else if (energy >= 60) {
       speed = 1.92;
-    } else if (energy >= 41) {
+    } else if (energy >= 40) {
       speed = 1.72;
-    } else if (energy >= 21) {
-      speed = 1.52;
     } else {
       speed = 1.00;
     }
@@ -87,26 +101,23 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   const avgSpeedMultiplier = totalSpeed / steps;
   const isReadyForSleepSwap = bedtimeEnergy >= 130;
 
-  let energyTierLabel = '1.00x Base Speed (0–20% Energy)';
-  let energyShortTier = '<20%';
+  let energyTierLabel = '1.00x Normal Speed (0–39% Energy)';
+  let energyShortTier = '<40%';
   if (avgSpeedMultiplier >= 2.22) {
     energyTierLabel = '2.22x Speed (General Decay · Full 81%+)';
     energyShortTier = '81%+';
-  } else if (avgSpeedMultiplier >= 2.10) {
+  } else if (avgSpeedMultiplier >= 2.05) {
     energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · High)`;
     energyShortTier = '81%+';
-  } else if (avgSpeedMultiplier >= 1.90) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 61–80%)`;
-    energyShortTier = '61–80%';
-  } else if (avgSpeedMultiplier >= 1.70) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 41–60%)`;
-    energyShortTier = '41–60%';
-  } else if (avgSpeedMultiplier >= 1.50) {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 21–40%)`;
-    energyShortTier = '21–40%';
+  } else if (avgSpeedMultiplier >= 1.85) {
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 60–79%)`;
+    energyShortTier = '60–79%';
+  } else if (avgSpeedMultiplier >= 1.60) {
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · 40–59%)`;
+    energyShortTier = '40–59%';
   } else {
-    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · Low)`;
-    energyShortTier = '<20%';
+    energyTierLabel = `${avgSpeedMultiplier.toFixed(2)}x Speed (General Decay · <40%)`;
+    energyShortTier = '<40%';
   }
   const energySpeedText = `${avgSpeedMultiplier.toFixed(2)}x`;
 
@@ -141,7 +152,7 @@ export function simulateTeam(teamSlots, options = {}) {
     period = "daily", // 'daily' | 'weekly'
     benchmarkLevel = getBenchmarkLevel(), // 'C', '25', '30', '50', '60', '70', '80'
     eventConfig = null,
-    basePotSize = 69,
+    basePotSize = 87,
     category = "ALL",
     sleepSwapMode = true,
     morningTriggerBank = false,
@@ -370,12 +381,20 @@ export function simulateTeam(teamSlots, options = {}) {
     const effSkillLvl = Math.min(maxLvl, baseSkillLvl + (monEvent.skillLevelBoost || 0));
 
     let energyVal = getComponentValue(energyComp, effSkillLvl);
-    if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
+    if (cleanName === 'Minus' || cleanName.includes('Minus')) {
+      const plusMinusTeamCount = memberConfigs.filter(m => m && ((m.mainSkill || m.stats?.main_skill || '').includes('Plus') || (m.mainSkill || m.stats?.main_skill || '').includes('Minus'))).length;
+      if (plusMinusTeamCount < 2) return;
+      const minusEnergyTbl = [0, 8, 10, 13, 17, 23, 30, 35];
+      energyVal = minusEnergyTbl[Math.min(7, Math.max(1, effSkillLvl))] || 30;
+    } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
       const hpTable = [0, 10, 12, 14, 16, 18, 22];
       energyVal = hpTable[Math.min(6, Math.max(1, effSkillLvl))] || 22;
-    } else if (cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
-      const cheerTable = [0, 14, 17, 23, 29, 38, 50];
-      energyVal = cheerTable[Math.min(6, Math.max(1, effSkillLvl))] || 50;
+    } else if (cleanName === 'Nuzzle' || cleanName.includes('Nuzzle')) {
+      const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
+      energyVal = nuzzleTable[Math.min(6, Math.max(1, effSkillLvl))] || 35;
+    } else if (cleanName.includes('Energizing Cheer')) {
+      const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+      energyVal = cheerTable[Math.min(6, Math.max(1, effSkillLvl))] || 44;
     }
     if (energyVal === 0) energyVal = 18; // fallback
     energyVal *= getComponentEffectMultiplier(monEvent.skillEffectMults, 'energy');
@@ -394,8 +413,8 @@ export function simulateTeam(teamSlots, options = {}) {
       // Heal Pulse: restores 22 Energy to 2 random Pokémon on the team per proc (at Lv.6)
       // Expected energy received per teammate = Daily Procs * (2 / 5) * 22 Energy
       totalTeamEnergyInjected += (procs * energyVal * (2 / 5));
-    } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
-      // Energizing Cheer S (1 ally): expected share per member = 1 / 5
+    } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) {
+      // Energizing Cheer S / Nuzzle / Paired Minus (1 ally): expected share per member = 1 / 5
       totalTeamEnergyInjected += (procs * energyVal * 0.20);
     } else if (energyComp.target === 'self' || cleanName.includes('Charge Energy')) {
       // Charge Energy S: Self only (DO NOT POOL INTO TEAM!)
@@ -408,24 +427,23 @@ export function simulateTeam(teamSlots, options = {}) {
 
   // Calculate sleep energy multiplier & morning baseline from active ERB stacks:
   // Team sleep recovery is capped at 100%, except the Pokémon that has ERB unlocked, which wakes at 105% energy.
+  // -Energy Recovery nature Pokémon wake at 88% when the team has 0x ERB, or 100% when teamed with >=1x ERB.
   const teamSleepEnergyMultiplier = totalERBCount > 0 ? Number(Math.min(1.70, 1 + 0.14 * totalERBCount).toFixed(2)) : 1.0;
   const morningEnergyBaseline = 100;
   const sleepBonusEnergy = totalERBCount > 0 ? 5 : 0;
 
-  // Inject +15 flat daily energy (+5 Energy across 3 meals) into 24-hour energy decay curve when active
-  if (cookingMetrics.bonusMealEnergy) {
-    totalTeamEnergyInjected += cookingMetrics.dailyMealEnergyInjected; // +15
-  }
-
   // Count active team healers for morning trigger bank modeling
   let healerCount = 0;
   let healerSum = 0;
+  const plusMinusTeamCount = memberConfigs.filter(m => m && ((m.mainSkill || m.stats?.main_skill || '').includes('Plus') || (m.mainSkill || m.stats?.main_skill || '').includes('Minus'))).length;
+  const hasPlusMinusSynergy = plusMinusTeamCount >= 2;
   memberConfigs.forEach(cfg => {
     if (!cfg) return;
     const { cleanName, skillData } = resolveSkillMetadata(cfg.mainSkill || cfg.stats.main_skill, cfg.stats.skill_variant);
     if (!skillData || !skillData.components) return;
+    if ((cleanName === 'Minus' || cleanName.includes('Minus')) && !hasPlusMinusSynergy) return;
     const energyComp = skillData.components.find(c => c.metric_type === 'energy' && !c.component_name.includes('Target Weighting') && !c.component_name.includes('Recovery Weighting'));
-    if (energyComp && (energyComp.target === 'team' || energyComp.target === 'all' || cleanName.includes('Energy for Everyone') || cleanName.includes('Lunar Blessing') || cleanName.includes('Heal Pulse') || cleanName.includes('Energizing Cheer'))) {
+    if (energyComp && (energyComp.target === 'team' || energyComp.target === 'all' || cleanName.includes('Energy for Everyone') || cleanName.includes('Lunar Blessing') || cleanName.includes('Heal Pulse') || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || (cleanName.includes('Minus') && hasPlusMinusSynergy))) {
       healerCount++;
       let sSkillLvlBonus = 0;
       cfg.subskills.forEach(sk => {
@@ -438,9 +456,15 @@ export function simulateTeam(teamSlots, options = {}) {
       if (cleanName.includes('Heal Pulse')) {
         const hpTable = [0, 10, 12, 14, 16, 18, 22];
         eVal = (hpTable[bankLvl] || 22) * (2 / 5);
-      } else if (cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle')) {
-        const cheerTable = [0, 14, 17, 23, 29, 38, 50];
-        eVal = (cheerTable[bankLvl] || 50) * 0.20;
+      } else if (cleanName.includes('Nuzzle')) {
+        const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
+        eVal = (nuzzleTable[bankLvl] || 35) * 0.20;
+      } else if (cleanName.includes('Energizing Cheer')) {
+        const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+        eVal = (cheerTable[bankLvl] || 44) * 0.20;
+      } else if (cleanName.includes('Minus')) {
+        const minusTable = [0, 8, 10, 13, 17, 23, 30, 35];
+        eVal = (minusTable[bankLvl] || 30) * 0.20;
       }
       healerSum += eVal;
     }
@@ -452,18 +476,20 @@ export function simulateTeam(teamSlots, options = {}) {
     : 0;
 
   // Run dynamic energy curve simulation for EACH individual member slot!
-  // Only the Pokémon with ERB wakes at 105% energy; the rest of the team wakes at 100% energy.
+  // Only the Pokémon with ERB wakes at 105% energy; -Energy nature wakes at 88% if 0x ERB on team; others wake at 100%.
   const memberEnergySims = memberConfigs.map((cfg, idx) => {
     if (!cfg) return null;
     const natMult = NATURE_ENERGY_MULT[cfg.nature] ?? 1.0;
     const memberTotalInflow = (totalTeamEnergyInjected * natMult) + (slotSelfEnergy[idx] * natMult);
     const memberBank = (morningBankEnergy * natMult) + (slotSelfMorningBank[idx] * natMult);
-    const memberMorningBase = cfg.hasERB ? 105 : 100;
+    const memberMorningBase = cfg.hasERB ? 105 : (natMult < 1.0 && totalERBCount === 0 ? 88 : 100);
     return simulateDailyEnergyCurve(memberTotalInflow, {
       morningBase: memberMorningBase,
       hasMorningBank: !!morningTriggerBank,
       morningBankEnergy: memberBank,
-      forceMaxEnergy: !!forceMaxEnergy
+      forceMaxEnergy: !!forceMaxEnergy,
+      includeStandardMealRecovery: true,
+      bonusMealEnergy: !!cookingMetrics.bonusMealEnergy
     });
   });
 
@@ -477,7 +503,9 @@ export function simulateTeam(teamSlots, options = {}) {
     morningBase: morningEnergyBaseline,
     hasMorningBank: !!morningTriggerBank,
     morningBankEnergy,
-    forceMaxEnergy: !!forceMaxEnergy
+    forceMaxEnergy: !!forceMaxEnergy,
+    includeStandardMealRecovery: true,
+    bonusMealEnergy: !!cookingMetrics.bonusMealEnergy
   });
 
   const teamEnergyMultiplier = avgSpeedMult;
@@ -780,14 +808,20 @@ export function simulateTeam(teamSlots, options = {}) {
     const energyComp = components.find(c => c.metric_type === 'energy' && !c.component_name.includes('Weighting'));
 
     // Record Energy Outgoing / Incoming Synergies from this member
-    if (energyComp) {
-      const cheerTable = [0, 14, 17, 23, 29, 38, 50];
+    if (energyComp && (!(cleanSkillName === 'Minus' || cleanSkillName.includes('Minus')) || hasPlusMinusSynergy)) {
+      const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+      const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
+      const minusEnergyTable = [0, 8, 10, 13, 17, 23, 30, 35];
       const healPulseEnergyTable = [0, 10, 12, 14, 16, 18, 22];
       let baseE = (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse'))
         ? (healPulseEnergyTable[Math.min(6, Math.max(1, finalSkillLvl))] || 22)
-        : (cleanSkillName.includes('Energizing Cheer') || cleanSkillName.includes('Nuzzle')
-          ? (cheerTable[Math.min(6, Math.max(1, finalSkillLvl))] || 50)
-          : (getComponentValue(energyComp, finalSkillLvl) || 18));
+        : (cleanSkillName === 'Nuzzle' || cleanSkillName.includes('Nuzzle')
+          ? (nuzzleTable[Math.min(6, Math.max(1, finalSkillLvl))] || 35)
+          : (cleanSkillName.includes('Energizing Cheer')
+            ? (cheerTable[Math.min(6, Math.max(1, finalSkillLvl))] || 44)
+            : (cleanSkillName.includes('Minus')
+              ? (minusEnergyTable[Math.min(7, Math.max(1, finalSkillLvl))] || 30)
+              : (getComponentValue(energyComp, finalSkillLvl) || 18))));
       baseE *= getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
 
       if (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse')) {
@@ -841,11 +875,12 @@ export function simulateTeam(teamSlots, options = {}) {
             });
           });
         }
-      } else if (energyComp.target === 'random_ally' || cleanSkillName.includes('Energizing Cheer') || cleanSkillName.includes('Nuzzle')) {
+      } else if (energyComp.target === 'random_ally' || cleanSkillName.includes('Energizing Cheer') || cleanSkillName.includes('Nuzzle') || (cleanSkillName.includes('Minus') && hasPlusMinusSynergy)) {
+        const outLbl = cleanSkillName.includes('Minus') ? 'Minus' : (cleanSkillName.includes('Nuzzle') ? 'Nuzzle' : 'Cheer');
         synergyOutgoingMap[idx].push({
           type: 'cheer',
-          label: 'Cheer',
-          text: `Cheer: +${Math.round(baseE)} En Target`
+          label: outLbl,
+          text: `${outLbl}: +${Math.round(baseE)} En Target`
         });
         const perMemberExpectedE = expectedSkills * 0.20 * baseE * periodMultiplier;
         const cheerTargets = [];
@@ -895,7 +930,13 @@ export function simulateTeam(teamSlots, options = {}) {
       selfDrop *= berryEffMult;
       teamDrop *= berryEffMult;
 
-      const selfBerryDaily = expectedSkills * selfDrop;
+      // Mimikyu Disguise (Berry Burst): 18.5% chance per proc for 3x Great Success (capped at once per day)
+      const isDisguiseBurst = cleanSkillName.includes('Disguise') || (cfg.mainSkill || '').includes('Disguise');
+      const burstEffectiveProcs = isDisguiseBurst
+        ? (expectedSkills + 2 * (1 - Math.pow(1 - 0.185, Math.max(0, expectedSkills))))
+        : expectedSkills;
+
+      const selfBerryDaily = burstEffectiveProcs * selfDrop;
       const selfBerryStr = selfBerryDaily * finalBerryStrength * areaBonusMult;
       dailySkillStrength += selfBerryStr;
       personalDailySkillStr += selfBerryStr;
@@ -913,7 +954,7 @@ export function simulateTeam(teamSlots, options = {}) {
         if (oIdx !== idx && other) {
           otherCount++;
           const otherBerryStr = other.finalBerryStrength * areaBonusMult;
-          const otherDrawDaily = expectedSkills * teamDrop;
+          const otherDrawDaily = burstEffectiveProcs * teamDrop;
           const otherStrGain = otherDrawDaily * otherBerryStr;
           teamBerryStrTotal += otherStrGain;
           otherTeammateDrops += otherDrawDaily;
@@ -926,7 +967,7 @@ export function simulateTeam(teamSlots, options = {}) {
       // If less than 4 teammates, fill missing with baseline
       if (otherCount < 4) {
         const missingCount = 4 - otherCount;
-        const fallbackDrawDaily = missingCount * expectedSkills * teamDrop;
+        const fallbackDrawDaily = missingCount * burstEffectiveProcs * teamDrop;
         const fallbackStr = fallbackDrawDaily * finalBerryStrength * areaBonusMult;
         teamBerryStrTotal += fallbackStr;
         otherTeammateDrops += fallbackDrawDaily;
@@ -1215,13 +1256,16 @@ export function simulateTeam(teamSlots, options = {}) {
       ];
 
       if (energyComp) {
-        const cheerTable = [0, 14, 17, 23, 29, 38, 50];
+        const cheerTable = [0, 12, 15, 20, 25, 33, 44];
+        const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
         const healPulseEnergyTable = [0, 10, 12, 14, 16, 18, 22];
         const baseE = (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse'))
           ? (healPulseEnergyTable[Math.min(6, Math.max(1, finalSkillLvl))] || 22) * 2
-          : (cleanSkillName.includes('Energizing Cheer') || cleanSkillName.includes('Nuzzle')
-            ? (cheerTable[Math.min(6, Math.max(1, finalSkillLvl))] || 50)
-            : (getComponentValue(energyComp, finalSkillLvl) || 18));
+          : (cleanSkillName.includes('Nuzzle')
+            ? (nuzzleTable[Math.min(6, Math.max(1, finalSkillLvl))] || 35)
+            : (cleanSkillName.includes('Energizing Cheer')
+              ? (cheerTable[Math.min(6, Math.max(1, finalSkillLvl))] || 44)
+              : (getComponentValue(energyComp, finalSkillLvl) || 18)));
         const eVal = baseE * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
         const dailyEnergy = expectedSkills * eVal * periodMultiplier;
         skillBreakdown.unshift({
@@ -1344,6 +1388,82 @@ export function simulateTeam(teamSlots, options = {}) {
       dailySkillStrength = sim.dailySkillStrength || 0;
       personalDailySkillStr = dailySkillStrength;
 
+      // Plus (Ingredient Magnet S) Pair Synergy Bonus: when 2+ Plus/Minus helpers are on the team,
+      // grants additional +6/+7/+9/+10/+12/+13/+14 of the user's Slot A (Lv.1) ingredient per proc.
+      if ((cleanSkillName === 'Plus' || cleanSkillName.includes('Plus')) && hasPlusMinusSynergy) {
+        const plusExtraTbl = [0, 6, 7, 9, 10, 12, 13, 14];
+        const extraPerProc = (plusExtraTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 13) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'ingredients');
+        const extraDailySlotA = expectedSkills * extraPerProc;
+        const slotAIngName = cfg.ingA || 'Rousing Coffee';
+        teamIngredientBasket[slotAIngName] = (teamIngredientBasket[slotAIngName] || 0) + (extraDailySlotA * periodMultiplier);
+        const extraSlotAStr = extraDailySlotA * (INGREDIENT_BASE_STRENGTH[slotAIngName] || 90) * cookingMetrics.dishEvalMult * areaBonusMult;
+        dailySkillStrength += extraSlotAStr;
+        personalDailySkillStr += extraSlotAStr;
+        if (sim.skillYields) {
+          sim.skillYields.push({
+            type: 'ingredients_plus_synergy',
+            formatted: `<span class="inline-flex items-center gap-1"><img src="assets/ingredients/${slugify(slotAIngName)}.png" style="width:16px;height:16px;vertical-align:middle;" onerror="this.style.display='none'"/>+${(extraDailySlotA * periodMultiplier).toFixed(1)} ${slotAIngName} (Plus Synergy)</span>`
+          });
+        }
+      }
+
+      // Minus (Cooking Power-Up S) Pair Synergy Bonus: when 2+ Plus/Minus helpers are on the team,
+      // restores +8/+10/+13/+17/+23/+30/+35 Energy to 1 random teammate per proc.
+      if ((cleanSkillName === 'Minus' || cleanSkillName.includes('Minus')) && hasPlusMinusSynergy) {
+        const minusEnergyTbl = [0, 8, 10, 13, 17, 23, 30, 35];
+        const minusPerProcE = (minusEnergyTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 30) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
+        const minusDailyE = expectedSkills * minusPerProcE * periodMultiplier;
+        if (sim.skillYields) {
+          sim.skillYields.push({
+            type: 'energy',
+            formatted: `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${minusDailyE.toFixed(1)} Energy (Minus Synergy)</span>`
+          });
+        }
+      }
+
+      // Nuzzle (Energizing Cheer S): Lucky Teammate Main Skill Activation Bonus
+      if (cleanSkillName === 'Nuzzle' || cleanSkillName.includes('Nuzzle')) {
+        let activatedSumDaily = 0;
+        let otherActiveCount = 0;
+        activeMembersBase.forEach((other, oIdx) => {
+          if (oIdx !== idx && other) {
+            otherActiveCount++;
+            const pTarget = Math.min(0.99, Math.max(0.01, other.actualSkillRate || 0.04));
+            const pActivate = 1 - Math.pow(1 - pTarget, Math.max(1, finalSkillLvl));
+            const otherOneProcSim = calcProduction(
+              other.cfg.species,
+              other.cfg.level,
+              other.cfg.nature,
+              other.cfg.subskills,
+              other.cfg.ingB,
+              other.cfg.ingC,
+              other.cfg.evos,
+              other.cfg.seeds,
+              favoriteBerries,
+              areaBonus,
+              isMaxSkillInvestment,
+              activeMealIngredients,
+              expertSettings,
+              eventConfig ? { ...eventConfig, _period: 'daily', _overrideExpectedSkills: 1 } : { rules: [], _period: 'daily', _overrideExpectedSkills: 1 },
+              other.cfg.mainSkill,
+              other.cfg.ingA
+            );
+            activatedSumDaily += pActivate * (otherOneProcSim.dailySkillStrength || 1800);
+          }
+        });
+        const avgActivatedValPerProc = otherActiveCount > 0 ? (activatedSumDaily / otherActiveCount) : 0;
+        const nuzzleBonusDailyStr = expectedSkills * avgActivatedValPerProc;
+        if (nuzzleBonusDailyStr > 0) {
+          dailySkillStrength += nuzzleBonusDailyStr;
+          if (sim.skillYields) {
+            sim.skillYields.push({
+              type: 'nuzzle_skill_activation',
+              formatted: `${renderIcon('zap', { className: 'icon-amber' })} +${Math.round(nuzzleBonusDailyStr * periodMultiplier).toLocaleString()} Str (Ally Skill Trigger)`
+            });
+          }
+        }
+      }
+
       if (sim.skillYields && sim.skillYields.length > 0) {
         skillBreakdown = sim.skillYields.map(sy => {
           let scaledFormatted = sy.formatted;
@@ -1450,7 +1570,7 @@ export function simulateTeam(teamSlots, options = {}) {
   // STRICT POT SPACE CAP & 3 DAILY MEALS SOLVER
   // Excess ingredients beyond 3x Pot Capacity yield 0 Snorlax Strength!
   // --------------------------------------------------------------------------
-  const basePot = (basePotSize || 69) + (fullCookingSummary.potFlatBonus || 0);
+  const basePot = (basePotSize || 87) + (fullCookingSummary.potFlatBonus || 0);
   const isGoodCampActive = isGoodCamp;
   const campMultiplier = isGoodCampActive ? 1.5 : 1.0;
   const effectivePotPerMeal = Math.round(basePot * campMultiplier);
@@ -1463,7 +1583,8 @@ export function simulateTeam(teamSlots, options = {}) {
   const allRecipes = (typeof window !== 'undefined' && window.RECIPES_DATA) ? window.RECIPES_DATA : [];
   let candidateRecipes = [...allRecipes];
   if (category && category !== 'ALL') {
-    candidateRecipes = candidateRecipes.filter(r => r.category === category);
+    const catPrefix = category.toLowerCase().slice(0, 4);
+    candidateRecipes = candidateRecipes.filter(r => (r.category || '').toLowerCase().startsWith(catPrefix));
   }
   // Allow recipes that fit within single-meal pot capacity
   const maxMealCapacity = effectivePotPerMeal + Math.floor(totalTeamPotExpansion / 3);

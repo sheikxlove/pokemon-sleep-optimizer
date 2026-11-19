@@ -8,13 +8,13 @@ import {
   stopTeamOptimizer,
   getIsOptimizerRunning,
   getSpecialFlag
-} from './teamOptimizer.js?v=98';
+} from './teamOptimizer.js?v=99';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=98';
+} from './excelParser.js?v=99';
 import {
   ISLAND_DB,
   currentIsland,
@@ -26,24 +26,25 @@ import {
   getBenchmarkLevel,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=98';
-import { getPokemonStats } from './pokemonData.js?v=98';
-import { renderIcon } from './icons.js?v=98';
-import { escapeHtml, recipeSlugify } from './ui.js?v=98';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=98';
-import { simulateTeam } from './teamAnalysis.js?v=98';
+} from './state.js?v=99';
+import { getPokemonStats } from './pokemonData.js?v=99';
+import { renderIcon } from './icons.js?v=99';
+import { escapeHtml, recipeSlugify } from './ui.js?v=99';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=99';
+import { simulateTeam } from './teamAnalysis.js?v=99';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=98';
+} from './eventPlanner.js?v=99';
 
 // Local UI state for Optimizer
 let optState = {
   selectedIsland: 'Greengrass Isle',
   greengrassBerries: ['Grepa', 'Leppa', 'Oran'],
-  selectedCategory: 'Curry', // 'Curry' | 'Salad' | 'Dessert'
+  selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
+  basePotSize: 87,
   expertBonus: 'none', // 'none' | 'berry' | 'ingredient' | 'skill'
   _syncedWeeklyBonus: undefined, // last global island-modal weekly bonus mirrored into the pills
   pinnedMonIds: [],
@@ -164,6 +165,7 @@ function getOptimizerSignature() {
   const expertCtx = resolveOptimizerExpertContext(island, defaultFavs);
   return JSON.stringify([
     island, getOptimizerAreaBonus(island), optState.expertBonus, optState.selectedCategory,
+    optState.basePotSize || 87,
     getIsGoodCampActive(), getBenchmarkLevel(), !!isMaxSkillInvestment,
     optState.enforceBedtimeEnergy, optState.morningTriggerBank, optState.forceMaxEnergy,
     [...optState.pinnedMonIds].sort(), [...optState.excludedMonIds].sort(),
@@ -202,7 +204,7 @@ function computeTeamBreakdown(team, ctx) {
       sleepSwapMode: !!optState.enforceBedtimeEnergy,
       morningTriggerBank: !!optState.morningTriggerBank,
       forceMaxEnergy: !!optState.forceMaxEnergy,
-      basePotSize: 69,
+      basePotSize: optState.basePotSize || 87,
       category: optState.selectedCategory || 'ALL'
     });
     const activeMembers = (sim.members || []).filter(Boolean);
@@ -323,7 +325,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
   const cookingSummary = computeCookingEventMetrics(expertCtx?.eventConfig, 'daily', 0);
   const favBerries = expertCtx?.favBerries || [];
   const areaMult = (1 + (Number(targetBonus) || 0) / 100).toFixed(2);
-  const basePot = 69;
+  const basePot = Math.max(21, Math.min(87, Number(optState.basePotSize) || 87));
   const effectivePot = Math.round(basePot * (isCamp ? 1.5 : 1.0));
   const dailyBasePot = effectivePot * 3;
   const critMult = cookingSummary?.weekdayCritMult || 2.0;
@@ -557,10 +559,15 @@ export function renderTeamOptimizer() {
           <div class="ctrl-subgroup" style="gap:6px;">
             <span class="ctrl-row-label">Dish Category:</span>
             <div class="toggle-group mini-toggles" id="opt-dish-pills">
+              <button type="button" class="toggle-btn ${optState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">All Dishes</button>
               <button type="button" class="toggle-btn ${optState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry"><img src="assets/dishes/cutsukiyakicurry.png" class="opt-pill-icon" alt="" onerror="this.outerHTML=window.renderIcon('soup',{size:16})"/> Curries</button>
               <button type="button" class="toggle-btn ${optState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad"><img src="assets/dishes/beanhamsalad.png" class="opt-pill-icon" alt="" onerror="this.outerHTML=window.renderIcon('leaf',{size:16})"/> Salads</button>
               <button type="button" class="toggle-btn ${optState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/dishes/bigmalasada.png" class="opt-pill-icon" alt="" onerror="this.outerHTML=window.renderIcon('cake',{size:16})"/> Desserts</button>
             </div>
+            <label for="opt-base-pot-input" class="ctrl-row-label" style="margin-left:4px;">Pot:</label>
+            <input type="number" id="opt-base-pot-input" min="21" max="87" step="3" value="${optState.basePotSize || 87}"
+              style="width:48px; padding:2px 5px; font-size:0.74rem; height:28px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;"
+              title="Base Pot Capacity (21 to 87)" />
           </div>
 
           <div class="ctrl-subgroup" style="gap:6px;">
@@ -906,13 +913,21 @@ function attachOptimizerListeners(container, currentRoster) {
     });
   });
 
-  // Dish Category Pills
+  // Dish Category Pills & Base Pot Input
   container.querySelectorAll('#opt-dish-pills button').forEach(btn => {
     btn.addEventListener('click', () => {
       optState.selectedCategory = btn.dataset.cat;
       renderTeamOptimizer();
     });
   });
+  const optPotInp = container.querySelector('#opt-base-pot-input');
+  if (optPotInp) {
+    optPotInp.addEventListener('change', (e) => {
+      optState.basePotSize = Math.max(21, Math.min(87, parseInt(e.target.value, 10) || 87));
+      e.target.value = optState.basePotSize;
+      renderTeamOptimizer();
+    });
+  }
 
   // Expert Bonus Pills
   container.querySelectorAll('#opt-expert-bonus-pills .expert-bonus-pill').forEach(btn => {
@@ -1128,7 +1143,8 @@ function startOptimization(passedRoster) {
     forceQuickMode: optState.searchMode === 'quick',
     enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
     morningTriggerBank: optState.morningTriggerBank,
-    forceMaxEnergy: optState.forceMaxEnergy
+    forceMaxEnergy: optState.forceMaxEnergy,
+    basePotSize: optState.basePotSize || 87
   }, {
     onProgress: (prog) => {
       optState.progressInfo = prog;

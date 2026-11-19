@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=98";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=98";
+import { calcProduction } from "./calculator.js?v=99";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=99";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -983,7 +983,7 @@ export function getSavedIslandAreaBonus(islandName) {
 }
 
 export function saveIslandAreaBonus(islandName, bonus) {
-  const val = Math.max(0, Math.min(85, parseInt(bonus) || 0));
+  const val = Math.max(0, Math.min(95, parseInt(bonus) || 0));
   islandAreaBonuses[islandName] = val;
   const slug = islandName.toLowerCase().replace(/[^a-z0-9]/g, '');
   islandAreaBonuses[slug] = val;
