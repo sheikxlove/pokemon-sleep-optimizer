@@ -890,12 +890,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "energy",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 14, "raw_text": "+14"},
-          {"level": 2, "value": 17, "raw_text": "+17"},
-          {"level": 3, "value": 23, "raw_text": "+23"},
-          {"level": 4, "value": 29, "raw_text": "+29"},
-          {"level": 5, "value": 38, "raw_text": "+38"},
-          {"level": 6, "value": 51, "raw_text": "+51"}
+          {"level": 1, "value": 6, "raw_text": "+6"},
+          {"level": 2, "value": 8, "raw_text": "+8"},
+          {"level": 3, "value": 10, "raw_text": "+10"},
+          {"level": 4, "value": 13, "raw_text": "+13"},
+          {"level": 5, "value": 17, "raw_text": "+17"},
+          {"level": 6, "value": 22, "raw_text": "+22"}
         ]
       },
       {
@@ -989,6 +989,11 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "berries",
         "data_classification": "Datamined",
         "levels": [
+          { "level": 1, "value": { "pokemon": "Latias #380", "count": 2 }, "raw_text": "Latias #380 on Team: +2" },
+          { "level": 2, "value": { "pokemon": "Latias #380", "count": 4 }, "raw_text": "Latias #380 on Team: +4" },
+          { "level": 3, "value": { "pokemon": "Latias #380", "count": 6 }, "raw_text": "Latias #380 on Team: +6" },
+          { "level": 4, "value": { "pokemon": "Latias #380", "count": 8 }, "raw_text": "Latias #380 on Team: +8" },
+          { "level": 5, "value": { "pokemon": "Latias #380", "count": 9 }, "raw_text": "Latias #380 on Team: +9" },
           { "level": 6, "value": { "pokemon": "Latias #380", "count": 10 }, "raw_text": "Latias #380 on Team: +10" }
         ]
       }
@@ -997,7 +1002,8 @@ export const MAIN_SKILLS_DATA =
       "partnerSpecies": "latias",
       "type": "extra_self_berries",
       "extraSelfBerries": 10,
-      "summary": "Latias #380 on Team: +10 Self Berries per Draco Meteor proc"
+      "extraSelfBerriesByLevel": { "1": 2, "2": 4, "3": 6, "4": 8, "5": 9, "6": 10 },
+      "summary": "Latias #380 on Team: +2/+4/+6/+8/+9/+10 Self Berries per Draco Meteor proc (Lv.1-6)"
     },
     "mechanics": {
       "can_crit": false,
@@ -1441,7 +1447,11 @@ export function applySkillResonanceBonus(skillData, skillLevel, activeSpeciesSet
   result.resonanceBonus = bonus;
   result.applied = true;
   if (bonus.type === 'extra_self_berries') {
-    result.selfBerries = (Number(result.selfBerries) || 0) + (Number(bonus.extraSelfBerries) || 0);
+    const lvlKey = String(Math.max(1, parseInt(skillLevel) || 1));
+    const extraVal = (bonus.extraSelfBerriesByLevel && bonus.extraSelfBerriesByLevel[lvlKey] !== undefined)
+      ? Number(bonus.extraSelfBerriesByLevel[lvlKey])
+      : (Number(bonus.extraSelfBerries) || 0);
+    result.selfBerries = (Number(result.selfBerries) || 0) + extraVal;
   } else if (bonus.type === 'extra_helps_by_level' && bonus.extraHelpsPerTargetByLevel) {
     const lvlKey = String(Math.max(1, parseInt(skillLevel) || 1));
     if (bonus.extraHelpsPerTargetByLevel[lvlKey] !== undefined) {

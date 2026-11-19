@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=99';
-import { renderIcon } from './icons.js?v=99';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=99';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=99';
-import { slugify } from './excelParser.js?v=99';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=100';
+import { renderIcon } from './icons.js?v=100';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=100';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=100';
+import { slugify } from './excelParser.js?v=100';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',

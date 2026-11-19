@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=99';
+import { simulateTeam } from './teamAnalysis.js?v=100';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=99';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=99';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=99';
-import { renderIcon } from './icons.js?v=99';
-import { calcProduction } from './calculator.js?v=99';
+} from './state.js?v=100';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=100';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=100';
+import { renderIcon } from './icons.js?v=100';
+import { calcProduction } from './calculator.js?v=100';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,8 +47,8 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=99';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=99';
+} from './eventPlanner.js?v=100';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=100';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -62,7 +62,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=99';
+} from './rosterFilters.js?v=100';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 

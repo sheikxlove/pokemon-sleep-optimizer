@@ -8,13 +8,13 @@ import {
   stopTeamOptimizer,
   getIsOptimizerRunning,
   getSpecialFlag
-} from './teamOptimizer.js?v=99';
+} from './teamOptimizer.js?v=100';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=99';
+} from './excelParser.js?v=100';
 import {
   ISLAND_DB,
   currentIsland,
@@ -26,18 +26,18 @@ import {
   getBenchmarkLevel,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=99';
-import { getPokemonStats } from './pokemonData.js?v=99';
-import { renderIcon } from './icons.js?v=99';
-import { escapeHtml, recipeSlugify } from './ui.js?v=99';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=99';
-import { simulateTeam } from './teamAnalysis.js?v=99';
+} from './state.js?v=100';
+import { getPokemonStats } from './pokemonData.js?v=100';
+import { renderIcon } from './icons.js?v=100';
+import { escapeHtml, recipeSlugify } from './ui.js?v=100';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=100';
+import { simulateTeam } from './teamAnalysis.js?v=100';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=99';
+} from './eventPlanner.js?v=100';
 
 // Local UI state for Optimizer
 let optState = {

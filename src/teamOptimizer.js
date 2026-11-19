@@ -19,22 +19,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=99';
-import { getBerryStrength } from './berryData.js?v=99';
+} from './calculator.js?v=100';
+import { getBerryStrength } from './berryData.js?v=100';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=99';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=99';
+} from './pokemonData.js?v=100';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=100';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=99';
-import { getVal } from './excelParser.js?v=99';
+} from './eventPlanner.js?v=100';
+import { getVal } from './excelParser.js?v=100';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -606,7 +606,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
         const minusTable = [0, 8, 10, 13, 17, 23, 30, 35];
         energyVal = minusTable[Math.min(7, Math.max(1, pass1SkillLvl))] || 30;
       } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
-        const hpTable = [0, 10, 12, 14, 16, 18, 22];
+        const hpTable = [0, 6, 8, 10, 13, 17, 22];
         energyVal = hpTable[Math.min(6, Math.max(1, pass1SkillLvl))] || 22;
       } else if (cleanName === 'Nuzzle' || cleanName.includes('Nuzzle')) {
         const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
@@ -647,7 +647,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
         const bankLvl = isMaxSkillInvestment ? 6 : Math.min(6, 1 + evos + seeds + skillLevelBonus);
         let bankE = getOptComponentValue(energyComp, bankLvl) || 18;
         if (cleanName.includes('Heal Pulse')) {
-          const hpTable = [0, 10, 12, 14, 16, 18, 22];
+          const hpTable = [0, 6, 8, 10, 13, 17, 22];
           bankE = (hpTable[bankLvl] || 22) * (2 / 5);
         } else if (cleanName.includes('Nuzzle')) {
           const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
@@ -780,7 +780,10 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     floatBuffer[fOffset + 68] = skillCopySoloVal;
     for (let h = 0; h <= 5; h++) floatBuffer[fOffset + 69 + h] = pass1BaseHelps[h] * actualSkillRate;
     floatBuffer[fOffset + 75] = pass1BankContribution;
-    floatBuffer[fOffset + 76] = (skillCode === SKILL_CODE.BERRY_BURST_LATIOS) ? (baseDracoExtraSelf * berryEffMult) : 0;
+    const dracoLvlExtra = (dracoDuoBonus?.extraSelfBerriesByLevel?.[String(Math.min(6, Math.max(1, finalSkillLvl)))] !== undefined)
+      ? Number(dracoDuoBonus.extraSelfBerriesByLevel[String(Math.min(6, Math.max(1, finalSkillLvl)))])
+      : baseDracoExtraSelf;
+    floatBuffer[fOffset + 76] = (skillCode === SKILL_CODE.BERRY_BURST_LATIOS) ? (dracoLvlExtra * berryEffMult) : 0;
     const plusExtraTbl = [0, 6, 7, 9, 10, 12, 13, 14];
     const ingEffMult = getComponentEffectMultiplier(monEvent?.skillEffectMults, 'ingredients');
     floatBuffer[fOffset + 77] = (skillCode === SKILL_CODE.PLUS)

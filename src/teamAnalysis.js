@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=99';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=99';
-import { getBerryStrength } from './berryData.js?v=99';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=99';
-import { renderIcon } from './icons.js?v=99';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=99';
+} from './calculator.js?v=100';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=100';
+import { getBerryStrength } from './berryData.js?v=100';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=100';
+import { renderIcon } from './icons.js?v=100';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=100';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=99';
+} from './eventPlanner.js?v=100';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -387,7 +387,7 @@ export function simulateTeam(teamSlots, options = {}) {
       const minusEnergyTbl = [0, 8, 10, 13, 17, 23, 30, 35];
       energyVal = minusEnergyTbl[Math.min(7, Math.max(1, effSkillLvl))] || 30;
     } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
-      const hpTable = [0, 10, 12, 14, 16, 18, 22];
+      const hpTable = [0, 6, 8, 10, 13, 17, 22];
       energyVal = hpTable[Math.min(6, Math.max(1, effSkillLvl))] || 22;
     } else if (cleanName === 'Nuzzle' || cleanName.includes('Nuzzle')) {
       const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
@@ -454,7 +454,7 @@ export function simulateTeam(teamSlots, options = {}) {
       const bankLvl = isMaxSkillInvestment ? 6 : Math.min(6, 1 + cfg.evos + cfg.seeds + sSkillLvlBonus);
       let eVal = getComponentValue(energyComp, bankLvl) || 18;
       if (cleanName.includes('Heal Pulse')) {
-        const hpTable = [0, 10, 12, 14, 16, 18, 22];
+        const hpTable = [0, 6, 8, 10, 13, 17, 22];
         eVal = (hpTable[bankLvl] || 22) * (2 / 5);
       } else if (cleanName.includes('Nuzzle')) {
         const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
@@ -812,7 +812,7 @@ export function simulateTeam(teamSlots, options = {}) {
       const cheerTable = [0, 12, 15, 20, 25, 33, 44];
       const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
       const minusEnergyTable = [0, 8, 10, 13, 17, 23, 30, 35];
-      const healPulseEnergyTable = [0, 10, 12, 14, 16, 18, 22];
+      const healPulseEnergyTable = [0, 6, 8, 10, 13, 17, 22];
       let baseE = (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse'))
         ? (healPulseEnergyTable[Math.min(6, Math.max(1, finalSkillLvl))] || 22)
         : (cleanSkillName === 'Nuzzle' || cleanSkillName.includes('Nuzzle')
@@ -1205,7 +1205,7 @@ export function simulateTeam(teamSlots, options = {}) {
 
       dailySkillStrength += totalExtraStr;
       if (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse')) {
-        const healPulseEnergyTable = [0, 10, 12, 14, 16, 18, 22];
+        const healPulseEnergyTable = [0, 6, 8, 10, 13, 17, 22];
         const perTargetE = (healPulseEnergyTable[Math.min(6, Math.max(1, finalSkillLvl))] || 22) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
         const otherTargets = activeMembersBase.filter((om, oIdx) => om && oIdx !== idx);
         const targetPool = otherTargets.length >= 2 ? otherTargets.slice(0, 2) : activeMembersBase.filter(Boolean).slice(0, 2);
@@ -1258,7 +1258,7 @@ export function simulateTeam(teamSlots, options = {}) {
       if (energyComp) {
         const cheerTable = [0, 12, 15, 20, 25, 33, 44];
         const nuzzleTable = [0, 9, 12, 16, 20, 27, 35];
-        const healPulseEnergyTable = [0, 10, 12, 14, 16, 18, 22];
+        const healPulseEnergyTable = [0, 6, 8, 10, 13, 17, 22];
         const baseE = (cleanSkillName === 'Heal Pulse' || cleanSkillName.includes('Heal Pulse'))
           ? (healPulseEnergyTable[Math.min(6, Math.max(1, finalSkillLvl))] || 22) * 2
           : (cleanSkillName.includes('Nuzzle')
