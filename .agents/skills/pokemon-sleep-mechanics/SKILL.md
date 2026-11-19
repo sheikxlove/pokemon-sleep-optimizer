@@ -67,11 +67,11 @@ $$\text{RawSleepRecovery} = \text{SleepScore} \times \text{NatureEnergyMult} \ti
   - Only the individual helper with `Energy Recovery Bonus (ERB)` unlocked on itself (`selfHasERB === true`) wakes at **`105%` Energy**.
   - All other teammates without `ERB` on themselves are capped at **`100%` Energy**.
   - `ERB` **never** injects daytime healing during waking simulation.
-- **`-Energy Recovery` Natures (`Lonely`, `Mild`, `Hasty`, `Gentle` = `0.88x`)**:
+- **`-Energy Recovery` Natures (`Lonely`, `Mild`, `Hasty`, `Gentle` = `0.88x`, `-12%`)**:
   - With `0x ERB` on the team: **`88%` morning wake Energy**.
   - With `>= 1x ERB` on a teammate: `88 * 1.14 = 100.32%` -> capped at **`100%`** (or **`105%`** if the `-Energy` helper itself holds `ERB`).
-- **`+Energy Recovery` Natures (`Bold`, `Modest`, `Calm`, `Timid` = `1.18x`)**:
-  - Multiplies all active daytime skill heals (`E4E`, `Lunar Blessing`, `Berry Juice`, `Heal Pulse`, `Energizing Cheer`, `Nuzzle`, `Charge Energy`, `Moonlight`, paired `Minus`) by `1.18x` (`0.88x` for `-Energy` natures).
+- **`+Energy Recovery` Natures (`Bold`, `Impish`, `Lax`, `Relaxed` = `1.20x`, `+20%`)**:
+  - Multiplies sleep recovery and active daytime skill heals received by that helper (`E4E`, `Lunar Blessing`, `Berry Juice`, `Heal Pulse`, `Energizing Cheer`, `Nuzzle`, `Charge Energy`, `Moonlight`, paired `Minus`) by **`1.20x`** (**`0.88x`** for `-Energy` natures).
 
 ### Standard (Non-Event) 3-Meal Energy Recovery
 At Breakfast (`s = 8`), Lunch (`s = 40`), and Dinner (`s = 72`), every active helper recovers Energy based on its current Energy right before the meal:
@@ -90,8 +90,11 @@ At Breakfast (`s = 8`), Lunch (`s = 40`), and Dinner (`s = 72`), every active he
 
 $$\text{Frequency} = \text{BaseFreq} \times \left(1 - (\text{Level} - 1) \times 0.002\right) \times \text{NatureSpeedMult} \times \max\left(0.65,\; 1 - \text{SubskillSpeedBonus}\right) \div \text{GoodCampMult}$$
 
-- **Nature Speed**: `+Spd` (`Lonely`, `Adamant`, `Naughty`, `Brave`) = `0.90x` interval; `-Spd` (`Bold`, `Modest`, `Calm`, `Timid`) = `1.075x` interval.
-- **Nature Ing / Skill**: `+1.20x` / `-0.80x`.
+- **Nature Speed**: `+Spd` (`Lonely`, `Adamant`, `Naughty`, `Brave`) = `0.90x` interval (`+10%`); `-Spd` (`Bold`, `Modest`, `Calm`, `Timid`) = `1.075x` interval (`-7.5%`).
+- **Nature Ing / Skill**: `+20%` (`1.20x`) / `-20%` (`0.80x`).
+- **Nature Energy Recovery**: `+20%` (`1.20x`: `Bold`, `Impish`, `Lax`, `Relaxed`) / `-12%` (`0.88x`: `Lonely`, `Mild`, `Hasty`, `Gentle`).
+- **Nature EXP Gains**: `+18%` (`1.18x`: `Timid`, `Hasty`, `Jolly`, `Naive`) / `-18%` (`0.82x`: `Brave`, `Relaxed`, `Quiet`, `Sassy`).
+- **Subskill Unlock Levels (Canonical In-Game)**: Slots 1–5 unlock at **`Lv.10 / Lv.25 / Lv.50 / Lv.70 / Lv.80`** (changed from `75/100` to `70/80` in Version 3.6.0).
 - **Subskill Additive Stacks**:
   - **Speed**: `HSS` (`+7%`) + `HSM` (`+14%`) + team `Helping Bonus` (`+5%` per holder, up to `+25%`), capped at **`35%` total reduction (`0.65x` minimum interval multiplier)**.
   - **Ingredient Finder**: `IFS` (`+18%`) + `IFM` (`+36%`) = `+54%` (`1.54x`).

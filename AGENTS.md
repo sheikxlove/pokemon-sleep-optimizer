@@ -23,11 +23,13 @@ Any gameplay mechanic change MUST be applied in lockstep across all three simula
 - **Sleep Recovery, `Energy Recovery Bonus (ERB)` & `-Energy` Natures**:
   - `ERB` multiplies sleep recovery by `+14%` per holder (`1.14x`, `1.28x`, etc.) and never acts as daytime skill healing.
   - **Self `105%` vs. Team `100%` Wake Cap**: **Only the individual Pokemon with `ERB` unlocked on itself wakes up at `105%` Energy.** All other teammates are capped at **`100%`**.
-  - **`-Energy Recovery` Natures (`Lonely`, `Mild`, `Hasty`, `Gentle` = `0.88x`)**: Wake at **`88%` Energy** when the team has `0x ERB`. When at least 1 teammate has `ERB`, `88 * 1.14 = 100.32 -> 100%` (or `105%` if the `-Energy` helper itself holds `ERB`).
+  - **Energy Recovery Natures**: `+Energy Recovery` (`Bold`, `Impish`, `Lax`, `Relaxed`) = **`1.20x` (`+20%`)**; `-Energy Recovery` (`Lonely`, `Mild`, `Hasty`, `Gentle`) = **`0.88x` (`-12%`)** — wakes at **`88%` Energy** when the team has `0x ERB`, or `88 * 1.14 = 100.32 -> 100%` with teammate `ERB` (`105%` if self holds `ERB`).
 - **Standard (Non-Event) 3-Meal Energy Recovery**:
   - At each of the 3 daily meals (Breakfast `s=8`, Lunch `s=40`, Dinner `s=72`), every active helper recovers Energy based on its current Energy before the meal: `81–150%` = **`+1`**, `61–80%` = **`+2`**, `41–60%` = **`+3`**, `21–40%` = **`+4`**, `0–20%` = **`+5`** (plus `+5` when an Event Meal Energy bonus is active).
 
-## 4. Subskills, Cooking & Special Pokemon Team Rules
+## 4. Subskills, Natures, Cooking & Special Pokemon Team Rules
+- **Subskill Unlock Levels (Canonical In-Game)**: Slots 1–5 unlock at **`Lv.10 / Lv.25 / Lv.50 / Lv.70 / Lv.80`** (changed from `75/100` to `70/80` in Version 3.6.0).
+- **Nature Multipliers**: Speed `+10%` (`0.90x` interval) / `-7.5%` (`1.075x` interval); Ing & Skill `+20%` (`1.20x`) / `-20%` (`0.80x`); Energy Recovery `+20%` (`1.20x`) / `-12%` (`0.88x`); EXP Gains `+18%` (`1.18x`) / `-18%` (`0.82x`).
 - **Speed Subskill Cap**: `HSS` (`+7%`), `HSM` (`+14%`), and team `Helping Bonus (HB)` (`+5%` per holder) stack additively up to a hard cap of **`35%` speed reduction (`0.65x` minimum interval multiplier)**.
 - **Base Pot Capacity**: Adjustable from **`21` to `87`** ingredients per meal (default max **`87`**, i.e., `261` base daily slots across 3 meals), before Good Camp (`1.5x`), `Cooking Power-Up S`, or Event multipliers/flat bonuses.
 - **Weekly Dish Categories & Recipe Level 70**: Must support **`All Dishes` (`ALL`)**, **`Curries` (`Curry`)**, **`Salads` (`Salad`)**, and **`Desserts` (`Dessert`)** in both Team Analysis and Auto Team Generator. Dish recipe bonus varies from dish to dish (`recipes.js` `basePower`), and **Max Recipe Level is `70`** (use each recipe's stored `basePower` / `maxPower` from `recipes.js`; never invent or hardcode unverified intermediate per-level recipe multipliers).
