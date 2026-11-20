@@ -5968,8 +5968,21 @@ main {
   .eval-form-columns,
   .eval-grid,
   .add-mon-form-columns {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .add-mon-form-columns > div,
+  .add-mon-form-columns > div > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #add-mon-modal .ing-slot-box {
+    min-width: 0 !important;
   }
 
   .add-mon-preview-grid {
@@ -19069,6 +19082,24 @@ padding: 1px 5px;
   border-color: #fca5a5 !important;
 }
 
+.mob-front-meal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+}
+
+.opt-label-mobile {
+  display: none;
+}
+
+.opt-pill-icon-lg {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
 @media (max-width: 767px) {
   #benchmark-projection-banner {
     top: calc(54px + env(safe-area-inset-top, 0px)) !important;
@@ -19086,5 +19117,71 @@ padding: 1px 5px;
     min-width: 28px !important;
     min-height: 28px !important;
     padding: 5px !important;
+  }
+
+  .opt-label-desktop {
+    display: none !important;
+  }
+
+  .opt-label-mobile {
+    display: inline !important;
+    font-weight: 800;
+  }
+
+  .opt-pill-icon-lg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  .eval-island-meal-row {
+    display: none !important;
+  }
+
+  .inv-ing-chip[data-ing]:not([data-ing="ALL"]) span {
+    display: none !important;
+  }
+
+  .inv-ing-chip[data-ing]:not([data-ing="ALL"]) {
+    padding: 6px !important;
+    min-width: 38px;
+    justify-content: center;
+  }
+
+  .inv-ing-chip-icon {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  #add-mon-modal {
+    z-index: 10040 !important;
+  }
+
+  #add-mon-modal > .modal-content {
+    max-height: 92vh !important;
+  }
+
+  #add-mon-modal .add-mon-live-preview-bar {
+    padding: 6px 8px !important;
+    margin-bottom: 8px !important;
+  }
+
+  #add-mon-modal input,
+  #add-mon-modal select {
+    min-height: 38px;
+    font-size: 0.9rem !important;
+    box-sizing: border-box;
+  }
+
+  #add-mon-modal .evo-btn,
+  #add-mon-modal .seed-btn {
+    min-width: 34px;
+    min-height: 34px;
+    font-weight: 700;
+  }
+
+  #add-mon-modal #save-new-mon-btn {
+    min-height: 44px;
+    font-size: 1rem !important;
+    font-weight: 800;
   }
 }

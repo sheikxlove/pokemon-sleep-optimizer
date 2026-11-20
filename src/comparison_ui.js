@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=105';
+} from './comparison.js?v=106';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=105';
+} from './state.js?v=106';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=105';
-import { renderIcon } from './icons.js?v=105';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=105';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=106';
+import { renderIcon } from './icons.js?v=106';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=106';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=105';
+} from './eventPlanner.js?v=106';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 
@@ -647,7 +647,7 @@ export function renderComparisonTab() {
         const focusShort = compState.focusMode === 'specificIngredient'
             ? `<img src="assets/ingredients/${slugify(analysis.focusIngredient || 'Fancy Apple')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> ${analysis.focusIngredient}`
             : (compState.focusMode === 'berryOutput' ? 'Berry' : (compState.focusMode === 'mainSkill' ? 'Skill' : 'Strength'));
-        mobCtxPill.innerHTML = `${focusShort} • ${compState.island} (+${compState.areaBonus}%)`;
+        mobCtxPill.innerHTML = `Output: ${focusShort}`;
     }
 
     renderMobileCompSlotBar(analysis, grid);

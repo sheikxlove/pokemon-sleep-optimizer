@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=105';
-import { renderIcon } from './icons.js?v=105';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=105';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=105';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=105';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=106';
+import { renderIcon } from './icons.js?v=106';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=106';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=106';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=106';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -922,7 +922,7 @@ export function initPokedexTab() {
   if (typeBar) {
     let typeHtml = `
       <button type="button" class="pokedex-type-pill active" data-type="ALL">
-        <span>All Types</span>
+        <span>All Berries</span>
       </button>
     `;
     TYPE_LIST.forEach(typeName => {
@@ -930,9 +930,9 @@ export function initPokedexTab() {
       const berrySlug = slugify(berryName || 'sitrus');
       const color = POKEMON_TYPES[typeName] || '#64748b';
       typeHtml += `
-        <button type="button" class="pokedex-type-pill" data-type="${typeName}" style="--pill-color:${color};" title="Filter by ${typeName} Type (${berryName} Berry)">
+        <button type="button" class="pokedex-type-pill" data-type="${typeName}" style="--pill-color:${color};" title="Filter by ${berryName} Berry">
           <img src="assets/items/${berrySlug}berry.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'" />
-          <span>${typeName}</span>
+          <span>${berryName}</span>
         </button>
       `;
     });

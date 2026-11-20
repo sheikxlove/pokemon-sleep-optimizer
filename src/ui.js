@@ -63,21 +63,21 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=105';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=105';
+} from './state.js?v=106';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=106';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=105';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=105";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=105";
-import { renderIcon } from './icons.js?v=105';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=105';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=105';
-import { renderComparisonTab } from './comparison_ui.js?v=105';
-import { renderPokedexTab } from './pokedex_ui.js?v=105';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=105';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=105';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=105';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=105';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=106';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=106";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=106";
+import { renderIcon } from './icons.js?v=106';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=106';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=106';
+import { renderComparisonTab } from './comparison_ui.js?v=106';
+import { renderPokedexTab } from './pokedex_ui.js?v=106';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=106';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=106';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=106';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=106';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +87,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=105';
+} from './rosterFilters.js?v=106';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,

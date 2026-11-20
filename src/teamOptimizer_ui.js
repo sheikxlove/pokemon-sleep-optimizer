@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=105';
+} from './teamOptimizer.js?v=106';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,13 +19,13 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=105';
+} from './weeklyOptimizer.js?v=106';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=105';
+} from './excelParser.js?v=106';
 import {
   ISLAND_DB,
   currentIsland,
@@ -37,21 +37,21 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=105';
-import { getPokemonStats } from './pokemonData.js?v=105';
-import { renderIcon } from './icons.js?v=105';
-import { escapeHtml, recipeSlugify } from './ui.js?v=105';
+} from './state.js?v=106';
+import { getPokemonStats } from './pokemonData.js?v=106';
+import { renderIcon } from './icons.js?v=106';
+import { escapeHtml, recipeSlugify } from './ui.js?v=106';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=105';
-import { simulateTeam } from './teamAnalysis.js?v=105';
+} from './teamAnalysis_ui.js?v=106';
+import { simulateTeam } from './teamAnalysis.js?v=106';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=105';
+} from './eventPlanner.js?v=106';
 
 // Local UI state for Optimizer (Static + Weekly Swap Planner)
 let optState = {
@@ -597,16 +597,18 @@ export function renderTeamOptimizer() {
             <button type="button" class="pill-switch pill-max-skills has-large-icon ${isMaxSkillInvestment ? 'active' : ''}" id="opt-pill-max-skills" title="Project main skill at natural maximum skill level across all helpers">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label">
-                <img src="assets/main_skill_seed.png" style="width:30px;height:30px;object-fit:contain;" class="pill-label-icon" alt="Max Skill Seeds" onerror="this.style.display='none'"/>
-                Max Skill Seeds
+                <img src="assets/main_skill_seed.png" class="pill-label-icon opt-pill-icon-lg" alt="Max Skill Seeds" onerror="this.style.display='none'"/>
+                <span class="opt-label-desktop">Max Skill Seeds</span>
+                <span class="opt-label-mobile">MAX</span>
               </span>
             </button>
 
             <button type="button" class="pill-switch pill-good-camp has-large-icon ${isCamp ? 'active' : ''}" id="opt-pill-good-camp" title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label">
-                <img src="assets/good_camp_ticket.png" style="width:30px;height:30px;object-fit:contain;" class="pill-label-icon" alt="Good Camp" onerror="this.src='assets/items/apple.png'"/>
-                Good Camp
+                <img src="assets/good_camp_ticket.png" class="pill-label-icon opt-pill-icon-lg" alt="Good Camp Ticket" onerror="this.src='assets/items/apple.png'"/>
+                <span class="opt-label-desktop">Good Camp</span>
+                <span class="opt-label-mobile">GCT</span>
               </span>
             </button>
 
@@ -627,30 +629,32 @@ export function renderTeamOptimizer() {
           </div>
         </div>
 
-        <!-- ROW 2: Target Island + Expert Bonus + Dish Category + Pot + Pin/Exclude -->
+        <!-- ROW 2: Target Island (with nested Expert Bonus on Expert Islands) + Dish Category + Pot + Pin/Exclude -->
         <div class="dashboard-ctrl-row-2">
-          <div class="ctrl-subgroup island-subgroup">
-            <span class="ctrl-row-label">Target Island:</span>
-            <div id="opt-island-trigger-card" class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('team-optimizer-tab')">
-              <img class="compact-island-art active-island-art" src="${artUrl}" alt="${targetIsland}" onerror="this.onerror=null; this.src='assets/Islands/Greengrass_Isle.png'" />
-              <div class="island-info">
-                <span class="active-island-name">${targetIsland} (+${targetBonus}%)</span>
-                <div class="island-berry-slots">
-                  ${(expertCtx.favBerries || effectiveFavBerries).map(b => `<span class="island-berry-pill" title="${b} Berry"><img src="assets/berries/${slugify(b)}.png" alt="${b}"><span>${b}</span></span>`).join('')}
+          <div class="ctrl-subgroup island-subgroup" style="flex-wrap:wrap; align-items:flex-start; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="ctrl-row-label">Target Island:</span>
+              <div id="opt-island-trigger-card" class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('team-optimizer-tab')">
+                <img class="compact-island-art active-island-art" src="${artUrl}" alt="${targetIsland}" onerror="this.onerror=null; this.src='assets/Islands/Greengrass_Isle.png'" />
+                <div class="island-info">
+                  <span class="active-island-name">${targetIsland} (+${targetBonus}%)</span>
+                  <div class="island-berry-slots">
+                    ${(expertCtx.favBerries || effectiveFavBerries).map(b => `<span class="island-berry-pill" title="${b} Berry"><img src="assets/berries/${slugify(b)}.png" alt="${b}"><span>${b}</span></span>`).join('')}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div class="ctrl-subgroup expert-bonus-subgroup" style="gap:6px;">
-            <span class="ctrl-row-label">EXPERT BONUS:</span>
-            <div class="toggle-group mini-toggles expert-bonus-pills" id="opt-expert-bonus-pills">
-              <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'none' ? 'active' : ''}" data-expert="none" aria-pressed="${optState.expertBonus === 'none'}">None</button>
-              <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'berry' ? 'active' : ''}" data-expert="berry" aria-pressed="${optState.expertBonus === 'berry'}"><img src="assets/berries/oran.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Berry (2.4x)</button>
-              <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'ingredient' ? 'active' : ''}" data-expert="ingredient" aria-pressed="${optState.expertBonus === 'ingredient'}"><img src="assets/ingredients/fancyapple.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Ingredient (+1/+2)</button>
-              <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'skill' ? 'active' : ''}" data-expert="skill" aria-pressed="${optState.expertBonus === 'skill'}"><img src="assets/main_skill_seed.png" style="width:18px;height:18px;object-fit:contain;" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Skill (1.25x)</button>
-            </div>
-            <span class="opt-expert-status" id="opt-expert-status">${renderExpertStatusText(expertCtx)}</span>
+            ${expertCtx.isExpertMode ? `
+            <div class="expert-bonus-nested" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding-top:4px; border-top:1px dashed #cbd5e1; width:100%;">
+              <span class="ctrl-row-label">EXPERT BONUS:</span>
+              <div class="toggle-group mini-toggles expert-bonus-pills" id="opt-expert-bonus-pills">
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'none' ? 'active' : ''}" data-expert="none" aria-pressed="${optState.expertBonus === 'none'}">None</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'berry' ? 'active' : ''}" data-expert="berry" aria-pressed="${optState.expertBonus === 'berry'}"><img src="assets/berries/oran.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Berry (2.4x)</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'ingredient' ? 'active' : ''}" data-expert="ingredient" aria-pressed="${optState.expertBonus === 'ingredient'}"><img src="assets/ingredients/fancyapple.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Ingredient (+1/+2)</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'skill' ? 'active' : ''}" data-expert="skill" aria-pressed="${optState.expertBonus === 'skill'}"><img src="assets/main_skill_seed.png" style="width:18px;height:18px;object-fit:contain;" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Skill (1.25x)</button>
+              </div>
+              <span class="opt-expert-status" id="opt-expert-status">${renderExpertStatusText(expertCtx)}</span>
+            </div>` : ''}
           </div>
 
           <div class="ctrl-subgroup" style="gap:6px;">

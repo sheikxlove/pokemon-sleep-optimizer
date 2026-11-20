@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=105" />
+  <link rel="stylesheet" href="styles.css?v=106" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=105"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=105"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=105"></script>
+  <script type="module" src="src/icons.js?v=106"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=106"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=106"></script>
 </head>
 
 <body>
@@ -348,7 +348,7 @@
           </div>
 
           <!-- Front-Screen Active Meal Plan & Abbreviated Icon-First Toggles Bar -->
-          <div class="mob-front-meal-row flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="mob-front-meal-row flex items-center justify-start gap-1.5 flex-wrap">
             <div class="mob-meal-pill-group">
               <button type="button" id="btn-quick-meal"
                 class="mob-quick-pill mob-meal-trigger"
@@ -363,7 +363,7 @@
                 <span>Meals</span>
               </button>
               <button type="button" id="mob-quick-meal-clear" class="mob-meal-clear-x" style="display:none;"
-                onclick="event.stopPropagation(); window.clearAllMeals && window.clearAllMeals();" title="Clear planned meals" aria-label="Clear planned meals">&times;</button>
+                onclick="event.stopPropagation(); window.clearAllPlannedMeals && window.clearAllPlannedMeals();" title="Clear planned meals" aria-label="Clear planned meals">&times;</button>
             </div>
             <button type="button" id="toggle-max-seeds"
               class="toggle-max-seeds-btn mob-quick-pill"
@@ -1090,7 +1090,7 @@
         <!-- Mobile Top Bar & Quick Slot Selector -->
         <div class="team-mobile-topbar comp-mobile-topbar mob-only-flex">
           <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-wrap:nowrap;">
-            <button type="button" id="comp-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.openIslandModal('comparison-tab')" title="Tap to change Island &amp; Area Bonus">Strength • Greengrass (+0%)</button>
+            <button type="button" id="comp-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.toggleMobileCompControls()" title="Tap to configure Comparison Focus &amp; Settings">Output: Strength</button>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
               <button type="button" id="comp-mobile-add-slot-btn" class="mobile-drawer-toggle-btn" onclick="window.addCompSlot && window.addCompSlot()">+ Slot</button>
               <button type="button" id="comp-mobile-settings-toggle" class="mobile-drawer-toggle-btn"
@@ -1466,7 +1466,7 @@
       <div id="evaluator-event-banner" class="tab-event-status-banner" style="display: none;"></div>
 
       <div class="evaluator-container" style="flex-direction: column; gap: 14px;">
-        <div class="dashboard-ctrl-row-2">
+        <div class="dashboard-ctrl-row-2 eval-island-meal-row">
           <div class="ctrl-subgroup island-subgroup">
             <span class="ctrl-row-label">Target Island:</span>
             <div id="eval-island-trigger-card" class="trigger-card compact-island-card island-trigger-card"
@@ -2022,7 +2022,7 @@
 
   </main>
 
-  <div id="add-mon-modal" class="modal-overlay" style="display: none; z-index:9999;"
+  <div id="add-mon-modal" class="modal-overlay" style="display: none; z-index:10040;"
     onclick="if(event.target===this) closeAddMonModal()">
     <div class="modal-content"
       style="max-width: 1050px; width: 95%; max-height: 90vh; display: flex; flex-direction: column;">
@@ -2609,9 +2609,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=105"></script>
-  <script src="candies.js?v=105"></script>
-  <script type="module" src="src/main.js?v=105"></script>
+  <script src="recipes.js?v=106"></script>
+  <script src="candies.js?v=106"></script>
+  <script type="module" src="src/main.js?v=106"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
