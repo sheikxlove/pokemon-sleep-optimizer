@@ -17592,3 +17592,774 @@ padding: 1px 5px;
     padding: 16px !important;
   }
 }
+
+/* ============================================================================
+ * AUTO TEAM GENERATOR v2 & 7-DAY WEEKLY SWAP PLANNER STYLES
+ * ============================================================================ */
+
+.opt-mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.opt-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.opt-mode-tab:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.opt-mode-tab.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.opt-strategy-row,
+.opt-weekly-config-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.opt-weekly-config-row {
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border-color: #bfdbfe;
+}
+
+.opt-select-input {
+  height: 28px;
+  padding: 2px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  max-width: 230px;
+}
+
+.opt-rank-badge.rank-archetype {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+  color: #ffffff;
+}
+
+.opt-breakdown-chip.shards {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.opt-constraint-chip.day-pin {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #a5b4fc;
+}
+
+/* Monday Starting Bag Manual Editor */
+.opt-startbag-panel {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.opt-startbag-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  color: #1e293b;
+}
+
+.opt-startbag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 6px;
+}
+
+.opt-startbag-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 0.72rem;
+}
+
+.opt-startbag-item img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-startbag-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #334155;
+}
+
+.opt-startbag-input {
+  width: 48px;
+  height: 24px;
+  padding: 1px 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Weekly Hero Summary Banner */
+.weekly-hero-banner {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+  color: #f8fafc;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+}
+
+.weekly-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.weekly-hero-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  margin-bottom: 4px;
+}
+
+.weekly-hero-total-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.weekly-hero-total-val {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.weekly-hero-total-val small {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.weekly-gain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.weekly-gain-pill.positive {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.weekly-gain-pill.neutral {
+  background: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.weekly-prep-gain-row {
+  margin-top: 7px;
+}
+
+.weekly-prep-gain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 0.75rem;
+}
+
+.weekly-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.opt-export-sessions-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #60a5fa;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.opt-export-sessions-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.weekly-export-toast {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.weekly-hero-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.weekly-meta-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.11);
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Box-Realistic Sunday Night Prep Shopping List Card */
+.weekly-prep-card {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.weekly-prep-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: #78350f;
+  font-size: 0.84rem;
+}
+
+.weekly-prep-sub {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #92400e;
+  margin-top: 2px;
+}
+
+.weekly-prep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.weekly-prep-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  background: #ffffff;
+  border: 1px solid #f59e0b;
+  border-radius: 9px;
+}
+
+.weekly-prep-chip img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.weekly-prep-chip-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.weekly-prep-chip-info strong {
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.weekly-prep-chip-info span {
+  font-size: 0.67rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* Mon -> Sun Timeline Day Cards */
+.weekly-timeline-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.weekly-day-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.weekly-day-card.is-sunday {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 35%);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.14);
+}
+
+.weekly-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.weekly-day-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.weekly-day-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.weekly-day-badge.sun {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+
+.weekly-sunday-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.weekly-swap-count-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.weekly-swap-count-pill.swapped {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.weekly-zone-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.weekly-carry-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.weekly-day-score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.weekly-day-total {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.weekly-day-sub {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.weekly-day-members {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.weekly-mon-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  text-align: center;
+  min-width: 0;
+}
+
+.weekly-mon-tile.swapped-in {
+  background: #f0fdf4;
+  border-color: #4ade80;
+}
+
+.weekly-mon-tile.day-pinned {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.25);
+}
+
+.weekly-mon-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 3px;
+}
+
+.weekly-mon-sprite {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.weekly-in-badge {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.weekly-day-pin-btn {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.6rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.weekly-day-pin-btn:hover:not(:disabled) {
+  border-color: #4f46e5;
+  color: #4f46e5;
+}
+
+.weekly-day-pin-btn.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.weekly-mon-name {
+  width: 100%;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-mon-spec {
+  width: 100%;
+  font-size: 0.66rem;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-mon-energy {
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 800;
+}
+
+.weekly-mon-energy.high {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.weekly-mon-energy.mid {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.weekly-mon-energy.low {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.weekly-swap-out-note {
+  margin-top: 7px;
+  padding: 4px 9px;
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.weekly-day-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.weekly-meals-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.weekly-meal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 0.71rem;
+  color: #1e293b;
+}
+
+.weekly-meal-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.weekly-meal-chip small {
+  color: #b45309;
+  font-weight: 800;
+  font-size: 0.66rem;
+}
+
+.weekly-bag-and-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weekly-bag-snapshot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.71rem;
+  color: #475569;
+}
+
+.weekly-bag-minis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.weekly-bag-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  background: #f1f5f9;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.weekly-bag-mini-chip img {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+}
+
+.opt-load-day-btn {
+  padding: 5px 11px;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.opt-load-day-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .opt-mode-switcher {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .opt-mode-tab {
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.2;
+    min-width: 0;
+    padding: 7px 6px;
+    font-size: 0.71rem;
+  }
+
+  .opt-strategy-row,
+  .opt-weekly-config-row {
+    padding: 8px 9px;
+    gap: 8px;
+  }
+
+  .opt-select-input {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .weekly-hero-banner {
+    padding: 12px;
+  }
+
+  .weekly-hero-total-val {
+    font-size: 1.25rem;
+  }
+
+  .weekly-hero-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .opt-export-sessions-btn {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .weekly-day-members {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .weekly-day-score-wrap {
+    align-items: flex-start;
+  }
+
+  .weekly-bag-and-action {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .opt-load-day-btn {
+    width: 100%;
+    text-align: center;
+  }
+}

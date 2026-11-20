@@ -25,21 +25,21 @@ import {
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs
-} from './state.js?v=103';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=103';
-import { getPokemonStats } from './pokemonData.js?v=103';
-import { BERRY_DATA } from './berryData.js?v=103';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=103';
+} from './state.js?v=104';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=104';
+import { getPokemonStats } from './pokemonData.js?v=104';
+import { BERRY_DATA } from './berryData.js?v=104';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=104';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=103';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=103';
-import { recipeSlugify, escapeHtml } from './ui.js?v=103';
-import { renderIcon } from './icons.js?v=103';
+} from './eventPlanner.js?v=104';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=104';
+import { recipeSlugify, escapeHtml } from './ui.js?v=104';
+import { renderIcon } from './icons.js?v=104';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY

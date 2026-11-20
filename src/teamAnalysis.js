@@ -8,6 +8,7 @@ import {
   calcIngRate,
   formatTime,
   calcProduction,
+  getAverageIngredientStrength,
   INGREDIENT_BASE_STRENGTH,
   BERRY_INFO,
   NATURE_SKILL_MULT,
@@ -15,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=103';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=103';
-import { getBerryStrength } from './berryData.js?v=103';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=103';
-import { renderIcon } from './icons.js?v=103';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=103';
+} from './calculator.js?v=104';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=104';
+import { getBerryStrength } from './berryData.js?v=104';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=104';
+import { renderIcon } from './icons.js?v=104';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=104';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=103';
+} from './eventPlanner.js?v=104';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -141,6 +142,176 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
  * - Generalized Event Bonus & Weekly Planner modifiers (Condition -> Effect)
  * - Daily vs. Weekly scaling
  */
+/**
+ * Exact Optimal 3-Meal Combination Solver (replaces myopic greedy 1-meal loop).
+ * Evaluates all feasible non-decreasing triples (0, 1, 2, or 3 recipes) from the top affordable
+ * recipes plus strictly pot-capped filler (including random Magnet/Present/Bulk Up filler that
+ * NEVER unlocks recipes). Shared 1:1 with teamOptimizer.js and weeklyOptimizer.js.
+ */
+export function solveOptimal3MealsForPool(
+  dailyPoolInput,
+  candidateRecipes,
+  dailyMaxPotSlots,
+  randomFillerQty = 0,
+  randomFillerBaseVal = getAverageIngredientStrength(''),
+  targetRecipe = null
+) {
+  const basePool = { ...(dailyPoolInput || {}) };
+  const affordable = [];
+  for (const rec of (candidateRecipes || [])) {
+    if (!rec || !rec.ingredients) continue;
+    let ok = true;
+    for (const [ingName, reqCount] of Object.entries(rec.ingredients)) {
+      if ((basePool[ingName] || 0) < reqCount) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
+      affordable.push({
+        rec,
+        power: rec.maxPower || Math.round((rec.basePower || 0) * 3.58),
+        entries: Object.entries(rec.ingredients),
+        reqSum: Object.values(rec.ingredients).reduce((s, n) => s + n, 0)
+      });
+    }
+  }
+
+  // Keep top 12 affordable recipes (always retaining targetRecipe if specified and affordable)
+  let topAff = affordable.slice(0, 12);
+  let targetAffIdx = -1;
+  if (targetRecipe && targetRecipe.name) {
+    targetAffIdx = topAff.findIndex(x => x.rec.name === targetRecipe.name);
+    if (targetAffIdx === -1) {
+      const found = affordable.find(x => x.rec.name === targetRecipe.name);
+      if (found) {
+        topAff.push(found);
+        targetAffIdx = topAff.length - 1;
+      }
+    }
+  }
+  const minTargetCooks = (targetRecipe && targetRecipe.name) ? Math.max(1, Math.min(3, Number(targetRecipe.minCooksPerDay) || 1)) : 0;
+
+  const evalFiller = (poolState, remPot) => {
+    if (remPot <= 0) return { fillerPower: 0, fillerUsed: 0, randomFillerUsed: 0, fillerUsedMap: {} };
+    const items = [];
+    for (const [name, qty] of Object.entries(poolState)) {
+      if (qty > 0) items.push({ name, qty, baseVal: INGREDIENT_BASE_STRENGTH[name] || 90, isRandom: false });
+    }
+    if (randomFillerQty > 0) {
+      items.push({ name: '__RANDOM_FILLER__', qty: randomFillerQty, baseVal: randomFillerBaseVal, isRandom: true });
+    }
+    items.sort((a, b) => b.baseVal - a.baseVal);
+
+    let rem = remPot;
+    let fillerPower = 0;
+    let fillerUsed = 0;
+    let randomFillerUsed = 0;
+    const fillerUsedMap = {};
+    for (const item of items) {
+      if (rem <= 0) break;
+      const useAmt = Math.min(item.qty, rem);
+      fillerPower += useAmt * item.baseVal;
+      fillerUsed += useAmt;
+      rem -= useAmt;
+      if (item.isRandom) randomFillerUsed += useAmt;
+      else fillerUsedMap[item.name] = (fillerUsedMap[item.name] || 0) + useAmt;
+    }
+    return { fillerPower, fillerUsed, randomFillerUsed, fillerUsedMap };
+  };
+
+  let bestTotal = -1;
+  let bestCombo = [];
+
+  const testState = (poolState, combo, recPow, recIngUsed, targetCount) => {
+    if (minTargetCooks > 0 && targetCount < minTargetCooks) return;
+    const remPot = Math.max(0, dailyMaxPotSlots - recIngUsed);
+    const f = evalFiller(poolState, remPot);
+    const total = recPow + f.fillerPower;
+    if (total > bestTotal) {
+      bestTotal = total;
+      bestCombo = combo;
+    }
+  };
+
+  // Depth 0: 0 recipes (filler only)
+  testState(basePool, [], 0, 0, 0);
+
+  const canAfford = (poolState, item) => {
+    for (let i = 0; i < item.entries.length; i++) {
+      if ((poolState[item.entries[i][0]] || 0) < item.entries[i][1]) return false;
+    }
+    return true;
+  };
+  const applySub = (poolState, item) => {
+    for (let i = 0; i < item.entries.length; i++) poolState[item.entries[i][0]] -= item.entries[i][1];
+  };
+  const applyAdd = (poolState, item) => {
+    for (let i = 0; i < item.entries.length; i++) poolState[item.entries[i][0]] += item.entries[i][1];
+  };
+
+  const K = topAff.length;
+  const workPool = { ...basePool };
+
+  for (let a = 0; a < K; a++) {
+    const ra = topAff[a];
+    if (!canAfford(workPool, ra)) continue;
+    applySub(workPool, ra);
+    const tA = (a === targetAffIdx) ? 1 : 0;
+    testState(workPool, [ra], ra.power, ra.reqSum, tA);
+
+    for (let b = a; b < K; b++) {
+      const rb = topAff[b];
+      if (!canAfford(workPool, rb)) continue;
+      applySub(workPool, rb);
+      const tB = tA + ((b === targetAffIdx) ? 1 : 0);
+      testState(workPool, [ra, rb], ra.power + rb.power, ra.reqSum + rb.reqSum, tB);
+
+      for (let c = b; c < K; c++) {
+        const rc = topAff[c];
+        if (!canAfford(workPool, rc)) continue;
+        applySub(workPool, rc);
+        const tC = tB + ((c === targetAffIdx) ? 1 : 0);
+        testState(workPool, [ra, rb, rc], ra.power + rb.power + rc.power, ra.reqSum + rb.reqSum + rc.reqSum, tC);
+        applyAdd(workPool, rc);
+      }
+      applyAdd(workPool, rb);
+    }
+    applyAdd(workPool, ra);
+  }
+
+  // Reconstruct final exact maps for the winning combo
+  const finalPool = { ...basePool };
+  const recipeUsedMap = {};
+  const cookedRecipesList = [];
+  let recipeIngredientsUsed = 0;
+  let totalRecipePower = 0;
+  for (const item of bestCombo) {
+    for (const [ingName, reqCount] of item.entries) {
+      finalPool[ingName] = Math.max(0, (finalPool[ingName] || 0) - reqCount);
+      recipeUsedMap[ingName] = (recipeUsedMap[ingName] || 0) + reqCount;
+      recipeIngredientsUsed += reqCount;
+    }
+    totalRecipePower += item.power;
+    cookedRecipesList.push(item.rec);
+  }
+  const remPot = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+  const filler = evalFiller(finalPool, remPot);
+
+  return {
+    cookedRecipesList,
+    recipeUsedMap,
+    recipeIngredientsUsed,
+    totalRecipePower,
+    totalFillerPower: filler.fillerPower,
+    totalFillerUsed: filler.fillerUsed,
+    randomFillerUsed: filler.randomFillerUsed,
+    fillerUsedMap: filler.fillerUsedMap,
+    remainingPool: finalPool,
+    targetSatisfied: minTargetCooks === 0 || bestTotal >= 0
+  };
+}
+
 export function simulateTeam(teamSlots, options = {}) {
   const {
     island = "Greengrass Isle",
@@ -767,6 +938,8 @@ export function simulateTeam(teamSlots, options = {}) {
   const synergyIncomingMap = [[], [], [], [], []];
   const personalSkillStrArr = [0, 0, 0, 0, 0];
   const skillPanelDetailArr = [null, null, null, null, null];
+  const memberRandomFillerDaily = [0, 0, 0, 0, 0];
+  let teamRandomFillerDaily = 0;
   const pUnit = period === 'weekly' ? 'wk' : 'd';
 
   // Second pass on members: Calculate skill effects with live teammate resolution
@@ -1419,6 +1592,28 @@ export function simulateTeam(teamSlots, options = {}) {
       );
 
       dailySkillStrength = sim.dailySkillStrength || 0;
+
+      // 1:1 Engine Parity: Route skill-generated ingredients into pot-capped cooking instead of uncapped solo skillStrength
+      if (Array.isArray(sim.skillYields)) {
+        sim.skillYields.forEach(y => {
+          if (!y || y.type !== 'ingredients') return;
+          // A. Deterministic Draw Skills (Mawile, Crustle, Ribombee, Sandslash, Hawlucha, Honchkrow): feed exact pool into recipe unlocking
+          if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawShare > 0) {
+            if (cleanSkillName.includes('Plus') && !hasPlusMinusSynergy) return;
+            dailySkillStrength = Math.max(0, dailySkillStrength - (y.rawStr || 0));
+            y.drawPool.forEach(ingName => {
+              teamIngredientBasket[ingName] = (teamIngredientBasket[ingName] || 0) + (y.drawShare * periodMultiplier);
+              memberIngYields[ingName] = (memberIngYields[ingName] || 0) + y.drawShare;
+            });
+          }
+          // B. Random 20-Ingredient Skills (Ingredient Magnet S, Present, Bulk Up, Plus random base): strictly pot-capped filler (never unlocks recipes)
+          else if (!y.isDrawSkill && y.dailyYield > 0) {
+            dailySkillStrength = Math.max(0, dailySkillStrength - (y.rawStr || 0));
+            memberRandomFillerDaily[idx] += y.dailyYield;
+            teamRandomFillerDaily += y.dailyYield;
+          }
+        });
+      }
       personalDailySkillStr = dailySkillStrength;
 
       // Plus (Ingredient Magnet S) Pair Synergy Bonus: when 2+ Plus/Minus helpers are on the team,
@@ -1428,8 +1623,9 @@ export function simulateTeam(teamSlots, options = {}) {
         const extraPerProc = (plusExtraTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 13) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'ingredients');
         const extraDailySlotA = expectedSkills * extraPerProc;
         const slotAIngName = cfg.ingA || 'Rousing Coffee';
-        // Add paired Slot A ingredients to team basket (scored once in pot-capped cooking; do not double-count into skillStrength)
+        // Add paired Slot A ingredients to team basket & member yields (scored once in pot-capped cooking; do not double-count into skillStrength)
         teamIngredientBasket[slotAIngName] = (teamIngredientBasket[slotAIngName] || 0) + (extraDailySlotA * periodMultiplier);
+        memberIngYields[slotAIngName] = (memberIngYields[slotAIngName] || 0) + extraDailySlotA;
         if (sim.skillYields) {
           sim.skillYields.push({
             type: 'ingredients_plus_synergy',
@@ -1608,8 +1804,9 @@ export function simulateTeam(teamSlots, options = {}) {
   const effectivePotPerMeal = Math.round(basePot * campMultiplier * eventPotMultiplier);
   const dailyMaxPotSlots = (3 * effectivePotPerMeal) + Math.floor(totalTeamPotExpansion);
 
-  // Total daily ingredients produced
-  const totalDailyIngs = Object.values(teamIngredientBasket).reduce((sum, qty) => sum + (qty / periodMultiplier), 0);
+  // Total daily ingredients produced (direct + deterministic Draw + Plus Slot A + random Magnet/Present/Bulk Up filler)
+  const totalDailyIngs = Object.values(teamIngredientBasket).reduce((sum, qty) => sum + (qty / periodMultiplier), 0) + teamRandomFillerDaily;
+  const RANDOM_FILLER_BASE_VAL = getAverageIngredientStrength('');
 
   // Available recipes from database
   const allRecipes = (typeof window !== 'undefined' && window.RECIPES_DATA) ? window.RECIPES_DATA : [];
@@ -1631,8 +1828,12 @@ export function simulateTeam(teamSlots, options = {}) {
 
   let recipeIngredientsUsed = 0;
   let totalRecipePower = 0;
-  const recipeUsedMap = {};
-  const cookedRecipesList = [];
+  let totalFillerPower = 0;
+  let totalFillerUsed = 0;
+  let randomFillerUsed = 0;
+  let recipeUsedMap = {};
+  let fillerUsedMap = {};
+  let cookedRecipesList = [];
   const hasPlannedMeals = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
 
   if (hasPlannedMeals) {
@@ -1652,51 +1853,44 @@ export function simulateTeam(teamSlots, options = {}) {
         totalRecipePower += useAmt * baseVal * mult;
       }
     });
-  } else {
-    // Assign up to 3 daily meals from the candidate recipe pool
-    for (let meal = 1; meal <= 3; meal++) {
-      for (const rec of candidateRecipes) {
-        let canMake = true;
-        for (const [ingName, reqCount] of Object.entries(rec.ingredients || {})) {
-          if ((dailyPool[ingName] || 0) < reqCount) {
-            canMake = false;
-            break;
-          }
-        }
-        if (canMake) {
-          for (const [ingName, reqCount] of Object.entries(rec.ingredients || {})) {
-            dailyPool[ingName] -= reqCount;
-            recipeUsedMap[ingName] = (recipeUsedMap[ingName] || 0) + reqCount;
-            recipeIngredientsUsed += reqCount;
-          }
-          const power = rec.maxPower || Math.round((rec.basePower || 0) * 3.58);
-          totalRecipePower += power;
-          cookedRecipesList.push(rec);
-          break; // Best viable meal chosen for this slot
-        }
-      }
+
+    // Fill remaining pot space up to dailyMaxPotSlots (random Magnet/Present/Bulk Up strictly as pot filler)
+    let remainingPotSpace = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+    const surplusIngs = Object.entries(dailyPool)
+      .map(([name, qty]) => ({ name, qty, baseVal: INGREDIENT_BASE_STRENGTH[name] || 90, isRandom: false }))
+      .filter(item => item.qty > 0);
+    if (teamRandomFillerDaily > 0) {
+      surplusIngs.push({ name: '__RANDOM_FILLER__', qty: teamRandomFillerDaily, baseVal: RANDOM_FILLER_BASE_VAL, isRandom: true });
     }
-  }
+    surplusIngs.sort((a, b) => b.baseVal - a.baseVal);
 
-  // Fill Remaining Pot Space Only Up to dailyMaxPotSlots
-  let remainingPotSpace = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
-  let totalFillerPower = 0;
-  let totalFillerUsed = 0;
-  const fillerUsedMap = {};
-
-  // Sort leftover surplus by highest base ingredient value
-  const surplusIngs = Object.entries(dailyPool)
-    .map(([name, qty]) => ({ name, qty, baseVal: INGREDIENT_BASE_STRENGTH[name] || 90 }))
-    .filter(item => item.qty > 0)
-    .sort((a, b) => b.baseVal - a.baseVal);
-
-  for (const item of surplusIngs) {
-    if (remainingPotSpace <= 0) break;
-    const useAmt = Math.min(item.qty, remainingPotSpace);
-    totalFillerPower += useAmt * item.baseVal;
-    fillerUsedMap[item.name] = (fillerUsedMap[item.name] || 0) + useAmt;
-    totalFillerUsed += useAmt;
-    remainingPotSpace -= useAmt;
+    for (const item of surplusIngs) {
+      if (remainingPotSpace <= 0) break;
+      const useAmt = Math.min(item.qty, remainingPotSpace);
+      totalFillerPower += useAmt * item.baseVal;
+      if (item.isRandom) randomFillerUsed += useAmt;
+      else fillerUsedMap[item.name] = (fillerUsedMap[item.name] || 0) + useAmt;
+      totalFillerUsed += useAmt;
+      remainingPotSpace -= useAmt;
+    }
+  } else {
+    // Exact Optimal 3-Meal Combination Solver (1:1 parity with teamOptimizer.js)
+    const mealSol = solveOptimal3MealsForPool(
+      dailyPool,
+      candidateRecipes,
+      dailyMaxPotSlots,
+      teamRandomFillerDaily,
+      RANDOM_FILLER_BASE_VAL,
+      options.targetRecipe || null
+    );
+    cookedRecipesList = mealSol.cookedRecipesList;
+    recipeUsedMap = mealSol.recipeUsedMap;
+    recipeIngredientsUsed = mealSol.recipeIngredientsUsed;
+    totalRecipePower = mealSol.totalRecipePower;
+    totalFillerPower = mealSol.totalFillerPower;
+    totalFillerUsed = mealSol.totalFillerUsed;
+    randomFillerUsed = mealSol.randomFillerUsed;
+    fillerUsedMap = mealSol.fillerUsedMap;
   }
 
   const potUsed = recipeIngredientsUsed + totalFillerUsed;
@@ -1706,9 +1900,9 @@ export function simulateTeam(teamSlots, options = {}) {
   const totalDailyIngredientStrength = (totalRecipePower + totalFillerPower) * areaBonusMult * cookingMetrics.dishEvalMult;
   const scaledTotalTeamIngStr = Math.floor(totalDailyIngredientStrength * periodMultiplier);
 
-  // Distribute pot-capped ingredient strength back to each member
+  // Distribute pot-capped ingredient strength back to each member (incl. random Magnet/Present/Bulk Up pot filler share)
   let totalTeamPotValue = 0;
-  const memberPotValues = membersResult.map((m) => {
+  const memberPotValues = membersResult.map((m, mIdx) => {
     if (!m) return 0;
     let monPotVal = 0;
     (m.ingYields || []).forEach(({ name, amount }) => {
@@ -1723,6 +1917,10 @@ export function simulateTeam(teamSlots, options = {}) {
         monPotVal += monShareVal;
       }
     });
+    if (memberRandomFillerDaily[mIdx] > 0 && teamRandomFillerDaily > 0 && randomFillerUsed > 0) {
+      const usedShare = memberRandomFillerDaily[mIdx] * (randomFillerUsed / teamRandomFillerDaily);
+      monPotVal += usedShare * RANDOM_FILLER_BASE_VAL;
+    }
     totalTeamPotValue += monPotVal;
     return monPotVal;
   });

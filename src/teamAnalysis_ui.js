@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=103';
+import { simulateTeam } from './teamAnalysis.js?v=104';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=103';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=103';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=103';
-import { renderIcon } from './icons.js?v=103';
-import { calcProduction } from './calculator.js?v=103';
+} from './state.js?v=104';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=104';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=104';
+import { renderIcon } from './icons.js?v=104';
+import { calcProduction } from './calculator.js?v=104';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=103';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=103';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=103';
+} from './eventPlanner.js?v=104';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=104';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=104';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=103';
+} from './rosterFilters.js?v=104';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3191,9 +3191,89 @@ export function loadTeamIntoSandbox(teamResult) {
   }
   return true;
 }
+
+/**
+ * Exports a 7-day Weekly Swap Optimizer schedule as dedicated Team Sessions
+ * ("Weekly: Mon" .. "Weekly: Sun") without overwriting any existing custom user sessions.
+ */
+export function saveWeeklyScheduleAsTeamSessions(weeklyResult) {
+  if (!weeklyResult || !Array.isArray(weeklyResult.days) || weeklyResult.days.length === 0) {
+    return { savedCount: 0, sessionNames: [] };
+  }
+  ensureTeamSessionsInitialized();
+  syncActiveSessionFromState();
+
+  const st = weeklyResult.settings || {};
+  const targetIsland = (st.island && ISLAND_DB[st.island]) ? st.island : (teamState.island || 'Greengrass Isle');
+  const targetAreaBonus = st.areaBonus !== undefined && Number.isFinite(Number(st.areaBonus))
+    ? Math.max(0, Math.min(95, Number(st.areaBonus)))
+    : (teamState.areaBonus || 0);
+  const targetPot = st.basePotSize !== undefined && Number.isFinite(Number(st.basePotSize))
+    ? Math.max(21, Math.min(87, Number(st.basePotSize)))
+    : Math.max(21, Math.min(87, Number(teamState.basePotSize) || 87));
+  const targetCat = st.dishCategory || teamState.dishCategory || 'ALL';
+  const targetForceMax = st.forceMaxEnergy !== undefined ? !!st.forceMaxEnergy : !!teamState.forceMaxEnergy;
+
+  const savedNames = [];
+  const baseStamp = Date.now();
+
+  weeklyResult.days.forEach((day, idx) => {
+    const shortLabel = day.dayShort || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][idx] || `D${idx + 1}`;
+    const sessionName = `Weekly: ${shortLabel}`;
+    const members = Array.isArray(day.members) ? day.members : [];
+    const slots = [0, 1, 2, 3, 4].map(sIdx => {
+      const m = members[sIdx];
+      if (!m) return { monNickname: null, monId: null, overrideLevel: null };
+      return {
+        monNickname: getVal(m, 'Nickname') || getVal(m, 'Pokemon'),
+        monId: m.id || null,
+        overrideLevel: null
+      };
+    });
+    const previews = resolveSessionMembers(slots);
+    const plannedMeals = (day.meals || [])
+      .filter(m => m && m.name && m.name !== 'Mixed Dish')
+      .map((m, mIdx) => ({ slot: mIdx + 1, name: m.name }));
+
+    const existing = teamState.sessions.find(s => s.name === sessionName);
+    const payload = {
+      name: sessionName,
+      isWeeklyExport: true,
+      island: targetIsland,
+      areaBonus: targetAreaBonus,
+      basePotSize: targetPot,
+      dishCategory: targetCat,
+      slots,
+      forceMaxEnergy: targetForceMax,
+      eventConfig: JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig())),
+      plannedMeals,
+      dailyIngredients: [],
+      lastDailyStrength: Math.round(day.totalStr || 0),
+      lastWeeklyStrength: Math.round(weeklyResult.totalWeeklyStr || 0),
+      memberPreviews: previews,
+      previewSprites: previews.map(p => (p ? p.sprite : null))
+    };
+
+    if (existing) {
+      Object.assign(existing, payload);
+    } else {
+      teamState.sessions.push({
+        id: `weekly_${day.dayKey || idx}_${baseStamp}_${idx}`,
+        ...payload
+      });
+    }
+    savedNames.push(sessionName);
+  });
+
+  saveTeamState();
+  renderTeamSessionsStrip();
+  return { savedCount: savedNames.length, sessionNames: savedNames };
+}
+
 if (typeof window !== 'undefined') {
   window.loadTeamIntoSandbox = loadTeamIntoSandbox;
   window.loadGeneratedTeamIntoAnalysis = loadGeneratedTeamIntoAnalysis;
+  window.saveWeeklyScheduleAsTeamSessions = saveWeeklyScheduleAsTeamSessions;
 }
 
 function renderTeamEnergyStrategyBar() {
