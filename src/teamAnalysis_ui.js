@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=104';
+import { simulateTeam } from './teamAnalysis.js?v=105';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=104';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=104';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=104';
-import { renderIcon } from './icons.js?v=104';
-import { calcProduction } from './calculator.js?v=104';
+} from './state.js?v=105';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=105';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=105';
+import { renderIcon } from './icons.js?v=105';
+import { calcProduction } from './calculator.js?v=105';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=104';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=104';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=104';
+} from './eventPlanner.js?v=105';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=105';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=105';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=104';
+} from './rosterFilters.js?v=105';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -217,9 +217,16 @@ export function updateTeamIslandTriggerCard() {
     }
     berrySlotsEl.innerHTML = bHtml;
   }
+  if (typeof window !== 'undefined' && typeof window.syncMobileHeaderIslandPill === 'function') {
+    window.syncMobileHeaderIslandPill();
+  }
 }
 
 if (typeof window !== 'undefined') {
+  window.getActiveTeamIslandContext = () => ({
+    island: teamState.island || 'Greengrass Isle',
+    areaBonus: teamState.areaBonus || 0
+  });
   window.getTeamAnalysisIsland = () => teamState.island || "Greengrass Isle";
   window.setTeamAnalysisIsland = (islandName) => {
     if (ISLAND_DB[islandName]) {
@@ -2661,6 +2668,10 @@ function buildMobileTeamSlotHTML({
             <span class="ta-mob-out-lbl">OUTPUT</span>
             <span class="ta-mob-out-val">+${member.totalStrength.toLocaleString()} Str${pSuffix}</span>
           </div>
+          <div class="ta-mob-bis-row" style="font-size:0.68rem; color:#64748b; display:flex; justify-content:space-between; margin-bottom:2px;">
+            <span>${member.specialty || ''}</span>
+            <span><b>${member.berryPct.toFixed(0)}%</b> B &bull; <b>${member.ingPct.toFixed(0)}%</b> I &bull; <b>${member.skillPct.toFixed(0)}%</b> S</span>
+          </div>
           <div class="ta-mob-ratio-bar" title="Berry: ${member.berryPct.toFixed(0)}% | Ing: ${member.ingPct.toFixed(0)}% | Skill: ${member.skillPct.toFixed(0)}%">
             <div style="flex: 0 0 ${member.berryPct}%; background:#16a34a;"></div>
             <div style="flex: 0 0 ${member.ingPct}%; background:#f97316;"></div>
@@ -3515,6 +3526,13 @@ function updateTeamAggregateDock(sim) {
       return `<div style="width:${share}%; background:${col}; height:100%;" title="${nick}: ${share.toFixed(1)}%"></div>`;
     }).join('');
 
+    const shareLegendHtml = sim.members.map((m, idx) => m ? `
+      <span class="ta-mob-share-item" style="display:inline-flex;align-items:center;gap:4px;font-size:0.68rem;color:#334155;">
+        <span style="width:7px;height:7px;border-radius:50%;background:${slotColors[idx]};display:inline-block;"></span>
+        <span>${m.config.nickname} <b>${m.teamSharePct.toFixed(0)}%</b></span>
+      </span>
+    ` : '').join('');
+
     mobDock.innerHTML = `
       <div class="ta-mob-sum-head">
         <div class="ta-mob-sum-daily">Daily: <span>${sim.dailyEquivalentStrength.toLocaleString()}</span> Str</div>
@@ -3532,6 +3550,7 @@ function updateTeamAggregateDock(sim) {
       </div>
       <div class="ta-mob-basket-row">${basketHtml}</div>
       <div class="ta-mob-share-bar">${segmentsHtml}</div>
+      <div class="ta-mob-share-legend" style="display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:5px;">${shareLegendHtml}</div>
     `;
   }
 }

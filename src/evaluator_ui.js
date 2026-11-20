@@ -1,11 +1,11 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=104';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=104';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=104';
-import { renderApp } from './ui.js?v=104';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=104';
-import { slugify, getVal } from './excelParser.js?v=104';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=104';
-import { renderIcon } from './icons.js?v=104';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=105';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=105';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=105';
+import { renderApp } from './ui.js?v=105';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=105';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=105';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=105';
+import { renderIcon } from './icons.js?v=105';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -302,7 +302,7 @@ export function selectSpecies(speciesName, preserveEvos = false) {
 
   // Sprite
   const dex = String(stats.dex || stats.id || '').padStart(3, '0');
-  const spriteUrl = dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(stats.name)}.png`;
+  const spriteUrl = (dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(stats.name)}.png`) + `?v=${SPRITE_CACHE_V}`;
   const spriteEl = document.getElementById('eval-mon-sprite');
   if (spriteEl) {
     spriteEl.src = spriteUrl;
@@ -1102,7 +1102,11 @@ function handleAddToBox() {
   renderApp();
   renderEvaluatorTab();
 
-  alert(`Added ${nick} to your box!`);
+  if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+    window.showAppToast(`Added ${nick} to your box!`, 'success');
+  } else {
+    alert(`Added ${nick} to your box!`);
+  }
 }
 
 

@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=104";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=104";
+import { calcProduction } from "./calculator.js?v=105";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=105";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG

@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=104" />
+  <link rel="stylesheet" href="styles.css?v=105" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=104"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=104"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=104"></script>
+  <script type="module" src="src/icons.js?v=105"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=105"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=105"></script>
 </head>
 
 <body>
@@ -34,18 +34,8 @@
         <button id="mobile-header-island-btn" class="mobile-header-pill mob-only-flex" onclick="openIslandModal()"
           title="Active Island & Area Bonus">
           <img id="mobile-header-island-art" src="assets/Islands/Greengrass_Isle.png"
-            style="width:16px;height:16px;border-radius:4px;object-fit:cover;" alt="" />
+            style="width:16px;height:16px;border-radius:4px;object-fit:cover;flex-shrink:0;" alt="" />
           <span id="mobile-header-island-label">GG +0%</span>
-        </button>
-        <button id="mobile-header-meal-btn" class="mobile-header-pill mobile-header-meal-pill mob-only-flex"
-          onclick="openMealModal()" title="Active Meal Plan" aria-label="Meal Plan">
-          <svg class="w-5 h-5 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 12h20" />
-            <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
-            <path d="M4 8h16" />
-            <path d="M12 4v4" />
-          </svg>
         </button>
         <button id="open-event-modal-btn" class="header-event-btn"
           title="Global Event Bonus & Weekly Planner" aria-label="Event Planner">
@@ -357,37 +347,46 @@
             </div>
           </div>
 
-          <!-- Front-Screen Active Meal Plan & Max Seeds Bar -->
+          <!-- Front-Screen Active Meal Plan & Abbreviated Icon-First Toggles Bar -->
           <div class="mob-front-meal-row flex items-center justify-between gap-1.5 flex-wrap">
-            <button type="button" id="btn-quick-meal"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg shadow-sm"
-              onclick="openMealModal()" title="Active Meal Plan">
-              <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 12h20" />
-                <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
-                <path d="M4 8h16" />
-                <path d="M12 4v4" />
-              </svg>
-              <span class="text-xs font-semibold">Select Meal</span>
-            </button>
+            <div class="mob-meal-pill-group">
+              <button type="button" id="btn-quick-meal"
+                class="mob-quick-pill mob-meal-trigger"
+                onclick="openMealModal()" title="Active Meal Plan (up to 3 dishes)">
+                <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12h20" />
+                  <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+                  <path d="M4 8h16" />
+                  <path d="M12 4v4" />
+                </svg>
+                <span>Meals</span>
+              </button>
+              <button type="button" id="mob-quick-meal-clear" class="mob-meal-clear-x" style="display:none;"
+                onclick="event.stopPropagation(); window.clearAllMeals && window.clearAllMeals();" title="Clear planned meals" aria-label="Clear planned meals">&times;</button>
+            </div>
             <button type="button" id="toggle-max-seeds"
-              class="toggle-max-seeds-btn flex items-center gap-1.5 px-2.5 py-1.5 border border-gray-300 bg-gray-50 text-gray-700 rounded-lg text-xs font-semibold"
-              title="Project main skill at natural maximum skill level">
-              <img src="assets/main_skill_seed.png" class="w-4 h-4 object-contain opacity-60"
-                style="width: 16px; height: 16px;" alt="Seed" />
-              <span>Max Seeds: OFF</span>
+              class="toggle-max-seeds-btn mob-quick-pill"
+              title="Project main skill at natural maximum skill level (MAX)">
+              <img src="assets/main_skill_seed.png" class="mob-pill-icon" alt="Max Skill Seeds" />
+              <span>MAX</span>
+            </button>
+            <button type="button" id="mob-toggle-good-camp"
+              class="pill-good-camp mob-quick-pill"
+              title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
+              <img src="assets/good_camp_ticket.png" class="mob-pill-icon" alt="Good Camp Ticket" onerror="this.style.display='none'" />
+              <span>GCT</span>
             </button>
             <button type="button" id="mob-toggle-solo-energy"
-              class="pill-solo-energy active flex items-center gap-1.5 px-2.5 py-1.5 border border-emerald-500 bg-emerald-50 text-emerald-800 rounded-lg text-xs font-semibold"
+              class="pill-solo-energy mob-quick-pill active active-emerald"
               title="Toggle Max Energy (2.22x Peak) vs Normal 24h Energy Curve">
-              <img src="assets/energy.png" style="width:14px;height:14px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'" />
-              <span class="mob-energy-label">Energy: Max</span>
+              <img src="assets/energy.png" class="mob-pill-icon" alt="Energy" onerror="this.style.display='none'" />
+              <span class="mob-energy-label">2.22x</span>
             </button>
             <!-- Mobile Helping Bonus Control (Toggle + Stepper) -->
             <div
               class="mob-hb-control-pill flex items-center gap-1 bg-white border border-gray-200 rounded-lg shadow-sm px-1.5 py-1"
-              title="Helping Bonus Controls: Toggle Team Aura vs Solo & Teammate Stacks">
+              title="Helping Bonus Controls: Toggle Team Aura vs Solo &amp; Teammate Stacks">
               <button type="button" id="mob-toggle-hb" class="mob-hb-mode-btn pill-hb-mode active"
                 title="Helping Bonus: Toggle Full Team Aura vs Solo">
                 <span class="mob-hb-badge">HB</span>
@@ -429,13 +428,17 @@
           <!-- Dedicated Front-Screen Quick-Sort Strip -->
           <div id="mobile-quick-sort-strip" class="mob-quick-sort-strip flex items-center gap-1.5">
             <button type="button" class="mob-sort-pill active" data-col="totalStr"
-              onclick="window.setMobileSort('totalStr')">Daily Str</button>
+              onclick="window.setMobileSort('totalStr')">Str</button>
             <button type="button" class="mob-sort-pill" data-col="berries"
               onclick="window.setMobileSort('berries')">Berry</button>
             <button type="button" class="mob-sort-pill" data-col="ingredientCount"
-              onclick="window.setMobileSort('ingredientCount')">Ing Yield</button>
-            <button type="button" class="mob-sort-pill" data-col="skills" onclick="window.setMobileSort('skills')">Skill
-              Procs</button>
+              onclick="window.setMobileSort('ingredientCount')">Ing</button>
+            <button type="button" class="mob-sort-pill" data-col="skills"
+              onclick="window.setMobileSort('skills')">Skill</button>
+            <button type="button" class="mob-sort-pill" data-col="species"
+              onclick="window.setMobileSort('species')">Name</button>
+            <button type="button" id="mob-reset-filters-btn" class="mob-sort-pill mob-reset-pill"
+              onclick="window.resetAllFilters && window.resetAllFilters()" style="display:none;">Reset</button>
           </div>
 
           <!-- Slide-down Collapsible Filter & Display Drawer -->
@@ -504,14 +507,14 @@
         </div>
 
         <!-- Filter Modal -->
-        <div id="filter-modal"
-          style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
-          <div
+        <div id="filter-modal" class="modal-overlay"
+          onclick="if(event.target===this) closeFilterModal()"
+          style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10040; align-items:center; justify-content:center;">
+          <div class="modal-content"
             style="background:white; border-radius:16px; padding:24px; max-width:680px; width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
               <h3 style="margin:0; font-size:1.1rem; color:#1e293b;">Filter Roster</h3>
-              <button onclick="closeFilterModal()"
-                style="border:none; background:none; font-size:1.4rem; cursor:pointer; color:#64748b;">&times;</button>
+              <button type="button" onclick="closeFilterModal()" class="modal-close-btn" aria-label="Close">&times;</button>
             </div>
 
             <div style="margin-bottom:16px;">
@@ -1085,13 +1088,16 @@
 
       <div class="comp-workspace-wrapper">
         <!-- Mobile Top Bar & Quick Slot Selector -->
-        <div class="team-mobile-topbar mob-only-flex">
-          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:8px;">
-            <span id="comp-mobile-ctx-pill" class="team-mobile-ctx-pill">Strength • Greengrass (+0%)</span>
-            <button type="button" id="comp-mobile-settings-toggle" class="mobile-drawer-toggle-btn"
-              onclick="window.toggleMobileCompControls()">
-              Baseline &amp; Focus
-            </button>
+        <div class="team-mobile-topbar comp-mobile-topbar mob-only-flex">
+          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-wrap:nowrap;">
+            <button type="button" id="comp-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.openIslandModal('comparison-tab')" title="Tap to change Island &amp; Area Bonus">Strength • Greengrass (+0%)</button>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <button type="button" id="comp-mobile-add-slot-btn" class="mobile-drawer-toggle-btn" onclick="window.addCompSlot && window.addCompSlot()">+ Slot</button>
+              <button type="button" id="comp-mobile-settings-toggle" class="mobile-drawer-toggle-btn"
+                onclick="window.toggleMobileCompControls()">
+                Settings
+              </button>
+            </div>
           </div>
           <div id="comp-mobile-slot-bar" class="team-mobile-slot-bar"></div>
         </div>
@@ -1674,7 +1680,7 @@
                 </div>
 
                 <!-- Evolution & Skill Seed Steppers -->
-                <div style="display:flex; gap:15px;">
+                <div class="eval-evos-seeds-row" style="display:flex; gap:15px;">
                   <div style="flex:1;">
                     <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Prior Evolutions</label>
                     <div id="eval-evos-grid" style="display:flex; gap:5px; margin-top:5px;">
@@ -2011,48 +2017,8 @@
       <div id="meal-recipe-container" class="meal-recipe-container"></div>
     </div>
 
-    <!-- TAB 6: CANDY & ITEM BAG -->
-    <div id="bag-tab" class="tab-content tab-panel">
-      <section class="bag-section">
-        <div class="solver-header">
-          <h2>Pokémon Candies & Item Inventory Bag</h2>
-          <p>Test edits in draft mode. Click <strong>Save Changes</strong> when you are ready to update your real saved
-            inventory.</p>
-        </div>
-
-        <div class="bag-action-bar">
-          <button id="bag-save-btn" class="primary-btn bag-action-btn" onclick="commitBagDraft()">Save Changes</button>
-          <button id="bag-discard-btn" class="secondary-btn bag-action-btn" onclick="discardBagDraft()">Discard Test
-            Edits</button>
-          <button id="bag-export-btn" class="secondary-btn bag-action-btn" onclick="exportDataJSFile()">Export Updated
-            JS Data File</button>
-          <span id="bag-status-banner" class="bag-status-clean">Inventory is Saved</span>
-        </div>
-
-        <div class="bag-summary-container" style="margin-top: 20px;">
-          <h3>Wildcard & Type Candy Reserves</h3>
-          <div id="bag-items-grid" class="bag-items-grid"></div>
-        </div>
-
-        <div class="bag-candies-container" style="margin-top: 24px;">
-          <div class="bag-candies-header">
-            <h3>Species Candies Inventory</h3>
-            <div class="bag-filter-controls">
-              <input type="text" id="bag-candy-search" placeholder="Search species or Dex #..." />
-              <select id="bag-sort-select" onchange="renderCandyBagTab()">
-                <option value="dex-asc">Sort by Pokédex # (1 to 999)</option>
-                <option value="dex-desc">Sort by Pokédex # (999 1)</option>
-                <option value="count-desc" selected>Sort by Candies (Highest First)</option>
-                <option value="count-asc">Sort by Candies (Lowest First)</option>
-                <option value="name-asc">Sort by Name (A to Z)</option>
-                <option value="name-desc">Sort by Name (Z A)</option>
-              </select>
-            </div>
-          </div>
-          <div id="bag-candies-grid" class="bag-candies-grid"></div>
-        </div>
-      </section>
-    </div>
+    <!-- TAB: CANDY & ITEM BAG -->
+    <div id="bag-tab" class="tab-content tab-panel"></div>
 
   </main>
 
@@ -2442,7 +2408,7 @@
         <button onclick="window.closeMobileMoreSheet()" class="modal-close-btn">&times;</button>
       </div>
       <div class="mobile-more-grid">
-        <button class="mobile-more-item"
+        <button class="mobile-more-item" data-tab="team-optimizer-tab"
           onclick="window.switchTab('team-optimizer-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -2459,7 +2425,7 @@
           </svg>
           <div><strong>Auto Team Generator</strong><span>Exhaustive Multi-Threaded Solver</span></div>
         </button>
-        <button class="mobile-more-item" onclick="window.switchTab('comparison-tab'); window.closeMobileMoreSheet();">
+        <button class="mobile-more-item" data-tab="comparison-tab" onclick="window.switchTab('comparison-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
@@ -2470,17 +2436,7 @@
           </svg>
           <div><strong>Production Comparison</strong><span>Side-by-side lab &amp; breakpoints</span></div>
         </button>
-        <button class="mobile-more-item" onclick="window.openEventPlannerModal(); window.closeMobileMoreSheet();">
-          <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          <div><strong>Event Planner</strong><span>Global rules &amp; per-tab simulation</span></div>
-        </button>
-        <button class="mobile-more-item" onclick="window.switchTab('pokedex-tab'); window.closeMobileMoreSheet();">
+        <button class="mobile-more-item" data-tab="pokedex-tab" onclick="window.switchTab('pokedex-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
@@ -2488,7 +2444,7 @@
           </svg>
           <div><strong>Pokédex &amp; Database</strong><span>Species audit &amp; parameters</span></div>
         </button>
-        <button class="mobile-more-item"
+        <button class="mobile-more-item" data-tab="investment-seed-tab"
           onclick="window.switchTab('investment-seed-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -2501,7 +2457,7 @@
           <div><strong>Investment &amp; Seed Optimizer</strong><span>Level caps, Box #1 benchmarks &amp; Seed ROI</span>
           </div>
         </button>
-        <button class="mobile-more-item" onclick="window.switchTab('meal-recipe-tab'); window.closeMobileMoreSheet();">
+        <button class="mobile-more-item" data-tab="meal-recipe-tab" onclick="window.switchTab('meal-recipe-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h20" />
@@ -2511,7 +2467,7 @@
           </svg>
           <div><strong>Meal &amp; Recipe Planner</strong><span>Discovery, solver &amp; ingredient pool</span></div>
         </button>
-        <button class="mobile-more-item" onclick="window.switchTab('bag-tab'); window.closeMobileMoreSheet();">
+        <button class="mobile-more-item" data-tab="bag-tab" onclick="window.switchTab('bag-tab'); window.closeMobileMoreSheet();">
           <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
@@ -2519,16 +2475,6 @@
             <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
           <div><strong>Candy &amp; Item Bag</strong><span>Manage species candies</span></div>
-        </button>
-        <button class="mobile-more-item" onclick="window.openSyncModal(); window.closeMobileMoreSheet();">
-          <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10" />
-            <polyline points="1 20 1 14 7 14" />
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10" />
-            <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14" />
-          </svg>
-          <div><strong>Cross-Device Sync</strong><span>Sync Desktop &amp; Phone</span></div>
         </button>
       </div>
     </div>
@@ -2663,9 +2609,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=104"></script>
-  <script src="candies.js?v=104"></script>
-  <script type="module" src="src/main.js?v=104"></script>
+  <script src="recipes.js?v=105"></script>
+  <script src="candies.js?v=105"></script>
+  <script type="module" src="src/main.js?v=105"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

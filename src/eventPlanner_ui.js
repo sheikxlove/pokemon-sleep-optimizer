@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=104';
+} from './eventPlanner.js?v=105';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=104';
-import { renderIcon } from './icons.js?v=104';
+} from './state.js?v=105';
+import { renderIcon } from './icons.js?v=105';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -51,6 +51,17 @@ export const TAB_LABELS = {
   teamAnalysis: 'Team Analysis',
   teamOptimizer: 'Auto Team Generator'
 };
+
+export function setActiveEventTabContext(tabPanelId) {
+  if (tabPanelId === 'dashboard-tab') activeModalTabContext = 'dashboard';
+  else if (tabPanelId === 'evaluator-tab') activeModalTabContext = 'evaluator';
+  else if (tabPanelId === 'comparison-tab') activeModalTabContext = 'comparison';
+  else if (tabPanelId === 'team-analysis-tab') activeModalTabContext = 'teamAnalysis';
+  else if (tabPanelId === 'team-optimizer-tab') activeModalTabContext = 'teamOptimizer';
+}
+if (typeof window !== 'undefined') {
+  window.setActiveEventTabContext = setActiveEventTabContext;
+}
 
 /**
  * Initializes the Global Event Planner UI, attaching window helpers and event listeners.
@@ -110,12 +121,7 @@ export function initGlobalEventPlannerUI() {
   const navTabs = document.querySelectorAll('.app-nav .tab-btn');
   navTabs.forEach(btn => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.target || '';
-      if (target === 'dashboard-tab') activeModalTabContext = 'dashboard';
-      else if (target === 'evaluator-tab') activeModalTabContext = 'evaluator';
-      else if (target === 'comparison-tab') activeModalTabContext = 'comparison';
-      else if (target === 'team-analysis-tab') activeModalTabContext = 'teamAnalysis';
-      else if (target === 'team-optimizer-tab') activeModalTabContext = 'teamOptimizer';
+      setActiveEventTabContext(btn.dataset.target || '');
     });
   });
 

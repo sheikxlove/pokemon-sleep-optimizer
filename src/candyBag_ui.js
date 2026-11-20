@@ -29,9 +29,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=104';
-import { getCurrentRoster } from './excelParser.js?v=104';
-import { renderIcon } from './icons.js?v=104';
+} from './state.js?v=105';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=105';
+import { renderIcon } from './icons.js?v=105';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -408,7 +408,7 @@ export function renderCandyBagTab() {
               <strong>Security Check 2 of 2:</strong> Type <code style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:800;">RESET</code> in all caps below to confirm zeroing all candy counts for the <strong>${accountLabel}</strong> account:
             </p>
             <input type="text" id="bag-reset-confirm-input" placeholder="Type RESET to confirm" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #fca5a5;border-radius:10px;font-size:0.95rem;font-weight:800;letter-spacing:0.06em;margin-bottom:16px;outline:none;" />
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <button type="button" id="bag-reset-back-btn" class="secondary-btn" style="padding:8px 12px;">Back</button>
               <div style="display:flex;gap:10px;">
                 <button type="button" id="bag-reset-cancel-btn-2" class="secondary-btn" style="padding:8px 14px;">Cancel</button>
@@ -461,7 +461,7 @@ function renderReservesPills(draftItems, baselineItems, showAll) {
           <input type="number" class="bag-reserve-input" data-cat="handy" data-item="${cfg.key}" data-sub="count" value="${curCount}" />
           <button class="bag-btn-mini-step" data-cat="handy" data-item="${cfg.key}" data-sub="count" data-delta="1">+1</button>
         </div>
-        <span class="bag-reserve-yield">(${totalYield.toLocaleString()} )</span>
+        <span class="bag-reserve-yield">(${totalYield.toLocaleString()})</span>
         ${delta !== 0 ? `<span class="bag-delta-badge ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? `+${delta}` : delta}</span>` : ''}
       </div>
     `);
@@ -509,7 +509,7 @@ function renderReservesPills(draftItems, baselineItems, showAll) {
             <button class="bag-btn-mini-step" data-cat="type" data-item="${tKey}" data-sub="m" data-delta="1">+</button>
           </div>
         </div>
-        <span class="bag-reserve-yield">(${totalCandies.toLocaleString()} )</span>
+        <span class="bag-reserve-yield">(${totalCandies.toLocaleString()})</span>
         ${deltaCandyTotal !== 0 ? `
           <span class="bag-delta-badge ${deltaCandyTotal > 0 ? 'pos' : 'neg'}">
             ${deltaCandyTotal > 0 ? `+${deltaCandyTotal}` : deltaCandyTotal}
@@ -539,7 +539,7 @@ function renderAnalyticsChartBody(mode) {
           const dexStr = String(item.dex).padStart(3, '0');
           return `
             <div class="bag-chart-row">
-              <img src="assets/pokemon/${dexStr}.png" class="bag-chart-mon-sprite" alt="${item.species}" onerror="this.src='assets/pokemon/025.png'" />
+              <img src="assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${item.species}" onerror="this.src='assets/pokemon/025.png'" />
               <span class="bag-chart-row-name" title="${item.species}">${item.species}</span>
               <div class="bag-chart-bar-track">
                 <div class="bag-chart-bar-fill top12" style="width: ${pct}%;"></div>
@@ -633,7 +633,7 @@ function renderAnalyticsChartBody(mode) {
       ${changes.slice(0, 12).map(c => {
         const pct = Math.min(100, Math.max(6, Math.round((Math.abs(c.delta) / maxAbs) * 100)));
         const isPos = c.delta > 0;
-        const sprite = c.type === 'species' ? `assets/pokemon/${String(c.dex).padStart(3, '0')}.png` : c.icon;
+        const sprite = c.type === 'species' ? `assets/pokemon/${String(c.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}` : c.icon;
         return `
           <div class="bag-chart-row">
             <img src="${sprite}" class="bag-chart-mon-sprite" alt="${c.name}" onerror="this.src='assets/pokemon/025.png'" />
@@ -652,7 +652,7 @@ function renderAnalyticsChartBody(mode) {
 
 function renderSpeciesCard(item) {
   const dexStr = String(item.dex).padStart(3, '0');
-  const sprite = `assets/pokemon/${dexStr}.png`;
+  const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
   const delta = getCandyDelta(item.familyId);
 
   return `
@@ -676,7 +676,7 @@ function renderSpeciesCard(item) {
 
 function renderLedgerRow(item) {
   const dexStr = String(item.dex).padStart(3, '0');
-  const sprite = `assets/pokemon/${dexStr}.png`;
+  const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
   const delta = getCandyDelta(item.familyId);
   const baseItem = baselineCandyList.find(b => b.familyId === item.familyId);
   const baseCount = baseItem ? baseItem.count : 0;

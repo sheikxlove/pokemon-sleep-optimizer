@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=104';
+} from './teamOptimizer.js?v=105';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,13 +19,13 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=104';
+} from './weeklyOptimizer.js?v=105';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=104';
+} from './excelParser.js?v=105';
 import {
   ISLAND_DB,
   currentIsland,
@@ -37,21 +37,21 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=104';
-import { getPokemonStats } from './pokemonData.js?v=104';
-import { renderIcon } from './icons.js?v=104';
-import { escapeHtml, recipeSlugify } from './ui.js?v=104';
+} from './state.js?v=105';
+import { getPokemonStats } from './pokemonData.js?v=105';
+import { renderIcon } from './icons.js?v=105';
+import { escapeHtml, recipeSlugify } from './ui.js?v=105';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=104';
-import { simulateTeam } from './teamAnalysis.js?v=104';
+} from './teamAnalysis_ui.js?v=105';
+import { simulateTeam } from './teamAnalysis.js?v=105';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=104';
+} from './eventPlanner.js?v=105';
 
 // Local UI state for Optimizer (Static + Weekly Swap Planner)
 let optState = {
@@ -1239,10 +1239,11 @@ function renderPinModal(currentRoster) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
-        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0;">
-          Select 1 to 4 Pok&eacute;mon from your box to permanently lock into the optimizer's search (1 Special Pok&eacute;mon limit, except Latios + Latias Eon Duo).
+        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
+          <span>Select 1 to 4 Pok&eacute;mon from your box to permanently lock into the optimizer's search (1 Special Pok&eacute;mon limit, except Latios + Latias Eon Duo).</span>
+          <input type="search" id="opt-pin-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Search Pok&eacute;mon or nickname..." />
         </div>
-        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px;">
+        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px;">
           ${currentRoster.map(m => {
             const isPinned = optState.pinnedMonIds.includes(m.id);
             const sprite = getSpriteFromMonData(m);
@@ -1250,7 +1251,7 @@ function renderPinModal(currentRoster) {
             const sf = getSpecialFlag(m.Pokemon, getPokemonStats(m.Pokemon));
             const isSpecialBlocked = !isPinned && sf > 0 && !isLegalSpecialTeam([...pinnedSpecialFlags, sf]);
             return `
-              <div class="opt-select-card ${isPinned ? 'selected' : ''} ${isSpecialBlocked ? 'is-special-blocked' : ''}" data-toggle-pin="${m.id}" ${isSpecialBlocked ? 'data-blocked="true" style="opacity:0.48;cursor:not-allowed;" title="Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)"' : ''}>
+              <div class="opt-select-card ${isPinned ? 'selected' : ''} ${isSpecialBlocked ? 'is-special-blocked' : ''}" data-toggle-pin="${m.id}" data-search="${escapeHtml((nick + ' ' + m.Pokemon).toLowerCase())}" ${isSpecialBlocked ? 'data-blocked="true" style="opacity:0.48;cursor:not-allowed;" title="Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)"' : ''}>
                 <img src="${sprite}" style="width:40px;height:40px;display:block;margin:0 auto;" alt="${escapeHtml(nick)}"/>
                 <strong style="display:block; font-size:0.8rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(nick)}</strong>
                 <span style="display:block; font-size:0.72rem; color:#64748b; text-align:center;">Lv. ${m.Level} &bull; ${escapeHtml(m.Pokemon)}</span>
@@ -1277,16 +1278,17 @@ function renderExcludeModal(currentRoster) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
-        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0;">
-          Select any Pok&eacute;mon to exclude completely from team consideration.
+        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
+          <span>Select any Pok&eacute;mon to exclude completely from team consideration.</span>
+          <input type="search" id="opt-exclude-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Search Pok&eacute;mon or nickname..." />
         </div>
-        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px;">
+        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px;">
           ${currentRoster.map(m => {
             const isExcluded = optState.excludedMonIds.includes(m.id);
             const sprite = getSpriteFromMonData(m);
             const nick = m.Nickname || m.Pokemon;
             return `
-              <div class="opt-select-card ${isExcluded ? 'selected-red' : ''}" data-toggle-exclude="${m.id}">
+              <div class="opt-select-card ${isExcluded ? 'selected-red' : ''}" data-toggle-exclude="${m.id}" data-search="${escapeHtml((nick + ' ' + m.Pokemon).toLowerCase())}">
                 <img src="${sprite}" style="width:40px;height:40px;display:block;margin:0 auto;" alt="${escapeHtml(nick)}"/>
                 <strong style="display:block; font-size:0.8rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(nick)}</strong>
                 <span style="display:block; font-size:0.72rem; color:#64748b; text-align:center;">Lv. ${m.Level} &bull; ${escapeHtml(m.Pokemon)}</span>
@@ -1525,6 +1527,9 @@ function attachOptimizerListeners(container, currentRoster) {
   // Pin Modal interactions
   const pinModal = document.getElementById('opt-pin-modal');
   if (pinModal) {
+    pinModal.addEventListener('click', (e) => {
+      if (e.target === pinModal) { optState.showPinModal = false; renderTeamOptimizer(); }
+    });
     pinModal.querySelectorAll('[data-toggle-pin]').forEach(card => {
       card.addEventListener('click', () => {
         if (card.dataset.blocked === 'true') return;
@@ -1545,6 +1550,15 @@ function attachOptimizerListeners(container, currentRoster) {
         renderTeamOptimizer();
       });
     });
+    const pinSearch = document.getElementById('opt-pin-search');
+    if (pinSearch) {
+      pinSearch.addEventListener('input', () => {
+        const q = pinSearch.value.trim().toLowerCase();
+        pinModal.querySelectorAll('[data-toggle-pin]').forEach(c => {
+          c.style.display = (!q || (c.dataset.search || '').includes(q)) ? '' : 'none';
+        });
+      });
+    }
     const closePin = document.getElementById('opt-close-pin-modal');
     if (closePin) closePin.addEventListener('click', () => { optState.showPinModal = false; renderTeamOptimizer(); });
     const donePin = document.getElementById('opt-done-pin-btn');
@@ -1554,6 +1568,9 @@ function attachOptimizerListeners(container, currentRoster) {
   // Exclude Modal interactions
   const exModal = document.getElementById('opt-exclude-modal');
   if (exModal) {
+    exModal.addEventListener('click', (e) => {
+      if (e.target === exModal) { optState.showExcludeModal = false; renderTeamOptimizer(); }
+    });
     exModal.querySelectorAll('[data-toggle-exclude]').forEach(card => {
       card.addEventListener('click', () => {
         const id = card.dataset.toggleExclude;
@@ -1565,6 +1582,15 @@ function attachOptimizerListeners(container, currentRoster) {
         renderTeamOptimizer();
       });
     });
+    const exSearch = document.getElementById('opt-exclude-search');
+    if (exSearch) {
+      exSearch.addEventListener('input', () => {
+        const q = exSearch.value.trim().toLowerCase();
+        exModal.querySelectorAll('[data-toggle-exclude]').forEach(c => {
+          c.style.display = (!q || (c.dataset.search || '').includes(q)) ? '' : 'none';
+        });
+      });
+    }
     const closeEx = document.getElementById('opt-close-exclude-modal');
     if (closeEx) closeEx.addEventListener('click', () => { optState.showExcludeModal = false; renderTeamOptimizer(); });
     const doneEx = document.getElementById('opt-done-exclude-btn');
@@ -1691,7 +1717,11 @@ function attachOptimizerListeners(container, currentRoster) {
 function startOptimization(passedRoster) {
   const currentRoster = (passedRoster && passedRoster.length > 0) ? passedRoster : getCurrentRoster();
   if (!currentRoster || currentRoster.length === 0) {
-    alert('No Pokémon found in your roster. Please add Pokémon to your Box first.');
+    if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+      window.showAppToast('No Pokémon found in your roster. Please add Pokémon to your Box first.', 'error');
+    } else {
+      alert('No Pokémon found in your roster. Please add Pokémon to your Box first.');
+    }
     return;
   }
   const targetIsland = currentIsland || optState.selectedIsland || 'Greengrass Isle';
@@ -1809,7 +1839,11 @@ function startOptimization(passedRoster) {
       optState.progressInfo = null;
       optState._activeRunCtx = null;
       renderTeamOptimizer();
-      alert(`Optimization error: ${err.message}`);
+      if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+        window.showAppToast(`Optimization error: ${err.message}`, 'error');
+      } else {
+        alert(`Optimization error: ${err.message}`);
+      }
     }
   });
 }
@@ -1817,7 +1851,11 @@ function startOptimization(passedRoster) {
 function startWeeklyOptimization(passedRoster) {
   const currentRoster = (passedRoster && passedRoster.length > 0) ? passedRoster : getCurrentRoster();
   if (!currentRoster || currentRoster.length === 0) {
-    alert('No Pokémon found in your roster. Please add Pokémon to your Box first.');
+    if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+      window.showAppToast('No Pokémon found in your roster. Please add Pokémon to your Box first.', 'error');
+    } else {
+      alert('No Pokémon found in your roster. Please add Pokémon to your Box first.');
+    }
     return;
   }
 
@@ -1890,7 +1928,11 @@ function startWeeklyOptimization(passedRoster) {
     onError: (err) => {
       optState.weeklyProgress = null;
       renderTeamOptimizer();
-      alert(`Weekly Optimization error: ${err.message}`);
+      if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+        window.showAppToast(`Weekly Optimization error: ${err.message}`, 'error');
+      } else {
+        alert(`Weekly Optimization error: ${err.message}`);
+      }
     }
   });
 }

@@ -25,21 +25,21 @@ import {
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs
-} from './state.js?v=104';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=104';
-import { getPokemonStats } from './pokemonData.js?v=104';
-import { BERRY_DATA } from './berryData.js?v=104';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=104';
+} from './state.js?v=105';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=105';
+import { getPokemonStats } from './pokemonData.js?v=105';
+import { BERRY_DATA } from './berryData.js?v=105';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=105';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=104';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=104';
-import { recipeSlugify, escapeHtml } from './ui.js?v=104';
-import { renderIcon } from './icons.js?v=104';
+} from './eventPlanner.js?v=105';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=105';
+import { recipeSlugify, escapeHtml } from './ui.js?v=105';
+import { renderIcon } from './icons.js?v=105';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1472,6 +1472,9 @@ function renderPinModal(roster) {
             `;
           }).join('')}
         </div>
+        <div class="meal-modal-footer">
+          <button type="button" id="done-pin-modal" class="primary-btn" style="padding:7px 18px;font-weight:700;">Done</button>
+        </div>
       </div>
     </div>
   `;
@@ -1500,6 +1503,9 @@ function renderExcludeModal(roster) {
               </div>
             `;
           }).join('')}
+        </div>
+        <div class="meal-modal-footer">
+          <button type="button" id="done-exclude-modal" class="primary-btn" style="padding:7px 18px;font-weight:700;">Done</button>
         </div>
       </div>
     </div>
@@ -1704,6 +1710,7 @@ function bindEvents(container, currentRoster) {
       pinModal.style.display = 'none';
     };
     container.querySelector('#close-pin-modal')?.addEventListener('click', closePin);
+    container.querySelector('#done-pin-modal')?.addEventListener('click', closePin);
     pinModal.addEventListener('click', (e) => { if (e.target === pinModal) closePin(); });
 
     pinModal.querySelectorAll('.modal-mon-item').forEach(item => {
@@ -1715,7 +1722,11 @@ function bindEvents(container, currentRoster) {
           plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
         } else {
           if (plannerState.pinnedMonIds.length >= 2) {
-            alert('You can pin a maximum of 2 required Pokémon.');
+            if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+              window.showAppToast('You can pin a maximum of 2 required Pokémon.', 'error');
+            } else {
+              alert('You can pin a maximum of 2 required Pokémon.');
+            }
             return;
           }
           // Enforce 1-Special-Pokemon-per-team rule (with Latios + Latias Eon Duo exception)
@@ -1723,7 +1734,11 @@ function bindEvents(container, currentRoster) {
           const nextPinnedMons = currentRoster.filter(m => nextPinnedIds.includes(String(m.id)));
           const sFlags = nextPinnedMons.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
           if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, 0, 0, 0)) {
-            alert('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).');
+            if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+              window.showAppToast('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).', 'error');
+            } else {
+              alert('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).');
+            }
             return;
           }
           plannerState.pinnedMonIds.push(id);
@@ -1749,6 +1764,7 @@ function bindEvents(container, currentRoster) {
       excludeModal.style.display = 'none';
     };
     container.querySelector('#close-exclude-modal')?.addEventListener('click', closeExclude);
+    container.querySelector('#done-exclude-modal')?.addEventListener('click', closeExclude);
     excludeModal.addEventListener('click', (e) => { if (e.target === excludeModal) closeExclude(); });
 
     excludeModal.querySelectorAll('.modal-mon-item').forEach(item => {

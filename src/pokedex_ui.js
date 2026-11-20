@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=104';
-import { renderIcon } from './icons.js?v=104';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=104';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=104';
-import { slugify } from './excelParser.js?v=104';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=105';
+import { renderIcon } from './icons.js?v=105';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=105';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=105';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=105';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -433,7 +433,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
 
   const dexNum = stats.dex || stats.id || 0;
   const dexStr = String(dexNum).padStart(3, '0');
-  const spriteSrc = `assets/pokemon/${dexStr}.png`;
+  const spriteSrc = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
 
   const berryName = stats.berry || 'Sitrus';
   const berrySlug = slugify(berryName);
@@ -458,11 +458,10 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
   const specialtyClass = `pokedex-spec-${slugify(stats.specialty || 'other')}`;
 
   // Sleep type color / icon
-  let sleepIcon = '';
   let sleepClass = 'sleep-other';
-  if (stats.sleep_type === 'Dozing') { sleepIcon = ''; sleepClass = 'sleep-dozing'; }
-  else if (stats.sleep_type === 'Snoozing') { sleepIcon = ''; sleepClass = 'sleep-snoozing'; }
-  else if (stats.sleep_type === 'Slumbering') { sleepIcon = ''; sleepClass = 'sleep-slumbering'; }
+  if (stats.sleep_type === 'Dozing') { sleepClass = 'sleep-dozing'; }
+  else if (stats.sleep_type === 'Snoozing') { sleepClass = 'sleep-snoozing'; }
+  else if (stats.sleep_type === 'Slumbering') { sleepClass = 'sleep-slumbering'; }
 
   // Evolution Line Badges
   let evoStageLabel = `Single Stage`;
@@ -559,7 +558,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
               ${stats.specialty === 'All' ? renderIcon('orbit', { size: 12, className: 'w-3 h-3 icon-purple' }) : ''}
               <span>${stats.specialty}</span>
             </span>
-            <span class="pokedex-sleep-pill ${sleepClass}">${sleepIcon} ${stats.sleep_type}</span>
+            <span class="pokedex-sleep-pill ${sleepClass}">${stats.sleep_type}</span>
             <span class="pokedex-berry-pill" style="border-left: 3px solid ${typeColor};" title="${berryName} Berry (${berryType} Type) • Base ${berryCountPerHelp} per help">
               <img src="assets/items/${berrySlug}berry.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'" />
               <span>${berryName} (${berryType}) <strong>×${berryCountPerHelp}</strong></span>
@@ -812,7 +811,7 @@ export function renderPokedexTab() {
       <div class="pokedex-empty-state">
         <h4 style="margin:0 0 6px 0; color:#334155; font-size:1.1rem;">No Pokémon Match Your Filters</h4>
         <p style="margin:0 0 16px 0; color:#64748b; font-size:0.88rem;">Try clearing your search query or broadening your specialty and elemental type filters.</p>
-        <button type="button" class="primary-btn" onclick="window.resetPokedexFilters()" style="padding:8px 18px;">↺ Reset All Filters</button>
+        <button type="button" class="primary-btn" onclick="window.resetPokedexFilters()" style="padding:8px 18px;">${renderIcon('refreshCw', { size: 14, className: 'inline mr-1' })} Reset All Filters</button>
       </div>
     `;
     return;

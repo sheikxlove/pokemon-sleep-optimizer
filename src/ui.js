@@ -63,21 +63,21 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=104';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=104';
+} from './state.js?v=105';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=105';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=104';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=104";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=104";
-import { renderIcon } from './icons.js?v=104';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=104';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=104';
-import { renderComparisonTab } from './comparison_ui.js?v=104';
-import { renderPokedexTab } from './pokedex_ui.js?v=104';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=104';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=104';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=104';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=104';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=105';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=105";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=105";
+import { renderIcon } from './icons.js?v=105';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=105';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=105';
+import { renderComparisonTab } from './comparison_ui.js?v=105';
+import { renderPokedexTab } from './pokedex_ui.js?v=105';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=105';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=105';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=105';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=105';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +87,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=104';
+} from './rosterFilters.js?v=105';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -270,15 +270,9 @@ if (typeof window !== 'undefined') {
 function syncMaxSeedButtonUI(btn, isOn) {
   if (!btn) return;
   btn.classList.toggle('active', !!isOn);
-  if (isOn) {
-    btn.className = 'toggle-max-seeds-btn active flex items-center gap-2 px-3 py-1.5 border border-amber-500 bg-amber-500 text-white rounded-lg text-xs font-bold shadow-sm';
-  } else {
-    btn.className = 'toggle-max-seeds-btn flex items-center gap-2 px-3 py-1.5 border border-gray-300 bg-gray-50 text-gray-700 rounded-lg text-xs font-semibold';
-  }
+  btn.classList.toggle('active-amber', !!isOn);
   btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-  btn.innerHTML = isOn
-    ? `<img src="assets/main_skill_seed.png" class="w-5 h-5 object-contain" style="width: 20px; height: 20px;" alt="Seed" /><span>Max Seeds: ON</span>`
-    : `<img src="assets/main_skill_seed.png" class="w-5 h-5 object-contain opacity-60" style="width: 20px; height: 20px;" alt="Seed" /><span>Max Seeds: OFF</span>`;
+  btn.innerHTML = `<img src="assets/main_skill_seed.png" class="mob-pill-icon" alt="Max Skill Seeds" style="${isOn ? '' : 'opacity:0.6;'}" /><span>MAX</span>`;
 }
 
 function updateBenchmarkProjectionBanner(currentBench) {
@@ -297,6 +291,8 @@ export function syncAllCompactControls() {
   const isCamp = getIsGoodCampActive();
   document.querySelectorAll('.pill-good-camp').forEach(btn => {
     btn.classList.toggle('active', isCamp);
+    btn.classList.toggle('active-green', isCamp);
+    btn.setAttribute('aria-pressed', isCamp ? 'true' : 'false');
   });
   const campBadge = document.getElementById('global-good-camp-badge');
   if (campBadge) {
@@ -339,16 +335,11 @@ export function syncAllCompactControls() {
   const soloEnergyIsMax = getSoloEnergyMode() !== 'decay';
   document.querySelectorAll('.pill-solo-energy').forEach(btn => {
     btn.classList.toggle('active', soloEnergyIsMax);
+    btn.classList.toggle('active-emerald', soloEnergyIsMax);
     btn.setAttribute('aria-pressed', soloEnergyIsMax ? 'true' : 'false');
     const mobLbl = btn.querySelector('.mob-energy-label');
     if (mobLbl) {
-      mobLbl.textContent = soloEnergyIsMax ? 'Energy: Max' : 'Energy: Curve';
-      btn.classList.toggle('bg-emerald-50', soloEnergyIsMax);
-      btn.classList.toggle('border-emerald-500', soloEnergyIsMax);
-      btn.classList.toggle('text-emerald-800', soloEnergyIsMax);
-      btn.classList.toggle('bg-gray-50', !soloEnergyIsMax);
-      btn.classList.toggle('border-gray-300', !soloEnergyIsMax);
-      btn.classList.toggle('text-gray-700', !soloEnergyIsMax);
+      mobLbl.textContent = soloEnergyIsMax ? '2.22x' : 'Curve';
     }
   });
 
@@ -612,19 +603,43 @@ export function updateIslandTriggerCard() {
     window.updateTeamIslandTriggerCard();
   }
 
+  syncMobileHeaderIslandPill();
+}
+export function syncMobileHeaderIslandPill() {
   const mobArt = document.getElementById('mobile-header-island-art');
+  const mobLabel = document.getElementById('mobile-header-island-label');
+  const mobBtn = document.getElementById('mobile-header-island-btn');
+  if (!mobArt && !mobLabel) return;
+
+  const activeTabId = getActiveTabPanelId();
+  let dispIsland = currentIsland;
+  let dispBonus = currentAreaBonus || 0;
+  if (activeTabId === 'team-analysis-tab' && typeof window !== 'undefined' && typeof window.getActiveTeamIslandContext === 'function') {
+    const teamCtx = window.getActiveTeamIslandContext();
+    if (teamCtx && teamCtx.island) {
+      dispIsland = teamCtx.island;
+      dispBonus = teamCtx.areaBonus || 0;
+    }
+  }
+
+  const artUrl = ISLAND_ART_MAP[dispIsland] || "assets/Islands/Greengrass_Isle.png";
   if (mobArt) {
     mobArt.src = artUrl;
-    mobArt.alt = currentIsland;
+    mobArt.alt = dispIsland;
   }
-  const mobLabel = document.getElementById('mobile-header-island-label');
   if (mobLabel) {
-    const shortName = ISLAND_SHORT_NAMES[currentIsland] || currentIsland;
-    mobLabel.textContent = `${shortName} +${currentAreaBonus || 0}%`;
+    const shortName = ISLAND_SHORT_NAMES[dispIsland] || dispIsland;
+    mobLabel.textContent = `${shortName} +${dispBonus}%`;
+  }
+  if (mobBtn) {
+    mobBtn.title = activeTabId === 'team-analysis-tab'
+      ? `Team Island: ${dispIsland} (+${dispBonus}%)`
+      : `Global Island: ${dispIsland} (+${dispBonus}%)`;
   }
 }
 if (typeof window !== 'undefined') {
   window.updateIslandTriggerCard = updateIslandTriggerCard;
+  window.syncMobileHeaderIslandPill = syncMobileHeaderIslandPill;
 }
 
 // ---------------------------------------------------------------------------
@@ -1108,7 +1123,8 @@ export function applyPlannedMealsSummary(plannedList) {
   updateMealTriggerCard();
   updateModalMealSummary();
   if (isMealGridBuilt) updateMealRecipeVisibility();
-  updateRosterMealSynergy();
+  if (typeof updateRosterMealSynergy === 'function') updateRosterMealSynergy();
+  else renderApp();
 }
 if (typeof window !== 'undefined') {
   window.getPlannedMealsSummary = getPlannedMealsSummary;
@@ -1388,22 +1404,28 @@ function updateMealTriggerCard() {
     }
   }
 
-  // Sync front-screen Meal Plan button above/beside Benchmark Level
+  // Sync front-screen Meal Plan multi-slot icon pill (shows all 1-3 distinct selected dishes + 1-tap clear)
   const quickMealBtn = document.getElementById('btn-quick-meal');
+  const quickMealClear = document.getElementById('mob-quick-meal-clear');
   if (quickMealBtn) {
-    if (selectedDish) {
-      const dishFile = resolveDishImageFile(selectedDish);
-      const dishAlt = escapeHtml(selectedDish.name);
-      quickMealBtn.classList.add('has-meal');
-      quickMealBtn.title = `Planned Meals (${activeCount}/3): ${[1, 2, 3].map(s => activeMealSlots[s]?.name).filter(Boolean).join(', ')}`;
-      quickMealBtn.innerHTML = `
-        <img src="assets/dishes/${dishFile}" class="w-6 h-6 object-contain rounded" alt="${dishAlt}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(selectedDish.name)}.png'" />
-        <span class="text-xs font-semibold">${dishAlt}${activeCount > 1 ? ` (${activeCount}/3)` : ''}</span>
-      `;
+    const activeDishes = [1, 2, 3].map(s => activeMealSlots[s]).filter(Boolean);
+    if (activeDishes.length > 0) {
+      quickMealBtn.classList.add('has-meal', 'active', 'active-blue');
+      quickMealBtn.title = `Planned Meals (${activeDishes.length}/3): ${activeDishes.map(d => d.name).join(', ')}`;
+      const iconsHtml = [1, 2, 3].map(s => {
+        const m = activeMealSlots[s];
+        if (!m) return `<span class="mob-meal-mini-empty" title="Empty slot">+</span>`;
+        const dishFile = resolveDishImageFile(m);
+        const dishAlt = escapeHtml(m.name);
+        return `<img src="assets/dishes/${dishFile}" class="mob-meal-mini-img" alt="${dishAlt}" title="${dishAlt}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(m.name)}.png'" />`;
+      }).join('');
+      quickMealBtn.innerHTML = `<span class="mob-meal-slots-strip">${iconsHtml}</span>`;
+      if (quickMealClear) quickMealClear.style.display = 'inline-flex';
     } else {
-      quickMealBtn.classList.remove('has-meal');
-      quickMealBtn.title = 'Select Planned Meal';
-      quickMealBtn.innerHTML = `${potSvg}<span class="text-xs font-semibold">Select Meal</span>`;
+      quickMealBtn.classList.remove('has-meal', 'active', 'active-blue');
+      quickMealBtn.title = 'Select Planned Meals';
+      quickMealBtn.innerHTML = `${potSvg}<span>Meals</span>`;
+      if (quickMealClear) quickMealClear.style.display = 'none';
     }
   }
 }
@@ -1453,7 +1475,8 @@ export function closeMealModal() {
   computeActiveMealIngredients();
   updateMealTriggerCard();
   updateModalMealSummary();
-  updateRosterMealSynergy();
+  if (typeof updateRosterMealSynergy === 'function') updateRosterMealSynergy();
+  else renderApp();
   refreshActiveTab();
 }
 
@@ -1734,6 +1757,51 @@ export const TAB_MAP = {
   'tab-bag': 'bag-tab'
 };
 
+export function showAppToast(message, type = 'info') {
+  if (typeof document === 'undefined') return;
+  let toast = document.getElementById('app-global-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'app-global-toast';
+    toast.className = 'app-global-toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = String(message || '');
+  toast.className = `app-global-toast ${type} visible`;
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => {
+    toast.classList.remove('visible');
+  }, 3200);
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  window.showAppToast = showAppToast;
+  if (!window._globalModalEscBound) {
+    window._globalModalEscBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const overlays = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => {
+        const s = window.getComputedStyle(m);
+        return s.display !== 'none' && !m.classList.contains('hidden');
+      });
+      const top = overlays[overlays.length - 1];
+      if (!top) return;
+      if (top.id === 'global-event-modal') return; // Handled by eventPlanner_ui.js
+      if (top.id === 'mobile-more-modal' && typeof window.closeMobileMoreSheet === 'function') {
+        window.closeMobileMoreSheet();
+      } else if (top.id === 'island-picker-modal') {
+        closeIslandModal();
+      } else if (top.id === 'meal-picker-modal' && typeof window.closeMealModal === 'function') {
+        window.closeMealModal();
+      } else {
+        const closeBtn = top.querySelector('.modal-close-btn, .meal-modal-close, [id*="close"]');
+        if (closeBtn) closeBtn.click();
+        else top.style.display = 'none';
+      }
+    });
+  }
+}
+
 export function switchTab(targetId) {
   const resolvedId = (targetId && TAB_MAP[targetId]) ? TAB_MAP[targetId] : (targetId || 'dashboard-tab');
 
@@ -1748,7 +1816,7 @@ export function switchTab(targetId) {
     }
   });
 
-  // 2. Sync Mobile Bottom Navigation Bar
+  // 2. Sync Mobile Bottom Navigation Bar & More Drawer Active State
   const primaryMobTabs = ['dashboard-tab', 'evaluator-tab', 'team-analysis-tab'];
   document.querySelectorAll('#mobile-bottom-nav .mob-nav-btn').forEach(b => b.classList.remove('active'));
   if (primaryMobTabs.includes(resolvedId)) {
@@ -1757,6 +1825,14 @@ export function switchTab(targetId) {
   } else {
     const moreBtn = document.getElementById('mob-nav-more-btn');
     if (moreBtn) moreBtn.classList.add('active');
+  }
+  document.querySelectorAll('#mobile-more-modal .mobile-more-item[data-tab]').forEach(item => {
+    item.classList.toggle('active', item.dataset.tab === resolvedId);
+  });
+
+  // 2b. Sync Mobile Event Planner tab context & context-aware Mobile Header Island pill
+  if (typeof window !== 'undefined' && typeof window.setActiveEventTabContext === 'function') {
+    window.setActiveEventTabContext(resolvedId);
   }
 
   // 3. Explicitly Hide ALL tab panels
@@ -1781,10 +1857,11 @@ export function switchTab(targetId) {
     console.warn(`[switchTab] Could not find target element for: ${targetId} (resolved: ${resolvedId})`);
   }
 
-  // 5. Scroll to top on mobile
-  if (window.innerWidth <= 900) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  // Sync context-aware Mobile Header Island Pill after active-tab class updates
+  syncMobileHeaderIslandPill();
+
+  // 5. Scroll to top consistently across Desktop & Mobile
+  window.scrollTo({ top: 0, behavior: 'instant' });
 
   // 6. Safe execution of tab-specific render callbacks
   try {
@@ -1926,8 +2003,11 @@ if (typeof window !== 'undefined') {
     }
     if (select) select.value = sortColumn;
     if (dirBtn) dirBtn.textContent = sortDirection === 'desc' ? 'Desc' : 'Asc';
-    document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
-      p.classList.toggle('active', p.dataset.col === sortColumn);
+    document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill[data-col], #mobile-sort-pills .mob-sort-pill[data-col]').forEach(p => {
+      const isAct = p.dataset.col === sortColumn;
+      p.classList.toggle('active', isAct);
+      if (!p.dataset.baseLabel) p.dataset.baseLabel = p.textContent.replace(/\s*[↑↓]$/, '').trim();
+      p.textContent = isAct ? `${p.dataset.baseLabel} ${sortDirection === 'asc' ? '↑' : '↓'}` : p.dataset.baseLabel;
     });
     updateActiveSortLabel();
     renderApp();
@@ -2141,13 +2221,13 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const directStr = Math.round(directNum).toLocaleString();
     const zoneStr = Math.round(zoneStrNum).toLocaleString();
     const zonePct = Number(zoneComp.bAvg || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">${renderIcon('orbit', { size: 12, className: 'icon-purple' })}+${zoneStr} Berry Zone Str (${zonePct}% Boost)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${renderIcon('orbit', { size: 12, className: 'icon-purple' })}+${zoneStr} Berry Zone Str (${zonePct}%)</span>`;
   } else if (skillLower.includes('bad dreams')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const directNum = (strComp && Number.isFinite(Number(strComp.rawStr))) ? Number(strComp.rawStr) : (row.dailySkillStr || 0);
     const directStr = Math.floor(directNum).toLocaleString();
     const drainEn = Math.abs(Number(energyComp?.dailyYield) || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">${renderIcon('heartPulse', { size: 12, className: 'icon-rose' })}-${drainEn} Energy (Drain Non-Dark)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-red-700">${renderIcon('heartPulse', { size: 12, className: 'icon-rose' })}-${drainEn} Energy (Drain Non-Dark)</span>`;
   } else if (skillLower.includes('lunar blessing')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const selfBerryComp = yields.find(y => y.type === 'berries_self');
@@ -2160,9 +2240,9 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const berryStr = Math.floor(berryStrNum).toLocaleString();
     const berryName = (row.stats?.berry || row.berry || 'Mago').toLowerCase();
     const teamPart = (teamBerryComp && Number(teamBerryComp.dailyYield) > 0)
-      ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
+      ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
       : '';
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${renderIcon('heartPulse', { size: 12, className: 'icon-emerald' })}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-pink-700 bg-pink-50 px-1.5 py-0.5 rounded border border-pink-200"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} Harvested Berries (+${berryStr} Str)</span>${teamPart}`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${renderIcon('heartPulse', { size: 12, className: 'icon-emerald' })}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} Harvested Berries (+${berryStr} Str)</span>${teamPart}`;
   } else if (skillLower.includes('bulk up') || skillLower.includes('cooking assist')) {
     const ingComp = yields.find(y => y.type === 'ingredients');
     const tastyComp = yields.find(y => y.isTasty || y.type === 'tasty_chance' || (y.formatted && (y.formatted.includes('Crit Rate') || y.formatted.includes('Tasty Chance'))));
@@ -2170,7 +2250,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const ingStrNum = (ingComp && Number.isFinite(Number(ingComp.rawStr))) ? Number(ingComp.rawStr) : (row.dailySkillStr || 0);
     const ingStr = Math.floor(ingStrNum).toLocaleString();
     const critPct = Number(tastyComp?.dailyYield || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200"><img src="assets/skills/main_skill.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Ingredients"/>+${ingCount} Ingredients (+${ingStr} Str)</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">${renderIcon('sparkle', { size: 12, className: 'icon-purple' })}+${critPct}% Crit Rate</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-amber-700"><img src="assets/skills/main_skill.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Ingredients"/>+${ingCount} Ingredients (+${ingStr} Str)</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${renderIcon('sparkle', { size: 12, className: 'icon-purple' })}+${critPct}% Crit Rate</span>`;
   } else {
     mainChips = fallbackYieldsHtml;
   }
@@ -2193,7 +2273,7 @@ export function renderRosterTable(data) {
   tbody.innerHTML = '';
   if (mobileCardsContainer) mobileCardsContainer.innerHTML = '';
   if (!data || data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">Please upload your roster.xlsx file above to populate your Pokémon data.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No Pok&eacute;mon in this Box yet. Click <strong>Add Pok&eacute;mon</strong> above to add your first helper.</td></tr>';
     if (mobileCardsContainer) {
       mobileCardsContainer.innerHTML = '<div class="empty-roster-prompt"><p>No Pokémon in this box yet. Tap <strong>+ Add</strong> above or sync from Desktop.</p></div>';
     }
@@ -2575,7 +2655,7 @@ export function renderRosterTable(data) {
         if (sy.formatted.includes('Berry Juice')) color = '#ea580c';
         const inlineDelta = (idx === 0) ? deltaSkillOutputHtml : '';
         const targetLabelHtml = sy.targetLabel ? `<div style="font-size:0.72rem; color:#64748b; font-weight:600; line-height:1.2;">${sy.targetLabel}</div>` : '';
-        return `${targetLabelHtml}<div style="display:inline-flex; align-items:center; font-size:0.8rem; color:${color}; font-weight:bold; white-space:nowrap;"><span>${sy.formatted}</span>${inlineDelta}</div>`;
+        return `${targetLabelHtml}<div class="box-skill-yield-item" style="display:inline-flex; align-items:center; font-size:0.78rem; color:${color}; font-weight:700; white-space:nowrap;"><span>${sy.formatted}</span>${inlineDelta}</div>`;
       }).join('');
       mobSkillYieldStr = row.skillYields.map((sy, idx) => {
         let color = '#64748b';
@@ -3212,16 +3292,28 @@ export function applyFilters() {
 
 export function resetAllFilters() {
   activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+  mobileRosterSearchQuery = '';
+  mobileQuickSpecialty = 'ALL';
+  const searchInp = document.getElementById('roster-search-input');
+  if (searchInp) searchInp.value = '';
+  document.querySelectorAll('#mobile-specialty-pills .mob-spec-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.spec === 'ALL');
+  });
   const badges = document.getElementById('active-filter-badges');
   const resetBtn = document.getElementById('reset-filters-btn');
+  const mobResetBtn = document.getElementById('mob-reset-filters-btn');
   if (badges) { badges.innerHTML = ''; badges.style.display = 'none'; }
   if (resetBtn) resetBtn.style.display = 'none';
+  if (mobResetBtn) mobResetBtn.style.display = 'none';
   renderApp();
 }
 
 function renderActiveFilterBadges() {
   const container = document.getElementById('active-filter-badges');
   const resetBtn = document.getElementById('reset-filters-btn');
+  const mobResetBtn = document.getElementById('mob-reset-filters-btn');
+  const anyMobFilter = Boolean(mobileRosterSearchQuery || (mobileQuickSpecialty && mobileQuickSpecialty !== 'ALL'));
+  if (mobResetBtn) mobResetBtn.style.display = (hasActiveFilters() || anyMobFilter) ? 'inline-flex' : 'none';
   if (!container) return;
   if (!hasActiveFilters()) { container.innerHTML = ''; container.style.display = 'none'; if (resetBtn) resetBtn.style.display = 'none'; return; }
 
@@ -3584,7 +3676,7 @@ export function handleSpeciesSelect(speciesName) {
 
   // 1. Sprite
   const dex = String(stats.dex || '').padStart(3, '0');
-  const spriteUrl = dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(speciesName)}.png`;
+  const spriteUrl = (dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(speciesName)}.png`) + `?v=${SPRITE_CACHE_V}`;
   const spriteEl = document.getElementById('add-mon-sprite');
   if (spriteEl) {
     spriteEl.src = spriteUrl;

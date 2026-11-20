@@ -17,14 +17,15 @@ import {
   getExpertSettings,
   getFamilyIdFromSpecies,
   getEffectiveSpeciesCandy,
-  getHBMode
-} from './state.js?v=104';
-import { calcProduction } from './calculator.js?v=104';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=104';
-import { BERRY_DATA } from './berryData.js?v=104';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=104';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=104';
-import { renderIcon } from './icons.js?v=104';
+  getHBMode,
+  getActiveSnapshot
+} from './state.js?v=105';
+import { calcProduction } from './calculator.js?v=105';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=105';
+import { BERRY_DATA } from './berryData.js?v=105';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=105';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=105';
+import { renderIcon } from './icons.js?v=105';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1302,6 +1303,21 @@ export function renderInvestmentSeedTab() {
     .sort((a, b) => (b.subSeed.delta || 0) - (a.subSeed.delta || 0))[0] || null;
 
   // 6. Build HTML Layout
+  const invIslandArtMap = {
+    'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
+    'Cyan Beach': 'assets/Islands/Cyan_Beach.png',
+    'Taupe Hollow': 'assets/Islands/Taupe_Hollow.png',
+    'Snowdrop Tundra': 'assets/Islands/Snowdrop_Tundra.png',
+    'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
+    'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
+    'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
+    'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
+    'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
+  };
+  const invIslandArt = invIslandArtMap[currentIsland] || 'assets/Islands/Greengrass_Isle.png';
+  const activeSnap = typeof getActiveSnapshot === 'function' ? getActiveSnapshot() : null;
+  const activeSnapLabel = activeSnap ? (activeSnap.date || activeSnap.label || 'Bag Snapshot') : 'Live Bag';
+
   const html = `
     <!-- TOP TOOLBAR & FOCUS SELECTOR -->
     <div class="inv-header-block">
@@ -1312,8 +1328,8 @@ export function renderInvestmentSeedTab() {
         </div>
         <div class="inv-context-pills">
           <span class="inv-meta-pill">${currentRoster.length} Box Pokémon</span>
-          <span class="inv-meta-pill" onclick="window.openIslandModal('investment-seed-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="assets/Islands/Greengrass_Isle.png" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
-          <span class="inv-meta-pill">Nov 6 Bag Snapshot</span>
+          <span class="inv-meta-pill" onclick="window.openIslandModal('investment-seed-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="${invIslandArt}" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
+          <span class="inv-meta-pill">${activeSnapLabel}</span>
         </div>
       </div>
 
@@ -1687,7 +1703,7 @@ function renderCandidateRow(item) {
   }
 
   return `
-    <tr class="inv-row">
+    <tr class="inv-row" data-search="${(`${name} ${spec}`).toLowerCase().replace(/"/g, '&quot;')}">
       <!-- COL 1: Pokémon & Optimal Cap (Full Build Details) -->
       <td class="inv-col-mon">
         <div class="inv-mon-flex">
@@ -1828,16 +1844,20 @@ function bindEvents(container) {
     });
   });
 
-  // Search input
+  // Search input (in-place DOM filtering so mobile virtual keyboard never drops focus)
   const searchInput = container.querySelector('#inv-search-input');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       optSearchQuery = e.target.value;
-      renderInvestmentSeedTab();
-      const newInput = document.getElementById('inv-search-input');
-      if (newInput) {
-        newInput.focus();
-        newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+      const q = optSearchQuery.toLowerCase().trim();
+      const rows = container.querySelectorAll('.inv-seed-table tr.inv-row');
+      if (rows.length > 0) {
+        rows.forEach(tr => {
+          const hay = tr.dataset.search || '';
+          tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
+        });
+      } else {
+        renderInvestmentSeedTab();
       }
     });
   }

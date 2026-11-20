@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=104';
+} from './comparison.js?v=105';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=104';
+} from './state.js?v=105';
 
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=104';
-import { renderIcon } from './icons.js?v=104';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=104';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=105';
+import { renderIcon } from './icons.js?v=105';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=105';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=104';
+} from './eventPlanner.js?v=105';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 
@@ -115,7 +115,7 @@ export function getSpriteForSpeciesOrSlot(slot) {
     }
     if (dex) {
         const padded = String(dex).padStart(3, '0');
-        return `assets/pokemon/${padded}.png`;
+        return `assets/pokemon/${padded}.png?v=${SPRITE_CACHE_V}`;
     }
     return getSpriteFromMonData({ Pokemon: slot.species, 'National Dex #': stats?.dex || stats?.id });
 }
@@ -984,7 +984,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
               <strong>Lv.${ev.level}</strong>
               <button type="button" class="comp-lvl-step-btn" data-lvl-delta="1">+</button>
             </span>
-            ${hasOverrideLvl ? `<button type="button" class="comp-lvl-reset-pin" data-act="reset-lvl" title="Pinned to Lv.${ev.level} — click to re-sync with Global Benchmark">↺</button>` : ''}
+            ${hasOverrideLvl ? `<button type="button" class="comp-lvl-reset-pin" data-act="reset-lvl" title="Pinned to Lv.${ev.level} — click to re-sync with Global Benchmark">${renderIcon('refreshCw', { size: 11 })}</button>` : ''}
             <span>&bull; <strong style="color:#1e293b;">${slot.nature}</strong></span>
             <span>&bull;</span>
             <span class="team-header-berry-badge ${isFav ? 'fav-berry-glow' : ''}">
@@ -2014,10 +2014,10 @@ function renderCompPickerGrid() {
         areaBonus: compState.areaBonus || 0,
         favBerries: resolvedEnv.favBerries,
         expertSettings: resolvedEnv.expertSettings,
-        energyMode: compState.energyMode,
+        energyMode: getSoloEnergyMode() === 'decay' ? 'decay' : 'max',
         customEnergyMult: compState.customEnergyMult,
-        externalHBStacks: compState.externalHBStacks,
-        isMaxSkillInvestment,
+        externalHBStacks: getTeammateHBStacks(),
+        isMaxSkillInvestment: getMaxSkillSeeds(),
         activeMealIngredients,
         eventConfig: effectiveEventConfig
     };
