@@ -1,6 +1,8 @@
 # Pokemon Sleep Optimizer — Workspace Rules & Canonical Mechanics Invariants
 
-Always enforce these gameplay mechanics and repository rules when modifying calculation engines (`src/calculator.js`, `src/teamAnalysis.js`, `src/teamOptimizer.js`, `src/mainSkillsData.js`, `src/pokemonData.js`, `src/subskills.js`, `src/eventPlanner.js`) or UI controllers. For the exhaustive 32-skill level-by-level scaling tables and formulas, activate and read the `pokemon-sleep-mechanics` skill (`.agents/skills/pokemon-sleep-mechanics/SKILL.md`).
+Always enforce these gameplay mechanics and repository rules when modifying calculation engines (`src/calculator.js`, `src/teamAnalysis.js`, `src/teamOptimizer.js`, `src/mainSkillsData.js`, `src/pokemonData.js`, `src/subskills.js`, `src/eventPlanner.js`) or UI controllers.
+- For exhaustive 32-skill level-by-level scaling tables and formulas, activate and read `pokemon-sleep-mechanics` (`.agents/skills/pokemon-sleep-mechanics/SKILL.md`).
+- For the 9-tab function map, account/sync lifecycle, global modal scoping rules, and tab-specific UI invariants, activate and read `app-architecture-and-tabs` (`.agents/skills/app-architecture-and-tabs/SKILL.md`).
 
 ## 1. Engine Parity Rule
 Any gameplay mechanic change MUST be applied in lockstep across all three simulation engines:
