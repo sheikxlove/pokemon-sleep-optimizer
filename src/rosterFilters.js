@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal } from './excelParser.js?v=101';
-import { getPokemonStats } from './pokemonData.js?v=101';
+import { getVal } from './excelParser.js?v=102';
+import { getPokemonStats } from './pokemonData.js?v=102';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -21,6 +21,7 @@ export const SKILL_FILTER_CATEGORIES = [
       "Berry Juice",
       "Energizing Cheer S",
       "Heal Pulse",
+      "Nuzzle",
       "Charge Energy S",
       "Moonlight"
     ]
@@ -32,19 +33,24 @@ export const SKILL_FILTER_CATEGORIES = [
       "Charge Strength M",
       "Aura Sphere",
       "Berry Burst",
+      "Disguise",
       "Draco Meteor",
       "Psystrike (Berry Zone)",
-      "Bad Dreams"
+      "Bad Dreams",
+      "Stockpile"
     ]
   },
   {
     category: "Ingredients & Cooking",
     skills: [
       "Ingredient Magnet S",
+      "Present",
       "Ingredient Draw S",
       "Hyper Cutter",
       "Super Luck",
       "Plus",
+      "Minus",
+      "Bulk Up (Cooking Assist S)",
       "Cooking Power-Up S",
       "Tasty Chance S",
       "Mystical Fire (Cooking Advance S)"
@@ -57,8 +63,10 @@ export const SKILL_FILTER_CATEGORIES = [
       "Helper Boost",
       "Dream Shard Magnet S",
       "Metronome",
+      "Versatile",
       "Skill Copy",
-      "Transform"
+      "Transform",
+      "Mimic"
     ]
   }
 ];
@@ -171,10 +179,21 @@ export function isSkillMatch(filterSkill, monSkill) {
   if (f.includes('psystrike') || f.includes('berry zone')) {
     if (m.includes('psystrike') || m.includes('berry zone')) return true;
   }
-  if (f.includes('ingredient draw') || f.includes('cooking assist')) {
-    if (m.includes('ingredient draw') || m.includes('cooking assist') || m.includes('bulk up')) return true;
+  if (f.includes('bulk up') || f.includes('cooking assist')) {
+    return m.includes('bulk up') || m.includes('cooking assist');
+  }
+  if (f.includes('ingredient draw')) {
+    return m.includes('ingredient draw') || m.includes('hyper cutter') || m.includes('super luck');
   }
   if (f === 'berry juice' && m.includes('berry juice')) return true;
+  if (f === 'nuzzle') return m.includes('nuzzle');
+  if (f === 'minus') return m.startsWith('minus') || m.includes('minus (');
+  if (f === 'plus') return m.startsWith('plus') || m.includes('plus (');
+  if (f === 'present') return m.includes('present');
+  if (f === 'disguise') return m.includes('disguise');
+  if (f === 'stockpile') return m.includes('stockpile');
+  if (f === 'mimic') return m.includes('mimic');
+  if (f === 'versatile') return m.includes('versatile');
   if (f.includes('energy for everyone') && m.includes('energy for everyone')) return true;
   if (f.includes('energizing cheer')) {
     if (m.includes('energizing cheer') || m.includes('nuzzle') || m.includes('heal pulse')) return true;
@@ -182,7 +201,7 @@ export function isSkillMatch(filterSkill, monSkill) {
   if (f === 'heal pulse' && m.includes('heal pulse')) return true;
   if (f.includes('berry burst') && (m.includes('berry burst') || m.includes('disguise'))) return true;
   if (f.includes('ingredient magnet') && (m.includes('ingredient magnet') || m.includes('present'))) return true;
-  if ((f.includes('skill copy') || f.includes('transform')) && (m.includes('skill copy') || m.includes('transform'))) return true;
+  if ((f.includes('skill copy') || f.includes('transform')) && (m.includes('skill copy') || m.includes('transform') || m.includes('mimic'))) return true;
 
   return m.includes(fBase) || (Boolean(fVariant) && m.includes(fVariant));
 }

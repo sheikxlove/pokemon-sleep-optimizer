@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=101';
+} from './comparison.js?v=102';
 
 import {
     globalData,
@@ -32,16 +32,20 @@ import {
     islandAreaBonuses,
     getActiveFavoriteBerries,
     isMaxSkillInvestment,
+    getMaxSkillSeeds,
+    getExpertSettings,
+    expertWeeklyBonus,
+    getSoloEnergyMode,
     activeMealIngredients,
     pushStateToServer,
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=101';
+} from './state.js?v=102';
 
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=101';
-import { renderIcon } from './icons.js?v=101';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=101';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=102';
+import { renderIcon } from './icons.js?v=102';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=102';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -51,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=101';
+} from './eventPlanner.js?v=102';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 
@@ -142,21 +146,23 @@ const ALL_BERRIES = [
 const MAIN_SKILL_CATEGORY_MAP = {
     healer: [
         'energy for everyone s', 'moonlight', 'energizing cheer s',
-        'charge energy s', 'heal pulse', 'lunar blessing'
+        'charge energy s', 'heal pulse', 'lunar blessing', 'berry juice', 'nuzzle'
     ],
     berryBurst: [
-        'berry burst', 'psystrike (berry zone)', 'berry juice'
+        'berry burst', 'disguise', 'draco meteor', 'psystrike (berry zone)'
     ],
     chargeStr: [
-        'charge strength s', 'charge strength m', 'bulk up',
-        'disguise', 'draco meteor', 'aura sphere', 'super luck'
+        'charge strength s', 'charge strength m', 'aura sphere',
+        'bad dreams', 'stockpile'
     ],
     potCooking: [
-        'cooking power-up s', 'tasty chance s', 'mystical fire (cooking advance s)'
+        'cooking power-up s', 'tasty chance s', 'mystical fire (cooking advance s)',
+        'bulk up', 'cooking assist s', 'minus'
     ],
     ingMagnet: [
-        'ingredient magnet s', 'ingredient draw s', 'helper boost',
-        'extra helpful s', 'metronome', 'present', 'transform'
+        'ingredient magnet s', 'ingredient draw s', 'hyper cutter', 'super luck',
+        'plus', 'present', 'helper boost', 'extra helpful s',
+        'metronome', 'versatile', 'skill copy', 'transform', 'mimic'
     ]
 };
 
@@ -572,10 +578,17 @@ export function renderComparisonTab() {
     populateCompEventPresetDropdown();
 
     const defaultFavBerries = resolveDefaultIslandBerries(compState.island);
+    const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
+    const activeEnergyMode = getSoloEnergyMode() === 'decay' ? 'decay' : 'peak';
     const analysis = analyzeComparisonWorkspace(compState, {
         ISLAND_DB,
         defaultFavBerries,
-        isMaxSkillInvestment: !!compState.isMaxSkillInvestment,
+        isMaxSkillInvestment: getMaxSkillSeeds(),
+        externalHBStacks: getTeammateHBStacks(),
+        expertSettings: getExpertSettings(),
+        expertBonus: expertWeeklyBonus || 'none',
+        energyMode: activeEnergyMode,
+        eventConfig: effectiveEventConfig,
         activeMealIngredients
     });
 
@@ -644,9 +657,8 @@ export function renderComparisonTab() {
     grid.style.setProperty('--comp-cols', String(colCount));
     grid.innerHTML = '';
 
-    const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
     const energyDesc = describeEnergyBaseline(
-        compState.energyMode,
+        activeEnergyMode,
         compState.customEnergyMult,
         effectiveEventConfig
     );
@@ -768,7 +780,7 @@ function renderMobileCompSlotBar(analysis, grid) {
         if (!sc.isEmpty) {
             const spUrl = getSpriteForSpeciesOrSlot(sc.slot);
             btn.innerHTML = `
-        <span class="mob-slot-idx" style="color:${COMP_SLOT_COLORS[idx]};">${sc.deltaBadge?.isLeader ? '' : `S${idx + 1}`}</span>
+        <span class="mob-slot-idx" style="color:${COMP_SLOT_COLORS[idx]};">${sc.deltaBadge?.isLeader ? '#1' : `S${idx + 1}`}</span>
         <img src="${spUrl}" class="mob-slot-mini-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
         <span class="mob-slot-mini-name">${sc.slot.nickname}</span>
       `;
@@ -1041,7 +1053,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     <div class="team-metric-block skill-stats-block ${analysis.focusMode === 'mainSkill' ? 'comp-focus-block' : ''}">
       <div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;">
         <div class="team-skill-title" style="font-size:0.72rem; line-height:1.2;">
-          ${stats.main_skill || prod.mainSkill} <span class="skill-lvl-accent">(Lv. ${prod.skillLevel}${analysis.baselineEnv.isMaxSkillInvestment ? ' Max ' : ''})</span> ${skillBoostHtml}
+          ${slot.mainSkill || stats.main_skill || prod.mainSkill} <span class="skill-lvl-accent">(Lv. ${prod.skillLevel}${analysis.baselineEnv.isMaxSkillInvestment ? ' Max ' : ''})</span> ${skillBoostHtml}
         </div>
         <div style="font-size:0.71rem; font-weight:800; color:#6d28d9; white-space:nowrap;">
           ${ev.expectedSkills.toFixed(2)} procs
@@ -1255,7 +1267,7 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
             <div class="comp-ed-sub-slot ${activeMilestone === lvl ? 'slot-focused' : ''}" data-sub-lvl="${lvl}" title="Lv.${lvl}: ${val || 'Empty'} (Click to focus; double-click to clear)">
               <span class="s-lvl">Lv.${lvl}</span>
               <span class="s-val">${code}</span>
-              ${upg ? `<button type="button" class="comp-sub-seed-btn" data-seed-lvl="${lvl}" title="Apply Subskill Seed: ${val} → ${upg}"></button>` : ''}
+              ${upg ? `<button type="button" class="comp-sub-seed-btn" data-seed-lvl="${lvl}" title="Apply Subskill Seed: ${val} → ${upg}">${renderIcon('arrowUp', { size: 11, className: 'w-3 h-3 inline-block' })}</button>` : ''}
             </div>
           `;
     }).join('')}
@@ -1289,7 +1301,7 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
         <div>
           <label class="comp-ed-label">Main Skill Seeds</label>
           <div class="toggle-group mini-toggles">
-            ${[0, 1, 2, 3, 4, 5, 6].map(v => `<button type="button" class="toggle-btn ${slot.skillSeeds === v ? 'active' : ''}" data-mseed="${v}">${v}</button>`).join('')}
+            ${[0, 1, 2, 3, 4, 5, 6, 7].map(v => `<button type="button" class="toggle-btn ${slot.skillSeeds === v ? 'active' : ''}" data-mseed="${v}">${v}</button>`).join('')}
           </div>
         </div>
       </div>
@@ -1628,7 +1640,7 @@ function renderLevelScalingMatrixSection(analysis) {
           <tr class="comp-mat-ceiling-row">
             <td class="comp-mat-lvl-cell ceiling-header-cell">
               <div style="display:flex; align-items:center; gap:4px;">
-                <span style="font-size:0.95rem;">Main</span>
+                ${renderIcon('star', { size: 13, className: 'icon-amber' })}
                 <strong style="color:#92400e; font-size:0.8rem;">${ceil.species} Potential</strong>
               </div>
               <div style="font-size:0.65rem; color:#b45309; font-weight:700;">Theoretical Ceiling</div>
@@ -2109,9 +2121,9 @@ function renderCompPickerGrid() {
         <strong style="font-size:0.88rem; color:#15803d; font-weight:900;">${it.fm.formatted}</strong>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px solid #f1f5f9;">
-        <span><strong>${it.ev.dailyBerries.toFixed(1)}</strong></span>
-        <span><img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.totalCombinedIngPerDay.toFixed(1)}</strong></span>
-        <span><strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
+        <span title="Daily Berries"><img src="assets/berries/${slugify(it.ev.stats.berry || 'oran')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.dailyBerries.toFixed(1)}</strong></span>
+        <span title="Daily Ingredients"><img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.totalCombinedIngPerDay.toFixed(1)}</strong></span>
+        <span title="Daily Skill Procs">${renderIcon('zap', { size: 12, className: 'w-3 h-3 inline-block icon-amber' })} <strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
         <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">${it.ev.stats.specialty}</span>

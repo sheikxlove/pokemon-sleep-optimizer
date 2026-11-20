@@ -17583,4 +17583,12 @@ padding: 1px 5px;
   .rx-inline-base-pot {
     margin-left: 0;
   }
+
+  #tag-modal .modal-content {
+    width: 96vw !important;
+    max-width: 96vw !important;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 16px !important;
+  }
 }

@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=101';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=101';
-import { getVal } from './excelParser.js?v=101';
-import { getTeammateHBStacks } from './state.js?v=101';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=102';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=102';
+import { getVal } from './excelParser.js?v=102';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=102';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=101';
+} from './eventPlanner.js?v=102';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -68,9 +68,14 @@ export function resolveBaselineEnergyFactor(energyMode = 'peak', customEnergyMul
 }
 
 export function describeEnergyBaseline(energyMode = 'peak', customEnergyMult = 2.2222, eventConfig = null) {
+  if (energyMode === 'peak') return `Max Energy (${ENERGY_FACTOR.toFixed(2)}x)`;
+  if (energyMode === 'decay') {
+    const hasMealEnergy = !!(eventConfig?.cooking?.bonusMealEnergy);
+    return hasMealEnergy
+      ? 'Normal 24h Energy Curve (+Event Meal Energy & Self-Heal)'
+      : 'Normal 24h Energy Curve (3 Meals & Self-Heal)';
+  }
   const mult = resolveBaselineEnergyFactor(energyMode, customEnergyMult, eventConfig);
-  if (energyMode === 'peak') return `Always Peak (${mult.toFixed(2)}x)`;
-  if (energyMode === 'decay') return `Daily Decay (${mult.toFixed(2)}x)`;
   return `Custom Energy (${mult.toFixed(2)}x)`;
 }
 
@@ -315,26 +320,31 @@ export function buildSpeciesIdealCandidate(species, focusMode = 'totalStrength',
       80: 'Inventory Up L'
     };
   } else {
-    // Total Strength / Hybrid Focus: Tailor to specialty to ensure true theoretical max
+    // Total Strength / Hybrid Focus: Tailor to specialty to ensure true theoretical max (include HB when Team Aura mode is active)
+    const includeHB = (typeof getHBMode === 'function' ? getHBMode() : 'team') === 'team';
     if (specialty.includes('skill') || specialty === 'all') {
       nature = 'Sassy';
-      ceilingDesc = 'Sassy (+Skill) • STM / STS / BFS / HSM / HSS';
+      ceilingDesc = includeHB
+        ? 'Sassy (+Skill) • STM / STS / BFS / HSM / HB'
+        : 'Sassy (+Skill) • STM / STS / BFS / HSM / HSS';
       subskills = {
         10: 'Skill Trigger M',
         25: 'Skill Trigger S',
         50: 'Berry Finding S',
         70: 'Helping Speed M',
-        80: 'Helping Speed S'
+        80: includeHB ? 'Helping Bonus' : 'Helping Speed S'
       };
     } else if (specialty.includes('ingredient')) {
       nature = 'Quiet';
-      ceilingDesc = 'Quiet (+Ing) • IFM / IFS / BFS / HSM / HSS';
+      ceilingDesc = includeHB
+        ? 'Quiet (+Ing) • IFM / IFS / BFS / HSM / HB'
+        : 'Quiet (+Ing) • IFM / IFS / BFS / HSM / HSS';
       subskills = {
         10: 'Ingredient Finder M',
         25: 'Ingredient Finder S',
         50: 'Berry Finding S',
         70: 'Helping Speed M',
-        80: 'Helping Speed S'
+        80: includeHB ? 'Helping Bonus' : 'Helping Speed S'
       };
     } else {
       // Berry specialist
@@ -402,15 +412,9 @@ export function collectAvailableFocusIngredients(slots = []) {
     sandslash: ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"],
     sandshrew: ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"],
     hawlucha: ["Fiery Herb", "Bean Sausage", "Warming Ginger"],
-    cramorant: ["Soft Potato", "Pure Oil", "Glossy Avocado"],
-    delibird: ["Fancy Egg", "Fancy Apple"],
-    "farfetch'd": ["Large Leek", "Bean Sausage", "Warming Ginger"],
-    farfetchd: ["Large Leek", "Bean Sausage", "Warming Ginger"],
     plusle: ["Fancy Apple"],
     "toxtricity (amped)": ["Moomoo Milk"],
-    "toxtricity (amped form)": ["Moomoo Milk"],
-    "toxtricity (low key)": ["Moomoo Milk"],
-    "toxtricity (low key form)": ["Moomoo Milk"]
+    "toxtricity (amped form)": ["Moomoo Milk"]
   };
 
   slots.forEach(s => {
@@ -462,18 +466,19 @@ export function evaluateSlotAtLevel(slot, evalLevel, baselineEnv) {
     .filter(lvl => !!slot.subskills?.[lvl])
     .map(lvl => ({ level: lvl, name: slot.subskills[lvl] }));
 
-  const energyFactor = resolveBaselineEnergyFactor(
-    baselineEnv.energyMode,
-    baselineEnv.customEnergyMult,
-    baselineEnv.eventConfig
-  );
-
   const isolatedEventCfg = {
     ...normalizeEventConfig(baselineEnv.eventConfig),
     _period: 'daily',
-    _overrideEnergyFactor: energyFactor,
     _externalHBStacks: Math.max(0, Math.min(4, parseInt(baselineEnv.externalHBStacks) || 0))
   };
+  if (baselineEnv.energyMode === 'decay') {
+    isolatedEventCfg._energyMode = 'decay';
+  } else if (baselineEnv.energyMode === 'custom') {
+    isolatedEventCfg._overrideEnergyFactor = resolveBaselineEnergyFactor('custom', baselineEnv.customEnergyMult, baselineEnv.eventConfig);
+  } else {
+    isolatedEventCfg._energyMode = 'max';
+    isolatedEventCfg._overrideEnergyFactor = ENERGY_FACTOR;
+  }
 
   const prod = calcProduction(
     stats.name,
@@ -814,8 +819,8 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
         type: 'dilution',
         stopRange: 'Lv. 1–29',
         gainPast60: maxGainPast60,
-        text: `Stop at Lv. 30 (Lv. 30 [${slot.ingB}] dilutes target ingredient by ${Math.abs(dropAt30Pct).toFixed(0)}%)`,
-        shortText: `Stop at Lv. 30 (Lv. 60 dilutes target ingredient)`
+        text: `Stop at Lv. 29 (Lv. 30 [${slot.ingB}] dilutes target ingredient by ${Math.abs(dropAt30Pct).toFixed(0)}%)`,
+        shortText: `Stop at Lv. 29 (Lv. 30 dilutes target ingredient)`
       };
     } else if (dropAt60Pct < -2.0 && peak30to59 > peak60plus + 0.01) {
       // Classic A-A-B or A-B-C Lv. 60 dilution!
@@ -824,8 +829,8 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
         type: 'dilution',
         stopRange: 'Lv. 30–59',
         gainPast60: maxGainPast60,
-        text: `Stop at Lv. 30 (Lv. 60 [${slot.ingC}] dilutes target ingredient by ${Math.abs(dropAt60Pct).toFixed(0)}%)`,
-        shortText: `Stop at Lv. 30 (Lv. 60 dilutes target ingredient)`
+        text: `Stop at Lv. 59 (Lv. 60 [${slot.ingC}] dilutes target ingredient by ${Math.abs(dropAt60Pct).toFixed(0)}%)`,
+        shortText: `Stop at Lv. 59 (Lv. 60 dilutes target ingredient)`
       };
     } else if (dropAt60Pct < -2.0 && peak60plus >= peak30to59) {
       // Lv. 60 dips temporarily, but Lv. 70/80 subskill recovers
@@ -834,8 +839,8 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
         type: 'dilution',
         stopRange: 'Hold Lv. 59 until 70+',
         gainPast60: maxGainPast60,
-        text: `Stop at Lv. 30 (Lv. 60 [${slot.ingC}] dilutes target ingredient by ${Math.abs(dropAt60Pct).toFixed(0)}%) until late subskills recover`,
-        shortText: `Stop at Lv. 30 (Lv. 60 dilutes target ingredient)`
+        text: `Hold at Lv. 59 (Lv. 60 [${slot.ingC}] dilutes target ingredient by ${Math.abs(dropAt60Pct).toFixed(0)}%) until Lv. 70/80 subskills recover`,
+        shortText: `Hold at Lv. 59 until Lv. 70/80`
       };
     } else if (maxGainPast60 < 5.0) {
       // Diminishing Returns Rule: Pushing past Lv. 60 yields < 5% gain at both Lv. 70 and Lv. 80
@@ -896,21 +901,36 @@ export function analyzeComparisonWorkspace(compState, globalHelpers = {}) {
   const {
     ISLAND_DB = {},
     defaultFavBerries = [],
-    isMaxSkillInvestment = false,
-    activeMealIngredients = {}
+    isMaxSkillInvestment = undefined,
+    activeMealIngredients = {},
+    eventConfig = undefined,
+    expertSettings = undefined,
+    expertBonus = undefined,
+    externalHBStacks = undefined,
+    energyMode = undefined
   } = globalHelpers;
 
   const islandName = compState.island || 'Greengrass Isle';
   const islandInfo = ISLAND_DB[islandName] || { type: 'custom', defaultBerries: [] };
-  const resolvedEnv = resolveEffectiveBerriesAndExpert({
-    islandName,
-    islandInfo,
-    defaultFavBerries,
-    expertBonus: compState.expertBonus || 'none',
-    eventConfig: compState.eventConfig
-  });
+  const effectiveEventCfg = eventConfig !== undefined ? eventConfig : compState.eventConfig;
+  const effectiveExpertBonus = expertBonus !== undefined ? expertBonus : (compState.expertBonus || 'none');
+  const resolvedEnv = expertSettings
+    ? resolveEffectiveBerriesAndExpert(defaultFavBerries, expertSettings, effectiveEventCfg)
+    : resolveEffectiveBerriesAndExpert({
+        islandName,
+        islandInfo,
+        defaultFavBerries,
+        expertBonus: effectiveExpertBonus,
+        eventConfig: effectiveEventCfg
+      });
 
-  const effectiveMaxSeeds = !!(compState.isMaxSkillInvestment ?? isMaxSkillInvestment ?? false);
+  const effectiveMaxSeeds = isMaxSkillInvestment !== undefined
+    ? !!isMaxSkillInvestment
+    : !!compState.isMaxSkillInvestment;
+  const effectiveHBStacks = externalHBStacks !== undefined
+    ? externalHBStacks
+    : (compState.externalHBStacks !== undefined ? compState.externalHBStacks : getTeammateHBStacks());
+  const effectiveEnergyMode = energyMode || compState.energyMode || 'peak';
 
   const baselineEnv = {
     island: islandName,
@@ -918,12 +938,12 @@ export function analyzeComparisonWorkspace(compState, globalHelpers = {}) {
     favBerries: resolvedEnv.favBerries,
     expertSettings: resolvedEnv.expertSettings,
     isExpertMode: resolvedEnv.isExpertMode,
-    energyMode: compState.energyMode || 'peak',
+    energyMode: effectiveEnergyMode,
     customEnergyMult: compState.customEnergyMult ?? 1.92,
-    externalHBStacks: compState.externalHBStacks !== undefined ? compState.externalHBStacks : getTeammateHBStacks(),
+    externalHBStacks: effectiveHBStacks,
     isMaxSkillInvestment: effectiveMaxSeeds,
     activeMealIngredients,
-    eventConfig: compState.eventConfig
+    eventConfig: effectiveEventCfg
   };
 
   const slots = Array.isArray(compState.slots) ? compState.slots : [];

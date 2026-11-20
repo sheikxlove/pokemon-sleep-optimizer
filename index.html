@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=101" />
+  <link rel="stylesheet" href="styles.css?v=102" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=101"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=101"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=101"></script>
+  <script type="module" src="src/icons.js?v=102"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=102"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=102"></script>
 </head>
 
 <body>
@@ -33,7 +33,7 @@
         </div>
         <button id="mobile-header-island-btn" class="mobile-header-pill mob-only-flex" onclick="openIslandModal()"
           title="Active Island & Area Bonus">
-          <img src="assets/Islands/Greengrass_Isle.png"
+          <img id="mobile-header-island-art" src="assets/Islands/Greengrass_Isle.png"
             style="width:16px;height:16px;border-radius:4px;object-fit:cover;" alt="" />
           <span id="mobile-header-island-label">GG +0%</span>
         </button>
@@ -47,8 +47,15 @@
             <path d="M12 4v4" />
           </svg>
         </button>
-        <button id="open-event-modal-btn" class="header-event-btn" onclick="window.openEventPlannerModal()"
-          title="Global Event Bonus & Weekly Planner">
+        <button id="open-event-modal-btn" class="header-event-btn"
+          title="Global Event Bonus & Weekly Planner" aria-label="Event Planner">
+          <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
           <span class="desk-only-inline">Event Planner</span>
           <span id="header-event-badge" class="header-event-badge" style="display:none;"></span>
         </button>
@@ -174,20 +181,13 @@
           <div class="ctrl-subgroup benchmark-subgroup">
             <span class="ctrl-row-label">Level Benchmark:</span>
             <div id="benchmark-toggles" class="toggle-group mini-toggles benchmark-toggles">
-              <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C"
-                onclick="setBenchmark('C')">C</button>
-              <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25"
-                onclick="setBenchmark('25')">25</button>
-              <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30"
-                onclick="setBenchmark('30')">30</button>
-              <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50"
-                onclick="setBenchmark('50')">50</button>
-              <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60"
-                onclick="setBenchmark('60')">60</button>
-              <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70"
-                onclick="setBenchmark('70')">70</button>
-              <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80"
-                onclick="setBenchmark('80')">80</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30">30</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50">50</button>
+              <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60">60</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70">70</button>
+              <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80">80</button>
             </div>
           </div>
 
@@ -271,6 +271,19 @@
                 <button type="button" class="hb-stack-btn" data-stacks="4">4</button>
               </div>
             </div>
+
+            <!-- 6. Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
+            <button type="button" class="pill-switch pill-solo-energy active" id="pill-solo-energy"
+              title="Max Energy ON: 2.22x peak helping speed (80%+ energy). OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
+              <span class="pill-track">
+                <span class="pill-check-icon">ON</span>
+                <span class="pill-thumb"></span>
+              </span>
+              <span class="pill-label">
+                <img src="assets/energy.png" style="width:16px;height:16px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'" />
+                Max Energy
+              </span>
+            </button>
           </div>
 
           <div class="ctrl-subgroup meal-subgroup">
@@ -337,6 +350,10 @@
                 <img src="assets/skills/main_skill.png" class="w-[22px] h-[22px] object-contain inline-block"
                   alt="Skills" />
               </button>
+              <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3" data-spec="AllSpec" data-role="AllSpec"
+                onclick="window.handleRoleFilterClick('AllSpec')" title="All-Specialty Mythicals (Mew / Darkrai)">
+                <span class="font-semibold text-xs">All-Spec</span>
+              </button>
             </div>
           </div>
 
@@ -360,6 +377,12 @@
               <img src="assets/main_skill_seed.png" class="w-4 h-4 object-contain opacity-60"
                 style="width: 16px; height: 16px;" alt="Seed" />
               <span>Max Seeds: OFF</span>
+            </button>
+            <button type="button" id="mob-toggle-solo-energy"
+              class="pill-solo-energy active flex items-center gap-1.5 px-2.5 py-1.5 border border-emerald-500 bg-emerald-50 text-emerald-800 rounded-lg text-xs font-semibold"
+              title="Toggle Max Energy (2.22x Peak) vs Normal 24h Energy Curve">
+              <img src="assets/energy.png" style="width:14px;height:14px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'" />
+              <span class="mob-energy-label">Energy: Max</span>
             </button>
             <!-- Mobile Helping Bonus Control (Toggle + Stepper) -->
             <div
@@ -1144,9 +1167,22 @@
                 </div>
               </div>
 
+              <!-- Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
+              <button type="button" class="pill-switch pill-solo-energy active" id="comp-solo-energy-btn"
+                title="Max Energy ON: 2.22x peak speed. OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/energy.png" style="width:16px;height:16px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'" />
+                  Max Energy
+                </span>
+              </button>
+
               <!-- Event Planner Button -->
               <button type="button" id="comp-open-event-btn" class="header-event-btn"
-                onclick="window.openEventPlannerModal('comparison')" style="font-size:0.75rem; padding:3px 8px;"
+                style="font-size:0.75rem; padding:3px 8px;"
                 title="Configure Global Event Rules">Event Planner</button>
 
               <!-- Add Slot Button -->
@@ -1544,6 +1580,7 @@
                 <label style="font-size:0.8rem; font-weight:bold; color:#64748b;">Benchmark Level:</label>
                 <div id="eval-benchmark-toggles" class="toggle-group">
                   <button class="toggle-btn active" data-val="Current">Current</button>
+                  <button class="toggle-btn" data-val="25">25</button>
                   <button class="toggle-btn" data-val="30">30</button>
                   <button class="toggle-btn" data-val="50">50</button>
                   <button class="toggle-btn" data-val="60">60</button>
@@ -1574,7 +1611,7 @@
                   </div>
                   <div style="flex: 1;">
                     <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Level</label>
-                    <input type="number" id="eval-level" value="10" min="1" max="100"
+                    <input type="number" id="eval-level" value="30" min="1" max="100"
                       style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
                   </div>
                 </div>
@@ -1656,6 +1693,7 @@
                       <button class="seed-btn" data-val="4">4</button>
                       <button class="seed-btn" data-val="5">5</button>
                       <button class="seed-btn" data-val="6">6</button>
+                      <button class="seed-btn" data-val="7">7</button>
                     </div>
                   </div>
                 </div>
@@ -1728,6 +1766,18 @@
             <div class="eval-header flex-row justify-between align-center">
               <h2>Evaluation Report</h2>
               <button id="eval-add-btn" class="primary-btn">Add to Box</button>
+            </div>
+
+            <!-- Helping Bonus Verdict & Ceiling Credit Toggle (Default OFF — Recommended) -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:6px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; flex-wrap:wrap;">
+              <span style="font-size:0.75rem; font-weight:700; color:#475569;">Helping Bonus Team Credit (+20%): <span style="font-weight:500; color:#64748b;">(Recommended OFF)</span></span>
+              <button type="button" id="eval-hb-bonus-toggle" class="pill-switch" title="OFF (Recommended): Compares individual output accurately without HB inflation. ON: Applies +20% HB team speed credit identically to both Verdict and Ceiling bars.">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">HB +20%</span>
+              </button>
             </div>
 
             <!-- Focus Toggles -->
@@ -2019,7 +2069,8 @@
   </div>
 
 
-  <div id="add-mon-modal" class="modal-overlay" style="display: none; z-index:9999;">
+  <div id="add-mon-modal" class="modal-overlay" style="display: none; z-index:9999;"
+    onclick="if(event.target===this) closeAddMonModal()">
     <div class="modal-content"
       style="max-width: 1050px; width: 95%; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header">
@@ -2198,6 +2249,7 @@
                   <button type="button" class="seed-btn" data-val="4">4</button>
                   <button type="button" class="seed-btn" data-val="5">5</button>
                   <button type="button" class="seed-btn" data-val="6">6</button>
+                  <button type="button" class="seed-btn" data-val="7">7</button>
                 </div>
               </div>
             </div>
@@ -2219,7 +2271,7 @@
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <!-- Subskills Header -->
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Subskills (Lv. 10 - 100)</label>
+              <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Subskills (Lv. 10 - 80)</label>
               <button id="add-mon-clear-subskills-btn" type="button" class="secondary-btn"
                 style="font-size:0.75rem; padding:3px 10px; color:#ef4444; border:1px solid #fecaca; background:#fef2f2; border-radius:6px; cursor:pointer; font-weight:700;">Clear
                 All</button>
@@ -2304,7 +2356,8 @@
   </div>
 
   <!-- Cross-Device State Sync Modal -->
-  <div id="sync-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10050;">
+  <div id="sync-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10050;"
+    onclick="if(event.target===this) window.closeSyncModal()">
     <div class="modal-content bottom-sheet-content" style="max-width: 520px; width: 94%;">
       <div class="bottom-sheet-drag-handle mob-only-block"></div>
       <div class="modal-header">
@@ -2343,7 +2396,7 @@
               <div style="flex:1; min-width:180px; display:flex; flex-direction:column; gap:6px;">
                 <div
                   style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; word-break:break-all; font-family:monospace; font-size:0.95rem; font-weight:bold; color:#0f172a;">
-                  <span id="sync-lan-url-text">https://f83df057cb3ad3.lhr.life</span>
+                  <span id="sync-lan-url-text">Not connected</span>
                 </div>
                 <button type="button" class="secondary-btn" style="padding:6px 10px; font-size:0.78rem;"
                   onclick="navigator.clipboard?.writeText(document.getElementById('sync-lan-url-text').textContent); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy URL', 1500);">Copy
@@ -2623,12 +2676,13 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=101"></script>
-  <script src="candies.js?v=101"></script>
-  <script type="module" src="src/main.js?v=101"></script>
+  <script src="recipes.js?v=102"></script>
+  <script src="candies.js?v=102"></script>
+  <script type="module" src="src/main.js?v=102"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
+    onclick="if(event.target===this) closeIslandModal()"
     style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
     <div class="island-modal-dialog"
       style="background:white; border-radius:18px; padding:22px; max-width:820px; width:92vw; max-height:88vh; overflow-y:auto; box-shadow:0 25px 65px rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.8);">
@@ -2736,6 +2790,7 @@
         <!-- Category Filter & Search Bar -->
         <div class="meal-filter-search-row">
           <div id="meal-modal-categories" class="toggle-group meal-cat-toggle-group">
+            <button class="toggle-btn" data-cat="ALL">All Dishes</button>
             <button class="toggle-btn active" data-cat="Curry">Curries</button>
             <button class="toggle-btn" data-cat="Salad">Salads</button>
             <button class="toggle-btn" data-cat="Dessert">Desserts</button>
