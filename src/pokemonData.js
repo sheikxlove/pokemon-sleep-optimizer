@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=102';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=103';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -5707,6 +5707,7 @@ export const POKEMON_BASE_STATS = {
     "main_skill": "Mystical Fire (Cooking Advance S)",
     "evolution_info": {
       "stage": 2,
+      "max_stages": 2,
       "evolves_from": "Misdreavus",
       "default_prior_evolutions": 1
     },

@@ -6,28 +6,25 @@
 import { 
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
   pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta
-} from './state.js?v=102';
-import { handleFileSelect } from './excelParser.js?v=102';
-import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=102';
+} from './state.js?v=103';
+import { handleFileSelect } from './excelParser.js?v=103';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
-  switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
-  closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
-  clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
+  switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
   openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandModal,
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
   initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
-} from './ui.js?v=102';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=102';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=102';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=102';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=102';
-import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=102';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=102';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=102';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=102';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=102';
+} from './ui.js?v=103';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=103';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=103';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=103';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=103';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=103';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=103';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=103';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=103';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=103';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -64,12 +61,6 @@ async function initApp() {
     renderApp();
   } catch (e) {
     console.error("Dashboard render error:", e);
-  }
-
-  try {
-    renderIngredientIconGrid();
-  } catch (e) {
-    console.error("Ingredient Grid render error:", e);
   }
 
   try {
@@ -146,29 +137,6 @@ async function initApp() {
   bindEvent('export-btn', 'click', exportInfographic);
   bindEvent('clear-filters-btn', 'click', clearFilters);
   bindEvent('view-toggle-btn', 'click', toggleMainView);
-
-  // Tab listeners moved up
-
-  bindEvent('optimize-btn', 'click', runIngredientOptimizer);
-  bindEvent('solve-meal-btn', 'click', solveSelectedMeal);
-  bindEvent('run-recommender-btn', 'click', runRecipeRecommender);
-
-  setupToggleGroup('meal-category-toggles', renderRecipeGrid);
-  setupToggleGroup('meal-batch-toggles');
-  setupToggleGroup('meal-strategy-toggles');
-  setupToggleGroup('rec-pot-toggles', runRecipeRecommender);
-  setupToggleGroup('rec-batch-toggles', runRecipeRecommender);
-  setupToggleGroup('rec-strategy-toggles', runRecipeRecommender);
-
-  for (let i = 1; i <= 5; i++) {
-    setupToggleGroup(`slot-status-toggles-${i}`, () => updateSlotDisplay(i));
-  }
-  setupToggleGroup('custom-pot-toggles', runAnchorOptimizer);
-  setupToggleGroup('custom-batch-toggles', runAnchorOptimizer);
-  bindEvent('calculate-custom-team-btn', 'click', runAnchorOptimizer);
-
-  bindEvent('close-modal-btn', 'click', closeMonPickerModal);
-  bindEvent('modal-mon-search', 'input', renderModalMonGrid);
   bindEvent('bag-candy-search', 'input', renderCandyBagTab);
 
   if (typeof window.renderMealRecipePlannerTab === 'function') {
@@ -374,8 +342,6 @@ window.pasteSyncCodeFromClipboard = async function() {
 };
 
 window.switchTab = switchTab;
-window.clearSlot = clearSlot;
-window.openMonPickerModal = openMonPickerModal;
 window.commitBagDraft = commitBagDraft;
 window.discardBagDraft = discardBagDraft;
 window.exportDataJSFile = exportDataJSFile;

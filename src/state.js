@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=102";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=102";
+import { calcProduction } from "./calculator.js?v=103";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=103";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -22,7 +22,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "diglett": "diglett_family", "dugtrio": "diglett_family",
   "meowth": "meowth_family", "persian": "meowth_family",
   "psyduck": "psyduck_family", "golduck": "psyduck_family",
-  "mankey": "mankey_family", "primeape": "mankey_family", "annihilape": "mankey_family",
+  "mankey": "mankey_family", "primeape": "mankey_family",
   "growlithe": "growlithe_family", "arcanine": "growlithe_family",
   "bellsprout": "bellsprout_family", "weepinbell": "bellsprout_family", "victreebel": "bellsprout_family",
   "geodude": "geodude_family", "graveler": "geodude_family", "golem": "geodude_family",
@@ -55,7 +55,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family", "wooperpaldean": "wooper_family", "paldeanwooper": "wooper_family", "wooperpaldeanform": "wooper_family", "clodsirepaldean": "wooper_family",
   "murkrow": "murkrow_family", "honchkrow": "murkrow_family",
   "misdreavus": "misdreavus_family", "mismagius": "misdreavus_family",
-  "wobbuffet": "wobbuffet_family", "wynaut": "wobbuffet_family",
+  "wynaut": "wobbuffet_family", "wobbuffet": "wobbuffet_family",
   "shuckle": "shuckle_family",
   "heracross": "heracross_family",
   "sneasel": "sneasel_family", "weavile": "sneasel_family",
@@ -80,7 +80,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "shuppet": "shuppet_family", "banette": "shuppet_family",
   "absol": "absol_family",
   "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
-  "spheal_holiday": "spheal_family", "sphealholiday": "spheal_family", "holidayspheal": "spheal_family",
+  "spheal_holiday": "spheal_holiday_family", "sphealholiday": "spheal_holiday_family", "holidayspheal": "spheal_holiday_family",
   "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
   "latias": "latias_family", "latios": "latios_family",
 

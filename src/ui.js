@@ -63,23 +63,21 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=102';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=102';
+} from './state.js?v=103';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=103';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=102';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=102";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=102";
-import { renderIcon } from './icons.js?v=102';
-import { runIngredientOptimizer, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=102';
-import { runSeedOptimizer } from './seedOptimizer.js?v=102';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=102';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=102';
-import { renderComparisonTab } from './comparison_ui.js?v=102';
-import { renderPokedexTab } from './pokedex_ui.js?v=102';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=102';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=102';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=102';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=102';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster } from './excelParser.js?v=103';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=103";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=103";
+import { renderIcon } from './icons.js?v=103';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=103';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=103';
+import { renderComparisonTab } from './comparison_ui.js?v=103';
+import { renderPokedexTab } from './pokedex_ui.js?v=103';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=103';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=103';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=103';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=103';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +87,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=102';
+} from './rosterFilters.js?v=103';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1837,269 +1835,6 @@ export function toggleMainView() {
 
 export { updateDraftStatusBanner, renderCandyBagTab };
 
-export function renderIngredientIconGrid() {
-  const grid = document.getElementById('ingredient-icon-grid');
-  const valInput = document.getElementById('selected-ingredient-val');
-  if (!grid) return;
-
-  if (!globalData || globalData.length === 0) {
-    grid.innerHTML = '';
-    runIngredientOptimizer();
-    return;
-  }
-
-  grid.innerHTML = '';
-  const ingredientsSet = new Set();
-
-  globalData.forEach(mon => {
-    ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(key => {
-      const name = getVal(mon, key);
-      const amt = parseFloat(getVal(mon, key.replace('Ingredient', 'Amount'))) || 0;
-      if (name && amt > 0) ingredientsSet.add(name);
-    });
-  });
-
-  const sortedIngs = Array.from(ingredientsSet).sort();
-
-  const globalBtn = document.createElement('div');
-  globalBtn.className = 'ing-icon-btn global-card active';
-  globalBtn.dataset.val = 'GLOBAL_ALL';
-  globalBtn.innerHTML = `<span style="display:inline-flex;align-items:center;">${renderIcon('star', { size: 22, className: 'w-5 h-5 icon-amber' })}</span><span>All Ingredients</span>`;
-  globalBtn.addEventListener('click', () => {
-    document.querySelectorAll('#ingredient-icon-grid .ing-icon-btn').forEach(b => b.classList.remove('active'));
-    globalBtn.classList.add('active');
-    if (valInput) valInput.value = 'GLOBAL_ALL';
-    runIngredientOptimizer();
-  });
-  grid.appendChild(globalBtn);
-
-  sortedIngs.forEach(ing => {
-    const btn = document.createElement('div');
-    btn.className = 'ing-icon-btn';
-    btn.dataset.val = ing;
-    btn.innerHTML = `<img src="assets/ingredients/${slugify(ing)}.png" ><span>${ing}</span>`;
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#ingredient-icon-grid .ing-icon-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (valInput) valInput.value = ing;
-      runIngredientOptimizer();
-    });
-    grid.appendChild(btn);
-  });
-
-  if (valInput) valInput.value = 'GLOBAL_ALL';
-  runIngredientOptimizer();
-}
-
-export function renderRecipeGrid() {
-  const cat = getToggleVal('meal-category-toggles');
-  const grid = document.getElementById('recipe-icon-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  const filtered = cat === 'ALL' ? window.RECIPES_DATA : window.RECIPES_DATA.filter(r => r.category === cat);
-
-  filtered.forEach(recipe => {
-    const btn = document.createElement('div');
-    btn.className = 'recipe-icon-btn';
-    const safeName = escapeHtml(recipe.name);
-    btn.title = `${safeName} (${recipe.potSize} Pot)`;
-    btn.dataset.val = recipe.name;
-    btn.innerHTML = `<img src="assets/dishes/${recipe.image || (recipeSlugify(recipe.name) + '.png')}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(recipe.name)}.png'" alt="${safeName}">`;
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.recipe-icon-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const valElem = document.getElementById('selected-recipe-val');
-      if (valElem) valElem.value = recipe.name;
-      displaySelectedRecipeInfo();
-    });
-    grid.appendChild(btn);
-  });
-
-  if (filtered.length > 0) {
-    grid.firstChild.classList.add('active');
-    const valElem = document.getElementById('selected-recipe-val');
-    if (valElem) valElem.value = filtered[0].name;
-    displaySelectedRecipeInfo();
-  } else {
-    const card = document.getElementById('selected-recipe-card');
-    if (card) card.style.display = 'none';
-  }
-}
-
-export function displaySelectedRecipeInfo() {
-  const valElem = document.getElementById('selected-recipe-val');
-  const selectedName = valElem ? valElem.value : '';
-  const recipe = window.RECIPES_DATA.find(r => r.name === selectedName);
-  const card = document.getElementById('selected-recipe-card');
-  if (!recipe || !card) { if (card) card.style.display = 'none'; return; }
-  card.style.display = 'flex';
-
-  let ingListHTML = '';
-  Object.keys(recipe.ingredients).forEach(ing => {
-    ingListHTML += `<div class="recipe-ing-chip"><img src="assets/ingredients/${slugify(ing)}.png" ><span>${ing}: <strong>${recipe.ingredients[ing]}</strong>/cook</span></div>`;
-  });
-
-  const safeName = escapeHtml(recipe.name);
-  card.innerHTML = `
-    <img src="assets/dishes/${recipe.image || (recipeSlugify(recipe.name) + '.png')}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(recipe.name)}.png'" class="recipe-card-img" alt="${safeName}">
-    <div class="recipe-card-info">
-      <h4>${safeName}</h4>
-      <p class="recipe-meta">Pot Size: <strong>${recipe.potSize}</strong> &bull; Max Power: <strong>${(recipe.maxPower || recipe.basePower).toLocaleString()}</strong></p>
-      <div class="recipe-ingredients-flex">${ingListHTML}</div>
-    </div>`;
-}
-
-export function openMonPickerModal(slotIndex) {
-  setActiveModalSlot(slotIndex);
-  const numSpan = document.getElementById('modal-slot-num');
-  const searchInput = document.getElementById('modal-mon-search');
-  const modal = document.getElementById('mon-picker-modal');
-
-  if (numSpan) numSpan.textContent = slotIndex;
-  if (searchInput) searchInput.value = '';
-  if (modal) modal.style.display = 'flex';
-  renderModalMonGrid();
-}
-
-export function closeMonPickerModal() {
-  const modal = document.getElementById('mon-picker-modal');
-  if (modal) modal.style.display = 'none';
-}
-
-export function renderModalMonGrid() {
-  const container = document.getElementById('modal-mon-grid');
-  const searchInput = document.getElementById('modal-mon-search');
-  if (!container) return;
-
-  const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
-  container.innerHTML = '';
-
-  const rosterList = getCurrentRoster();
-
-  const sortedList = [...rosterList].sort((a, b) => {
-    const dexA = parseInt(getVal(a, 'National Dex #') || getVal(a, 'Dex')) || 9999;
-    const dexB = parseInt(getVal(b, 'National Dex #') || getVal(b, 'Dex')) || 9999;
-    return dexA - dexB;
-  });
-
-  sortedList.forEach(mon => {
-    const nick = getVal(mon, 'Nickname') || getVal(mon, 'Pokemon');
-    const species = getVal(mon, 'Pokemon') || '';
-    const dex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex') || '---';
-    const spec = getVal(mon, 'Specialty') || '';
-    const lvl = getVal(mon, 'Level') || 30;
-    const nature = getVal(mon, 'Nature') || '';
-
-    const textToSearch = `${dex} ${nick} ${species} ${spec} ${nature}`.toLowerCase();
-    if (query && !textToSearch.includes(query)) return;
-
-    const sprite = getSpriteFromMonData(mon);
-    const ingA = getVal(mon, 'Ingredient A') || '';
-    const ingB = getVal(mon, 'Ingredient B') || '';
-    const ingC = getVal(mon, 'Ingredient C') || '';
-
-    let ingHTML = '<div class="modal-ing-row">';
-    if (ingA) ingHTML += `<img src="assets/ingredients/${slugify(ingA)}.png" title="${ingA}" >`;
-    if (ingB) ingHTML += `<img src="assets/ingredients/${slugify(ingB)}.png" title="${ingB}" >`;
-    if (ingC) ingHTML += `<img src="assets/ingredients/${slugify(ingC)}.png" title="${ingC}" >`;
-    ingHTML += '</div>';
-
-    const card = document.createElement('div');
-    card.className = 'modal-mon-card';
-    card.innerHTML = `
-      <span class="modal-dex-badge">#${String(dex).padStart(3, '0')}</span>
-      <img src="${sprite}" class="modal-mon-sprite" >
-      <span class="modal-mon-nick">${nick}</span>
-      <span class="modal-mon-species">${species} (Lv.${lvl}${nature ? ` • ${nature}` : ''})</span>
-      ${spec ? `<span class="modal-mon-spec">${spec}</span>` : ''}
-      ${ingHTML}
-    `;
-
-    card.addEventListener('click', () => selectMonForSlot(mon));
-    container.appendChild(card);
-  });
-}
-
-export function selectMonForSlot(monOrNick) {
-  const valInput = document.getElementById(`slot-mon-val-${activeModalSlot}`);
-  const displayBtn = document.getElementById(`slot-name-display-${activeModalSlot}`);
-
-  let mon = null;
-  let nick = '';
-  if (typeof monOrNick === 'object' && monOrNick !== null) {
-    mon = monOrNick;
-    nick = getVal(mon, 'Nickname') || getVal(mon, 'Pokemon');
-  } else {
-    nick = monOrNick;
-    mon = globalData.find(m => (m.id && m.id === nick) || (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === nick);
-  }
-
-  if (valInput) {
-    valInput.value = mon && mon.id ? mon.id : nick;
-    valInput.dataset.monNick = nick;
-  }
-  if (displayBtn) displayBtn.textContent = nick;
-  closeMonPickerModal();
-  updateSlotDisplay(activeModalSlot);
-}
-
-export function clearSlot(slotIndex) {
-  const valInput = document.getElementById(`slot-mon-val-${slotIndex}`);
-  const displayBtn = document.getElementById(`slot-name-display-${slotIndex}`);
-  if (valInput) {
-    valInput.value = '';
-    delete valInput.dataset.monNick;
-  }
-  if (displayBtn) displayBtn.textContent = '-- Open Slot --';
-  updateSlotDisplay(slotIndex);
-}
-
-export function updateSlotDisplay(slotIndex) {
-  const valInput = document.getElementById(`slot-mon-val-${slotIndex}`);
-  const spriteImg = document.getElementById(`slot-sprite-${slotIndex}`);
-  const readout = document.getElementById(`slot-ing-readout-${slotIndex}`);
-  if (!spriteImg || !readout) return;
-
-  const rawVal = valInput ? valInput.value : '';
-  readout.innerHTML = '';
-
-  if (!rawVal) {
-    spriteImg.src = 'assets/pokemon/default.png';
-    readout.innerHTML = '<span style="font-size:0.7rem; color:#94a3b8; font-weight:600;">Open for Auto-Fill</span>';
-    return;
-  }
-
-  const statusVal = getToggleVal(`slot-status-toggles-${slotIndex}`) || 'Current';
-  let monEntry = globalData.find(m => m.id && m.id === rawVal);
-  if (!monEntry) {
-    const entries = globalData.filter(m => (getVal(m, 'Nickname') || getVal(m, 'Pokemon')) === rawVal);
-    if (statusVal === 'Current') {
-      monEntry = entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
-    } else {
-      const targetLvl = parseInt(statusVal);
-      monEntry = entries.find(e => parseInt(getVal(e, 'Level')) === targetLvl) || entries.find(e => (getVal(e, 'Status') || '').toLowerCase() === 'current') || entries[0];
-    }
-  }
-
-  if (monEntry) {
-    spriteImg.src = getSpriteFromMonData(monEntry);
-    const targetLvl = statusVal === 'Current' ? (parseInt(getVal(monEntry, 'Level')) || 30) : parseInt(statusVal);
-
-    ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach((k, idx) => {
-      const ingName = getVal(monEntry, k);
-      const amt = parseFloat(getVal(monEntry, k.replace('Ingredient', 'Amount'))) || 0;
-      if (ingName && amt > 0) {
-        const isLocked = (idx === 1 && targetLvl < 30) || (idx === 2 && targetLvl < 60);
-        readout.innerHTML += `
-          <div class="slot-ing-item ${isLocked ? 'locked-ing' : ''}">
-            <img src="assets/ingredients/${slugify(ingName)}.png" >
-            ${ingName}: ${amt.toFixed(1)} ${isLocked ? `(Lv.${idx === 1 ? 30 : 60})` : ''}
-          </div>`;
-      }
-    });
-  }
-}
-
 export { activeBenchmark, setBenchmark };
 
 export let showLevelDeltas = (() => {
@@ -2217,7 +1952,6 @@ if (typeof window !== 'undefined') {
   };
 
   window.renderApp = renderApp;
-  window.renderIngredientIconGrid = renderIngredientIconGrid;
   window.setupTableSortListeners = setupTableSortListeners;
 }
 

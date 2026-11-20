@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=102" />
+  <link rel="stylesheet" href="styles.css?v=103" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=102"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=102"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=102"></script>
+  <script type="module" src="src/icons.js?v=103"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=103"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=103"></script>
 </head>
 
 <body>
@@ -1908,9 +1908,9 @@
               <label for="pokedex-sort-select">Sort By:</label>
               <select id="pokedex-sort-select">
                 <option value="dex-asc">Dex # (1 to 999)</option>
-                <option value="dex-desc">Dex # (999 1)</option>
+                <option value="dex-desc">Dex # (999 to 1)</option>
                 <option value="name-asc">Species Name (A to Z)</option>
-                <option value="name-desc">Species Name (Z A)</option>
+                <option value="name-desc">Species Name (Z to A)</option>
                 <option value="freq-asc">Base Frequency (Fastest First)</option>
                 <option value="freq-desc">Base Frequency (Slowest First)</option>
                 <option value="inventory-desc">Carry Limit (Highest First)</option>
@@ -2055,19 +2055,6 @@
     </div>
 
   </main>
-
-  <div id="mon-picker-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Select Pokémon for Slot <span id="modal-slot-num">1</span></h3>
-        <button id="close-modal-btn" class="modal-close-btn">&times;</button>
-      </div>
-      <input type="text" id="modal-mon-search" placeholder="Search species, nickname, or Dex #..."
-        class="modal-search-input" />
-      <div id="modal-mon-grid" class="modal-mon-grid"></div>
-    </div>
-  </div>
-
 
   <div id="add-mon-modal" class="modal-overlay" style="display: none; z-index:9999;"
     onclick="if(event.target===this) closeAddMonModal()">
@@ -2676,9 +2663,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=102"></script>
-  <script src="candies.js?v=102"></script>
-  <script type="module" src="src/main.js?v=102"></script>
+  <script src="recipes.js?v=103"></script>
+  <script src="candies.js?v=103"></script>
+  <script type="module" src="src/main.js?v=103"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

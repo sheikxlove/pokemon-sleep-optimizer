@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=102';
-import { renderIcon } from './icons.js?v=102';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=102';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=102';
-import { slugify } from './excelParser.js?v=102';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=103';
+import { renderIcon } from './icons.js?v=103';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=103';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=103';
+import { slugify } from './excelParser.js?v=103';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -119,7 +119,14 @@ export function auditSpecies(speciesKey, stats) {
   if (stats.base_ing_rate === undefined || stats.base_ing_rate <= 0) issues.push('Missing ingredient rate');
   if (stats.base_skill_rate === undefined || stats.base_skill_rate <= 0) issues.push('Missing skill trigger rate');
   if (!stats.sleep_type) issues.push('Missing sleep type categorization');
-  if (!stats.main_skill) issues.push('Missing main skill definition');
+  if (!stats.main_skill) {
+    issues.push('Missing main skill definition');
+  } else {
+    const skCheck = resolveSkillDetails(stats.main_skill);
+    if (!skCheck || skCheck.isFallback) {
+      issues.push(`Unresolved main skill: ${stats.main_skill}`);
+    }
+  }
 
   const ings = stats.ingredients || {};
   const l1 = ings.lvl1 || [];
@@ -187,7 +194,17 @@ export function resolveEvolutionDetails(speciesKey, stats) {
     };
   }
 
-  const allFamilySlugs = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId);
+  // Filter out pure lookup aliases (e.g., alternate hyphen/space spellings) while keeping canonical family stages
+  const rawFamilySlugs = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId);
+  const canonicalSeen = new Set();
+  const allFamilySlugs = rawFamilySlugs.filter(s => {
+    const matchedKey = Object.keys(POKEMON_BASE_STATS).find(k => slugify(k) === s);
+    if (!matchedKey) return false;
+    const canonName = POKEMON_BASE_STATS[matchedKey]?.name || matchedKey;
+    if (canonicalSeen.has(canonName)) return false;
+    canonicalSeen.add(canonName);
+    return true;
+  });
 
   // Helper to map slug to formal display name
   const toDisplayName = (s) => {
@@ -294,19 +311,24 @@ export function resolveSkillDetails(skillName) {
   // 1. Try exact match
   let skill = MAIN_SKILLS_DATA.find(s => s.skill_name === skillName || s.skill_variant === skillName);
 
-  // 2. Try inner text if format is "Name (Inner)"
-  if (!skill && skillName.includes('(')) {
-    const innerMatch = skillName.match(/\((.*?)\)/);
-    if (innerMatch && innerMatch[1]) {
-      const innerName = innerMatch[1].trim();
-      skill = MAIN_SKILLS_DATA.find(s => s.skill_name === innerName || s.skill_variant === innerName);
-    }
-  }
-
-  // 3. Try outer text
+  // 2. Try OUTER compound skill name FIRST (e.g. "Draco Meteor (Berry Burst)" -> Draco Meteor, "Heal Pulse (Energizing Cheer S)" -> Heal Pulse, "Bad Dreams (Charge Strength M)" -> Bad Dreams, etc.)
   if (!skill && skillName.includes('(')) {
     const outerName = skillName.replace(/\s*\(.*?\)/, '').trim();
-    skill = MAIN_SKILLS_DATA.find(s => s.skill_name === outerName || s.skill_variant === outerName);
+    const innerMatch = skillName.match(/\((.*?)\)/);
+    const innerName = innerMatch && innerMatch[1] ? innerMatch[1].trim() : '';
+
+    if (outerName.toLowerCase() === 'versatile') {
+      skill = MAIN_SKILLS_DATA.find(s => s.skill_name === 'Versatile' || s.skill_name === innerName || s.skill_variant === innerName);
+    } else {
+      skill = MAIN_SKILLS_DATA.find(s =>
+        s.skill_name === outerName ||
+        s.skill_variant === outerName ||
+        (s.skill_name && s.skill_name.toLowerCase().startsWith(outerName.toLowerCase()))
+      );
+      if (!skill && innerName) {
+        skill = MAIN_SKILLS_DATA.find(s => s.skill_name === innerName || s.skill_variant === innerName);
+      }
+    }
   }
 
   if (!skill) {
@@ -314,48 +336,62 @@ export function resolveSkillDetails(skillName) {
       cleanName: skillName,
       maxLevel: 6,
       description: `Activates ${skillName} during production help.`,
-      scalingText: 'Level 1 6'
+      scalingText: 'Lv. 1 -> 6',
+      isFallback: true
     };
   }
 
-  // Determine max level
+  // Determine max level and values across components
   let maxLevel = 6;
   let lv1Val = null;
   let maxVal = null;
-  let metricType = '';
 
+  const compLv1Vals = [];
   if (skill.components && skill.components.length > 0) {
+    skill.components.forEach(c => {
+      if (c.levels && c.levels.length > 0) {
+        const cMax = Math.max(...c.levels.map(l => l.level));
+        if (cMax > maxLevel || compLv1Vals.length === 0) maxLevel = cMax;
+        const lv1Obj = c.levels.find(l => l.level === 1) || c.levels[0];
+        const val = lv1Obj ? (lv1Obj.raw_text || (typeof lv1Obj.value === 'object' ? (lv1Obj.value.same_type_x1?.self ?? lv1Obj.value.species_1?.self ?? '--') : lv1Obj.value)) : null;
+        compLv1Vals.push(val);
+      }
+    });
     const primary = skill.components[0];
-    metricType = primary.metric_type || '';
     if (primary.levels && primary.levels.length > 0) {
       maxLevel = Math.max(...primary.levels.map(l => l.level));
       const lv1Obj = primary.levels.find(l => l.level === 1) || primary.levels[0];
       const maxObj = primary.levels.find(l => l.level === maxLevel) || primary.levels[primary.levels.length - 1];
-      lv1Val = lv1Obj ? (lv1Obj.raw_text || lv1Obj.value) : null;
-      maxVal = maxObj ? (maxObj.raw_text || maxObj.value) : null;
+      const extractText = (obj) => {
+        if (!obj) return null;
+        if (obj.raw_text) return obj.raw_text;
+        if (typeof obj.value === 'object' && obj.value !== null) {
+          const v1 = obj.value.same_type_x1 || obj.value.species_1;
+          if (v1 && v1.self !== undefined) return `${v1.self} self / ${v1.member ?? 0} team`;
+          return null;
+        }
+        return obj.value;
+      };
+      lv1Val = extractText(lv1Obj);
+      maxVal = extractText(maxObj);
     }
   }
 
-  // Format description with Level 1 value
+  // Format description replacing (#), (#1), (#2), (#3)... cleanly
   let desc = skill.description || `Triggers ${skill.skill_name}.`;
   if (lv1Val !== null) {
-    desc = desc.replace(/\(#1\)/g, lv1Val);
+    desc = desc.replace(/\(#1\)/g, String(lv1Val)).replace(/\(#\)/g, String(lv1Val));
   }
-  if (skill.components && skill.components.length > 1) {
-    const sec = skill.components[1];
-    if (sec.levels && sec.levels.length > 0) {
-      const secLv1 = sec.levels[0]?.raw_text || sec.levels[0]?.value;
-      if (secLv1 !== undefined) {
-        desc = desc.replace(/\(#2\)/g, secLv1);
-      }
+  compLv1Vals.forEach((v, idx) => {
+    if (v !== null && v !== undefined) {
+      desc = desc.replace(new RegExp(`\\(#${idx + 1}\\)`, 'g'), String(v));
     }
-  }
-  // Remove any remaining raw tags
-  desc = desc.replace(/\(#\d+\)/g, '--');
+  });
+  desc = desc.replace(/\(#\d*\)/g, '--');
 
   let scalingText = `Max Lv. ${maxLevel}`;
   if (lv1Val !== null && maxVal !== null && lv1Val !== maxVal) {
-    scalingText = `Lv. 1 (${lv1Val}) Lv. ${maxLevel} (${maxVal})`;
+    scalingText = `Lv. 1 (${lv1Val}) -> Lv. ${maxLevel} (${maxVal})`;
   }
 
   return {
@@ -363,7 +399,8 @@ export function resolveSkillDetails(skillName) {
     variant: skill.skill_variant,
     maxLevel,
     description: desc,
-    scalingText
+    scalingText,
+    isFallback: false
   };
 }
 

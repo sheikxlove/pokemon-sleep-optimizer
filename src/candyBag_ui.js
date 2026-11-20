@@ -5,6 +5,8 @@
 // ============================================================================
 
 import {
+  activeAccount,
+  getAccountKey,
   draftCandyList,
   baselineCandyList,
   draftItemInventory,
@@ -27,14 +29,14 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=102';
-import { getCurrentRoster } from './excelParser.js?v=102';
-import { renderIcon } from './icons.js?v=102';
+} from './state.js?v=103';
+import { getCurrentRoster } from './excelParser.js?v=103';
+import { renderIcon } from './icons.js?v=103';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
 let searchQuery = '';
-let activeSort = 'count-desc'; // 'count-desc' (default) | 'delta-desc' | 'dex-asc' | 'name-asc'
+let activeSort = 'count-desc'; // 'count-desc' (default) | 'count-asc' | 'delta-desc' | 'dex-asc' | 'dex-desc' | 'name-asc' | 'name-desc'
 let activeDensity = 'cards'; // 'cards' (default) | 'table'
 let chartMode = 'top12'; // 'top12' (default) | 'changes'
 let isChartCollapsed = false;
@@ -73,37 +75,21 @@ export function getBoxFamilyIds() {
     }
   };
 
-  // Check active roster
+  // Check active account roster only (never bleed across Main and F2P accounts)
   const roster = (typeof getCurrentRoster === 'function' ? getCurrentRoster() : []) || [];
-  roster.forEach(addMonFamily);
-
-  // Check globalData
-  if (Array.isArray(globalData)) {
+  if (roster.length > 0) {
+    roster.forEach(addMonFamily);
+  } else if (Array.isArray(globalData) && globalData.length > 0) {
     globalData.forEach(addMonFamily);
-  }
-
-  // Check all storage accounts so cross-account boxes (Main & F2P) are recognized
-  const storageKeys = [
-    'pokemon_roster_main',
-    'pokemon_roster_f2p',
-    'pkmn_sleep_roster_main',
-    'pkmn_sleep_roster_f2p',
-    'pkmn_sleep_roster',
-    'saved_roster_main',
-    'saved_roster_f2p',
-    'saved_roster'
-  ];
-  storageKeys.forEach(k => {
+  } else {
     try {
-      const raw = localStorage.getItem(k);
+      const raw = localStorage.getItem(getAccountKey('pkmn_sleep_roster'));
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          parsed.forEach(addMonFamily);
-        }
+        if (Array.isArray(parsed)) parsed.forEach(addMonFamily);
       }
-    } catch(e) {}
-  });
+    } catch (e) {}
+  }
 
   return set;
 }
@@ -213,8 +199,14 @@ export function renderCandyBagTab() {
     if (activeSort === 'name-asc') {
       return a.species.localeCompare(b.species);
     }
+    if (activeSort === 'name-desc') {
+      return b.species.localeCompare(a.species);
+    }
     return 0;
   });
+
+  const totalSpeciesCandies = draftCandyList.reduce((acc, item) => acc + (Number(item.count) || 0), 0);
+  const accountLabel = (activeAccount || 'main').toUpperCase();
 
   // Render Full HTML Component
   bagTab.innerHTML = `
@@ -230,6 +222,7 @@ export function renderCandyBagTab() {
           <button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard Edits</button>
           <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn" title="Create a new dated snapshot">New Snapshot</button>
           <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download updated candies.js">Export JS Data</button>
+          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all Species, Handy, and Type Candies to 0 (Double Confirmation)">Reset All Candies to 0</button>
           <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
             ${dirtyCount > 0 ? `Unsaved Edits (${dirtyCount} change${dirtyCount === 1 ? '' : 's'})` : `Inventory is Saved (${activeSnap.displayDate})`}
           </span>
@@ -337,13 +330,16 @@ export function renderCandyBagTab() {
           <div class="bag-sort-density-wrap">
             <select id="bag-sort-select" class="bag-sort-select">
               <option value="count-desc" ${activeSort === 'count-desc' ? 'selected' : ''}>Candies (High to Low)</option>
+              <option value="count-asc" ${activeSort === 'count-asc' ? 'selected' : ''}>Candies (Low to High)</option>
               <option value="delta-desc" ${activeSort === 'delta-desc' ? 'selected' : ''}>Largest Change (+/-)</option>
               <option value="dex-asc" ${activeSort === 'dex-asc' ? 'selected' : ''}>Dex # (1 to 999)</option>
+              <option value="dex-desc" ${activeSort === 'dex-desc' ? 'selected' : ''}>Dex # (999 to 1)</option>
               <option value="name-asc" ${activeSort === 'name-asc' ? 'selected' : ''}>Name (A to Z)</option>
+              <option value="name-desc" ${activeSort === 'name-desc' ? 'selected' : ''}>Name (Z to A)</option>
             </select>
 
             <div class="bag-density-toggle">
-              <button class="bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View">▦ Cards</button>
+              <button class="bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View" style="display:inline-flex;align-items:center;gap:4px;">${renderIcon('package', { size: 13 })} Cards</button>
               <button class="bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
             </div>
           </div>
@@ -379,6 +375,48 @@ export function renderCandyBagTab() {
             </table>
           </div>
         `}
+      </div>
+
+      <!-- DOUBLE SECURITY CONFIRMATION MODAL FOR RESET ALL CANDIES TO 0 -->
+      <div id="bag-double-reset-modal" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.68);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#ffffff;border-radius:16px;max-width:480px;width:100%;padding:22px 24px;box-shadow:0 24px 48px rgba(15,23,42,0.28);border:1px solid #fecaca;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;color:#dc2626;font-weight:800;font-size:1.05rem;">
+              ${renderIcon('alertTriangle', { size: 20, className: 'icon-rose' })}
+              <span>Reset All Candies to 0 (${accountLabel} Account)</span>
+            </div>
+            <button type="button" id="bag-reset-modal-close-x" style="border:none;background:transparent;font-size:1.4rem;line-height:1;color:#64748b;cursor:pointer;">&times;</button>
+          </div>
+
+          <!-- STEP 1: WARNING ACKNOWLEDGMENT -->
+          <div id="bag-reset-step-1">
+            <p style="font-size:0.88rem;color:#334155;line-height:1.5;margin:0 0 12px 0;">
+              <strong>Security Check 1 of 2:</strong> This action will zero out all <strong>${allCount} Species Candy families</strong> (${totalSpeciesCandies.toLocaleString()} candies), all <strong>Handy Candies (S/M/L)</strong>, and all <strong>18 Type Candies (S/M)</strong> (${totalWildcardCandies.toLocaleString()} wildcard candies) for your active <strong>${accountLabel}</strong> account so you can enter your own inventory from scratch.
+            </p>
+            <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:10px 12px;font-size:0.8rem;color:#9f1239;margin-bottom:16px;">
+              Tip: If you want a backup before resetting, click <strong>Export JS Data</strong> or <strong>New Snapshot</strong> first.
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+              <button type="button" id="bag-reset-cancel-btn-1" class="secondary-btn" style="padding:8px 14px;">Cancel</button>
+              <button type="button" id="bag-reset-step1-next-btn" class="primary-btn" style="background:#dc2626;border-color:#dc2626;padding:8px 14px;font-weight:700;">Continue to Final Confirmation</button>
+            </div>
+          </div>
+
+          <!-- STEP 2: TYPE 'RESET' VERIFICATION -->
+          <div id="bag-reset-step-2" style="display:none;">
+            <p style="font-size:0.88rem;color:#334155;line-height:1.5;margin:0 0 10px 0;">
+              <strong>Security Check 2 of 2:</strong> Type <code style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:800;">RESET</code> in all caps below to confirm zeroing all candy counts for the <strong>${accountLabel}</strong> account:
+            </p>
+            <input type="text" id="bag-reset-confirm-input" placeholder="Type RESET to confirm" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #fca5a5;border-radius:10px;font-size:0.95rem;font-weight:800;letter-spacing:0.06em;margin-bottom:16px;outline:none;" />
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <button type="button" id="bag-reset-back-btn" class="secondary-btn" style="padding:8px 12px;">Back</button>
+              <div style="display:flex;gap:10px;">
+                <button type="button" id="bag-reset-cancel-btn-2" class="secondary-btn" style="padding:8px 14px;">Cancel</button>
+                <button type="button" id="bag-reset-confirm-submit-btn" class="primary-btn" disabled style="background:#dc2626;border-color:#dc2626;padding:8px 16px;font-weight:800;opacity:0.45;cursor:not-allowed;">Confirm Reset All to 0</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   `;
@@ -531,19 +569,23 @@ function renderAnalyticsChartBody(mode) {
     }
   });
 
-  // Check items
+  // Check items (convert Handy Candies into candy equivalents: S=3, M=20, L=100)
   if (draftItemInventory?.handy_candies) {
-    ['handy_candy_s', 'handy_candy_m', 'handy_candy_l'].forEach(k => {
-      const delta = getItemDelta('handy', k);
-      if (delta !== 0) {
-        const cur = draftItemInventory.handy_candies[k]?.count || 0;
-        const label = k === 'handy_candy_s' ? 'Handy Candy S' : k === 'handy_candy_m' ? 'Handy Candy M' : 'Handy Candy L';
+    [
+      { key: 'handy_candy_s', label: 'Handy Candy S', yieldMult: 3 },
+      { key: 'handy_candy_m', label: 'Handy Candy M', yieldMult: 20 },
+      { key: 'handy_candy_l', label: 'Handy Candy L', yieldMult: 100 }
+    ].forEach(({ key, label, yieldMult }) => {
+      const rawDelta = getItemDelta('handy', key);
+      if (rawDelta !== 0) {
+        const cur = draftItemInventory.handy_candies[key]?.count || 0;
+        const mult = draftItemInventory.handy_candies[key]?.yieldPerItem || yieldMult;
         changes.push({
           type: 'item',
           name: label,
-          icon: `assets/items/${k}.png`,
-          delta,
-          count: cur
+          icon: `assets/items/${key}.png`,
+          delta: rawDelta * mult,
+          count: cur * mult
         });
       }
     });
@@ -571,7 +613,7 @@ function renderAnalyticsChartBody(mode) {
   if (changes.length === 0) {
     return `
       <div class="bag-chart-empty">
-        <span style="font-size:1.4rem;">ℹ</span>
+        <span style="display:inline-flex;align-items:center;">${renderIcon('alertTriangle', { size: 20, className: 'icon-sky' })}</span>
         <div>
           <strong>No session modifications yet.</strong>
           <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">
@@ -663,7 +705,7 @@ function renderLedgerRow(item) {
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-5">-5</button>
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="5">+5</button>
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20">+20</button>
-        <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot">↺</button>
+        <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot" style="display:inline-flex;align-items:center;justify-content:center;">${renderIcon('refreshCw', { size: 13 })}</button>
       </td>
     </tr>
   `;
@@ -687,6 +729,107 @@ function attachBagEventListeners(container) {
 
   const exportBtn = container.querySelector('#bag-export-btn');
   if (exportBtn) exportBtn.addEventListener('click', () => exportDataJSFile());
+
+  // Double Security Confirmation Check for Reset All Candies to 0
+  const resetAllBtn = container.querySelector('#bag-reset-all-btn');
+  const resetModal = container.querySelector('#bag-double-reset-modal');
+  const step1Box = container.querySelector('#bag-reset-step-1');
+  const step2Box = container.querySelector('#bag-reset-step-2');
+  const step1NextBtn = container.querySelector('#bag-reset-step1-next-btn');
+  const step2BackBtn = container.querySelector('#bag-reset-back-btn');
+  const confirmInput = container.querySelector('#bag-reset-confirm-input');
+  const confirmSubmitBtn = container.querySelector('#bag-reset-confirm-submit-btn');
+
+  const closeResetModal = () => {
+    if (!resetModal) return;
+    resetModal.style.display = 'none';
+    if (step1Box) step1Box.style.display = 'block';
+    if (step2Box) step2Box.style.display = 'none';
+    if (confirmInput) confirmInput.value = '';
+    if (confirmSubmitBtn) {
+      confirmSubmitBtn.disabled = true;
+      confirmSubmitBtn.style.opacity = '0.45';
+      confirmSubmitBtn.style.cursor = 'not-allowed';
+    }
+  };
+
+  if (resetAllBtn && resetModal) {
+    resetAllBtn.addEventListener('click', () => {
+      if (step1Box) step1Box.style.display = 'block';
+      if (step2Box) step2Box.style.display = 'none';
+      if (confirmInput) confirmInput.value = '';
+      if (confirmSubmitBtn) {
+        confirmSubmitBtn.disabled = true;
+        confirmSubmitBtn.style.opacity = '0.45';
+        confirmSubmitBtn.style.cursor = 'not-allowed';
+      }
+      resetModal.style.display = 'flex';
+    });
+
+    container.querySelector('#bag-reset-modal-close-x')?.addEventListener('click', closeResetModal);
+    container.querySelector('#bag-reset-cancel-btn-1')?.addEventListener('click', closeResetModal);
+    container.querySelector('#bag-reset-cancel-btn-2')?.addEventListener('click', closeResetModal);
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+
+    if (step1NextBtn) {
+      step1NextBtn.addEventListener('click', () => {
+        if (step1Box) step1Box.style.display = 'none';
+        if (step2Box) step2Box.style.display = 'block';
+        if (confirmInput) {
+          confirmInput.value = '';
+          confirmInput.focus();
+        }
+      });
+    }
+
+    if (step2BackBtn) {
+      step2BackBtn.addEventListener('click', () => {
+        if (step2Box) step2Box.style.display = 'none';
+        if (step1Box) step1Box.style.display = 'block';
+      });
+    }
+
+    if (confirmInput && confirmSubmitBtn) {
+      confirmInput.addEventListener('input', () => {
+        const isReady = confirmInput.value.trim() === 'RESET';
+        confirmSubmitBtn.disabled = !isReady;
+        confirmSubmitBtn.style.opacity = isReady ? '1' : '0.45';
+        confirmSubmitBtn.style.cursor = isReady ? 'pointer' : 'not-allowed';
+      });
+
+      confirmSubmitBtn.addEventListener('click', () => {
+        if (confirmInput.value.trim() !== 'RESET') return;
+
+        // 1. Zero all species candy counts
+        draftCandyList.forEach(item => {
+          updateCandyCountDraft(item.familyId, 0);
+        });
+
+        // 2. Zero all Handy Candies (S/M/L)
+        ['handy_candy_s', 'handy_candy_m', 'handy_candy_l'].forEach(k => {
+          updateItemCountDraft('handy', k, 'count', 0);
+        });
+
+        // 3. Zero all 18 Type Candies (S/M)
+        const allTypeKeys = [
+          'normal', 'fire', 'water', 'electric', 'grass', 'ice',
+          'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug',
+          'rock', 'ghost', 'dragon', 'steel', 'dark', 'fairy'
+        ];
+        allTypeKeys.forEach(tKey => {
+          updateItemCountDraft('type', tKey, 's', 0);
+          updateItemCountDraft('type', tKey, 'm', 0);
+        });
+
+        // 4. Commit and save to localStorage + server sync
+        commitBagDraft();
+        closeResetModal();
+        renderCandyBagTab();
+      });
+    }
+  }
 
   const newSnapBtn = container.querySelector('#bag-new-snapshot-btn');
   if (newSnapBtn) {
