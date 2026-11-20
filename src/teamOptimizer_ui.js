@@ -7,14 +7,15 @@ import {
   runExhaustiveTeamOptimizer,
   stopTeamOptimizer,
   getIsOptimizerRunning,
-  getSpecialFlag
-} from './teamOptimizer.js?v=100';
+  getSpecialFlag,
+  isLegalSpecialTeam
+} from './teamOptimizer.js?v=101';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=100';
+} from './excelParser.js?v=101';
 import {
   ISLAND_DB,
   currentIsland,
@@ -24,20 +25,21 @@ import {
   getIsGoodCampActive,
   getHBMode,
   getBenchmarkLevel,
+  isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=100';
-import { getPokemonStats } from './pokemonData.js?v=100';
-import { renderIcon } from './icons.js?v=100';
-import { escapeHtml, recipeSlugify } from './ui.js?v=100';
-import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=100';
-import { simulateTeam } from './teamAnalysis.js?v=100';
+} from './state.js?v=101';
+import { getPokemonStats } from './pokemonData.js?v=101';
+import { renderIcon } from './icons.js?v=101';
+import { escapeHtml, recipeSlugify } from './ui.js?v=101';
+import { loadTeamIntoSandbox } from './teamAnalysis_ui.js?v=101';
+import { simulateTeam } from './teamAnalysis.js?v=101';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=100';
+} from './eventPlanner.js?v=101';
 
 // Local UI state for Optimizer
 let optState = {
@@ -119,7 +121,7 @@ export function renderTeamOptimizerTab() {
 function resolveOptimizerExpertContext(island, favBerries) {
   const islandInfo = ISLAND_DB[island] || ISLAND_DB['Greengrass Isle'];
   const effectiveEventConfig = typeof getEffectiveEventConfigForTab === 'function'
-    ? getEffectiveEventConfigForTab('teamAnalysis')
+    ? getEffectiveEventConfigForTab('teamOptimizer')
     : null;
   const resolved = resolveEffectiveBerriesAndExpert({
     islandName: island,
@@ -143,13 +145,17 @@ function renderExpertStatusText(ctx) {
   }
   const es = ctx.expertSettings || {};
   const main = es.expertMainBerry || es.mainBerry || '';
+  const isCyanExpert = es.island === 'Cyan Expert';
+  const speedTooltip = isCyanExpert
+    ? 'Cyan Expert mode: main favorite +20% speed &amp; +1 skill level, non-favorites -35% speed'
+    : 'Expert mode: main favorite +10% speed &amp; +1 skill level, non-favorites -15% speed';
   const bonus = optState.expertBonus || 'none';
   const parts = [];
   if (bonus === 'berry') parts.push(`Berry <b>&times;2.4</b> on main fav ${main} &bull; subs &times;2.0`);
   else if (bonus === 'ingredient') parts.push('Ingredient <b>+1</b> (<b>+2</b> specialists) on favorite-berry Pok&eacute;mon');
   else if (bonus === 'skill') parts.push('Skill trigger <b>&times;1.25</b> on favorite-berry Pok&eacute;mon');
-  else parts.push(`No weekly bonus &bull; main fav ${main} &times;2.4`);
-  return `<span class="opt-expert-status-on" title="Expert mode: main favorite +10% speed &amp; +1 skill level, non-favorites -15% speed">&#10003; ${parts.join('')}</span>`;
+  else parts.push(`No weekly bonus &bull; main fav ${main} &times;2.0`);
+  return `<span class="opt-expert-status-on" title="${speedTooltip}">&#10003; ${parts.join('')}</span>`;
 }
 
 function getOptimizerAreaBonus(island) {
@@ -169,7 +175,8 @@ function getOptimizerSignature() {
     getIsGoodCampActive(), getBenchmarkLevel(), !!isMaxSkillInvestment,
     optState.enforceBedtimeEnergy, optState.morningTriggerBank, optState.forceMaxEnergy,
     [...optState.pinnedMonIds].sort(), [...optState.excludedMonIds].sort(),
-    expertCtx.favBerries
+    expertCtx.favBerries,
+    expertCtx.eventConfig || null
   ]);
 }
 
@@ -239,7 +246,7 @@ function computeTeamBreakdown(team, ctx) {
       avgSpeedMult,
       bedtimeEndingEnergy: sim.bedtimeEndingEnergy ?? 100,
       potUsed: sim.potUsed || 0,
-      dailyMaxPotSlots: sim.dailyMaxPotSlots || 207,
+      dailyMaxPotSlots: sim.dailyMaxPotSlots || 261,
       cookedRecipesCount: (sim.cookedRecipesList || []).length,
       cookedRecipesSummary: formatSimCookedSummary(sim.cookedRecipesList),
       totalTastyChance: sim.totalTastyChance || 0,
@@ -384,7 +391,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
             <li><strong>Morning Baseline:</strong> 100% team wake cap (105% for individual ERB holder${cookingMetrics?.bonusMealEnergy ? '; +15 Meal Energy' : ''})</li>
             <li><strong>Bedtime Target:</strong> ${optState.enforceBedtimeEnergy ? 'Strictly &ge;130% min slot bedtime (Sleep-Swap)' : 'Unfiltered (All energy curves evaluated)'}</li>
             <li><strong>Morning Trigger Bank:</strong> ${optState.morningTriggerBank ? 'Enabled (+1–2 banked healer triggers at wake)' : 'Disabled'}</li>
-            <li><strong>Speed Curve:</strong> ${optState.forceMaxEnergy ? 'Force Max 150% Override (2.22x)' : '81%+: 2.22x | 61%: 1.92x | 41%: 1.72x | 21%: 1.52x | &lt;21%: 1.00x'}</li>
+            <li><strong>Speed Curve:</strong> ${optState.forceMaxEnergy ? 'Force Max 150% Override (2.22x)' : '80%+: 2.22x | 60-79%: 1.92x | 40-59%: 1.72x | 0-39.9%: 1.00x'}</li>
           </ul>
         </div>
 
@@ -404,7 +411,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
             <li><strong>Helping Bonus:</strong> +5% Team Spd/stack (25% HB / 35% Total Subskill cap)</li>
             <li><strong>Helper Boost &amp; Bursts:</strong> Unique matching-type species scaling + live teammate Berry/Ing yields</li>
             <li><strong>Eon Duo &amp; Psystrike:</strong> Canonical DB Draco Meteor/Heal Pulse resonance; Psystrike 7-day 24% ramp</li>
-            <li><strong>Skill Seeds / Pool:</strong> ${isMaxSkill ? 'Max Natural Skill Lv.' : 'Actual Evos + Seeds'} &bull; Top 5 Fav/Ing + Healers + Synergy + HB guaranteed</li>
+            <li><strong>Skill Seeds / Pool:</strong> ${isMaxSkill ? 'Max Natural Skill Lv.' : 'Actual Evos + Seeds'} &bull; Top 10 Fav/Ing/Self-Healers + Healers + Synergy + HB guaranteed</li>
           </ul>
         </div>
       </div>
@@ -754,10 +761,13 @@ function renderOptimizerResults(results) {
                 const sprite = getSpriteFromMonData(mon);
                 const nick = mon.Nickname || mon.Pokemon;
                 const spec = mon.Pokemon;
-                const lvl = mon.Level || 30;
+                const actualLvl = parseInt(mon.Level) || 30;
+                const activeBench = getBenchmarkLevel();
+                const effLvl = !isCurrentBenchmark(activeBench)
+                  ? (activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLvl))
+                  : actualLvl;
                 const stats = getPokemonStats(spec);
                 const berry = stats?.berry || 'Grepa';
-                const mainSkill = mon['Main Skill'] || stats?.main_skill || '';
                 const f = getSpecialFlag(spec, stats);
 
                 let subskills = [];
@@ -766,15 +776,22 @@ function renderOptimizerResults(results) {
                 } catch (e) {
                   subskills = [];
                 }
-                const hasHB = subskills.some(s => (s.name || '').toLowerCase() === 'helping bonus');
-                const hasBFS = subskills.some(s => (s.name || '').toLowerCase() === 'berry finding s');
+                const unlockedSubs = (Array.isArray(subskills) ? subskills : []).filter(s => {
+                  let lv = parseInt(s?.level) || 10;
+                  if (lv === 75) lv = 70;
+                  if (lv === 100) lv = 80;
+                  return effLvl >= lv;
+                });
+                const hasHB = unlockedSubs.some(s => (s.name || '').toLowerCase() === 'helping bonus');
+                const hasBFS = unlockedSubs.some(s => (s.name || '').toLowerCase() === 'berry finding s');
                 const isEonMember = team.specialType === 'eon_duo' && (f === 2 || f === 3);
+                const lvlLabel = effLvl !== actualLvl ? `Lv.${actualLvl}&rarr;${effLvl}` : `Lv.${effLvl}`;
 
                 return `
                   <div class="opt-member-card ${f > 0 ? 'special-member' : ''} ${isEonMember ? 'eon-resonance-member' : ''}">
                     <div class="opt-member-avatar-wrap">
                       <img src="${sprite}" class="opt-member-sprite" alt="${nick}"/>
-                      <span class="opt-member-lvl-pill">Lv.${lvl}</span>
+                      <span class="opt-member-lvl-pill">${lvlLabel}</span>
                       ${f > 0 ? `<span class="opt-special-star" title="Special / Legendary" style="font-size:0.6rem;font-weight:800;">SP</span>` : ''}
                     </div>
                     <div class="opt-member-info">
@@ -817,6 +834,12 @@ function renderLegalityBadge(team) {
 }
 
 function renderPinModal(currentRoster) {
+  const pinnedSpecialFlags = optState.pinnedMonIds
+    .map(id => currentRoster.find(x => x.id === id))
+    .filter(Boolean)
+    .map(x => getSpecialFlag(x.Pokemon, getPokemonStats(x.Pokemon)))
+    .filter(f => f > 0);
+
   return `
     <div class="modal-overlay" id="opt-pin-modal">
       <div class="modal-content" style="max-width:650px; width:95%; max-height:85vh; display:flex; flex-direction:column;">
@@ -827,18 +850,21 @@ function renderPinModal(currentRoster) {
           </button>
         </div>
         <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0;">
-          Select 1 to 4 Pokémon from your box to permanently lock into the optimizer's team search.
+          Select 1 to 4 Pokémon from your box to permanently lock into the optimizer's team search (1 Special Pokémon limit, except Latios + Latias Eon Duo).
         </div>
         <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px;">
           ${currentRoster.map(m => {
             const isPinned = optState.pinnedMonIds.includes(m.id);
             const sprite = getSpriteFromMonData(m);
             const nick = m.Nickname || m.Pokemon;
+            const sf = getSpecialFlag(m.Pokemon, getPokemonStats(m.Pokemon));
+            const isSpecialBlocked = !isPinned && sf > 0 && !isLegalSpecialTeam([...pinnedSpecialFlags, sf]);
             return `
-              <div class="opt-select-card ${isPinned ? 'selected' : ''}" data-toggle-pin="${m.id}">
+              <div class="opt-select-card ${isPinned ? 'selected' : ''} ${isSpecialBlocked ? 'is-special-blocked' : ''}" data-toggle-pin="${m.id}" ${isSpecialBlocked ? 'data-blocked="true" style="opacity:0.48;cursor:not-allowed;" title="Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)"' : ''}>
                 <img src="${sprite}" style="width:40px;height:40px;display:block;margin:0 auto;" alt="${nick}"/>
                 <strong style="display:block; font-size:0.8rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${nick}</strong>
                 <span style="display:block; font-size:0.72rem; color:#64748b; text-align:center;">Lv. ${m.Level} &bull; ${m.Pokemon}</span>
+                ${isSpecialBlocked ? '<span style="display:block; font-size:0.65rem; font-weight:800; color:#b91c1c; text-align:center; margin-top:2px;">Special Limit</span>' : ''}
               </div>
             `;
           }).join('')}
@@ -1005,11 +1031,20 @@ function attachOptimizerListeners(container, currentRoster) {
   if (pinModal) {
     pinModal.querySelectorAll('[data-toggle-pin]').forEach(card => {
       card.addEventListener('click', () => {
+        if (card.dataset.blocked === 'true') return;
         const id = card.dataset.togglePin;
         if (optState.pinnedMonIds.includes(id)) {
           optState.pinnedMonIds = optState.pinnedMonIds.filter(x => x !== id);
         } else {
           if (optState.pinnedMonIds.length < 4) {
+            const candidate = currentRoster.find(x => x.id === id);
+            const sf = candidate ? getSpecialFlag(candidate.Pokemon, getPokemonStats(candidate.Pokemon)) : 0;
+            const pinnedFlags = optState.pinnedMonIds
+              .map(pid => currentRoster.find(x => x.id === pid))
+              .filter(Boolean)
+              .map(x => getSpecialFlag(x.Pokemon, getPokemonStats(x.Pokemon)))
+              .filter(f => f > 0);
+            if (sf > 0 && !isLegalSpecialTeam([...pinnedFlags, sf])) return;
             optState.pinnedMonIds.push(id);
           }
         }
@@ -1094,8 +1129,27 @@ function attachOptimizerListeners(container, currentRoster) {
   const stopBtn = container.querySelector('#team-opt-stop-btn');
   if (stopBtn) {
     stopBtn.addEventListener('click', () => {
+      const bestSoFar = optState.progressInfo && optState.progressInfo.bestTeamFoundSoFar
+        ? optState.progressInfo.bestTeamFoundSoFar
+        : null;
+      const checkedCount = (optState.progressInfo && optState.progressInfo.checked) || 0;
+      const runCtx = optState._activeRunCtx || null;
       stopTeamOptimizer();
+      if (bestSoFar && runCtx) {
+        const res = computeTeamBreakdown(bestSoFar, runCtx.simCtx);
+        bestSoFar.breakdown = res.members || [];
+        bestSoFar.simAudit = res.audit || null;
+        bestSoFar.settings = runCtx.settings;
+        optState.lastResults = {
+          topTeams: [bestSoFar],
+          totalChecked: checkedCount,
+          durationMs: Math.max(0, performance.now() - (runCtx.startTime || performance.now())),
+          signature: getOptimizerSignature(),
+          stoppedEarly: true
+        };
+      }
       optState.progressInfo = null;
+      optState._activeRunCtx = null;
       renderTeamOptimizer();
     });
   }
@@ -1114,6 +1168,25 @@ function startOptimization(passedRoster) {
 
   const expertCtx = resolveOptimizerExpertContext(targetIsland, effectiveFavBerries);
   const areaBonus = getOptimizerAreaBonus(targetIsland);
+
+  const simCtx = {
+    island: targetIsland,
+    areaBonus,
+    favBerries: expertCtx.favBerries,
+    expertSettings: expertCtx.isExpertMode ? expertCtx.expertSettings : null,
+    eventConfig: expertCtx.eventConfig || null
+  };
+  const settings = {
+    island: targetIsland,
+    areaBonus,
+    basePotSize: optState.basePotSize || 87,
+    dishCategory: optState.selectedCategory || 'ALL',
+    expertBonus: optState.expertBonus || 'none',
+    enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
+    morningTriggerBank: optState.morningTriggerBank,
+    forceMaxEnergy: optState.forceMaxEnergy
+  };
+  optState._activeRunCtx = { simCtx, settings, startTime: performance.now() };
 
   optState.progressInfo = {
     checked: 0,
@@ -1178,19 +1251,6 @@ function startOptimization(passedRoster) {
       }
     },
     onDone: (result) => {
-      const simCtx = {
-        island: targetIsland,
-        areaBonus,
-        favBerries: expertCtx.favBerries,
-        expertSettings: expertCtx.isExpertMode ? expertCtx.expertSettings : null,
-        eventConfig: expertCtx.eventConfig || null
-      };
-      const settings = {
-        expertBonus: optState.expertBonus || 'none',
-        enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
-        morningTriggerBank: optState.morningTriggerBank,
-        forceMaxEnergy: optState.forceMaxEnergy
-      };
       (result.topTeams || []).forEach(t => {
         const res = computeTeamBreakdown(t, simCtx);
         t.breakdown = res.members || [];
@@ -1200,10 +1260,12 @@ function startOptimization(passedRoster) {
       result.signature = getOptimizerSignature();
       optState.lastResults = result;
       optState.progressInfo = null;
+      optState._activeRunCtx = null;
       renderTeamOptimizer();
     },
     onError: (err) => {
       optState.progressInfo = null;
+      optState._activeRunCtx = null;
       renderTeamOptimizer();
       alert(`Optimization error: ${err.message}`);
     }

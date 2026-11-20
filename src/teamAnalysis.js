@@ -15,17 +15,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=100';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=100';
-import { getBerryStrength } from './berryData.js?v=100';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=100';
-import { renderIcon } from './icons.js?v=100';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=100';
+} from './calculator.js?v=101';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=101';
+import { getBerryStrength } from './berryData.js?v=101';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=101';
+import { renderIcon } from './icons.js?v=101';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=101';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=100';
+} from './eventPlanner.js?v=101';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -63,7 +63,7 @@ export function simulateDailyEnergyCurve(dailyHealPerMember, options = {}) {
   }
 
   const steps = 96; // 96 10-minute intervals in 16 waking hours (-96 natural energy decay)
-  const stepInflow = Math.max(0, dailyHealPerMember) / steps;
+  const stepInflow = (Number(dailyHealPerMember) || 0) / steps;
   let energy = Math.min(150, morningBase + (hasMorningBank ? morningBankEnergy : 0));
   let totalSpeed = 0;
 
@@ -328,6 +328,7 @@ export function simulateTeam(teamSlots, options = {}) {
   // 2. Second Pass: Dynamically detect energy recovery components and calculate team energy injection
   let totalTeamEnergyInjected = 0;
   let darkraiDebuff = 0;
+  let darkraiNonDarkDrain = 0;
   const slotSelfEnergy = [0, 0, 0, 0, 0];
   const slotSelfMorningBank = [0, 0, 0, 0, 0];
 
@@ -336,37 +337,47 @@ export function simulateTeam(teamSlots, options = {}) {
     const { cleanName, skillData } = resolveSkillMetadata(cfg.mainSkill || cfg.stats.main_skill, cfg.stats.skill_variant);
     if (!skillData || !skillData.components) return;
 
-    const energyComp = skillData.components.find(c => c.metric_type === 'energy' && !c.component_name.includes('Target Weighting') && !c.component_name.includes('Recovery Weighting'));
+    const energyComp = skillData.components.find(c => c.metric_type === 'energy' && !c.component_name.includes('Target Weighting') && !c.component_name.includes('Recovery Weighting') && !c.component_name.includes('By Chance'));
     if (!energyComp) return;
 
     const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species);
-    const spClean = (cfg.species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const isEonMember = hasEonDuo && (spClean === 'latios' || spClean === 'latias');
+    const hasOwnHB = cfg.subskills.some(sk => sk.name.toLowerCase().trim() === 'helping bonus');
+    const externalHB = Math.max(0, totalHelpingBonusCount - (hasOwnHB ? 1 : 0));
 
-    // Estimate initial helps & skill rate for this mon (no trigger rate override for Eon Duo)
-    let baseFreq = calcFrequency(cfg.stats.base_freq_s, cfg.level, cfg.nature, cfg.subskills);
-    if (isGoodCamp) {
-      baseFreq = baseFreq / 1.2;
+    // Estimate initial helps & skill rate respecting 35% subskill speed cap and Expert modifiers
+    const isFavForExpert = favoriteBerries.includes(cfg.stats.berry);
+    const isExpertEnv = !!(expertSettings && (expertSettings.useExpertSlots || expertSettings.isExpertMode || (typeof expertSettings.island === 'string' && expertSettings.island.includes('Expert'))));
+    const expertMainB = expertSettings?.mainBerry || expertSettings?.expertMainBerry || '';
+    const isMainFavP2 = isExpertEnv && isFavForExpert && expertMainB && cfg.stats.berry === expertMainB;
+    const isCyanExpertP2 = isExpertEnv && typeof expertSettings?.island === 'string' && expertSettings.island.toLowerCase().includes('cyan');
+    let p2ExpertSpeedBonus = 0;
+    let p2ExpertSkillLvlBonus = 0;
+    if (isExpertEnv) {
+      if (isMainFavP2) {
+        p2ExpertSpeedBonus = isCyanExpertP2 ? 0.20 : 0.10;
+        p2ExpertSkillLvlBonus = 1;
+      } else if (!isFavForExpert) {
+        p2ExpertSpeedBonus = isCyanExpertP2 ? -0.35 : -0.15;
+      }
     }
-    const effFreq = Math.floor(baseFreq * (1 - teamHBSpeedBoost));
-    const initialHelps = (SECONDS_IN_DAY / Math.max(1, effFreq)) * 2.2222;
+    const baseFreq = calcFrequency(cfg.stats.base_freq_s, cfg.level, cfg.nature, cfg.subskills, externalHB, isGoodCamp);
+    const effFreq = Math.max(1, Math.floor(baseFreq * (1 - p2ExpertSpeedBonus)));
+    const initialHelps = (SECONDS_IN_DAY / effFreq) * 2.2222;
 
     const skillNatureMult = NATURE_SKILL_MULT[cfg.nature] ?? 1.0;
     let skillBonus = 0;
-    let skillLevelBonus = 0;
+    let skillLevelBonus = p2ExpertSkillLvlBonus;
     cfg.subskills.forEach(sk => {
       const lower = sk.name.toLowerCase().trim();
       skillBonus += SUBSKILL_SKILL[lower] ?? 0;
       if (lower === "skill level up m") skillLevelBonus += 2;
       if (lower === "skill level up s") skillLevelBonus += 1;
     });
-    const isFavForExpert = favoriteBerries.includes(cfg.stats.berry);
     let baseSkillRate = cfg.stats.base_skill_rate;
     if (cfg.stats.name === 'Mew') {
       baseSkillRate = getMewBaseSkillRate(cfg.mainSkill || cfg.stats.main_skill);
     }
     let skillRate = baseSkillRate * skillNatureMult * (1 + skillBonus);
-    const isExpertEnv = !!(expertSettings && (expertSettings.useExpertSlots || expertSettings.isExpertMode || (typeof expertSettings.island === 'string' && expertSettings.island.includes('Expert'))));
     if (isExpertEnv && isFavForExpert && expertSettings.bonus === 'skill') {
       skillRate *= 1.25;
     }
@@ -397,30 +408,33 @@ export function simulateTeam(teamSlots, options = {}) {
       energyVal = cheerTable[Math.min(6, Math.max(1, effSkillLvl))] || 44;
     }
     if (energyVal === 0) energyVal = 18; // fallback
-    energyVal *= getComponentEffectMultiplier(monEvent.skillEffectMults, 'energy');
+    const energyEffMult = getComponentEffectMultiplier(monEvent.skillEffectMults, 'energy');
+    energyVal *= energyEffMult;
 
     // Dynamic Distribution based on component target
     if (energyComp.target === 'team' || energyComp.target === 'all') {
       if (cleanName === 'Bad Dreams' || cleanName.includes('Bad Dreams') || energyVal < 0) {
-        const nonDarkCount = memberConfigs.filter(m => m && m.stats && m.stats.berry !== 'Wiki').length;
         const drainAmt = Math.abs(energyVal);
-        totalTeamEnergyInjected -= (procs * drainAmt * (nonDarkCount / 5));
+        darkraiNonDarkDrain += (procs * drainAmt);
+        const nonDarkCount = memberConfigs.filter(m => m && m.stats && m.stats.berry !== 'Wiki').length;
         darkraiDebuff += (procs * drainAmt * (nonDarkCount / 5));
       } else {
         totalTeamEnergyInjected += (procs * energyVal);
       }
     } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
-      // Heal Pulse: restores 22 Energy to 2 random Pokémon on the team per proc (at Lv.6)
-      // Expected energy received per teammate = Daily Procs * (2 / 5) * 22 Energy
       totalTeamEnergyInjected += (procs * energyVal * (2 / 5));
     } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) {
-      // Energizing Cheer S / Nuzzle / Paired Minus (1 ally): expected share per member = 1 / 5
       totalTeamEnergyInjected += (procs * energyVal * 0.20);
     } else if (energyComp.target === 'self' || cleanName.includes('Charge Energy')) {
-      // Charge Energy S: Self only (DO NOT POOL INTO TEAM!)
       slotSelfEnergy[idx] += (procs * energyVal);
       if (morningTriggerBank) {
         slotSelfMorningBank[idx] += energyVal;
+      }
+      // Moonlight (Umbreon): 45% Great Success heals 1 random teammate (6.3 / 7.7 / 10.1 / 13 / 17.2 / 22.8)
+      if (cleanName === 'Moonlight' || cleanName.includes('Moonlight')) {
+        const moonAllyTbl = [0, 6.3, 7.7, 10.1, 13, 17.2, 22.8];
+        const allyHeal = (moonAllyTbl[Math.min(6, Math.max(1, effSkillLvl))] || 22.8) * energyEffMult;
+        totalTeamEnergyInjected += (procs * allyHeal * 0.45 * 0.20);
       }
     }
   });
@@ -451,7 +465,8 @@ export function simulateTeam(teamSlots, options = {}) {
         if (lower === 'skill level up m') sSkillLvlBonus += 2;
         if (lower === 'skill level up s') sSkillLvlBonus += 1;
       });
-      const bankLvl = isMaxSkillInvestment ? 6 : Math.min(6, 1 + cfg.evos + cfg.seeds + sSkillLvlBonus);
+      const bankMax = cleanName.includes('Minus') ? 7 : 6;
+      const bankLvl = isMaxSkillInvestment ? bankMax : Math.min(bankMax, 1 + cfg.evos + cfg.seeds + sSkillLvlBonus);
       let eVal = getComponentValue(energyComp, bankLvl) || 18;
       if (cleanName.includes('Heal Pulse')) {
         const hpTable = [0, 6, 8, 10, 13, 17, 22];
@@ -480,7 +495,9 @@ export function simulateTeam(teamSlots, options = {}) {
   const memberEnergySims = memberConfigs.map((cfg, idx) => {
     if (!cfg) return null;
     const natMult = NATURE_ENERGY_MULT[cfg.nature] ?? 1.0;
-    const memberTotalInflow = (totalTeamEnergyInjected * natMult) + (slotSelfEnergy[idx] * natMult);
+    const isNonDark = cfg.stats && cfg.stats.berry !== 'Wiki';
+    const memberDrain = isNonDark ? darkraiNonDarkDrain : 0;
+    const memberTotalInflow = (totalTeamEnergyInjected * natMult) + (slotSelfEnergy[idx] * natMult) - memberDrain;
     const memberBank = (morningBankEnergy * natMult) + (slotSelfMorningBank[idx] * natMult);
     const memberMorningBase = cfg.hasERB ? 105 : (natMult < 1.0 && totalERBCount === 0 ? 88 : 100);
     return simulateDailyEnergyCurve(memberTotalInflow, {
@@ -681,8 +698,8 @@ export function simulateTeam(teamSlots, options = {}) {
     const secondsToFull = helpsToFill * (effectiveFrequency / memberSpeedMult);
     const timeToFullPackFormatted = formatTime(Math.round(secondsToFull));
 
-    // Skill Data & effective skill level (strictly capped at natural max level)
-    const { cleanName, skillData } = resolveSkillMetadata(stats.main_skill, stats.skill_variant);
+    // Skill Data & effective skill level (strictly capped at natural max level; honors Mew custom mainSkill)
+    const { cleanName, skillData } = resolveSkillMetadata(cfg.mainSkill || stats.main_skill, stats.skill_variant);
     let maxLvl = 6;
     if (skillData && skillData.components) {
       const availLvls = skillData.components
@@ -913,8 +930,12 @@ export function simulateTeam(teamSlots, options = {}) {
     }
 
     if (berryBurstComp) {
-      // Count matching berry types on the active team (for species/type scaling skills like Draco Meteor & Lunar Blessing)
-      const sameBerryCount = activeMembersBase.filter(m => m && m.berryName === berryName).length;
+      // Count UNIQUE matching berry-type species on the active team (for Draco Meteor & Lunar Blessing)
+      const sameBerryCount = Math.min(5, Math.max(1, new Set(
+        activeMembersBase
+          .filter(m => m && m.berryName === berryName)
+          .map(m => (m.cfg.species || '').toLowerCase().trim())
+      ).size));
       let selfDrop = getComponentValue(berryBurstComp, finalSkillLvl, sameBerryCount);
       let teamDrop = getComponentTeamBonus(berryBurstComp, finalSkillLvl, sameBerryCount);
       if (selfDrop === 0) {
@@ -1020,9 +1041,17 @@ export function simulateTeam(teamSlots, options = {}) {
           .map(m => (m.cfg.species || '').toLowerCase().trim())
       ).size;
       const clampedUnique = Math.min(5, Math.max(1, uniqueMatchingSpecies));
-      const baseHelpTbl = finalSkillLvl >= 6 ? 5 : (finalSkillLvl >= 4 ? 4 : (finalSkillLvl >= 2 ? 3 : 2));
-      const bonusHelpTbl = clampedUnique === 5 ? 6 : (clampedUnique === 4 ? 4 : (clampedUnique === 3 ? 3 : (clampedUnique === 2 ? 1 : 0)));
-      const extraHelpsPerMember = (baseHelpTbl + bonusHelpTbl) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'extra_helps');
+      // Official Serebii Helper Boost per-level x unique same-type species table (Lv.1-6)
+      const HELPER_BOOST_TABLE = {
+        1: [0, 2, 2, 3, 4, 6],
+        2: [0, 3, 3, 4, 5, 7],
+        3: [0, 3, 3, 5, 6, 8],
+        4: [0, 4, 4, 6, 7, 9],
+        5: [0, 4, 5, 7, 8, 10],
+        6: [0, 5, 6, 8, 9, 11]
+      };
+      const hbRow = HELPER_BOOST_TABLE[Math.min(6, Math.max(1, finalSkillLvl))] || HELPER_BOOST_TABLE[6];
+      const extraHelpsPerMember = hbRow[clampedUnique] * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'extra_helps');
       const totalHelpsGranted = expectedSkills * extraHelpsPerMember * 5;
 
       let totalExtraStr = 0;
@@ -1329,18 +1358,22 @@ export function simulateTeam(teamSlots, options = {}) {
       activeMembersBase.forEach((other, oIdx) => {
         if (oIdx !== idx && other) {
           otherActiveCount++;
+          // Skill Copy executes the copied teammate's Main Skill at the COPIER's Main Skill Level
           const otherSim = calcProduction(
             other.cfg.species,
             other.cfg.level,
             other.cfg.nature,
-            other.cfg.subskills,
+            other.cfg.subskills.filter(s => {
+              const l = (s.name || '').toLowerCase();
+              return l !== 'skill level up m' && l !== 'skill level up s';
+            }),
             other.cfg.ingB,
             other.cfg.ingC,
-            other.cfg.evos,
-            other.cfg.seeds,
+            0,
+            Math.max(0, finalSkillLvl - 1),
             favoriteBerries,
             areaBonus,
-            isMaxSkillInvestment,
+            false,
             activeMealIngredients,
             expertSettings,
             eventConfig ? { ...eventConfig, _period: 'daily', _overrideExpectedSkills: 1 } : { rules: [], _period: 'daily', _overrideExpectedSkills: 1 },
@@ -1395,10 +1428,8 @@ export function simulateTeam(teamSlots, options = {}) {
         const extraPerProc = (plusExtraTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 13) * getComponentEffectMultiplier(monEvent?.skillEffectMults, 'ingredients');
         const extraDailySlotA = expectedSkills * extraPerProc;
         const slotAIngName = cfg.ingA || 'Rousing Coffee';
+        // Add paired Slot A ingredients to team basket (scored once in pot-capped cooking; do not double-count into skillStrength)
         teamIngredientBasket[slotAIngName] = (teamIngredientBasket[slotAIngName] || 0) + (extraDailySlotA * periodMultiplier);
-        const extraSlotAStr = extraDailySlotA * (INGREDIENT_BASE_STRENGTH[slotAIngName] || 90) * cookingMetrics.dishEvalMult * areaBonusMult;
-        dailySkillStrength += extraSlotAStr;
-        personalDailySkillStr += extraSlotAStr;
         if (sim.skillYields) {
           sim.skillYields.push({
             type: 'ingredients_plus_synergy',
@@ -1573,7 +1604,8 @@ export function simulateTeam(teamSlots, options = {}) {
   const basePot = (basePotSize || 87) + (fullCookingSummary.potFlatBonus || 0);
   const isGoodCampActive = isGoodCamp;
   const campMultiplier = isGoodCampActive ? 1.5 : 1.0;
-  const effectivePotPerMeal = Math.round(basePot * campMultiplier);
+  const eventPotMultiplier = fullCookingSummary.potSizeMult || 1.0;
+  const effectivePotPerMeal = Math.round(basePot * campMultiplier * eventPotMultiplier);
   const dailyMaxPotSlots = (3 * effectivePotPerMeal) + Math.floor(totalTeamPotExpansion);
 
   // Total daily ingredients produced
@@ -1670,8 +1702,8 @@ export function simulateTeam(teamSlots, options = {}) {
   const potUsed = recipeIngredientsUsed + totalFillerUsed;
   const bagSurplus = Math.max(0, totalDailyIngs - potUsed);
 
-  // Total daily ingredient strength strictly pot-capped
-  const totalDailyIngredientStrength = ((totalRecipePower + totalFillerPower) * areaBonusMult * cookingMetrics.dishEvalMult) * fullCookingSummary.dishStrengthMult;
+  // Total daily ingredient strength strictly pot-capped (cookingMetrics.dishEvalMult already includes event dishStrengthMult)
+  const totalDailyIngredientStrength = (totalRecipePower + totalFillerPower) * areaBonusMult * cookingMetrics.dishEvalMult;
   const scaledTotalTeamIngStr = Math.floor(totalDailyIngredientStrength * periodMultiplier);
 
   // Distribute pot-capped ingredient strength back to each member
@@ -1696,15 +1728,17 @@ export function simulateTeam(teamSlots, options = {}) {
   });
 
   const critMultiplier = fullCookingSummary.weekdayCritMult || 2.0;
+  const totalRawDailyTastyPct = memberDailyTastyPct.reduce((a, b) => a + (b || 0), 0);
+  const tastyCapScale = totalRawDailyTastyPct > 70 ? (70 / totalRawDailyTastyPct) : 1.0;
 
   membersResult.forEach((m, mIdx) => {
     if (!m) return;
     const share = totalTeamPotValue > 0 ? (memberPotValues[mIdx] / totalTeamPotValue) : (1 / 5);
     m.ingStrength = Math.floor(totalDailyIngredientStrength * share) * periodMultiplier;
 
-    // Model Tasty Chance S / Crit Boost as Tangible Cooking Skill Strength:
+    // Model Tasty Chance S / Crit Boost as Tangible Cooking Skill Strength (capped at +70% bonus):
     // Expected Daily Crit Bonus = Daily Base Meal Output * (Daily Tasty Chance Proc % * (Crit Multiplier - 1))
-    const dailyTastyPct = memberDailyTastyPct[mIdx] || 0;
+    const dailyTastyPct = (memberDailyTastyPct[mIdx] || 0) * tastyCapScale;
     if (dailyTastyPct > 0 && totalDailyIngredientStrength > 0) {
       const expectedDailyCritBonus = totalDailyIngredientStrength * ((dailyTastyPct / 100) * (critMultiplier - 1));
       const scaledCritBonus = Math.round(expectedDailyCritBonus) * periodMultiplier;
@@ -1887,7 +1921,7 @@ export function simulateTeam(teamSlots, options = {}) {
     energySim,
     dailyHealPerMember: totalTeamEnergyInjected,
     bedtimeEndingEnergy: minBedtimeEndingEnergy,
-    isReadyForSleepSwap: energySim.isReadyForSleepSwap,
+    isReadyForSleepSwap,
     members: membersResult,
     ingredientBasket: Object.entries(teamIngredientBasket)
       .map(([name, qty]) => {

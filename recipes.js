@@ -1,43 +1,10 @@
 // ============================================================================
 // COMPLETE OFFICIAL POKÉMON SLEEP RECIPE DATABASE (81 Official Dishes)
-// Verified against Serebii Separate Base Power (Lv. 1) & Level 70 Value (3.58x)
+// Stores each dish's Lv. 1 basePower and Lv. 70 maxPower directly (no unverified
+// intermediate per-level recipe multipliers).
 // ============================================================================
 
-const RECIPE_LEVEL_BONUSES = {
-  1: 1.00, 10: 1.18, 20: 1.35, 30: 1.61, 40: 1.96,
-  50: 2.42, 55: 2.71, 60: 3.03, 65: 3.34, 70: 3.58
-};
-
-function getRecipeLevelBonus(level = 70) {
-  const lvl = Math.max(1, Math.min(70, Math.round(Number(level) || 70)));
-  if (RECIPE_LEVEL_BONUSES[lvl] !== undefined) return RECIPE_LEVEL_BONUSES[lvl];
-  const milestones = [
-    { lvl: 1, mult: 1.00 },
-    { lvl: 10, mult: 1.18 },
-    { lvl: 20, mult: 1.35 },
-    { lvl: 30, mult: 1.61 },
-    { lvl: 40, mult: 1.96 },
-    { lvl: 50, mult: 2.42 },
-    { lvl: 55, mult: 2.71 },
-    { lvl: 60, mult: 3.03 },
-    { lvl: 65, mult: 3.34 },
-    { lvl: 70, mult: 3.58 }
-  ];
-  for (let i = 0; i < milestones.length - 1; i++) {
-    const m1 = milestones[i];
-    const m2 = milestones[i + 1];
-    if (lvl >= m1.lvl && lvl <= m2.lvl) {
-      const frac = (lvl - m1.lvl) / (m2.lvl - m1.lvl);
-      return Number((m1.mult + frac * (m2.mult - m1.mult)).toFixed(4));
-    }
-  }
-  return 3.58;
-}
-
-function calcRecipePowerAtLevel(basePower, level = 70) {
-  const mult = getRecipeLevelBonus(level);
-  return Math.round((Number(basePower) || 0) * mult);
-}
+const MAX_RECIPE_LEVEL = 70;
 
 const RECIPES_DATA = [
   // --------------------------------------------------------------------------
@@ -866,27 +833,19 @@ const RECIPES_DATA = [
 // Attach to window object for browser access
 if (typeof window !== "undefined") {
   window.RECIPES_DATA = RECIPES_DATA;
-  window.RECIPE_LEVEL_BONUSES = RECIPE_LEVEL_BONUSES;
-  window.getRecipeLevelBonus = getRecipeLevelBonus;
-  window.calcRecipePowerAtLevel = calcRecipePowerAtLevel;
+  window.MAX_RECIPE_LEVEL = MAX_RECIPE_LEVEL;
 }
 if (typeof globalThis !== "undefined") {
   globalThis.RECIPES_DATA = RECIPES_DATA;
-  globalThis.RECIPE_LEVEL_BONUSES = RECIPE_LEVEL_BONUSES;
-  globalThis.getRecipeLevelBonus = getRecipeLevelBonus;
-  globalThis.calcRecipePowerAtLevel = calcRecipePowerAtLevel;
+  globalThis.MAX_RECIPE_LEVEL = MAX_RECIPE_LEVEL;
 }
 if (typeof self !== "undefined") {
   self.RECIPES_DATA = RECIPES_DATA;
-  self.RECIPE_LEVEL_BONUSES = RECIPE_LEVEL_BONUSES;
-  self.getRecipeLevelBonus = getRecipeLevelBonus;
-  self.calcRecipePowerAtLevel = calcRecipePowerAtLevel;
+  self.MAX_RECIPE_LEVEL = MAX_RECIPE_LEVEL;
 }
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     RECIPES_DATA,
-    RECIPE_LEVEL_BONUSES,
-    getRecipeLevelBonus,
-    calcRecipePowerAtLevel
+    MAX_RECIPE_LEVEL
   };
 }

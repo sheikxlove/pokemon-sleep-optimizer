@@ -19,22 +19,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=100';
-import { getBerryStrength } from './berryData.js?v=100';
+} from './calculator.js?v=101';
+import { getBerryStrength } from './berryData.js?v=101';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=100';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=100';
+} from './pokemonData.js?v=101';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=101';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=100';
-import { getVal } from './excelParser.js?v=100';
+} from './eventPlanner.js?v=101';
+import { getVal } from './excelParser.js?v=101';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -138,7 +138,8 @@ export const SORTED_ING_INDICES = INGREDIENT_BASE_VALS
 
 export const FLOAT_STRIDE = 80;
 export const INT_STRIDE = 16;
-export const LUT_INFLOW_STEPS = 801; // 0.0 to 400.0 energy/day in 0.5 increments
+export const LUT_NEG_OFFSET = 200; // Covers -100.0 to +400.0 energy/day in 0.5 increments (for Darkrai non-Dark drain)
+export const LUT_INFLOW_STEPS = 1001; // (-100.0 .. +400.0) in 0.5 increments
 export const LUT_BANK_MAX = 120;
 
 /**
@@ -177,7 +178,7 @@ export function buildEnergyLookupTables(morningBase = 100, morningBank = 0, bonu
  * Builds O(1) lookup tables parameterized by:
  * - erbTier: 0 (100% morning wake baseline), 1 (105% morning wake baseline for ERB holder), 2 (88% morning wake baseline for -Energy nature with 0x team ERB)
  * - bankVal: 0..120 (0 when morningTriggerBank is false, 0..120 when true)
- * - healHalf: 0..800 (daily inflow 0.0..400.0 in 0.5 increments)
+ * - healHalf: 0..1000 (daily net inflow -100.0..+400.0 in 0.5 increments via LUT_NEG_OFFSET)
  * Exact 1:1 math with simulateDailyEnergyCurve in teamAnalysis.js.
  */
 export function buildMultiTierEnergyTables(hasMorningBank = false, bonusMealEnergy = false) {
@@ -194,7 +195,7 @@ export function buildMultiTierEnergyTables(hasMorningBank = false, bonusMealEner
       const initEnergy = Math.min(150, morningBase + (hasMorningBank ? bank : 0));
       const baseOffset = (erb * bankStride + bank) * LUT_INFLOW_STEPS;
       for (let h = 0; h < LUT_INFLOW_STEPS; h++) {
-        const stepInflow = (h * 0.5) / steps;
+        const stepInflow = ((h - LUT_NEG_OFFSET) * 0.5) / steps;
         let e = initEnergy;
         let totalSpd = 0;
         for (let s = 0; s < steps; s++) {
@@ -470,24 +471,17 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const natureMult = NATURE_FREQ_MULT[nature] ?? 1.0;
     const baseFreqSec = stats?.base_freq_s ?? 3600;
 
-    // Pass 1 & Pass 2 base helps across hbStacks 0..5 (exact teamAnalysis.js parity)
+    // Pass 1 & Pass 2 base helps across hbStacks 0..5 (exact teamAnalysis.js parity: 35% subskill cap + Expert speed)
     const baseHelps = new Float32Array(6);
     const pass1BaseHelps = new Float32Array(6);
-    let pass1SoloFreq = calcFrequency(baseFreqSec, lvl, nature, unlockedSubs);
-    if (isGoodCamp) pass1SoloFreq = pass1SoloFreq / 1.2;
 
     for (let h = 0; h <= 5; h++) {
-      // Pass 1 energy inflow uses teamHBSpeedBoost outside subskill cap (teamAnalysis.js:320-325)
-      const hbBoost = Math.min(0.25, h * 0.05);
-      const pass1EffFreq = Math.floor(pass1SoloFreq * (1 - hbBoost));
-      pass1BaseHelps[h] = (SECONDS_IN_DAY / Math.max(1, pass1EffFreq)) * 2.2222;
-
-      // Pass 2 production uses cappedSubskillSpeed & exact expertSpeedBonus (teamAnalysis.js:540-551)
       const speedCap = Math.min(0.35, subskillSpeed + (0.05 * h));
       let freq = baseFreqSec * lvlFactor * natureMult * (1 - speedCap);
       if (isGoodCamp) freq = freq / 1.2;
       const effFreq = Math.floor(freq * (1 - expertSpeedBonus));
       baseHelps[h] = SECONDS_IN_DAY / Math.max(1, effFreq);
+      pass1BaseHelps[h] = baseHelps[h] * 2.2222;
     }
 
     const ingRate = calcIngRate(stats?.base_ing_rate ?? 0.20, nature, unlockedSubs, lvl);
@@ -554,10 +548,9 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
 
     const evos = parseInt(getVal(mon, 'Evolutions') || mon.evolutions) || 0;
     const seeds = parseInt(getVal(mon, 'Skill Seeds') || mon.skillSeeds) || 0;
-    const pass1BaseLvl = isMaxSkillInvestment ? maxSkillLvl : Math.min(maxSkillLvl, 1 + evos + seeds + skillLevelBonus);
-    const pass1SkillLvl = Math.min(maxSkillLvl, pass1BaseLvl + (monEvent.skillLevelBoost || 0));
     const finalUnboostedLvl = isMaxSkillInvestment ? maxSkillLvl : Math.min(maxSkillLvl, 1 + evos + seeds + skillLevelBonus + expertSkillLvlBonus);
     const finalSkillLvl = Math.min(maxSkillLvl, finalUnboostedLvl + (monEvent.skillLevelBoost || 0));
+    const pass1SkillLvl = finalSkillLvl;
 
     // Exact 1-proc solo Skill Value & Skill Copy value via calcProduction (teamAnalysis.js:1279, 1314)
     const soloEventCfg = eventConfig
@@ -638,13 +631,14 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
         pass1EnergyPerProc = energyVal;
       }
 
-      // Check Team Healer status & Morning Trigger Bank value (teamAnalysis.js:425-443)
+      // Check Team Healer status & Morning Trigger Bank value (teamAnalysis.js parity)
       if (
         (energyComp.target === 'team' || energyComp.target === 'all' || cleanName.includes('Energy for Everyone') || cleanName.includes('Lunar Blessing') || cleanName.includes('Heal Pulse') || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) &&
         skillCode !== SKILL_CODE.BAD_DREAMS
       ) {
         isTeamHealer = cleanName.includes('Minus') ? 2 : 1; // 2 = conditional on Plus/Minus pair
-        const bankLvl = isMaxSkillInvestment ? 6 : Math.min(6, 1 + evos + seeds + skillLevelBonus);
+        const bankMax = cleanName.includes('Minus') ? 7 : 6;
+        const bankLvl = isMaxSkillInvestment ? bankMax : Math.min(bankMax, 1 + evos + seeds + skillLevelBonus);
         let bankE = getOptComponentValue(energyComp, bankLvl) || 18;
         if (cleanName.includes('Heal Pulse')) {
           const hpTable = [0, 6, 8, 10, 13, 17, 22];
@@ -793,6 +787,13 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     floatBuffer[fOffset + 78] = (skillCode === SKILL_CODE.PLUS)
       ? (floatBuffer[fOffset + 77] * (INGREDIENT_BASE_VALS[slotAIngIdx] || 90) * cookingMetrics.dishEvalMult * areaBonusMult)
       : 0;
+    // Slot 79: Moonlight (Umbreon) 45% Great Success teammate Energy heal expected value per member
+    if (cleanLower.includes('moonlight')) {
+      const moonAllyTbl = [0, 6.3, 7.7, 10.1, 13, 17.2, 22.8];
+      floatBuffer[fOffset + 79] = (moonAllyTbl[Math.min(6, Math.max(1, pass1SkillLvl))] || 22.8) * energyEffMult * 0.45 * 0.20;
+    } else {
+      floatBuffer[fOffset + 79] = 0;
+    }
 
     // Populate Int32Array at offset (idx * INT_STRIDE)
     const iOffset = idx * INT_STRIDE;
@@ -864,6 +865,7 @@ self.onmessage = function(e) {
     bedtimeEnergyTableBuffer,
     lutBankStride,
     lutInflowSteps,
+    lutNegOffset,
     enforceBedtimeEnergy,
     morningTriggerBank,
     forceMaxEnergy,
@@ -891,9 +893,19 @@ self.onmessage = function(e) {
   const dishMult = Number(effectiveDishEvalMult) || 1.0;
   const tastyCritScale = Number(critBonusMult) || 0.0;
   const bankStride = Number(lutBankStride) || 1;
-  const inflowSteps = Number(lutInflowSteps) || 801;
+  const inflowSteps = Number(lutInflowSteps) || 1001;
+  const negOffset = Number(lutNegOffset) || 0;
   const maxHealBin = inflowSteps - 1;
   const maxBankBin = bankStride - 1;
+  const HELPER_BOOST_TBL = [
+    null,
+    [2, 2, 3, 4, 6],
+    [3, 3, 4, 5, 7],
+    [3, 3, 5, 6, 8],
+    [4, 4, 6, 7, 9],
+    [4, 5, 7, 8, 10],
+    [5, 6, 8, 9, 11]
+  ];
 
   // Sparse Recipe Table (up to 6 distinct ingredients per recipe, fast O(k) check)
   const R = categoryRecipes.length;
@@ -1054,6 +1066,7 @@ self.onmessage = function(e) {
     const hasPlusMinusSynergy = pmCount >= 2;
 
     let totalTeamEnergyInjected = 0.0;
+    let darkraiNonDarkDrain = 0.0;
     let healerCount = 0;
     let healerSum = 0.0;
 
@@ -1063,14 +1076,16 @@ self.onmessage = function(e) {
       const sCode = iData[pIdx + 4];
       const p1Procs = fData[fIdx + 69 + hbClamped];
       const eVal = fData[fIdx + 10];
-      if (sCode === 18) { // Bad Dreams (Darkrai non-Dark drain)
-        totalTeamEnergyInjected -= (p1Procs * eVal * (nonDarkCount * 0.2));
+      if (sCode === 18) { // Bad Dreams (Darkrai non-Dark drain: applies only to non-Dark teammates)
+        darkraiNonDarkDrain += (p1Procs * eVal);
       } else if (sCode === 12 && eVal > 0) { // E4E / Lunar Blessing
         totalTeamEnergyInjected += (p1Procs * eVal);
       } else if (sCode === 14) { // Heal Pulse (2 targets)
         totalTeamEnergyInjected += (p1Procs * eVal * 0.4);
       } else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) { // Energizing Cheer / Nuzzle / Paired Minus (1 ally)
         totalTeamEnergyInjected += (p1Procs * eVal * 0.2);
+      } else if (fData[fIdx + 79] > 0) { // Moonlight (Umbreon) 45% Great Success teammate heal
+        totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]);
       }
       const hFlag = iData[pIdx + 9];
       if (hFlag === 1 || (hFlag === 2 && hasPlusMinusSynergy)) {
@@ -1096,10 +1111,11 @@ self.onmessage = function(e) {
       const tierBaseOffset = tierIdx * bankStride * inflowSteps;
       const selfE = (sCode === 15) ? (fData[fIdx + 69 + hbClamped] * fData[fIdx + 10]) : 0.0;
       const selfBank = (morningTriggerBank && sCode === 15) ? fData[fIdx + 10] : 0.0;
-      const mInflow = (totalTeamEnergyInjected * nat) + (selfE * nat);
-      const hVal = mInflow < 0.0 ? 0.0 : mInflow;
-      let hBin = Math.round(hVal * 2.0);
-      if (hBin > maxHealBin) hBin = maxHealBin;
+      const slotDrain = iData[pIdx + 8] === 0 ? darkraiNonDarkDrain : 0.0;
+      const mInflow = (totalTeamEnergyInjected * nat) + (selfE * nat) - slotDrain;
+      let hBin = Math.round(mInflow * 2.0) + negOffset;
+      if (hBin < 0) hBin = 0;
+      else if (hBin > maxHealBin) hBin = maxHealBin;
 
       let bBin = 0;
       if (morningTriggerBank) {
@@ -1177,19 +1193,23 @@ self.onmessage = function(e) {
         if (uniqueSpeciesCount < 1) uniqueSpeciesCount = 1;
         else if (uniqueSpeciesCount > 5) uniqueSpeciesCount = 5;
 
-        const sLvl = iData[pIdx + 5] || 6;
-        const baseHelpTbl = sLvl >= 6 ? 5 : (sLvl >= 4 ? 4 : (sLvl >= 2 ? 3 : 2));
-        const bonusHelpTbl = uniqueSpeciesCount === 5 ? 6 : (uniqueSpeciesCount === 4 ? 4 : (uniqueSpeciesCount === 3 ? 3 : (uniqueSpeciesCount === 2 ? 1 : 0)));
-        const extraHelpsPerMember = (baseHelpTbl + bonusHelpTbl) * fData[fIdx + 66];
+        const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
+        const extraHelpsPerMember = HELPER_BOOST_TBL[sLvl][uniqueSpeciesCount - 1] * fData[fIdx + 66];
         skillStrSlots[slot] += procs * extraHelpsPerMember * teamHelpSkillBaseSum;
       } else if (sCode === 4 || sCode === 5 || (sCode === 12 && fData[fIdx + 14] > 0)) {
-        // TEAMMATE_BERRY_PULL (Draco Meteor, Berry Burst / Disguise, Lunar Blessing)
+        // TEAMMATE_BERRY_PULL (Draco Meteor, Berry Burst / Disguise, Lunar Blessing) - unique matching species on team
         const selfTypeId = iData[pIdx + 3];
-        let matchCount = (iData[pIdx0 + 3] === selfTypeId ? 1 : 0) +
-                         (iData[pIdx1 + 3] === selfTypeId ? 1 : 0) +
-                         (iData[pIdx2 + 3] === selfTypeId ? 1 : 0) +
-                         (iData[pIdx3 + 3] === selfTypeId ? 1 : 0) +
-                         (iData[pIdx4 + 3] === selfTypeId ? 1 : 0);
+        let matchCount = 0;
+        const msp0 = iData[pIdx0 + 3] === selfTypeId ? iData[pIdx0 + 7] : 0;
+        const msp1 = iData[pIdx1 + 3] === selfTypeId ? iData[pIdx1 + 7] : 0;
+        const msp2 = iData[pIdx2 + 3] === selfTypeId ? iData[pIdx2 + 7] : 0;
+        const msp3 = iData[pIdx3 + 3] === selfTypeId ? iData[pIdx3 + 7] : 0;
+        const msp4 = iData[pIdx4 + 3] === selfTypeId ? iData[pIdx4 + 7] : 0;
+        if (msp0 > 0) matchCount++;
+        if (msp1 > 0 && msp1 !== msp0) matchCount++;
+        if (msp2 > 0 && msp2 !== msp0 && msp2 !== msp1) matchCount++;
+        if (msp3 > 0 && msp3 !== msp0 && msp3 !== msp1 && msp3 !== msp2) matchCount++;
+        if (msp4 > 0 && msp4 !== msp0 && msp4 !== msp1 && msp4 !== msp2 && msp4 !== msp3) matchCount++;
         if (matchCount < 1) matchCount = 1;
         else if (matchCount > 5) matchCount = 5;
 
@@ -1203,9 +1223,6 @@ self.onmessage = function(e) {
         const isDisguise = iData[pIdx + 11] === 1;
         const effBurstProcs = isDisguise ? (procs + 2.0 * (1.0 - Math.pow(0.815, procs > 0.0 ? procs : 0.0))) : procs;
         skillStrSlots[slot] += effBurstProcs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
-      } else if (sCode === 6 && hasPlusMinusSynergy) {
-        // Plus (Ingredient Magnet S) Pair Synergy Bonus: extra Slot A ingredient strength
-        skillStrSlots[slot] += procs * fData[fIdx + 78];
       } else if (sCode === 17) {
         // Nuzzle (Energizing Cheer S): Lucky Teammate Main Skill Activation Bonus
         const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
@@ -1339,11 +1356,13 @@ self.onmessage = function(e) {
                        Math.floor(skillStrSlots[4]);
 
     if (totalTastyCrit > 0 && totalDailyMealRaw > 0 && tastyCritScale > 0) {
-      if (fData[fIdx0 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p0 * fData[fIdx0 + 12] * tastyCritScale));
-      if (fData[fIdx1 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p1 * fData[fIdx1 + 12] * tastyCritScale));
-      if (fData[fIdx2 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p2 * fData[fIdx2 + 12] * tastyCritScale));
-      if (fData[fIdx3 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p3 * fData[fIdx3 + 12] * tastyCritScale));
-      if (fData[fIdx4 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p4 * fData[fIdx4 + 12] * tastyCritScale));
+      const tastyCapRatio = totalTastyCrit > 0.70 ? (0.70 / totalTastyCrit) : 1.0;
+      const effTastyScale = tastyCritScale * tastyCapRatio;
+      if (fData[fIdx0 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p0 * fData[fIdx0 + 12] * effTastyScale));
+      if (fData[fIdx1 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p1 * fData[fIdx1 + 12] * effTastyScale));
+      if (fData[fIdx2 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p2 * fData[fIdx2 + 12] * effTastyScale));
+      if (fData[fIdx3 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p3 * fData[fIdx3 + 12] * effTastyScale));
+      if (fData[fIdx4 + 12] > 0) teamSkillStr += Math.round(totalDailyMealRaw * (p4 * fData[fIdx4 + 12] * effTastyScale));
     }
 
     const totalScore = teamBerryStr + bestDailyMealStr + teamSkillStr;
@@ -1609,19 +1628,21 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
     const sCode = iBuf[iOff + 4];
     const hasHB = iBuf[iOff + 1] === 1;
     const specialFlag = iBuf[iOff + 0];
-    const isTeamHealer = iBuf[iOff + 9] === 1 ||
+    const isTeamHealer = iBuf[iOff + 9] >= 1 ||
       rawSkill.includes('energy for everyone') ||
       rawSkill.includes('berry juice') ||
       rawSkill.includes('lunar blessing') ||
       rawSkill.includes('heal pulse') ||
       rawSkill.includes('energizing cheer') ||
-      rawSkill.includes('nuzzle');
+      rawSkill.includes('nuzzle') ||
+      rawSkill.includes('minus');
     const isSelfHealer = sCode === SKILL_CODE.ENERGY_SELF || rawSkill.includes('charge energy');
     const isSynergy = specialFlag > 0 ||
-      (sCode >= 1 && sCode <= 5) ||
+      (sCode >= 1 && sCode <= 8) ||
       sCode === SKILL_CODE.COOKING_POWER_UP ||
       sCode === SKILL_CODE.TASTY_CHANCE ||
       sCode === SKILL_CODE.PSYSTRIKE ||
+      sCode === SKILL_CODE.SKILL_COPY ||
       sCode === SKILL_CODE.BAD_DREAMS ||
       rawSkill.includes('helper boost') ||
       rawSkill.includes('berry burst') ||
@@ -1633,7 +1654,13 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
       rawSkill.includes('cooking power-up') ||
       rawSkill.includes('mystical fire') ||
       rawSkill.includes('cooking advance') ||
-      rawSkill.includes('psystrike');
+      rawSkill.includes('psystrike') ||
+      rawSkill.includes('plus') ||
+      rawSkill.includes('minus') ||
+      rawSkill.includes('extra helpful') ||
+      rawSkill.includes('transform') ||
+      rawSkill.includes('mimic') ||
+      rawSkill.includes('skill copy');
 
     return {
       m,
@@ -1662,7 +1689,7 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
     scored
       .filter(x => x.berryClean === favBerry)
       .sort((a, b) => b.rawTotalOut - a.rawTotalOut)
-      .slice(0, 5)
+      .slice(0, 10)
       .forEach(x => favBerryBucket.push(x));
   });
 
@@ -1677,9 +1704,9 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
   });
 
   const ingredientBucket = [];
-  const ingTopLimit = forceQuickMode ? 3 : 5;
+  const ingTopLimit = forceQuickMode ? 5 : 10;
   activeIngIndices.forEach(k => {
-    // Prioritize true Ingredient specialists first, filling from general producers only if < 5
+    // Prioritize true Ingredient specialists first, filling from general producers only if < ingTopLimit
     const ingSpecialists = scored
       .filter(x => x.ingQtys[k] > 0 && x.specialty.includes('ing'))
       .sort((a, b) => {
@@ -1700,7 +1727,7 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
   });
 
   const teamHealersBucket = scored.filter(x => x.isTeamHealer).sort((a, b) => b.rawTotalOut - a.rawTotalOut);
-  const selfHealersBucket = scored.filter(x => x.isSelfHealer).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, 5);
+  const selfHealersBucket = scored.filter(x => x.isSelfHealer).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, 10);
   const synergyBucket = scored.filter(x => x.isSynergy).sort((a, b) => b.rawTotalOut - a.rawTotalOut);
   const hbBucket = scored.filter(x => x.hasHB).sort((a, b) => b.rawTotalOut - a.rawTotalOut);
 
@@ -1812,7 +1839,8 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const cookingMetrics = computeCookingEventMetrics(eventConfig, 'daily');
     const cookingSummary = computeCookingEventMetrics(eventConfig, 'daily', 0);
     const areaBonusMult = 1 + ((areaBonus || 0) / 100);
-    const effectiveDishEvalMult = areaBonusMult * (cookingMetrics.dishEvalMult || 1.0) * (cookingSummary.dishStrengthMult || 1.0) * (dishPowerMultiplier || 1.0);
+    // cookingMetrics.dishEvalMult already incorporates cookingSummary.dishStrengthMult
+    const effectiveDishEvalMult = areaBonusMult * (cookingMetrics.dishEvalMult || 1.0) * (dishPowerMultiplier || 1.0);
     const mealEnergyBonus = cookingMetrics.bonusMealEnergy ? (cookingMetrics.dailyMealEnergyInjected || 15) : 0;
     const critBonusMult = Math.max(0, (cookingSummary.weekdayCritMult || 2.0) - 1.0);
 
@@ -1887,7 +1915,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     });
 
     const userBasePot = Math.max(21, Math.min(87, Number(params.basePotSize) || 87));
-    const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0));
+    const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0) * (cookingSummary.potSizeMult || 1.0));
     const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank, !!cookingMetrics.bonusMealEnergy);
     const sortedIngIndices = new Int32Array(SORTED_ING_INDICES);
 
@@ -2011,6 +2039,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         bedtimeEnergyTableBuffer: bedtimeEnergyTable.buffer.slice(0),
         lutBankStride: bankStride,
         lutInflowSteps: LUT_INFLOW_STEPS,
+        lutNegOffset: LUT_NEG_OFFSET,
         enforceBedtimeEnergy: !!enforceBedtimeEnergy,
         morningTriggerBank: !!morningTriggerBank,
         forceMaxEnergy: !!forceMaxEnergy,

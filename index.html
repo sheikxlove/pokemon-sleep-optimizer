@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=100" />
+  <link rel="stylesheet" href="styles.css?v=101" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=100"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=100"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=100"></script>
+  <script type="module" src="src/icons.js?v=101"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=101"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=101"></script>
 </head>
 
 <body>
@@ -842,7 +842,7 @@
                         <button type="button" class="toggle-btn" data-val="4">4.0x (Sun)</button>
                       </div>
                       <div id="event-pot-mult-caption" class="event-sub-caption" style="margin-top:4px;">Mon–Sat:
-                        69/meal &bull; Sun: 138/meal</div>
+                        87/meal &bull; Sun: 174/meal</div>
                     </div>
                   </div>
                 </div>
@@ -913,17 +913,13 @@
         <div id="team-slots-grid" class="team-slots-grid">
           <!-- Injected via teamAnalysis_ui.js -->
         </div>
-
-        <!-- Optional Night / Sleep Research Swap Slots -->
-        <div id="team-sleep-swap-section" class="team-sleep-swap-section">
-          <!-- Injected via teamAnalysis_ui.js -->
-        </div>
       </div>
     </div>
 
     <!-- TAB: AUTO TEAM GENERATOR (Exhaustive Multi-Threaded Web Worker Solver) -->
     <div id="team-optimizer-tab" class="tab-content tab-panel">
       <div class="team-analysis-wrap" style="max-width: 1400px; margin: 0 auto; padding: 14px 16px;">
+        <div id="teamOptimizer-event-banner" class="tab-event-status-banner hidden"></div>
         <div id="team-optimizer-container" class="team-optimizer-container"></div>
       </div>
     </div>
@@ -2627,9 +2623,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=100"></script>
-  <script src="candies.js?v=100"></script>
-  <script type="module" src="src/main.js?v=100"></script>
+  <script src="recipes.js?v=101"></script>
+  <script src="candies.js?v=101"></script>
+  <script type="module" src="src/main.js?v=101"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

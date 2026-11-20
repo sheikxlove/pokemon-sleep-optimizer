@@ -6,12 +6,12 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=100';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=101';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
 export const GLOBAL_EVENT_TAB_OVERRIDES_KEY = 'global_event_tab_overrides';
-export const EVENT_TAB_KEYS = ['dashboard', 'evaluator', 'comparison', 'teamAnalysis'];
+export const EVENT_TAB_KEYS = ['dashboard', 'evaluator', 'comparison', 'teamAnalysis', 'teamOptimizer'];
 
 export const TYPE_BERRY_LIST = [
   { type: 'Normal',   berry: 'Persim', emoji: '' },
@@ -190,7 +190,7 @@ export function buildPresetEventConfig(presetId, currentConfig = null, savedPres
       cooking: {
         dishStrengthMult: 1.0,
         potSizeMult: 1.0,
-        basePotSize: prev.cooking.basePotSize || 69,
+        basePotSize: prev.cooking.basePotSize || 87,
         bonusMealEnergy: false
       }
     };
@@ -230,7 +230,7 @@ export function buildPresetEventConfig(presetId, currentConfig = null, savedPres
       cooking: {
         dishStrengthMult: 1.25,
         potSizeMult: 2.0, // 2x Pot Size Mon-Sat, 4x Sunday
-        basePotSize: prev.cooking.basePotSize || 69,
+        basePotSize: prev.cooking.basePotSize || 87,
         bonusMealEnergy: true // +5 Energy recovery per meal (+15/day)
       }
     };
@@ -258,7 +258,7 @@ export function buildPresetEventConfig(presetId, currentConfig = null, savedPres
       cooking: {
         dishStrengthMult: 1.25,
         potSizeMult: 1.0,
-        basePotSize: prev.cooking.basePotSize || 69,
+        basePotSize: prev.cooking.basePotSize || 87,
         bonusMealEnergy: false
       }
     };
@@ -748,9 +748,9 @@ export function computeCookingEventMetrics(eventConfig, period = 'daily', extraD
     ? weeklyWeightedPotMult
     : weekdayPotMult;
 
-  const extraCrit = Math.max(0, (Number(extraDailyTastyPct) || 0) / 100);
-  const pWd = Math.min(0.70, 0.10 + extraCrit);
-  const pSun = Math.min(0.90, 0.30 + extraCrit);
+  const extraCrit = Math.min(0.70, Math.max(0, (Number(extraDailyTastyPct) || 0) / 100));
+  const pWd = Math.min(0.80, 0.10 + extraCrit);
+  const pSun = Math.min(1.00, 0.30 + extraCrit);
 
   const weekdayCritMult = 2.0 * dishMult;
   const sundayCritMult = 3.0 * dishMult;

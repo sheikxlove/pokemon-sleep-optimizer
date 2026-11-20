@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=100';
+} from './eventPlanner.js?v=101';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=100';
-import { renderIcon } from './icons.js?v=100';
+} from './state.js?v=101';
+import { renderIcon } from './icons.js?v=101';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -48,7 +48,8 @@ export const TAB_LABELS = {
   dashboard: 'Visual Dashboard',
   evaluator: 'Import Evaluator',
   comparison: 'Production Comparison',
-  teamAnalysis: 'Team Analysis'
+  teamAnalysis: 'Team Analysis',
+  teamOptimizer: 'Auto Team Generator'
 };
 
 /**
@@ -80,7 +81,7 @@ export function initGlobalEventPlannerUI() {
   const mobEventBtn = document.getElementById('mobile-open-event-btn');
   if (mobEventBtn) {
     mobEventBtn.addEventListener('click', () => {
-      if (typeof window.closeMobileMoreModal === 'function') window.closeMobileMoreModal();
+      if (typeof window.closeMobileMoreSheet === 'function') window.closeMobileMoreSheet();
       openEventPlannerModal(activeModalTabContext);
     });
   }
@@ -114,6 +115,7 @@ export function initGlobalEventPlannerUI() {
       else if (target === 'evaluator-tab') activeModalTabContext = 'evaluator';
       else if (target === 'comparison-tab') activeModalTabContext = 'comparison';
       else if (target === 'team-analysis-tab') activeModalTabContext = 'teamAnalysis';
+      else if (target === 'team-optimizer-tab') activeModalTabContext = 'teamOptimizer';
     });
   });
 
@@ -177,7 +179,8 @@ export function renderHeaderEventButton() {
  */
 export function renderAllEventStatusBanners() {
   EVENT_TAB_KEYS.forEach(tabKey => {
-    const bannerEl = document.getElementById(`${tabKey}-event-banner`);
+    const bannerEl = document.getElementById(`${tabKey}-event-banner`)
+      || (tabKey === 'teamAnalysis' ? document.getElementById('team-event-banner') : null);
     if (bannerEl) {
       renderEventBannerForTab(tabKey, bannerEl);
     }
@@ -490,7 +493,7 @@ function renderRaenonXEventMatrix(cfg) {
     `;
   } else if (rule.targetMode === 'specialty') {
     const selSpecs = Array.isArray(rule.specialties) ? rule.specialties : [];
-    const specs = ['Berries', 'Ingredients', 'Skills'];
+    const specs = ['Berries', 'Ingredients', 'Skills', 'All'];
     targetSubRowHtml = `
       <div class="rx-sub-picker-row">
         ${specs.map(sp => `
@@ -958,9 +961,12 @@ function renderRaenonXEventMatrix(cfg) {
   const basePotInput = container.querySelector('#modal-base-pot-input');
   if (basePotInput) {
     basePotInput.addEventListener('change', (e) => {
-      cfg.cooking.basePotSize = Math.max(21, Math.min(87, Number(e.target.value) || 87));
+      const clamped = Math.max(21, Math.min(87, Number(e.target.value) || 87));
+      cfg.cooking.basePotSize = clamped;
+      e.target.value = clamped;
       cfg.presetId = 'custom';
       setGlobalEventConfig(cfg);
+      renderModalBody();
       notifyGlobalEventChanges({ source: 'basePotSize' });
     });
   }

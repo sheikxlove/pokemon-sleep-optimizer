@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=100';
+import { simulateTeam } from './teamAnalysis.js?v=101';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=100';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=100';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=100';
-import { renderIcon } from './icons.js?v=100';
-import { calcProduction } from './calculator.js?v=100';
+} from './state.js?v=101';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=101';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=101';
+import { renderIcon } from './icons.js?v=101';
+import { calcProduction } from './calculator.js?v=101';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,8 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=100';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=100';
+} from './eventPlanner.js?v=101';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=101';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=101';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -62,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=100';
+} from './rosterFilters.js?v=101';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -111,10 +112,6 @@ export let teamState = {
   forceMaxEnergy: false,
   basePotSize: 87,
   dishCategory: "ALL",
-  sleepSwapSlots: [
-    { monNickname: null, monId: null },
-    { monNickname: null, monId: null }
-  ],
   sectionVisibility: {
     totalStrength: true,
     berryStats: true,
@@ -293,8 +290,9 @@ function ensureTeamSessionsInitialized() {
         name: 'Team 1',
         island: teamState.island || 'Greengrass Isle',
         areaBonus: teamState.areaBonus || 0,
+        basePotSize: Math.max(21, Math.min(87, Number(teamState.basePotSize) || 87)),
+        dishCategory: teamState.dishCategory || 'ALL',
         slots: JSON.parse(JSON.stringify(teamState.slots || [])),
-        sleepSwapSlots: JSON.parse(JSON.stringify(teamState.sleepSwapSlots || [])),
         forceMaxEnergy: !!teamState.forceMaxEnergy,
         eventConfig: JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig())),
         plannedMeals: getLivePlannedMealsSnapshot(),
@@ -317,8 +315,9 @@ export function syncActiveSessionFromState(simResult = null) {
   if (!active) return;
   active.island = teamState.island || 'Greengrass Isle';
   active.areaBonus = teamState.areaBonus || 0;
+  active.basePotSize = Math.max(21, Math.min(87, Number(teamState.basePotSize) || 87));
+  active.dishCategory = teamState.dishCategory || 'ALL';
   active.slots = JSON.parse(JSON.stringify(teamState.slots || []));
-  active.sleepSwapSlots = JSON.parse(JSON.stringify(teamState.sleepSwapSlots || []));
   active.forceMaxEnergy = !!teamState.forceMaxEnergy;
   active.eventConfig = JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig()));
   active.plannedMeals = getLivePlannedMealsSnapshot();
@@ -362,10 +361,12 @@ export function switchTeamSession(sessionId, closeModalAfter = false) {
   while (teamState.slots.length < 5) {
     teamState.slots.push({ monNickname: null, overrideLevel: null });
   }
-  teamState.sleepSwapSlots = JSON.parse(JSON.stringify(target.sleepSwapSlots || [
-    { monNickname: null, monId: null },
-    { monNickname: null, monId: null }
-  ]));
+  if (target.basePotSize !== undefined) {
+    teamState.basePotSize = Math.max(21, Math.min(87, Number(target.basePotSize) || 87));
+  }
+  if (target.dishCategory) {
+    teamState.dishCategory = target.dishCategory;
+  }
   if (target.forceMaxEnergy !== undefined) {
     teamState.forceMaxEnergy = !!target.forceMaxEnergy;
   }
@@ -401,11 +402,9 @@ export function createNewTeamSession() {
     name: `Team ${nextNum}`,
     island: teamState.island || 'Greengrass Isle',
     areaBonus: teamState.areaBonus || 0,
+    basePotSize: Math.max(21, Math.min(87, Number(teamState.basePotSize) || 87)),
+    dishCategory: teamState.dishCategory || 'ALL',
     slots: emptySlots,
-    sleepSwapSlots: [
-      { monNickname: null, monId: null },
-      { monNickname: null, monId: null }
-    ],
     forceMaxEnergy: !!teamState.forceMaxEnergy,
     eventConfig: JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig())),
     plannedMeals: [],
@@ -2082,21 +2081,13 @@ function setupPickerModal() {
 
   if (clearSlotBtn) {
     clearSlotBtn.addEventListener('click', () => {
-      if (activeSlotPickerIndex !== null) {
-        if (activeSlotPickerIndex >= 10) {
-          const sIdx = activeSlotPickerIndex - 10;
-          if (teamState.sleepSwapSlots && teamState.sleepSwapSlots[sIdx]) {
-            teamState.sleepSwapSlots[sIdx].monNickname = null;
-            teamState.sleepSwapSlots[sIdx].monId = null;
-          }
-        } else {
-          if (!teamState.slots[activeSlotPickerIndex]) {
-            teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
-          }
-          teamState.slots[activeSlotPickerIndex].monNickname = null;
-          teamState.slots[activeSlotPickerIndex].monId = null;
-          teamState.slots[activeSlotPickerIndex].overrideLevel = null;
+      if (activeSlotPickerIndex !== null && activeSlotPickerIndex >= 0 && activeSlotPickerIndex < 5) {
+        if (!teamState.slots[activeSlotPickerIndex]) {
+          teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
         }
+        teamState.slots[activeSlotPickerIndex].monNickname = null;
+        teamState.slots[activeSlotPickerIndex].monId = null;
+        teamState.slots[activeSlotPickerIndex].overrideLevel = null;
         pickerFilterState.activePopover = null;
         saveTeamState();
         if (modal) modal.style.display = 'none';
@@ -2197,11 +2188,7 @@ function openTeamPicker(slotIndex) {
   const search = document.getElementById('team-picker-search');
 
   if (title) {
-    if (slotIndex >= 10) {
-      title.textContent = `Select Sleep Swap Pokémon (${slotIndex === 10 ? 'Slot A' : 'Slot B'})`;
-    } else {
-      title.textContent = `Select Pokémon for Slot ${slotIndex + 1}`;
-    }
+    title.textContent = `Select Pokémon for Slot ${slotIndex + 1}`;
   }
   if (search) search.value = '';
 
@@ -2230,19 +2217,32 @@ function renderPickerMonGrid() {
   const roster = globalData || [];
 
   const { favBerries, expertSettings } = resolveTeamIslandContext();
+  const effectiveEventConfig = getEffectiveEventConfigForTab('teamAnalysis');
   const periodMult = teamState.period === 'weekly' ? 7 : 1;
   const hasMealFilterBoost = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
 
-  let currentSlotCfg = null;
-  if (activeSlotPickerIndex !== null) {
-    if (activeSlotPickerIndex >= 10) {
-      currentSlotCfg = teamState.sleepSwapSlots?.[activeSlotPickerIndex - 10] || null;
-    } else {
-      currentSlotCfg = teamState.slots?.[activeSlotPickerIndex] || null;
+  const currentSlotCfg = (activeSlotPickerIndex !== null && activeSlotPickerIndex >= 0 && activeSlotPickerIndex < 5)
+    ? (teamState.slots?.[activeSlotPickerIndex] || null)
+    : null;
+
+  // Collect Special Pokémon flags already occupying the other 4 slots for 1-Special-per-team (+ Latios/Latias Eon Duo) validation
+  const otherSlotSpecialFlags = [];
+  for (let sIdx = 0; sIdx < 5; sIdx++) {
+    if (sIdx === activeSlotPickerIndex) continue;
+    const sc = teamState.slots?.[sIdx];
+    if (!sc || (!sc.monNickname && !sc.monId)) continue;
+    const existingMon = roster.find(m =>
+      (sc.monId && m.id && m.id === sc.monId) ||
+      (sc.monNickname && ((getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim().toLowerCase() === sc.monNickname.toLowerCase()))
+    );
+    if (existingMon) {
+      const existingSpecies = getVal(existingMon, 'Pokemon') || '';
+      const sf = getSpecialFlag(existingSpecies, getPokemonStats(existingSpecies));
+      if (sf > 0) otherSlotSpecialFlags.push(sf);
     }
   }
 
-  // 1. Calculate production on active island + active meal plan for each roster entry
+  // 1. Calculate production on active island + active meal plan + global event for each roster entry
   const computedList = roster.map(mon => {
     const nick = (getVal(mon, 'Nickname') || getVal(mon, 'Pokemon') || 'Mon').toString().trim();
     const species = getVal(mon, 'Pokemon') || '';
@@ -2278,6 +2278,7 @@ function renderPickerMonGrid() {
     const ingC = getVal(mon, 'Ingredient C') || mon.ingredients?.ing60 || (stats.ingredients.lvl60[0]?.name || ingB);
     const evos = parseInt(getVal(mon, 'Evolutions') || mon.evolutions) || 0;
     const seeds = parseInt(getVal(mon, 'Skill Seeds') || mon.skillSeeds) || 0;
+    const customSkill = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
 
     const prod = calcProduction(
       stats.name,
@@ -2293,7 +2294,9 @@ function renderPickerMonGrid() {
       isMaxSkillInvestment,
       activeMealIngredients,
       expertSettings,
-      null
+      effectiveEventConfig,
+      customSkill,
+      ingA
     );
 
     const isFav = favBerries.includes(stats.berry);
@@ -2311,6 +2314,8 @@ function renderPickerMonGrid() {
         (currentSlotCfg.monNickname && currentSlotCfg.monNickname.toLowerCase() === nick.toLowerCase())
       )
     );
+    const specialFlag = getSpecialFlag(species, stats);
+    const isSpecialBlocked = specialFlag > 0 && !isLegalSpecialTeam([...otherSlotSpecialFlags, specialFlag]);
 
     return {
       mon,
@@ -2320,6 +2325,9 @@ function renderPickerMonGrid() {
       actualLevel,
       nature,
       stats,
+      customSkill,
+      specialFlag,
+      isSpecialBlocked,
       berry: stats.berry,
       monType,
       allMilestoneSubs,
@@ -2473,9 +2481,15 @@ function renderPickerMonGrid() {
   filtered.forEach(item => {
     const sprite = getSpriteFromMonData(item.mon);
     const row = document.createElement('div');
-    row.className = `picker-mon-row ${item.isSelectedInSlot ? 'is-active-slot-mon' : ''} ${item.isFav ? 'is-favorite-card' : ''} ${item.matchesMeal ? 'is-meal-matched-card' : ''}`;
+    row.className = `picker-mon-row ${item.isSelectedInSlot ? 'is-active-slot-mon' : ''} ${item.isFav ? 'is-favorite-card' : ''} ${item.matchesMeal ? 'is-meal-matched-card' : ''} ${item.isSpecialBlocked ? 'is-special-blocked' : ''}`;
     row.setAttribute('role', 'button');
-    row.setAttribute('tabindex', '0');
+    row.setAttribute('tabindex', item.isSpecialBlocked ? '-1' : '0');
+    if (item.isSpecialBlocked) {
+      row.setAttribute('aria-disabled', 'true');
+      row.style.opacity = '0.52';
+      row.style.cursor = 'not-allowed';
+      row.title = 'Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo).';
+    }
 
     const matchA = Boolean(activeMealIngredients && activeMealIngredients[item.ingA]);
     const matchB = Boolean(item.level >= 30 && activeMealIngredients && activeMealIngredients[item.ingB]);
@@ -2521,13 +2535,16 @@ function renderPickerMonGrid() {
           <img src="assets/ingredients/${slugify(targetIngIcon)}.png" alt="" />
           <strong>${targetIngVal.toFixed(1)}</strong><small>${pUnit}</small>
         </span>
-        <span class="picker-metric-chip skill ${pickerState.sortKey === 'skillProcs' ? 'is-sorted' : ''}" title="${escapeSafeText(item.stats.main_skill || 'Main Skill')} (Lv.${item.skillLevel}): ${item.skillProcs.toFixed(2)} procs${pUnit} (+${item.skillStr.toLocaleString()} Str)">
+        <span class="picker-metric-chip skill ${pickerState.sortKey === 'skillProcs' ? 'is-sorted' : ''}" title="${escapeSafeText(item.customSkill || item.stats.main_skill || 'Main Skill')} (Lv.${item.skillLevel}): ${item.skillProcs.toFixed(2)} procs${pUnit} (+${item.skillStr.toLocaleString()} Str)">
           ${renderIcon('zap', { size: 11, className: 'icon-amber' })}
           <strong>${item.skillProcs.toFixed(2)}</strong><small>procs</small>
         </span>
       </div>
     `;
 
+    const specialBlockBadge = item.isSpecialBlocked
+      ? `<span style="font-size:0.65rem; font-weight:800; color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5; border-radius:4px; padding:1px 5px; margin-left:4px;" title="Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)">Special Limit</span>`
+      : '';
     const metricStrLabel = item.matchesMeal ? `<span class="picker-row-meal-pill">Meal</span>` : '';
     const speciesLabel = item.nick.toLowerCase() !== item.species.toLowerCase()
       ? `<span class="picker-row-species">${escapeSafeText(item.species)}</span>`
@@ -2539,6 +2556,7 @@ function renderPickerMonGrid() {
           <span class="picker-lvl-badge">${item.level}</span>
           <span class="picker-row-name">${escapeSafeText(item.nick)}</span>
           ${speciesLabel}
+          ${specialBlockBadge}
           <span class="picker-row-str">${metricStrLabel}<strong>+${item.totalStr.toLocaleString()}</strong><small>${pUnit}</small></span>
         </div>
         ${metricsLineHtml}
@@ -2558,25 +2576,13 @@ function renderPickerMonGrid() {
     `;
 
     const selectThisMon = () => {
-      if (activeSlotPickerIndex !== null) {
-        if (activeSlotPickerIndex >= 10) {
-          const sIdx = activeSlotPickerIndex - 10;
-          if (!teamState.sleepSwapSlots) teamState.sleepSwapSlots = [
-            { monNickname: null, monId: null, role: 'Night Energy Healer' },
-            { monNickname: null, monId: null, role: 'Morning Berry Burst' }
-          ];
-          if (!teamState.sleepSwapSlots[sIdx]) {
-            teamState.sleepSwapSlots[sIdx] = { monNickname: null, monId: null };
-          }
-          teamState.sleepSwapSlots[sIdx].monNickname = item.nick;
-          teamState.sleepSwapSlots[sIdx].monId = item.mon.id || null;
-        } else {
-          if (!teamState.slots[activeSlotPickerIndex]) {
-            teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
-          }
-          teamState.slots[activeSlotPickerIndex].monNickname = item.nick;
-          teamState.slots[activeSlotPickerIndex].monId = item.mon.id || null;
+      if (item.isSpecialBlocked) return;
+      if (activeSlotPickerIndex !== null && activeSlotPickerIndex >= 0 && activeSlotPickerIndex < 5) {
+        if (!teamState.slots[activeSlotPickerIndex]) {
+          teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
         }
+        teamState.slots[activeSlotPickerIndex].monNickname = item.nick;
+        teamState.slots[activeSlotPickerIndex].monId = item.mon.id || null;
         pickerFilterState.activePopover = null;
         saveTeamState();
         const pickerModal = document.getElementById('team-picker-modal');
@@ -2688,7 +2694,7 @@ function buildMobileTeamSlotHTML({
             <div class="ta-mob-skill-line1">
               <span class="ta-mob-skill-title">${sp.skillName} (Lv.${sp.skillLevel})</span>
               <span class="ta-mob-dot">&middot;</span>
-              <span class="ta-mob-skill-procs">${sp.procsCount}/d</span>
+              <span class="ta-mob-skill-procs">${sp.procsCount}${pSuffix}</span>
               <span class="ta-mob-skill-chips">${sp.baseSkillChipsHtml || `<span class="rx-val-chip str">+${(member.skillStrength || 0).toLocaleString()} Str</span>`}</span>
             </div>
           ` : ''}
@@ -3081,9 +3087,6 @@ export function renderTeamAnalysisTab() {
 
   // 5. Update Inline Team Aggregate Summary Card
   updateTeamAggregateDock(simResult);
-
-  // 6. Render Optional Night / Sleep Swap Section
-  renderTeamSleepSwapSection();
 }
 
 /**
@@ -3154,12 +3157,23 @@ export function loadTeamIntoSandbox(teamResult) {
 
   const st = (!Array.isArray(teamResult) && teamResult && teamResult.settings) ? teamResult.settings : null;
   if (st) {
+    if (st.island && ISLAND_DB[st.island]) teamState.island = st.island;
+    if (st.areaBonus !== undefined && Number.isFinite(Number(st.areaBonus))) {
+      teamState.areaBonus = Math.max(0, Math.min(95, Number(st.areaBonus)));
+    }
+    if (st.basePotSize !== undefined && Number.isFinite(Number(st.basePotSize))) {
+      teamState.basePotSize = Math.max(21, Math.min(87, Number(st.basePotSize)));
+    }
+    if (st.dishCategory) teamState.dishCategory = st.dishCategory;
     if (st.expertBonus) teamState.expertBonus = st.expertBonus;
     if (st.morningTriggerBank !== undefined) teamState.morningTriggerBank = !!st.morningTriggerBank;
     if (st.forceMaxEnergy !== undefined) teamState.forceMaxEnergy = !!st.forceMaxEnergy;
     if (st.enforceBedtimeEnergy !== undefined) teamState.sleepSwapMode = !!st.enforceBedtimeEnergy;
   }
+  syncActiveSessionFromState();
   saveTeamState();
+  syncGlobalControlVisuals();
+  updateTeamIslandTriggerCard();
 
   // Switch tab first so the user always lands on Team Analysis, even if a render step throws
   if (typeof window !== 'undefined' && typeof window.switchTab === 'function') {
@@ -3238,98 +3252,6 @@ function renderTeamEnergyStrategyBar() {
       renderTeamAnalysisTab();
     });
   }
-}
-
-function renderTeamSleepSwapSection() {
-  const container = document.getElementById('team-sleep-swap-section');
-  if (!container) return;
-  if (!teamState.sleepSwapSlots || teamState.sleepSwapSlots.length < 2) {
-    teamState.sleepSwapSlots = [
-      { monNickname: null, monId: null, role: 'Night Energy Healer' },
-      { monNickname: null, monId: null, role: 'Morning Berry Burst' }
-    ];
-  }
-
-  const slots = teamState.sleepSwapSlots;
-  const slotCards = slots.map((s, idx) => {
-    const slotIdx = 10 + idx;
-    const mon = (globalData || []).find(m => {
-      if (s.monId && m.id === s.monId) return true;
-      const n = (getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim();
-      return s.monNickname && n.toLowerCase() === s.monNickname.toLowerCase();
-    });
-
-    if (!mon) {
-      return `
-        <div class="team-sleep-swap-card empty">
-          <div class="sleep-swap-role-tag">${idx === 0 ? 'Slot A: Night Healer / Shard' : 'Slot B: Morning Burst'}</div>
-          <div style="font-size:1.8rem; margin:10px 0; color:#cbd5e1;">+</div>
-          <button type="button" class="primary-btn sleep-swap-pick-btn" data-slot="${slotIdx}">Select Pokémon</button>
-        </div>
-      `;
-    }
-
-    const sprite = getSpriteFromMonData(mon);
-    const nick = getVal(mon, 'Nickname') || getVal(mon, 'Pokemon');
-    const spec = getVal(mon, 'Pokemon');
-    const lvl = getVal(mon, 'Level') || 30;
-    const stats = getPokemonStats(spec);
-    const berry = stats?.berry || 'Grepa';
-    const mainSkill = mon['Main Skill'] || stats?.main_skill || 'Main Skill';
-
-    return `
-      <div class="team-sleep-swap-card filled">
-        <div class="sleep-swap-role-tag">${idx === 0 ? 'Slot A: Night Healer / Shard' : 'Slot B: Morning Burst'}</div>
-        <div style="display:flex; align-items:center; gap:10px; margin:8px 0;">
-          <img src="${sprite}" style="width:48px; height:48px; object-fit:contain;" alt="${nick}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
-          <div>
-            <div style="font-weight:800; font-size:0.9rem; color:#0f172a;">${nick}</div>
-            <div style="font-size:0.75rem; color:#64748b;">Lv. ${lvl} &bull; ${spec}</div>
-            <div style="font-size:0.72rem; color:#8b5cf6; font-weight:700; margin-top:2px;">${mainSkill}</div>
-          </div>
-        </div>
-        <div style="display:flex; gap:6px; margin-top:8px;">
-          <button type="button" class="secondary-btn sleep-swap-pick-btn" data-slot="${slotIdx}" style="padding:4px 8px; font-size:0.75rem; flex:1;">Swap</button>
-          <button type="button" class="secondary-btn sleep-swap-clear-btn" data-slot="${slotIdx}" style="padding:4px 8px; font-size:0.75rem; color:#ef4444;" title="Remove">&times;</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  container.innerHTML = `
-    <div class="team-sleep-swap-header" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:6px;">
-          Overnight / Sleep Research Swap Specialists (Optional)
-        </h4>
-        <p style="margin:2px 0 0 0; font-size:0.78rem; color:#64748b;">
-          Optional: Assign specialists to swap in before sleeping for overnight skill triggers, Research EXP, or Dream Shards.
-        </p>
-      </div>
-    </div>
-    <div class="team-sleep-swap-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
-      ${slotCards}
-    </div>
-  `;
-
-  // Attach click events
-  container.querySelectorAll('.sleep-swap-pick-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      openTeamPicker(parseInt(btn.dataset.slot));
-    });
-  });
-
-  container.querySelectorAll('.sleep-swap-clear-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const sIdx = parseInt(btn.dataset.slot) - 10;
-      if (teamState.sleepSwapSlots && teamState.sleepSwapSlots[sIdx]) {
-        teamState.sleepSwapSlots[sIdx].monNickname = null;
-        teamState.sleepSwapSlots[sIdx].monId = null;
-        saveTeamState();
-        renderTeamAnalysisTab();
-      }
-    });
-  });
 }
 
 function updateTeamAggregateDock(sim) {
@@ -3498,7 +3420,7 @@ function updateTeamAggregateDock(sim) {
       ? sim.ingredientBasket.map(item => {
         const isMatched = Boolean(activeMealIngredients && activeMealIngredients[item.name]);
         return `
-            <span class="ta-mob-ing-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${item.name}: ${item.qty.toFixed(1)}/d${isMatched ? ' (Active Meal Match)' : ''}">
+            <span class="ta-mob-ing-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${item.name}: ${item.qty.toFixed(1)}${periodLabel}${isMatched ? ' (Active Meal Match)' : ''}">
               <img src="assets/ingredients/${slugify(item.name)}.png" class="w-3.5 h-3.5 object-contain" alt="${item.name}" onerror="this.style.display='none'" />
               <span>${item.qty.toFixed(0)}</span>
             </span>
