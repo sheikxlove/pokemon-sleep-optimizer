@@ -6,28 +6,25 @@
 import { 
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
   pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta
-} from './state.js?v=84';
-import { handleFileSelect } from './excelParser.js?v=84';
-import { runIngredientOptimizer, solveSelectedMeal, runRecipeRecommender, runAnchorOptimizer } from './optimizer.js?v=84';
+} from './state.js?v=107';
+import { handleFileSelect } from './excelParser.js?v=107';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
-  switchTab, renderRecipeGrid, setupToggleGroup, updateSlotDisplay, 
-  closeMonPickerModal, renderModalMonGrid, renderCandyBagTab,
-  clearSlot, openMonPickerModal, renderApp, renderIngredientIconGrid, setupTableSortListeners,
+  switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
   openAddMonModal, closeAddMonModal, handleSaveNewMon, handleClearRoster, setupIslandModal,
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
-  initTagModal, setupAddMonModal, initGlobalBuffControls
-} from './ui.js?v=84';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=84';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=84';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=84';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=84';
-import { initTeamOptimizer } from './teamOptimizer_ui.js?v=84';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=84';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=84';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=84';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=84';
+  initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
+} from './ui.js?v=107';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=107';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=107';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=107';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=107';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=107';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=107';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=107';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=107';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=107';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -58,21 +55,12 @@ async function initApp() {
     }
   });
 
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.target));
-  });
+  // Tab clicks are handled via inline onclick="window.switchTab(...)" in index.html to avoid double invocation.
 
   try {
     renderApp();
   } catch (e) {
     console.error("Dashboard render error:", e);
-  }
-
-  try {
-    renderIngredientIconGrid();
-  } catch (e) {
-    console.error("Ingredient Grid render error:", e);
   }
 
   try {
@@ -124,6 +112,9 @@ async function initApp() {
       try { renderEvaluatorTab(); } catch(e) {}
       try { reloadComparisonStateAndRender(); } catch(e) {}
       try { reloadTeamStateAndRender(); } catch(e) {}
+      try { renderTeamOptimizerTab(); } catch(e) {}
+      try { renderInvestmentSeedTab(); } catch(e) {}
+      try { renderMealRecipePlannerTab(); } catch(e) {}
       pushStateToServer();
     });
   } catch (e) {
@@ -146,29 +137,6 @@ async function initApp() {
   bindEvent('export-btn', 'click', exportInfographic);
   bindEvent('clear-filters-btn', 'click', clearFilters);
   bindEvent('view-toggle-btn', 'click', toggleMainView);
-
-  // Tab listeners moved up
-
-  bindEvent('optimize-btn', 'click', runIngredientOptimizer);
-  bindEvent('solve-meal-btn', 'click', solveSelectedMeal);
-  bindEvent('run-recommender-btn', 'click', runRecipeRecommender);
-
-  setupToggleGroup('meal-category-toggles', renderRecipeGrid);
-  setupToggleGroup('meal-batch-toggles');
-  setupToggleGroup('meal-strategy-toggles');
-  setupToggleGroup('rec-pot-toggles', runRecipeRecommender);
-  setupToggleGroup('rec-batch-toggles', runRecipeRecommender);
-  setupToggleGroup('rec-strategy-toggles', runRecipeRecommender);
-
-  for (let i = 1; i <= 5; i++) {
-    setupToggleGroup(`slot-status-toggles-${i}`, () => updateSlotDisplay(i));
-  }
-  setupToggleGroup('custom-pot-toggles', runAnchorOptimizer);
-  setupToggleGroup('custom-batch-toggles', runAnchorOptimizer);
-  bindEvent('calculate-custom-team-btn', 'click', runAnchorOptimizer);
-
-  bindEvent('close-modal-btn', 'click', closeMonPickerModal);
-  bindEvent('modal-mon-search', 'input', renderModalMonGrid);
   bindEvent('bag-candy-search', 'input', renderCandyBagTab);
 
   if (typeof window.renderMealRecipePlannerTab === 'function') {
@@ -184,17 +152,37 @@ if (document.readyState === 'loading') {
   initApp().catch(err => console.error("INIT APP ERROR:", err));
 }
 
+async function reloadAllTabsAfterStateSync() {
+  const syncedAccount = localStorage.getItem('active_account') || 'main';
+  setAccount(syncedAccount);
+  document.querySelectorAll('#account-switcher .toggle-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.account === syncedAccount);
+  });
+  initInventoryState();
+  await loadRoster();
+  loadPlannedMealsFromStorage();
+  loadGlobalEventState();
+  renderHeaderEventButton();
+  renderAllEventStatusBanners();
+  syncAllCompactControls();
+
+  renderApp();
+  renderCandyBagTab();
+  reloadTeamStateAndRender();
+  reloadComparisonStateAndRender();
+  renderEvaluatorTab();
+  try { renderTeamOptimizerTab(); } catch (e) {}
+  try { renderInvestmentSeedTab(); } catch (e) {}
+  try { renderMealRecipePlannerTab(); } catch (e) {}
+}
+
 // Expose required functions for inline HTML attributes
 window.switchAccount = async function(accountName) {
   setAccount(accountName);
   
   // Update UI toggles
   document.querySelectorAll('#account-switcher .toggle-btn').forEach(btn => {
-    if (btn.dataset.account === accountName) {
-      btn.classList.add('active');
-    } else {
-      btn.classList.remove('active');
-    }
+    btn.classList.toggle('active', btn.dataset.account === accountName);
   });
 
   // Reload isolated data
@@ -204,23 +192,31 @@ window.switchAccount = async function(accountName) {
   loadGlobalEventState();
   renderHeaderEventButton();
   renderAllEventStatusBanners();
+  syncAllCompactControls();
   
-  // Rerender app state
+  // Rerender all tabs cleanly
   renderApp();
   renderCandyBagTab();
   reloadTeamStateAndRender();
   reloadComparisonStateAndRender();
   renderEvaluatorTab();
+  try { renderTeamOptimizerTab(); } catch (e) {}
+  try { renderInvestmentSeedTab(); } catch (e) {}
+  try { renderMealRecipePlannerTab(); } catch (e) {}
 };
 
 function showSyncFeedback(text, isError = false) {
   const box = document.getElementById('sync-feedback-msg');
-  if (!box) return;
-  box.style.display = 'block';
-  box.style.background = isError ? '#fef2f2' : '#ecfdf5';
-  box.style.color = isError ? '#dc2626' : '#059669';
-  box.style.border = `1px solid ${isError ? '#fecaca' : '#a7f3d0'}`;
-  box.textContent = text;
+  if (box) {
+    box.style.display = 'block';
+    box.style.background = isError ? '#fef2f2' : '#ecfdf5';
+    box.style.color = isError ? '#dc2626' : '#059669';
+    box.style.border = `1px solid ${isError ? '#fecaca' : '#a7f3d0'}`;
+    box.textContent = text;
+  }
+  if (typeof window.showAppToast === 'function') {
+    window.showAppToast(text, isError ? 'error' : 'success');
+  }
 }
 
 export function updateSyncStatusUI(meta = serverSyncMeta) {
@@ -278,26 +274,37 @@ window.closeSyncModal = function() {
 };
 
 window.handleServerSyncNow = async function(mode) {
-  if (mode === 'push') {
-    const ok = await pushStateToServer();
-    if (ok) {
-      showSyncFeedback('Pushed Main & F2P rosters, teams, and bonuses to local server!');
+  const pullBtn = document.getElementById('sync-pull-btn');
+  const pushBtn = document.getElementById('sync-push-btn');
+  const activeBtn = mode === 'push' ? pushBtn : pullBtn;
+  const origText = activeBtn ? activeBtn.textContent : '';
+  if (activeBtn) {
+    activeBtn.disabled = true;
+    activeBtn.textContent = mode === 'push' ? 'Pushing...' : 'Pulling...';
+  }
+  try {
+    if (mode === 'push') {
+      const ok = await pushStateToServer();
+      if (ok) {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        showSyncFeedback(`Pushed Main & F2P rosters, teams, and bonuses to local server (${timeStr})!`);
+      } else {
+        showSyncFeedback('Local Python server not reachable. Use Export/Copy Sync below!', true);
+      }
     } else {
-      showSyncFeedback('Local Python server not reachable. Use Export/Copy Sync below!', true);
+      const ok = await pullStateFromServer();
+      if (ok) {
+        await reloadAllTabsAfterStateSync();
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        showSyncFeedback(`Pulled latest rosters, teams, and island bonuses from server (${timeStr})!`);
+      } else {
+        showSyncFeedback('Local Python server not reachable. Use Import/Paste Sync below!', true);
+      }
     }
-  } else {
-    const ok = await pullStateFromServer();
-    if (ok) {
-      initInventoryState();
-      await loadRoster();
-      renderApp();
-      renderCandyBagTab();
-      reloadTeamStateAndRender();
-      reloadComparisonStateAndRender();
-      renderEvaluatorTab();
-      showSyncFeedback('Pulled latest rosters, teams, and island bonuses from server!');
-    } else {
-      showSyncFeedback('Local Python server not reachable. Use Import/Paste Sync below!', true);
+  } finally {
+    if (activeBtn) {
+      activeBtn.disabled = false;
+      activeBtn.textContent = origText;
     }
   }
 };
@@ -323,13 +330,7 @@ window.importSyncBackupFile = function(event) {
     try {
       const parsed = JSON.parse(e.target.result);
       await applyFullSyncBundle(parsed, true);
-      initInventoryState();
-      await loadRoster();
-      renderApp();
-      renderCandyBagTab();
-      reloadTeamStateAndRender();
-      reloadComparisonStateAndRender();
-      renderEvaluatorTab();
+      await reloadAllTabsAfterStateSync();
       showSyncFeedback('Sync file imported! Main & F2P rosters and teams updated.');
     } catch (err) {
       showSyncFeedback('Invalid sync file format.', true);
@@ -354,13 +355,7 @@ window.pasteSyncCodeFromClipboard = async function() {
     const text = await navigator.clipboard.readText();
     const parsed = JSON.parse(text);
     await applyFullSyncBundle(parsed, true);
-    initInventoryState();
-    await loadRoster();
-    renderApp();
-    renderCandyBagTab();
-    reloadTeamStateAndRender();
-    reloadComparisonStateAndRender();
-    renderEvaluatorTab();
+    await reloadAllTabsAfterStateSync();
     showSyncFeedback('Sync code applied! Rosters & teams are up to date.');
   } catch (e) {
     showSyncFeedback('Clipboard did not contain a valid sync code.', true);
@@ -368,8 +363,6 @@ window.pasteSyncCodeFromClipboard = async function() {
 };
 
 window.switchTab = switchTab;
-window.clearSlot = clearSlot;
-window.openMonPickerModal = openMonPickerModal;
 window.commitBagDraft = commitBagDraft;
 window.discardBagDraft = discardBagDraft;
 window.exportDataJSFile = exportDataJSFile;

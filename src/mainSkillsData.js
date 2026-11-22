@@ -250,12 +250,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "energy",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 14, "raw_text": "+14"},
-          {"level": 2, "value": 17, "raw_text": "+17"},
-          {"level": 3, "value": 23, "raw_text": "+23"},
-          {"level": 4, "value": 29, "raw_text": "+29"},
-          {"level": 5, "value": 38, "raw_text": "+38"},
-          {"level": 6, "value": 50, "raw_text": "+50"}
+          {"level": 1, "value": 12, "raw_text": "+12"},
+          {"level": 2, "value": 15, "raw_text": "+15"},
+          {"level": 3, "value": 20, "raw_text": "+20"},
+          {"level": 4, "value": 25, "raw_text": "+25"},
+          {"level": 5, "value": 33, "raw_text": "+33"},
+          {"level": 6, "value": 44, "raw_text": "+44"}
         ]
       },
       {
@@ -279,6 +279,51 @@ export const MAIN_SKILLS_DATA =
       "can_crit": false,
       "crit_multiplier": null,
       "trigger_probability_derived": null
+    }
+  },
+  {
+    "skill_name": "Nuzzle",
+    "skill_variant": "Energizing Cheer S",
+    "release_date": "2025-10-02",
+    "description": "Restores (#1) Energy to one random Pokémon on your team. With luck, also activates that Pokémon's Main Skill.",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Energy Recovery",
+        "target": "random_ally",
+        "metric_type": "energy",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 9, "raw_text": "+9"},
+          {"level": 2, "value": 12, "raw_text": "+12"},
+          {"level": 3, "value": 16, "raw_text": "+16"},
+          {"level": 4, "value": 20, "raw_text": "+20"},
+          {"level": 5, "value": 27, "raw_text": "+27"},
+          {"level": 6, "value": 35, "raw_text": "+35"}
+        ]
+      },
+      {
+        "component_name": "Target Weighting",
+        "target": "team",
+        "metric_type": "energy",
+        "data_classification": "Derived",
+        "levels": [
+          {
+            "level": 6,
+            "value": {
+              "lowest_energy": {"chance": 65},
+              "other_ranks": {"chance": 8.75}
+            },
+            "raw_text": "65% lowest energy Pokémon; 8.75% each of the other 4"
+          }
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": null,
+      "activates_target_skill": true
     }
   },
   {
@@ -615,12 +660,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "ingredients",
         "data_classification": "Derived",
         "levels": [
-          {"level": 1, "value": [{"item": "Tasty Mushroom", "count": 5, "probability": 21.5}, {"item": "Bean Sausage", "count": 5, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 5, "probability": 21.5}, {"item": "Rousing Coffee", "count": 5, "probability": 21.5}, {"item": "Dream Shards", "count": 500, "probability": 11.2}, {"item": "Dream Shards", "count": 2500, "probability": 2.8}], "raw_text": "x5 ingredients 21.50%; Dream Shards x500 11.20% / x2500 2.80%"},
-          {"level": 2, "value": [{"item": "Tasty Mushroom", "count": 6, "probability": 21.5}, {"item": "Bean Sausage", "count": 6, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 6, "probability": 21.5}, {"item": "Rousing Coffee", "count": 6, "probability": 21.5}, {"item": "Dream Shards", "count": 720, "probability": 11.2}, {"item": "Dream Shards", "count": 3600, "probability": 2.8}], "raw_text": "x6 ingredients 21.50%; Dream Shards x720 11.20% / x3600 2.80%"},
-          {"level": 3, "value": [{"item": "Tasty Mushroom", "count": 8, "probability": 21.5}, {"item": "Bean Sausage", "count": 8, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 8, "probability": 21.5}, {"item": "Rousing Coffee", "count": 8, "probability": 21.5}, {"item": "Dream Shards", "count": 1030, "probability": 11.2}, {"item": "Dream Shards", "count": 5150, "probability": 2.8}], "raw_text": "x8 ingredients 21.50%; Dream Shards x1030 11.20% / x5150 2.80%"},
-          {"level": 4, "value": [{"item": "Tasty Mushroom", "count": 11, "probability": 21.5}, {"item": "Bean Sausage", "count": 11, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 11, "probability": 21.5}, {"item": "Rousing Coffee", "count": 11, "probability": 21.5}, {"item": "Dream Shards", "count": 1440, "probability": 11.2}, {"item": "Dream Shards", "count": 7200, "probability": 2.8}], "raw_text": "x11 ingredients 21.50%; Dream Shards x1440 11.20% / x7200 2.80%"},
-          {"level": 5, "value": [{"item": "Tasty Mushroom", "count": 13, "probability": 21.5}, {"item": "Bean Sausage", "count": 13, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 13, "probability": 21.5}, {"item": "Rousing Coffee", "count": 13, "probability": 21.5}, {"item": "Dream Shards", "count": 2000, "probability": 11.2}, {"item": "Dream Shards", "count": 10000, "probability": 2.8}], "raw_text": "x13 ingredients 21.50%; Dream Shards x2000 11.20% / x10000 2.80%"},
-          {"level": 6, "value": [{"item": "Tasty Mushroom", "count": 16, "probability": 21.5}, {"item": "Bean Sausage", "count": 16, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 16, "probability": 21.5}, {"item": "Rousing Coffee", "count": 16, "probability": 21.5}, {"item": "Dream Shards", "count": 2800, "probability": 11.2}, {"item": "Dream Shards", "count": 14000, "probability": 2.8}], "raw_text": "x16 ingredients 21.50%; Dream Shards x2800 11.20% / x14000 2.80%"},
+          {"level": 1, "value": [{"item": "Tasty Mushroom", "count": 5, "probability": 21.5}, {"item": "Bean Sausage", "count": 5, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 5, "probability": 21.5}, {"item": "Rousing Coffee", "count": 5, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x5 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
+          {"level": 2, "value": [{"item": "Tasty Mushroom", "count": 6, "probability": 21.5}, {"item": "Bean Sausage", "count": 6, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 6, "probability": 21.5}, {"item": "Rousing Coffee", "count": 6, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x6 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
+          {"level": 3, "value": [{"item": "Tasty Mushroom", "count": 8, "probability": 21.5}, {"item": "Bean Sausage", "count": 8, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 8, "probability": 21.5}, {"item": "Rousing Coffee", "count": 8, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x8 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
+          {"level": 4, "value": [{"item": "Tasty Mushroom", "count": 11, "probability": 21.5}, {"item": "Bean Sausage", "count": 11, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 11, "probability": 21.5}, {"item": "Rousing Coffee", "count": 11, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x11 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
+          {"level": 5, "value": [{"item": "Tasty Mushroom", "count": 13, "probability": 21.5}, {"item": "Bean Sausage", "count": 13, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 13, "probability": 21.5}, {"item": "Rousing Coffee", "count": 13, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x13 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
+          {"level": 6, "value": [{"item": "Tasty Mushroom", "count": 16, "probability": 21.5}, {"item": "Bean Sausage", "count": 16, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 16, "probability": 21.5}, {"item": "Rousing Coffee", "count": 16, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x16 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"},
           {"level": 7, "value": [{"item": "Tasty Mushroom", "count": 18, "probability": 21.5}, {"item": "Bean Sausage", "count": 18, "probability": 21.5}, {"item": "Greengrass Soybeans", "count": 18, "probability": 21.5}, {"item": "Rousing Coffee", "count": 18, "probability": 21.5}, {"item": "Dream Shards", "count": 4000, "probability": 11.2}, {"item": "Dream Shards", "count": 20000, "probability": 2.8}], "raw_text": "x18 ingredients 21.50%; Dream Shards x4000 11.20% / x20000 2.80%"}
         ]
       }
@@ -705,13 +750,13 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "ingredients",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 6, "raw_text": "6"},
-          {"level": 2, "value": 8, "raw_text": "8"},
-          {"level": 3, "value": 11, "raw_text": "11"},
-          {"level": 4, "value": 14, "raw_text": "14"},
-          {"level": 5, "value": 17, "raw_text": "17"},
-          {"level": 6, "value": 21, "raw_text": "21"},
-          {"level": 7, "value": 24, "raw_text": "24"}
+          {"level": 1, "value": 5, "raw_text": "5"},
+          {"level": 2, "value": 7, "raw_text": "7"},
+          {"level": 3, "value": 9, "raw_text": "9"},
+          {"level": 4, "value": 11, "raw_text": "11"},
+          {"level": 5, "value": 13, "raw_text": "13"},
+          {"level": 6, "value": 16, "raw_text": "16"},
+          {"level": 7, "value": 18, "raw_text": "18"}
         ]
       },
       {
@@ -750,13 +795,28 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "pot_expansion",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 7, "raw_text": "7"},
-          {"level": 2, "value": 10, "raw_text": "10"},
-          {"level": 3, "value": 12, "raw_text": "12"},
-          {"level": 4, "value": 17, "raw_text": "17"},
-          {"level": 5, "value": 22, "raw_text": "22"},
-          {"level": 6, "value": 27, "raw_text": "27"},
-          {"level": 7, "value": 31, "raw_text": "31"}
+          {"level": 1, "value": 5, "raw_text": "5"},
+          {"level": 2, "value": 7, "raw_text": "7"},
+          {"level": 3, "value": 9, "raw_text": "9"},
+          {"level": 4, "value": 12, "raw_text": "12"},
+          {"level": 5, "value": 16, "raw_text": "16"},
+          {"level": 6, "value": 20, "raw_text": "20"},
+          {"level": 7, "value": 24, "raw_text": "24"}
+        ]
+      },
+      {
+        "component_name": "Condition (Plus or Minus Energy Recovery)",
+        "target": "random_ally",
+        "metric_type": "energy",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 8, "raw_text": "+8"},
+          {"level": 2, "value": 10, "raw_text": "+10"},
+          {"level": 3, "value": 13, "raw_text": "+13"},
+          {"level": 4, "value": 17, "raw_text": "+17"},
+          {"level": 5, "value": 23, "raw_text": "+23"},
+          {"level": 6, "value": 30, "raw_text": "+30"},
+          {"level": 7, "value": 35, "raw_text": "+35"}
         ]
       }
     ],
@@ -765,6 +825,35 @@ export const MAIN_SKILLS_DATA =
       "crit_multiplier": null,
       "trigger_probability_derived": null,
       "condition": "Requires another Plus or Minus Pokémon on the same team for energy restoration"
+    }
+  },
+  {
+    "skill_name": "Stockpile",
+    "skill_variant": "Charge Strength S",
+    "release_date": "2024-10-14",
+    "description": "Randomly chooses Stockpile (up to 10 stacks) or Spit Up (releases accumulated Snorlax Strength and resets stacks to 0).",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Strength (Expected per Trigger)",
+        "target": "all",
+        "metric_type": "strength",
+        "data_classification": "Derived",
+        "levels": [
+          {"level": 1, "value": 640, "raw_text": "640"},
+          {"level": 2, "value": 910, "raw_text": "910"},
+          {"level": 3, "value": 1256, "raw_text": "1,256"},
+          {"level": 4, "value": 1734, "raw_text": "1,734"},
+          {"level": 5, "value": 2394, "raw_text": "2,394"},
+          {"level": 6, "value": 3308, "raw_text": "3,308"},
+          {"level": 7, "value": 4805, "raw_text": "4,805"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": null
     }
   },
   {
@@ -801,12 +890,12 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "energy",
         "data_classification": "Datamined",
         "levels": [
-          {"level": 1, "value": 14, "raw_text": "+14"},
-          {"level": 2, "value": 17, "raw_text": "+17"},
-          {"level": 3, "value": 23, "raw_text": "+23"},
-          {"level": 4, "value": 29, "raw_text": "+29"},
-          {"level": 5, "value": 38, "raw_text": "+38"},
-          {"level": 6, "value": 51, "raw_text": "+51"}
+          {"level": 1, "value": 6, "raw_text": "+6"},
+          {"level": 2, "value": 8, "raw_text": "+8"},
+          {"level": 3, "value": 10, "raw_text": "+10"},
+          {"level": 4, "value": 13, "raw_text": "+13"},
+          {"level": 5, "value": 17, "raw_text": "+17"},
+          {"level": 6, "value": 22, "raw_text": "+22"}
         ]
       },
       {
@@ -900,6 +989,11 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "berries",
         "data_classification": "Datamined",
         "levels": [
+          { "level": 1, "value": { "pokemon": "Latias #380", "count": 2 }, "raw_text": "Latias #380 on Team: +2" },
+          { "level": 2, "value": { "pokemon": "Latias #380", "count": 4 }, "raw_text": "Latias #380 on Team: +4" },
+          { "level": 3, "value": { "pokemon": "Latias #380", "count": 6 }, "raw_text": "Latias #380 on Team: +6" },
+          { "level": 4, "value": { "pokemon": "Latias #380", "count": 8 }, "raw_text": "Latias #380 on Team: +8" },
+          { "level": 5, "value": { "pokemon": "Latias #380", "count": 9 }, "raw_text": "Latias #380 on Team: +9" },
           { "level": 6, "value": { "pokemon": "Latias #380", "count": 10 }, "raw_text": "Latias #380 on Team: +10" }
         ]
       }
@@ -908,7 +1002,8 @@ export const MAIN_SKILLS_DATA =
       "partnerSpecies": "latias",
       "type": "extra_self_berries",
       "extraSelfBerries": 10,
-      "summary": "Latias #380 on Team: +10 Self Berries per Draco Meteor proc"
+      "extraSelfBerriesByLevel": { "1": 2, "2": 4, "3": 6, "4": 8, "5": 9, "6": 10 },
+      "summary": "Latias #380 on Team: +2/+4/+6/+8/+9/+10 Self Berries per Draco Meteor proc (Lv.1-6)"
     },
     "mechanics": {
       "can_crit": false,
@@ -1352,7 +1447,11 @@ export function applySkillResonanceBonus(skillData, skillLevel, activeSpeciesSet
   result.resonanceBonus = bonus;
   result.applied = true;
   if (bonus.type === 'extra_self_berries') {
-    result.selfBerries = (Number(result.selfBerries) || 0) + (Number(bonus.extraSelfBerries) || 0);
+    const lvlKey = String(Math.max(1, parseInt(skillLevel) || 1));
+    const extraVal = (bonus.extraSelfBerriesByLevel && bonus.extraSelfBerriesByLevel[lvlKey] !== undefined)
+      ? Number(bonus.extraSelfBerriesByLevel[lvlKey])
+      : (Number(bonus.extraSelfBerries) || 0);
+    result.selfBerries = (Number(result.selfBerries) || 0) + extraVal;
   } else if (bonus.type === 'extra_helps_by_level' && bonus.extraHelpsPerTargetByLevel) {
     const lvlKey = String(Math.max(1, parseInt(skillLevel) || 1));
     if (bonus.extraHelpsPerTargetByLevel[lvlKey] !== undefined) {

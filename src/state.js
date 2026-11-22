@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=84";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=84";
+import { calcProduction } from "./calculator.js?v=107";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=107";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -22,7 +22,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "diglett": "diglett_family", "dugtrio": "diglett_family",
   "meowth": "meowth_family", "persian": "meowth_family",
   "psyduck": "psyduck_family", "golduck": "psyduck_family",
-  "mankey": "mankey_family", "primeape": "mankey_family", "annihilape": "mankey_family",
+  "mankey": "mankey_family", "primeape": "mankey_family",
   "growlithe": "growlithe_family", "arcanine": "growlithe_family",
   "bellsprout": "bellsprout_family", "weepinbell": "bellsprout_family", "victreebel": "bellsprout_family",
   "geodude": "geodude_family", "graveler": "geodude_family", "golem": "geodude_family",
@@ -55,7 +55,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "wooper": "wooper_family", "quagsire": "wooper_family", "clodsire": "wooper_family", "wooperpaldean": "wooper_family", "paldeanwooper": "wooper_family", "wooperpaldeanform": "wooper_family", "clodsirepaldean": "wooper_family",
   "murkrow": "murkrow_family", "honchkrow": "murkrow_family",
   "misdreavus": "misdreavus_family", "mismagius": "misdreavus_family",
-  "wobbuffet": "wobbuffet_family", "wynaut": "wobbuffet_family",
+  "wynaut": "wobbuffet_family", "wobbuffet": "wobbuffet_family",
   "shuckle": "shuckle_family",
   "heracross": "heracross_family",
   "sneasel": "sneasel_family", "weavile": "sneasel_family",
@@ -80,7 +80,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "shuppet": "shuppet_family", "banette": "shuppet_family",
   "absol": "absol_family",
   "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
-  "spheal_holiday": "spheal_family", "sphealholiday": "spheal_family", "holidayspheal": "spheal_family",
+  "spheal_holiday": "spheal_holiday_family", "sphealholiday": "spheal_holiday_family", "holidayspheal": "spheal_holiday_family",
   "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
   "latias": "latias_family", "latios": "latios_family",
 
@@ -98,6 +98,7 @@ export const EVOLUTION_FAMILY_MAP = {
 
   // Gen 5+
   "munna": "munna_family", "musharna": "munna_family",
+  "cottonee": "cottonee_family", "whimsicott": "cottonee_family",
   "dwebble": "dwebble_family", "crustle": "dwebble_family",
   "foongus": "foongus_family", "amoonguss": "foongus_family",
   "rufflet": "rufflet_family", "braviary": "rufflet_family",
@@ -139,10 +140,12 @@ export function setAccount(accountName) {
   activeAccount = accountName;
   localStorage.setItem('active_account', accountName);
   loadAreaBonuses();
-  currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+  loadIslandContext();
+  currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
   isGoodCampActive = (typeof localStorage !== 'undefined' ? localStorage.getItem(getAccountKey('good_camp_active')) === 'true' : false);
   hbMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('hb_mode')) || 'team') : 'team');
   teammateHBStacks = (typeof localStorage !== 'undefined' ? (parseInt(localStorage.getItem(getAccountKey('teammate_hb_stacks'))) || 0) : 0);
+  soloEnergyMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('solo_energy_mode')) || 'max') : 'max');
   notifyGlobalBuffsChanged();
 }
 
@@ -184,6 +187,7 @@ export function setActiveSnapshotId(id) {
   if (candySnapshotStore) candySnapshotStore.activeSnapshotId = id;
   saveSnapshotStore();
   reloadDraftFromLocalStorage();
+  pushStateToServer();
   safeRenderCandyBag();
 }
 
@@ -192,6 +196,7 @@ export function setComparisonSnapshotId(id) {
   if (candySnapshotStore) candySnapshotStore.comparisonSnapshotId = id;
   saveSnapshotStore();
   reloadDraftFromLocalStorage();
+  pushStateToServer();
   safeRenderCandyBag();
 }
 
@@ -620,6 +625,7 @@ export function createNewSnapshot(label, dateStr) {
   activeSnapshotId = newId;
   saveSnapshotStore();
   reloadDraftFromLocalStorage();
+  pushStateToServer();
   safeRenderCandyBag();
   if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
     window.showSyncFeedback(`Created new snapshot: ${newSnapshot.label}`);
@@ -974,20 +980,21 @@ export function getSavedIslandAreaBonus(islandName) {
   if (islandAreaBonuses[underscore] !== undefined && !isNaN(islandAreaBonuses[underscore])) {
     return Number(islandAreaBonuses[underscore]);
   }
-  const prefix = islandName.split(' ')[0].toLowerCase();
-  if (islandAreaBonuses[prefix] !== undefined && !isNaN(islandAreaBonuses[prefix])) {
-    return Number(islandAreaBonuses[prefix]);
+  // Legacy first-word prefix fallback ONLY for non-Expert standard islands
+  if (!islandName.toLowerCase().includes('expert')) {
+    const prefix = islandName.split(' ')[0].toLowerCase();
+    if (islandAreaBonuses[prefix] !== undefined && !isNaN(islandAreaBonuses[prefix])) {
+      return Number(islandAreaBonuses[prefix]);
+    }
   }
   return 0;
 }
 
 export function saveIslandAreaBonus(islandName, bonus) {
-  const val = Math.max(0, Math.min(85, parseInt(bonus) || 0));
+  const val = Math.max(0, Math.min(95, parseInt(bonus) || 0));
   islandAreaBonuses[islandName] = val;
   const slug = islandName.toLowerCase().replace(/[^a-z0-9]/g, '');
   islandAreaBonuses[slug] = val;
-  const prefix = islandName.split(' ')[0].toLowerCase();
-  islandAreaBonuses[prefix] = val;
   const underscore = islandName.toLowerCase().replace(/\s+/g, '_');
   islandAreaBonuses[underscore] = val;
 
@@ -998,21 +1005,23 @@ export function saveIslandAreaBonus(islandName, bonus) {
   try {
     const serialized = JSON.stringify(islandAreaBonuses);
     localStorage.setItem(getAccountKey('island_area_bonuses'), serialized);
-    localStorage.setItem('island_area_bonuses', serialized);
   } catch (e) { }
 
   pushStateToServer();
 }
 
 export function loadAreaBonuses() {
+  islandAreaBonuses = {};
   try {
     let saved = localStorage.getItem(getAccountKey('island_area_bonuses'));
-    if (!saved) {
+    if (!saved && activeAccount === 'main') {
       saved = localStorage.getItem('island_area_bonuses');
     }
     if (saved) {
       const parsed = JSON.parse(saved);
-      islandAreaBonuses = { ...islandAreaBonuses, ...parsed };
+      if (parsed && typeof parsed === 'object') {
+        islandAreaBonuses = { ...parsed };
+      }
     }
   } catch (e) { }
 }
@@ -1023,33 +1032,77 @@ export function setAreaBonus(bonus) {
   saveIslandAreaBonus(currentIsland, bonus);
 }
 
+export let expertMainBerry = "";
+export let expertSubBerries = [];
+export let expertWeeklyBonus = "berry"; // 'berry', 'ingredient', 'skill'
+
+function saveIslandContext() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(getAccountKey('island_context'), JSON.stringify({
+      currentIsland,
+      customFavoriteBerries,
+      expertMainBerry,
+      expertSubBerries,
+      expertWeeklyBonus
+    }));
+  } catch (e) { }
+}
+
+export function loadIslandContext() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(getAccountKey('island_context'));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.currentIsland && ISLAND_DB[parsed.currentIsland]) {
+        currentIsland = parsed.currentIsland;
+      }
+      if (Array.isArray(parsed.customFavoriteBerries)) {
+        customFavoriteBerries = parsed.customFavoriteBerries.slice(0, 3);
+      }
+      if (typeof parsed.expertMainBerry === 'string') expertMainBerry = parsed.expertMainBerry;
+      if (Array.isArray(parsed.expertSubBerries)) expertSubBerries = parsed.expertSubBerries.slice(0, 2);
+      if (typeof parsed.expertWeeklyBonus === 'string') expertWeeklyBonus = parsed.expertWeeklyBonus;
+      currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
+    }
+  } catch (e) { }
+}
+
 export function setCurrentIsland(islandName) {
   if (ISLAND_DB[islandName]) {
     currentIsland = islandName;
     currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
 
     if (ISLAND_DB[islandName].type === "custom") {
-      // Keep existing custom berries if switching between custom islands, or reset if they are empty
       if (customFavoriteBerries.length !== 3) {
         customFavoriteBerries = [...ISLAND_DB[islandName].defaultBerries];
       }
     }
+    // Validate Cyan Expert Main Berry is one of Cyan Beach's 3 fixed berries (Oran/Pecha/Pamtre)
+    if (islandName === "Cyan Expert") {
+      const cyanFixed = ISLAND_DB["Cyan Expert"].berries || ["Oran", "Pecha", "Pamtre"];
+      if (expertMainBerry && !cyanFixed.includes(expertMainBerry)) {
+        expertMainBerry = cyanFixed[0];
+        expertSubBerries = cyanFixed.slice(1, 3);
+      }
+    }
+    saveIslandContext();
   }
 }
 
 export function setCustomFavoriteBerry(index, berryName) {
   if (index >= 0 && index < 3) {
     customFavoriteBerries[index] = berryName;
+    saveIslandContext();
   }
 }
 
-export let expertMainBerry = "";
-export let expertSubBerries = [];
-export let expertWeeklyBonus = "berry"; // 'berry', 'ingredient', 'skill'
+export function setExpertMainBerry(b) { expertMainBerry = b; saveIslandContext(); }
+export function setExpertSubBerries(arr) { expertSubBerries = arr; saveIslandContext(); }
+export function setExpertWeeklyBonus(b) { expertWeeklyBonus = b; saveIslandContext(); }
 
-export function setExpertMainBerry(b) { expertMainBerry = b; }
-export function setExpertSubBerries(arr) { expertSubBerries = arr; }
-export function setExpertWeeklyBonus(b) { expertWeeklyBonus = b; }
+loadIslandContext();
 
 if (typeof window !== 'undefined') {
   window.setCurrentIsland = setCurrentIsland;
@@ -1177,6 +1230,19 @@ export function setActiveMealIngredients(map) {
 export let isGoodCampActive = (typeof localStorage !== 'undefined' ? localStorage.getItem(getAccountKey('good_camp_active')) === 'true' : false);
 export let hbMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('hb_mode')) || 'team') : 'team');
 export let teammateHBStacks = (typeof localStorage !== 'undefined' ? (parseInt(localStorage.getItem(getAccountKey('teammate_hb_stacks'))) || 0) : 0);
+export let soloEnergyMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('solo_energy_mode')) || 'max') : 'max');
+
+export function getSoloEnergyMode() {
+  return soloEnergyMode === 'decay' ? 'decay' : 'max';
+}
+
+export function setSoloEnergyMode(mode) {
+  soloEnergyMode = (mode === 'decay' ? 'decay' : 'max');
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getAccountKey('solo_energy_mode'), soloEnergyMode);
+  }
+  notifyGlobalBuffsChanged();
+}
 
 const buffListeners = new Set();
 export function subscribeGlobalBuffs(fn) {
@@ -1241,6 +1307,10 @@ export const SYNC_STORAGE_KEYS = [
   'island_area_bonuses_main',
   'island_area_bonuses_f2p',
   'island_area_bonuses',
+  'island_context_main',
+  'island_context_f2p',
+  'candy_snapshot_store_main',
+  'candy_snapshot_store_f2p',
   'candy_inventory_main',
   'candy_inventory_f2p',
   'item_inventory_main',
@@ -1251,9 +1321,13 @@ export const SYNC_STORAGE_KEYS = [
   'hb_mode_f2p',
   'teammate_hb_stacks_main',
   'teammate_hb_stacks_f2p',
+  'solo_energy_mode_main',
+  'solo_energy_mode_f2p',
   'planned_meals_main',
   'planned_meals_f2p',
   'pkmn_sleep_benchmark_level',
+  'pkmn_sleep_show_level_deltas',
+  'comp_picker_saved_filters',
   'active_account'
 ];
 

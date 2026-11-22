@@ -3,12 +3,11 @@
 // 4. ROBUST NULL-SAFE EXCEL FILE PARSER
 // ============================================================================
 
-import { globalData, setGlobalData } from './state.js?v=84';
-import { getPokemonStats } from './pokemonData.js?v=84';
+import { globalData, setGlobalData } from './state.js?v=107';
+import { getPokemonStats } from './pokemonData.js?v=107';
 function refreshUIAfterDataLoad() {
   if (typeof window !== 'undefined') {
     if (typeof window.renderApp === 'function') window.renderApp();
-    if (typeof window.renderIngredientIconGrid === 'function') window.renderIngredientIconGrid();
     if (typeof window.setupTableSortListeners === 'function') window.setupTableSortListeners();
   }
 }
@@ -85,7 +84,10 @@ export function slugify(text) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+export const SPRITE_CACHE_V = '107';
+
 export function getSpriteFromMonData(mon) {
+  const withV = (url) => `${url}?v=${SPRITE_CACHE_V}`;
   const rawDex = getVal(mon, 'National Dex #') || getVal(mon, 'Dex') || (mon && mon.dex);
   if (rawDex) {
     const trimmed = String(rawDex).trim();
@@ -93,10 +95,10 @@ export function getSpriteFromMonData(mon) {
       const parts = trimmed.split('-');
       const p1 = parts[0].replace(/[^0-9]/g, '').padStart(3, '0');
       const p2 = parts[1].replace(/[^0-9]/g, '');
-      return `assets/pokemon/${p1}-${p2}.png`;
+      return withV(`assets/pokemon/${p1}-${p2}.png`);
     }
     const dexNum = trimmed.replace(/[^0-9]/g, '');
-    if (dexNum) return `assets/pokemon/${dexNum.padStart(3, '0')}.png`;
+    if (dexNum) return withV(`assets/pokemon/${dexNum.padStart(3, '0')}.png`);
   }
   const pkName = (getVal(mon, 'Pokemon') || (mon && mon.species) || '').toString().trim();
   if (typeof getPokemonStats === 'function') {
@@ -104,24 +106,24 @@ export function getSpriteFromMonData(mon) {
     if (stats && (stats.dex || stats.id)) {
       const sDex = String(stats.dex || stats.id).trim();
       if (sDex.includes('-')) {
-        return `assets/pokemon/${sDex}.png`;
+        return withV(`assets/pokemon/${sDex}.png`);
       }
-      return `assets/pokemon/${sDex.padStart(3, '0')}.png`;
+      return withV(`assets/pokemon/${sDex.padStart(3, '0')}.png`);
     }
   }
   if (pkName && typeof DEFAULT_CANDY_INVENTORY !== 'undefined') {
     const match = DEFAULT_CANDY_INVENTORY.find(c => c.species && c.species.toLowerCase() === pkName.toLowerCase());
     if (match && match.dex) {
-      return `assets/pokemon/${String(match.dex).padStart(3, '0')}.png`;
+      return withV(`assets/pokemon/${String(match.dex).padStart(3, '0')}.png`);
     }
   }
   if (pkName && typeof window !== 'undefined' && window.DEFAULT_CANDY_INVENTORY) {
     const match = window.DEFAULT_CANDY_INVENTORY.find(c => c.species && c.species.toLowerCase() === pkName.toLowerCase());
     if (match && match.dex) {
-      return `assets/pokemon/${String(match.dex).padStart(3, '0')}.png`;
+      return withV(`assets/pokemon/${String(match.dex).padStart(3, '0')}.png`);
     }
   }
-  return `assets/pokemon/${slugify(pkName || 'default')}.png`;
+  return withV(`assets/pokemon/${slugify(pkName || 'default')}.png`);
 }
 
 export function formatTime(hours) {

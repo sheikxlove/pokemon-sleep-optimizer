@@ -9,10 +9,12 @@ export const SUBSKILLS_DATA = [
     acronym: "ERB",
     tier: "gold",
     category: "Bonus",
-    description: "Multiplies Energy restored to the entire team from sleep sessions by 1.14x (up to the game's cap of 1.28x with multiple stacks).",
+    description: "Multiplies Energy restored to the team from sleep sessions by 1.14x (team sleep recovery capped at 100%; the Pokémon with ERB wakes up at 105% Energy).",
     energyMultiplierSingle: 1.14,
     energyMultiplierCapped: 1.28,
-    maxStackMultiplier: 1.28
+    maxStackMultiplier: 1.28,
+    selfWakeCap: 105,
+    teamWakeCap: 100
   },
   {
     name: "Berry Finding S",
@@ -177,17 +179,25 @@ export const SUBSKILL_TIER_STYLES = {
 };
 
 /**
- * Returns the effective team sleep energy multiplier and morning baseline
- * given an active ERB count across the team.
- * 1 ERB = 1.14x (114 base energy). 2+ ERBs = 1.28x cap (128 base energy).
+ * Returns the effective team sleep energy multiplier and morning wake baseline
+ * given an active ERB count across the team, whether this specific Pokémon has ERB,
+ * and its nature Energy Recovery multiplier (e.g. 0.88 for -Energy natures).
+ * - Only the Pokémon with ERB can wake up with 105% energy.
+ * - Teammates without ERB are capped at 100% (or 88% for -Energy nature when erbCount === 0).
  */
-export function calculateSleepEnergyMultiplier(erbCount = 0) {
+export function calculateSleepEnergyMultiplier(erbCount = 0, selfHasERB = false, natureEnergyMult = 1.0) {
   if (erbCount <= 0) {
-    return { multiplier: 1.0, baselineEnergy: 100, bonusEnergy: 0 };
+    const base = natureEnergyMult < 1.0 ? Math.round(100 * natureEnergyMult) : 100;
+    return { multiplier: 1.0, baselineEnergy: base, selfBaselineEnergy: base, teamBaselineEnergy: 100, bonusEnergy: 0 };
   }
-  if (erbCount === 1) {
-    return { multiplier: 1.14, baselineEnergy: 114, bonusEnergy: 14 };
-  }
-  return { multiplier: 1.28, baselineEnergy: 128, bonusEnergy: 28 };
+  const mult = Number(Math.min(1.70, 1 + 0.14 * erbCount).toFixed(2));
+  const selfBase = selfHasERB ? 105 : 100;
+  return {
+    multiplier: mult,
+    baselineEnergy: selfBase,
+    selfBaselineEnergy: 105,
+    teamBaselineEnergy: 100,
+    bonusEnergy: selfHasERB ? 5 : 0
+  };
 }
 

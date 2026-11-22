@@ -10,22 +10,25 @@ import {
   currentIsland,
   ISLAND_DB,
   currentAreaBonus,
+  getSavedIslandAreaBonus,
   getActiveFavoriteBerries,
   isMaxSkillInvestment,
   activeMealIngredients,
   getExpertSettings,
   getFamilyIdFromSpecies,
   getEffectiveSpeciesCandy,
-  getHBMode
-} from './state.js?v=84';
-import { calcProduction } from './calculator.js?v=84';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=84';
-import { BERRY_DATA } from './berryData.js?v=84';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=84';
-import { renderIcon } from './icons.js?v=84';
+  getHBMode,
+  getActiveSnapshot
+} from './state.js?v=107';
+import { calcProduction } from './calculator.js?v=107';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=107';
+import { BERRY_DATA } from './berryData.js?v=107';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=107';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=107';
+import { renderIcon } from './icons.js?v=107';
 
 // ============================================================================
-// 1. CUMULATIVE CANDY EXP TABLE (Levels 1 to 80, calibrated to COST_TABLE)
+// 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
 // ============================================================================
 export const CUMULATIVE_CANDIES = [
   0, 0, 1, 3, 6, 10, 15, 20, 26, 33, 40,
@@ -38,11 +41,86 @@ export const CUMULATIVE_CANDIES = [
   2942, 3096, 3259, 3427, 3600, 3778, 3961, 4150, 4345, 4546
 ];
 
-export function getCandiesBetweenLevels(fromLevel, toLevel) {
+// Official Pokémon Sleep Dream Shard cost per candy fed at current level (Lv. 1..80, calibrated to Serebii: Lv.1=14, Lv.30=128, Lv.50=309, Lv.60=651, Lv.65=932)
+export const DREAM_SHARDS_PER_CANDY = [
+  0,
+  14, 16, 18, 20, 23, 26, 29, 32, 35, 38,
+  41, 44, 48, 52, 56, 60, 64, 68, 72, 76,
+  81, 86, 91, 95, 100, 105, 111, 116, 122, 128,
+  134, 141, 148, 155, 162, 169, 177, 185, 193, 201,
+  210, 220, 230, 240, 251, 262, 273, 285, 297, 309,
+  332, 357, 383, 411, 440, 476, 515, 557, 602, 651,
+  702, 756, 812, 871, 932, 995, 1060, 1127, 1196, 1268,
+  1342, 1418, 1496, 1576, 1658, 1742, 1828, 1916, 2006, 2098
+];
+
+const EXP_TIER_900_FAMILIES = new Set([
+  'dratini_family', 'larvitar_family', 'bagon_family', 'beldum_family',
+  'gible_family', 'deino_family', 'goomy_family', 'jangmoo_family',
+  'dreepy_family', 'frigibax_family'
+]);
+const EXP_TIER_1080_SPECIES = new Set([
+  'raikou', 'entei', 'suicune', 'cresselia', 'latios', 'latias', 'mew'
+]);
+const EXP_TIER_1320_SPECIES = new Set([
+  'darkrai', 'mewtwo'
+]);
+
+export const EXP_UP_NATURES = new Set(['Timid', 'Hasty', 'Jolly', 'Naive']);
+export const EXP_DOWN_NATURES = new Set(['Brave', 'Relaxed', 'Quiet', 'Sassy']);
+
+export function getSpeciesExpTier(speciesName) {
+  const clean = (speciesName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (EXP_TIER_1320_SPECIES.has(clean)) return 1320;
+  if (EXP_TIER_1080_SPECIES.has(clean)) return 1080;
+  const famId = getFamilyIdFromSpecies(speciesName);
+  if (famId && EXP_TIER_900_FAMILIES.has(famId)) return 900;
+  return 600;
+}
+
+export function getCandyExpForLevel(lvl, nature = 'Hardy') {
+  const baseExp = lvl < 25 ? 35 : (lvl < 30 ? 30 : 25);
+  if (EXP_UP_NATURES.has(nature)) return Math.round(baseExp * 1.18);   // +18%: 41 / 35 / 30
+  if (EXP_DOWN_NATURES.has(nature)) return Math.round(baseExp * 0.82); // -18%: 29 / 25 / 21
+  return baseExp;
+}
+
+export function calculateLevelingCosts(fromLevel, toLevel, speciesName = '', nature = 'Hardy') {
   const from = Math.max(1, Math.min(80, parseInt(fromLevel) || 1));
   const to = Math.max(1, Math.min(80, parseInt(toLevel) || 1));
-  if (to <= from) return 0;
-  return Math.max(0, (CUMULATIVE_CANDIES[to] || 0) - (CUMULATIVE_CANDIES[from] || 0));
+  const expTier = getSpeciesExpTier(speciesName);
+  const expNatureMod = EXP_UP_NATURES.has(nature) ? '+18%' : (EXP_DOWN_NATURES.has(nature) ? '-18%' : '0%');
+  if (to <= from) {
+    return { candiesNeeded: 0, dreamShardsNeeded: 0, expTier, expNatureMod };
+  }
+
+  const tierMult = expTier / 600;
+  let totalCandies = 0;
+  let totalShards = 0;
+  let carryExp = 0;
+
+  for (let lvl = from; lvl < to; lvl++) {
+    const baseStepCandies = Math.max(1, (CUMULATIVE_CANDIES[lvl + 1] || 0) - (CUMULATIVE_CANDIES[lvl] || 0));
+    const baseStepExp = baseStepCandies * (lvl < 25 ? 35 : (lvl < 30 ? 30 : 25));
+    const reqExp = Math.round(baseStepExp * tierMult);
+    const expPerCandy = getCandyExpForLevel(lvl, nature);
+    const neededExp = Math.max(0, reqExp - carryExp);
+    const candiesThisLvl = neededExp > 0 ? Math.ceil(neededExp / expPerCandy) : 0;
+    carryExp = (candiesThisLvl * expPerCandy) - neededExp;
+    totalCandies += candiesThisLvl;
+    totalShards += candiesThisLvl * (DREAM_SHARDS_PER_CANDY[lvl] || 651);
+  }
+
+  return {
+    candiesNeeded: totalCandies,
+    dreamShardsNeeded: totalShards,
+    expTier,
+    expNatureMod
+  };
+}
+
+export function getCandiesBetweenLevels(fromLevel, toLevel, speciesName = '', nature = 'Hardy') {
+  return calculateLevelingCosts(fromLevel, toLevel, speciesName, nature).candiesNeeded;
 }
 
 // Complete ingredient list with standard display names and asset slugs
@@ -100,84 +178,89 @@ let optSearchQuery = '';
 let optOnlyReadyCandies = false;
 
 // ============================================================================
-// 2. SKILL SUB-TYPE MAPPING & INGREDIENT POOL HELPERS
+// 2. SKILL SUB-TYPE MAPPING (MULTI-MODE FOR HYBRIDS) & INGREDIENT POOL HELPERS
 // ============================================================================
-export function getSkillSubModeForMon(mon, stats, sim) {
-  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
+export function getSkillSubModesForMon(mon, stats, sim) {
+  const rawSkill = (mon?.['Main Skill'] || mon?.mainSkill || mon?.customSkill || stats?.main_skill?.name || stats?.main_skill || '').toString();
   const lower = rawSkill.toLowerCase();
   const yields = sim?.skillYields || [];
+  const modes = new Set();
 
-  // 1. Charge Strength
-  if (lower.includes('charge strength') || lower.includes('bad dreams') || lower.includes('stockpile')) {
-    return 'strength';
+  // 1. Charge Strength (incl. Bad Dreams, Stockpile, Aura Sphere, Psystrike direct strength)
+  if (lower.includes('charge strength') || lower.includes('bad dreams') || lower.includes('stockpile') || lower.includes('aura sphere') || lower.includes('psystrike')) {
+    modes.add('strength');
   }
-  // 2. Berry Burst
-  if (lower.includes('berry burst') || lower.includes('draco meteor') || lower.includes('disguise')) {
-    return 'berry_burst';
+  // 2. Berry Burst (incl. Draco Meteor, Disguise, Lunar Blessing)
+  if (lower.includes('berry burst') || lower.includes('draco meteor') || lower.includes('disguise') || lower.includes('lunar blessing')) {
+    modes.add('berry_burst');
   }
-  // 3. Berry Zone
+  // 3. Berry Zone (Psystrike)
   if (lower.includes('psystrike') || lower.includes('berry zone') || lower.includes('mago zone')) {
-    return 'berry_zone';
+    modes.add('berry_zone');
   }
-  // 4. Team Energy (E4E)
-  if (lower.includes('energy for everyone') || lower.includes('lunar blessing') || lower.includes('energizing cheer') || lower.includes('heal pulse') || lower.includes('nuzzle') || lower.includes('berry juice')) {
-    return 'team_energy';
+  // 4. Team Energy (E4E, Lunar Blessing, Energizing Cheer, Heal Pulse, Nuzzle, Berry Juice, paired Minus)
+  if (lower.includes('energy for everyone') || lower.includes('lunar blessing') || lower.includes('energizing cheer') || lower.includes('heal pulse') || lower.includes('nuzzle') || lower.includes('berry juice') || lower.startsWith('minus') || lower.includes('minus (')) {
+    modes.add('team_energy');
   }
-  // 5. Self Energy
+  // 5. Self Energy (Charge Energy S, Moonlight)
   if (lower.includes('charge energy') || lower.includes('moonlight')) {
-    return 'self_energy';
+    modes.add('self_energy');
   }
-  // 6. Pot Expansion
-  if (lower.includes('cooking power-up') || lower.includes('minus') || yields.some(y => y.type === 'pot_expansion' || y.type === 'pot_size' || (y.name && y.name.includes('Pot')) || (y.formatted && y.formatted.includes('Pot')))) {
-    return 'cooking_pot';
+  // 6. Pot Expansion (Cooking Power-Up S, Minus, Mystical Fire)
+  if (lower.includes('cooking power-up') || lower.startsWith('minus') || lower.includes('minus (') || lower.includes('mystical fire') || lower.includes('cooking advance') || yields.some(y => y.type === 'pot_expansion' || y.type === 'pot_size' || (y.name && y.name.includes('Pot')) || (y.formatted && y.formatted.includes('Pot')))) {
+    modes.add('cooking_pot');
   }
-  // 7. Tasty Crit Chance
-  if (lower.includes('tasty chance') || lower.includes('cooking advance') || lower.includes('mystical fire') || yields.some(y => y.type === 'tasty_chance' || (y.name && (y.name.includes('Tasty') || y.name.includes('Crit'))) || (y.formatted && (y.formatted.includes('Crit') || y.formatted.includes('Tasty'))))) {
-    return 'tasty_crit';
+  // 7. Tasty Crit Chance (Tasty Chance S, Mystical Fire, Bulk Up)
+  if (lower.includes('tasty chance') || lower.includes('cooking advance') || lower.includes('mystical fire') || lower.includes('bulk up') || lower.includes('cooking assist') || yields.some(y => y.type === 'tasty_chance' || (y.name && (y.name.includes('Tasty') || y.name.includes('Crit'))) || (y.formatted && (y.formatted.includes('Crit') || y.formatted.includes('Tasty'))))) {
+    modes.add('tasty_crit');
   }
-  // 8. Skill Ingredients
-  if (lower.includes('ingredient magnet') || lower.includes('ingredient draw') || lower.includes('hyper cutter') || lower.includes('super luck') || lower.includes('plus') || lower.includes('present') || lower.includes('bulk up') || lower.includes('cooking assist') || yields.some(y => y.type === 'ingredients')) {
-    return 'skill_ingredients';
+  // 8. Skill Ingredients (Ingredient Magnet, Draw, Hyper Cutter, Super Luck, Plus, Present, Bulk Up)
+  if (lower.includes('ingredient magnet') || lower.includes('ingredient draw') || lower.includes('hyper cutter') || lower.includes('super luck') || lower.startsWith('plus') || lower.includes('plus (') || lower.includes('present') || lower.includes('bulk up') || lower.includes('cooking assist') || yields.some(y => y.type === 'ingredients')) {
+    modes.add('skill_ingredients');
   }
-  // 9. Extra Helps
-  if (lower.includes('extra helpful') || lower.includes('helper boost') || yields.some(y => y.type === 'item_proc' && y.name.includes('Help'))) {
-    return 'extra_helps';
+  // 9. Extra Helps (Extra Helpful S, Helper Boost, Heal Pulse)
+  if (lower.includes('extra helpful') || lower.includes('helper boost') || lower.includes('heal pulse') || yields.some(y => y.type === 'item_proc' && y.name && y.name.includes('Help'))) {
+    modes.add('extra_helps');
   }
-  // 10. Dream Shards
-  if (lower.includes('dream shard') || lower.includes('aura sphere') || yields.some(y => y.type === 'dream_shards')) {
-    return 'dream_shards';
+  // 10. Dream Shards (Dream Shard Magnet S, Aura Sphere, Super Luck)
+  if (lower.includes('dream shard') || lower.includes('aura sphere') || lower.includes('super luck') || yields.some(y => y.type === 'dream_shards')) {
+    modes.add('dream_shards');
   }
 
-  return 'other';
+  if (modes.size === 0) modes.add('other');
+  return modes;
+}
+
+export function getSkillSubModeForMon(mon, stats, sim) {
+  return [...getSkillSubModesForMon(mon, stats, sim)][0] || 'other';
 }
 
 export function isMonMatchingSkillSubMode(mon, stats, sim, subMode) {
   if (subMode === 'all') {
     const rawSpecialty = (stats?.specialty || mon.Specialty || '').toString().toLowerCase();
-    return rawSpecialty.includes('skill');
+    return rawSpecialty.includes('skill') || rawSpecialty === 'all';
   }
-  const monSubMode = getSkillSubModeForMon(mon, stats, sim);
-  return monSubMode === subMode;
+  return getSkillSubModesForMon(mon, stats, sim).has(subMode);
 }
 
-// Get deterministic or draw pool of ingredients for Pokémon with ingredient skills
+// Get deterministic or draw pool of ingredients for Pokémon with canonical Ingredient Draw / Plus skills
 export function getMonSkillIngDrawPool(mon, stats, sim) {
   if (sim && Array.isArray(sim.skillYields)) {
     const drawItem = sim.skillYields.find(y => y.isDrawSkill && Array.isArray(y.drawPool));
     if (drawItem) return drawItem.drawPool;
   }
 
-  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
+  const rawSkill = (mon?.['Main Skill'] || mon?.mainSkill || mon?.customSkill || stats?.main_skill?.name || stats?.main_skill || '').toString();
   const sp = (stats?.name || mon?.Pokemon || '').toLowerCase();
 
-  if (sp === 'cramorant') return ["Soft Potato", "Pure Oil", "Glossy Avocado"];
+  if (sp === 'crustle' || sp === 'dwebble') return ["Glossy Avocado", "Soft Potato", "Pure Oil"];
+  if (sp === 'mawile') return ["Soft Potato", "Pure Oil", "Snoozy Tomato", "Greengrass Corn"];
+  if (sp === 'honchkrow' || sp === 'murkrow') return ["Tasty Mushroom", "Bean Sausage", "Greengrass Soybeans", "Rousing Coffee"];
+  if (sp === 'ribombee' || sp === 'cutiefly') return ["Honey", "Greengrass Corn", "Pure Oil"];
+  if (sp === 'sandslash' || sp === 'sandshrew') return ["Plump Pumpkin", "Soft Potato", "Greengrass Corn"];
   if (sp === 'hawlucha') return ["Fiery Herb", "Bean Sausage", "Warming Ginger"];
-  if (sp === 'delibird') return ["Fancy Egg", "Fancy Apple"];
-  if (sp === "farfetch'd" || sp === "farfetchd") return ["Large Leek", "Bean Sausage", "Warming Ginger"];
-  if (sp === 'murkrow') return ["Tasty Mushroom", "Bean Sausage", "Greengrass Soybeans", "Rousing Coffee"];
-  if (sp === 'pinsir' || sp === 'crabominable') return ["Soft Potato", "Pure Oil", "Snoozy Tomato", "Greengrass Corn"];
-  if (rawSkill.includes("Plus")) {
-    const defLvl1 = stats?.ingredients?.lvl1?.[0]?.name || mon['Ingredient A'] || 'Fancy Apple';
+  if (rawSkill.toLowerCase().startsWith('plus') || rawSkill.toLowerCase().includes('plus (')) {
+    const defLvl1 = mon?.['Ingredient A'] || stats?.ingredients?.lvl1?.[0]?.name || 'Fancy Apple';
     return [defLvl1];
   }
   return null;
@@ -188,7 +271,7 @@ export function doesMonProduceIngredient(mon, stats, targetIng, sim) {
   if (!targetIng || targetIng === 'ALL') return true;
 
   // Check slots
-  const ingA = mon['Ingredient A'] || stats?.ingredient || '';
+  const ingA = mon['Ingredient A'] || stats?.ingredients?.lvl1?.[0]?.name || stats?.ingredient || '';
   const ingB = mon['Ingredient B'] || ingA;
   const ingC = mon['Ingredient C'] || ingA;
   if (ingA === targetIng || ingB === targetIng || ingC === targetIng) return true;
@@ -197,9 +280,9 @@ export function doesMonProduceIngredient(mon, stats, targetIng, sim) {
   const skillDraws = getMonSkillIngDrawPool(mon, stats, sim);
   if (skillDraws && skillDraws.includes(targetIng)) return true;
 
-  // Check Ingredient Magnet (random ingredients)
-  const rawSkill = (stats?.main_skill?.name || stats?.main_skill || '').toString();
-  if (rawSkill.includes('Ingredient Magnet') || rawSkill.includes('Present')) return true;
+  // Check Ingredient Magnet / Present / Bulk Up (random ingredients across all 20)
+  const rawSkill = (mon?.['Main Skill'] || mon?.mainSkill || mon?.customSkill || stats?.main_skill?.name || stats?.main_skill || '').toString();
+  if (rawSkill.includes('Ingredient Magnet') || rawSkill.includes('Present') || rawSkill.includes('Bulk Up') || rawSkill.includes('Cooking Assist')) return true;
 
   return false;
 }
@@ -413,7 +496,7 @@ export function getOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient
 // ============================================================================
 // 4. CANDIDATE PRODUCTION SIMULATOR
 // ============================================================================
-function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = null) {
+function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = null, overrideMaxSkill = null) {
   const species = mon.Pokemon || mon.name || mon.species;
   const stats = getPokemonStats(species);
   if (!stats) return null;
@@ -426,11 +509,16 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
     subskills = [];
   }
 
-  const evos = parseInt(mon.Evolutions) || 0;
+  let evos = parseInt(mon.Evolutions);
+  if (isNaN(evos)) evos = parseInt(mon['Prior Evolutions']);
+  if (isNaN(evos)) evos = stats?.evolution_info?.default_prior_evolutions ?? 0;
   const seeds = (parseInt(mon['Skill Seeds']) || 0) + extraSeeds;
+  const ingA = mon['Ingredient A'] || null;
   const ingB = mon['Ingredient B'] || '';
   const ingC = mon['Ingredient C'] || '';
+  const customSkill = mon['Main Skill'] || mon.mainSkill || mon.customSkill || null;
 
+  const eventCfg = getEffectiveEventConfigForTab('dashboard');
   let favBerries = getActiveFavoriteBerries();
   let areaBonus = currentAreaBonus;
   let expertSettings = getExpertSettings();
@@ -438,14 +526,20 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
   if (islandContext && islandContext !== 'current' && ISLAND_DB[islandContext]) {
     const isData = ISLAND_DB[islandContext];
     favBerries = isData.type === 'fixed' ? (isData.berries || []) : favBerries;
-    areaBonus = 0; // standard baseline if previewing other island
-    expertSettings = null;
+    areaBonus = getSavedIslandAreaBonus(islandContext);
+    expertSettings = isData.expertBonus
+      ? { ...(getExpertSettings() || {}), island: islandContext, useExpertSlots: true, isExpertMode: true }
+      : null;
   }
+
+  const resolved = resolveEffectiveBerriesAndExpert(favBerries, expertSettings, eventCfg);
+  const useMaxSkill = overrideMaxSkill !== null ? !!overrideMaxSkill : isMaxSkillInvestment;
 
   return calcProduction(
     stats.name, targetLevel, nature, subskills, ingB, ingC,
-    evos, seeds, favBerries, areaBonus,
-    isMaxSkillInvestment, activeMealIngredients, expertSettings
+    evos, seeds, resolved.favBerries, areaBonus,
+    useMaxSkill, activeMealIngredients, resolved.expertSettings,
+    eventCfg, customSkill, ingA
   );
 }
 
@@ -484,8 +578,8 @@ export function extractFocusMetric(prod, currentFocus, focusIngredient, skillSub
           if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawPool.includes(focusIngredient)) {
             skillCount += (y.drawShare || 0);
           } else if (y.type === 'ingredients' && !y.isDrawSkill) {
-            // Ingredient Magnet S: evenly distributed across ingredients (1/18)
-            skillCount += ((y.dailyYield || 0) / 18);
+            // Ingredient Magnet S / Present / Bulk Up: evenly distributed across all 20 official ingredients (1/20)
+            skillCount += ((y.dailyYield || 0) / ALL_INGREDIENTS.length);
           }
         });
       }
@@ -754,11 +848,11 @@ export function getSubskillSeedOpportunity(mon, targetLevel) {
   return null;
 }
 
-export function getSubskillSeedROI(mon, targetLevel, curFocus, curIng, skillMode) {
+export function getSubskillSeedROI(mon, targetLevel, curFocus, curIng, skillMode, islandContext = null) {
   const opp = getSubskillSeedOpportunity(mon, targetLevel);
   if (!opp) return null;
 
-  const baseSim = simulateMonAtLevel(mon, targetLevel, 0);
+  const baseSim = simulateMonAtLevel(mon, targetLevel, 0, islandContext);
   const baseMetric = extractFocusMetric(baseSim, curFocus, curIng, skillMode);
 
   let subskills = [];
@@ -783,7 +877,7 @@ export function getSubskillSeedROI(mon, targetLevel, curFocus, curIng, skillMode
   const upgradedSubs = subskills.map(s => s.name === fromName ? { ...s, name: toName } : s);
   const upgradedMon = { ...mon, Subskills: upgradedSubs };
 
-  const upSim = simulateMonAtLevel(upgradedMon, targetLevel, 0);
+  const upSim = simulateMonAtLevel(upgradedMon, targetLevel, 0, islandContext);
   const upMetric = extractFocusMetric(upSim, curFocus, curIng, skillMode);
 
   const delta = Math.max(0, upMetric.value - baseMetric.value);
@@ -803,16 +897,19 @@ export function getSubskillSeedROI(mon, targetLevel, curFocus, curIng, skillMode
   };
 }
 
-export function getMainSkillSeedROI(mon, simCurrent, curLvl, curFocus, curIng, skillMode) {
-  if (!simCurrent || simCurrent.error) return null;
-  const currentSkillLvl = simCurrent.skillLevel || 1;
-  const maxSkillLvl = simCurrent.maxSkillLevel || 6;
+export function getMainSkillSeedROI(mon, evalLvl, curFocus, curIng, skillMode, islandContext = null) {
+  // Always simulate actual owned seeds (overrideMaxSkill = false) so Main Skill Seed ROI works even when global Max Seeds is ON
+  const simBase = simulateMonAtLevel(mon, evalLvl, 0, islandContext, false);
+  if (!simBase || simBase.error) return null;
+  const currentSkillLvl = simBase.unboostedSkillLevel || simBase.skillLevel || 1;
+  const maxSkillLvl = simBase.maxSkillLevel || 6;
   const seedsNeeded = Math.max(0, maxSkillLvl - currentSkillLvl);
 
   if (seedsNeeded <= 0) return null;
 
-  const simWithSeeds = simulateMonAtLevel(mon, curLvl, seedsNeeded);
+  const simWithSeeds = simulateMonAtLevel(mon, evalLvl, seedsNeeded, islandContext, false);
   if (!simWithSeeds || simWithSeeds.error) return null;
+  const simCurrent = simBase;
 
   // 1. INGREDIENT FOCUS: Strictly in target ingredient units (+Ing/d per Seed)
   if (curFocus === 'ingredient') {
@@ -954,8 +1051,13 @@ export function getMainSkillSeedROI(mon, simCurrent, curLvl, curFocus, curIng, s
 // 7. CANDY COST & LIVE BAG INVENTORY BINDING
 // ============================================================================
 export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
-  const candiesNeeded = getCandiesBetweenLevels(curLvl, targetLvl);
   const species = mon.Pokemon || mon.name || mon.species;
+  const nature = mon.Nature || 'Hardy';
+  const costInfo = calculateLevelingCosts(curLvl, targetLvl, species, nature);
+  const candiesNeeded = costInfo.candiesNeeded;
+  const dreamShardsNeeded = costInfo.dreamShardsNeeded;
+  const expTier = costInfo.expTier;
+  const expNatureMod = costInfo.expNatureMod;
   const familyId = getFamilyIdFromSpecies(species);
   const berryKey = (stats?.berry || '').toLowerCase();
   const monType = (stats && stats.berry && BERRY_DATA[berryKey]) ? BERRY_DATA[berryKey].type : '';
@@ -967,14 +1069,21 @@ export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
   const combined = candyInfo.combinedDedicated || 0;
   const totalAll = candyInfo.totalWithUniversal || 0;
 
+  const basePayload = {
+    candiesNeeded,
+    dreamShardsNeeded,
+    expTier,
+    expNatureMod,
+    direct,
+    typeRes,
+    universal,
+    combined,
+    totalAll
+  };
+
   if (candiesNeeded <= 0) {
     return {
-      candiesNeeded: 0,
-      direct,
-      typeRes,
-      universal,
-      combined,
-      totalAll,
+      ...basePayload,
       statusClass: 'ready',
       badgeHtml: '<span class="inv-candy-badge inv-candy-ready">Target Reached (0 needed)</span>',
       detailHtml: 'Candidate is already at or above benchmark level.'
@@ -983,12 +1092,7 @@ export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
 
   if (direct >= candiesNeeded) {
     return {
-      candiesNeeded,
-      direct,
-      typeRes,
-      universal,
-      combined,
-      totalAll,
+      ...basePayload,
       statusClass: 'ready',
       badgeHtml: `<span class="inv-candy-badge inv-candy-ready">Ready: ${direct.toLocaleString()} / ${candiesNeeded.toLocaleString()} Candies</span>`,
       detailHtml: `<span class="inv-candy-sub">Direct species candy fully covers cost</span>`
@@ -998,12 +1102,7 @@ export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
   if (combined >= candiesNeeded) {
     const typeNeeded = candiesNeeded - direct;
     return {
-      candiesNeeded,
-      direct,
-      typeRes,
-      universal,
-      combined,
-      totalAll,
+      ...basePayload,
       statusClass: 'type-ready',
       badgeHtml: `<span class="inv-candy-badge inv-candy-type">Type Available: ${combined.toLocaleString()} / ${candiesNeeded.toLocaleString()}</span>`,
       detailHtml: `<span class="inv-candy-sub">${direct.toLocaleString()} Direct + ${typeNeeded.toLocaleString()} ${monType} Candies</span>`
@@ -1014,12 +1113,7 @@ export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
     const shortfall = candiesNeeded - combined;
     const handyMReq = Math.ceil(shortfall / 20);
     return {
-      candiesNeeded,
-      direct,
-      typeRes,
-      universal,
-      combined,
-      totalAll,
+      ...basePayload,
       statusClass: 'handy-needed',
       badgeHtml: `<span class="inv-candy-badge inv-candy-handy">Shortfall: -${shortfall.toLocaleString()} Candies</span>`,
       detailHtml: `<span class="inv-candy-sub">Requires ${handyMReq} Handy M (${universal.toLocaleString()} total pool)</span>`
@@ -1028,12 +1122,7 @@ export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
 
   const severeShortfall = candiesNeeded - totalAll;
   return {
-    candiesNeeded,
-    direct,
-    typeRes,
-    universal,
-    combined,
-    totalAll,
+    ...basePayload,
     statusClass: 'severe',
     badgeHtml: `<span class="inv-candy-badge inv-candy-severe">Shortfall: -${severeShortfall.toLocaleString()} Candies</span>`,
     detailHtml: `<span class="inv-candy-sub">Exceeds direct, type (${monType}), and wildcard pool</span>`
@@ -1143,9 +1232,9 @@ export function renderInvestmentSeedTab() {
     // Candy cost & Bag readiness
     const candyEval = evaluateCandyReadiness(mon, stats, curLvl, targetLvl);
 
-    // Seeds ROI (in units matching active category)
-    const subSeed = getSubskillSeedROI(mon, targetLvl, optFocus, optIngredient, optSkillSubMode);
-    const mainSeed = getMainSkillSeedROI(mon, simCurrent, curLvl, optFocus, optIngredient, optSkillSubMode);
+    // Seeds ROI (aligned at targetLvl and active berry preview island)
+    const subSeed = getSubskillSeedROI(mon, targetLvl, optFocus, optIngredient, optSkillSubMode, optBerryIsland);
+    const mainSeed = getMainSkillSeedROI(mon, targetLvl, optFocus, optIngredient, optSkillSubMode, optBerryIsland);
 
     // ROI Score: Gain per Candy
     const candyCost = Math.max(1, candyEval.candiesNeeded);
@@ -1208,13 +1297,27 @@ export function renderInvestmentSeedTab() {
   // B. Best Main Skill Seed ROI (strictly within the active category)
   const bestMainSeedCandidate = [...evaluated].filter(e => e.mainSeed && e.mainSeed.gainPerSeed > 0).sort((a, b) => (b.mainSeed?.gainPerSeed || 0) - (a.mainSeed?.gainPerSeed || 0))[0] || null;
 
-  // C. Best Subskill Seed ROI
-  const bestSubSeedCandidate = [...evaluated].filter(e => e.subSeed).sort((a, b) => {
-    const scoreMap = { 'STS': 3, 'IFS': 2.5, 'HSS': 2, 'InvM': 1.5, 'InvS': 1, 'SLUS': 1 };
-    return (scoreMap[b.subSeed.from] || 0) - (scoreMap[a.subSeed.from] || 0);
-  })[0] || null;
+  // C. Best Subskill Seed ROI (ranked strictly by actual computed daily delta)
+  const bestSubSeedCandidate = [...evaluated]
+    .filter(e => e.subSeed && (e.subSeed.delta || 0) > 0)
+    .sort((a, b) => (b.subSeed.delta || 0) - (a.subSeed.delta || 0))[0] || null;
 
   // 6. Build HTML Layout
+  const invIslandArtMap = {
+    'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
+    'Cyan Beach': 'assets/Islands/Cyan_Beach.png',
+    'Taupe Hollow': 'assets/Islands/Taupe_Hollow.png',
+    'Snowdrop Tundra': 'assets/Islands/Snowdrop_Tundra.png',
+    'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
+    'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
+    'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
+    'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
+    'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
+  };
+  const invIslandArt = invIslandArtMap[currentIsland] || 'assets/Islands/Greengrass_Isle.png';
+  const activeSnap = typeof getActiveSnapshot === 'function' ? getActiveSnapshot() : null;
+  const activeSnapLabel = activeSnap ? (activeSnap.date || activeSnap.label || 'Bag Snapshot') : 'Live Bag';
+
   const html = `
     <!-- TOP TOOLBAR & FOCUS SELECTOR -->
     <div class="inv-header-block">
@@ -1225,8 +1328,8 @@ export function renderInvestmentSeedTab() {
         </div>
         <div class="inv-context-pills">
           <span class="inv-meta-pill">${currentRoster.length} Box Pokémon</span>
-          <span class="inv-meta-pill" onclick="window.openIslandModal('investment-seed-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="assets/Islands/Greengrass_Isle.png" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
-          <span class="inv-meta-pill">Nov 6 Bag Snapshot</span>
+          <span class="inv-meta-pill" onclick="window.openIslandModal('investment-seed-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="${invIslandArt}" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
+          <span class="inv-meta-pill">${activeSnapLabel}</span>
         </div>
       </div>
 
@@ -1418,7 +1521,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
           <div class="inv-sc-name">${cName} ${cSpec && cSpec !== cName ? `<span class="inv-sc-spec">(${cSpec})</span>` : ''}</div>
           ${candyMon ? `
             <div class="inv-sc-metric">+${candyMon.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${candyMon.currentMetric.unit}</div>
-            <div class="inv-sc-sub">Lv. ${candyMon.curLvl} → Lv. ${candyMon.targetLvl} • ${candyMon.candyEval.candiesNeeded} Candies</div>
+            <div class="inv-sc-sub">Lv. ${candyMon.curLvl} → Lv. ${candyMon.targetLvl} • ${candyMon.candyEval.candiesNeeded.toLocaleString()} Candies • ${(candyMon.candyEval.dreamShardsNeeded || 0).toLocaleString()} Shards</div>
             <div class="inv-sc-status">${candyMon.candyEval.badgeHtml}</div>
           ` : `
             <div class="inv-sc-sub text-muted">All candidates at benchmark</div>
@@ -1600,7 +1703,7 @@ function renderCandidateRow(item) {
   }
 
   return `
-    <tr class="inv-row">
+    <tr class="inv-row" data-search="${(`${name} ${spec}`).toLowerCase().replace(/"/g, '&quot;')}">
       <!-- COL 1: Pokémon & Optimal Cap (Full Build Details) -->
       <td class="inv-col-mon">
         <div class="inv-mon-flex">
@@ -1664,10 +1767,14 @@ function renderCandidateRow(item) {
         </div>
       </td>
 
-      <!-- COL 5: Candy Cost vs. Bag Inventory -->
+      <!-- COL 5: Candy & Dream Shard Cost vs. Bag Inventory -->
       <td class="inv-col-candy">
         <div class="inv-candy-cell">
-          <div class="inv-candy-req">Cost: <strong>${item.candyEval.candiesNeeded.toLocaleString()} Candies</strong></div>
+          <div class="inv-candy-req">
+            Cost: <strong>${item.candyEval.candiesNeeded.toLocaleString()} Candies</strong>
+            ${item.candyEval.dreamShardsNeeded > 0 ? `<div style="font-size:0.74rem; color:#7c3aed; font-weight:700; margin-top:2px;">${item.candyEval.dreamShardsNeeded.toLocaleString()} Dream Shards</div>` : ''}
+            ${(item.candyEval.expTier > 600 || item.candyEval.expNatureMod !== '0%') ? `<div style="font-size:0.68rem; color:#64748b; margin-top:1px;">${item.candyEval.expTier} EXP Tier${item.candyEval.expNatureMod !== '0%' ? ` &bull; ${item.candyEval.expNatureMod} EXP Nature` : ''}</div>` : ''}
+          </div>
           <div class="inv-candy-status-wrap">
             ${item.candyEval.badgeHtml}
           </div>
@@ -1737,16 +1844,20 @@ function bindEvents(container) {
     });
   });
 
-  // Search input
+  // Search input (in-place DOM filtering so mobile virtual keyboard never drops focus)
   const searchInput = container.querySelector('#inv-search-input');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       optSearchQuery = e.target.value;
-      renderInvestmentSeedTab();
-      const newInput = document.getElementById('inv-search-input');
-      if (newInput) {
-        newInput.focus();
-        newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+      const q = optSearchQuery.toLowerCase().trim();
+      const rows = container.querySelectorAll('.inv-seed-table tr.inv-row');
+      if (rows.length > 0) {
+        rows.forEach(tr => {
+          const hay = tr.dataset.search || '';
+          tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
+        });
+      } else {
+        renderInvestmentSeedTab();
       }
     });
   }

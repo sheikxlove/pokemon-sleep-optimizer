@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=84';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=107';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1359,7 +1359,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Soothing Cacao",
-          "count": 2
+          "count": 1
         }
       ],
       "lvl60": [
@@ -2500,22 +2500,22 @@ export const POKEMON_BASE_STATS = {
           "count": 2
         },
         {
-          "name": "Large Leek",
-          "count": 1
+          "name": "Rousing Coffee",
+          "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Large Leek",
-          "count": 2
+          "name": "Fancy Egg",
+          "count": 4
         },
         {
           "name": "Rousing Coffee",
-          "count": 2
+          "count": 3
         },
         {
-          "name": "Fancy Egg",
-          "count": 4
+          "name": "Large Leek",
+          "count": 2
         }
       ]
     }
@@ -3509,31 +3509,31 @@ export const POKEMON_BASE_STATS = {
     "ingredients": {
       "lvl1": [
         {
-          "name": "Moomoo Milk",
+          "name": "Fancy Egg",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Fancy Egg",
           "count": 2
         },
         {
-          "name": "Moomoo Milk",
-          "count": 2
+          "name": "Large Leek",
+          "count": 1
         }
       ],
       "lvl60": [
         {
-          "name": "Bean Sausage",
-          "count": 3
+          "name": "Fancy Egg",
+          "count": 4
         },
         {
-          "name": "Soft Potato",
-          "count": 3
+          "name": "Large Leek",
+          "count": 2
         },
         {
-          "name": "Moomoo Milk",
+          "name": "Honey",
           "count": 4
         }
       ]
@@ -4273,6 +4273,52 @@ export const POKEMON_BASE_STATS = {
         {
           "name": "Honey",
           "count": 4
+        }
+      ]
+    }
+  },
+  "whimsicott": {
+    "id": 547,
+    "dex": 547,
+    "name": "Whimsicott",
+    "specialty": "Ingredients",
+    "berry": "Pecha",
+    "base_freq_s": 2400,
+    "base_ing_rate": 0.199,
+    "base_skill_rate": 0.038,
+    "base_inventory": 22,
+    "sleep_type": "Snoozing",
+    "pity_proc_count": 78,
+    "main_skill": "Charge Energy S",
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snackable Nuts",
+          "count": 2
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snackable Nuts",
+          "count": 5
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Snackable Nuts",
+          "count": 7
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 5
+        },
+        {
+          "name": "Snoozy Tomato",
+          "count": 7
         }
       ]
     }
@@ -5615,6 +5661,7 @@ export const POKEMON_BASE_STATS = {
     "main_skill": "Mystical Fire (Cooking Advance S)",
     "evolution_info": {
       "stage": 2,
+      "max_stages": 2,
       "evolves_from": "Misdreavus",
       "default_prior_evolutions": 1
     },
@@ -5877,7 +5924,7 @@ if (typeof MAIN_SKILLS_DATA !== 'undefined') {
       MAIN_SKILLS_DB[skill.skill_name] = [];
     }
     MAIN_SKILLS_DB[skill.skill_name].push(skill);
-    
+
     if (skill.skill_variant && skill.skill_variant !== skill.skill_name) {
       if (!MAIN_SKILLS_DB[skill.skill_variant]) {
         MAIN_SKILLS_DB[skill.skill_variant] = [];

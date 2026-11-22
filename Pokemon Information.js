@@ -740,7 +740,7 @@ const POKEMON_DATABASE = {
       lv1: [{ name: "Moomoo Milk", count: 1 }],
       lv30: [
         { name: "Moomoo Milk", count: 2 },
-        { name: "Soothing Cacao", count: 2 }
+        { name: "Soothing Cacao", count: 1 }
       ],
       lv60: [
         { name: "Moomoo Milk", count: 4 },
@@ -1365,12 +1365,12 @@ const POKEMON_DATABASE = {
       lv1: [{ name: "Fancy Egg", count: 1 }],
       lv30: [
         { name: "Fancy Egg", count: 2 },
-        { name: "Large Leek", count: 1 }
+        { name: "Rousing Coffee", count: 2 }
       ],
       lv60: [
-        { name: "Large Leek", count: 2 },
-        { name: "Rousing Coffee", count: 2 },
-        { name: "Fancy Egg", count: 4 }
+        { name: "Fancy Egg", count: 4 },
+        { name: "Rousing Coffee", count: 3 },
+        { name: "Large Leek", count: 2 }
       ]
     }
   },
@@ -1912,15 +1912,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Extra Helpful S",
     ingredientPools: {
-      lv1: [{ name: "Moomoo Milk", count: 1 }],
+      lv1: [{ name: "Fancy Egg", count: 1 }],
       lv30: [
-        { name: "Soft Potato", count: 2 },
-        { name: "Moomoo Milk", count: 2 }
+        { name: "Fancy Egg", count: 2 },
+        { name: "Large Leek", count: 1 }
       ],
       lv60: [
-        { name: "Bean Sausage", count: 3 },
-        { name: "Soft Potato", count: 3 },
-        { name: "Moomoo Milk", count: 4 }
+        { name: "Fancy Egg", count: 4 },
+        { name: "Large Leek", count: 2 },
+        { name: "Honey", count: 4 }
       ]
     }
   },
@@ -2400,6 +2400,31 @@ const POKEMON_DATABASE = {
         { name: "Moomoo Milk", count: 4 },
         { name: "Rousing Coffee", count: 2 },
         { name: "Honey", count: 4 }
+      ]
+    }
+  },
+  "Whimsicott": {
+    pokedexNumber: 547,
+    sleepType: "Snoozing",
+    specialty: "Ingredients",
+    berryType: "Pecha Berry",
+    berryYieldCount: 1,
+    helpFrequency: 2400,
+    baseCarryLimit: 22,
+    baseIngredientDropRate: 0.199,
+    baseSkillTriggerRate: 0.038,
+    pityProcHelpCountLimit: 78,
+    mainSkill: "Charge Energy S",
+    ingredientPools: {
+      lv1: [{ name: "Snackable Nuts", count: 2 }],
+      lv30: [
+        { name: "Snackable Nuts", count: 5 },
+        { name: "Glossy Avocado", count: 3 }
+      ],
+      lv60: [
+        { name: "Snackable Nuts", count: 7 },
+        { name: "Glossy Avocado", count: 5 },
+        { name: "Snoozy Tomato", count: 7 }
       ]
     }
   },

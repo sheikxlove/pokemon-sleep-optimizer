@@ -31,8 +31,8 @@ def write_json_file(filepath, data):
 class APIHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path.startswith('/assets/'):
-            # Static icons, sprites, and item assets: cache heavily
-            self.send_header('Cache-Control', 'public, max-age=604800, immutable')
+            # Static icons, sprites, and item assets: allow caching but always revalidate replaced files
+            self.send_header('Cache-Control', 'public, max-age=0, must-revalidate')
         elif self.path.startswith('/api/'):
             # API data: dynamic, never cache
             self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')

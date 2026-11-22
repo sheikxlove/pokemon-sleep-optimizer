@@ -12,21 +12,34 @@ import {
   currentIsland,
   ISLAND_DB,
   currentAreaBonus,
+  getSavedIslandAreaBonus,
   getActiveFavoriteBerries,
   isMaxSkillInvestment,
   activeMealIngredients,
   getExpertSettings,
+  getBenchmarkLevel,
+  getHBMode,
+  getTeammateHBStacks,
+  getSoloEnergyMode,
   TEAM_COLORS,
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs
-} from './state.js?v=84';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=84';
-import { getPokemonStats } from './pokemonData.js?v=84';
-import { BERRY_DATA } from './berryData.js?v=84';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=84';
-import { recipeSlugify, escapeHtml } from './ui.js?v=84';
-import { renderIcon } from './icons.js?v=84';
+} from './state.js?v=107';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=107';
+import { getPokemonStats } from './pokemonData.js?v=107';
+import { BERRY_DATA } from './berryData.js?v=107';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=107';
+import {
+  getEffectiveEventConfigForTab,
+  resolveEffectiveBerriesAndExpert,
+  computeCookingEventMetrics,
+  subscribeGlobalEventChanges,
+  getEventPresetDisplayName
+} from './eventPlanner.js?v=107';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=107';
+import { recipeSlugify, escapeHtml } from './ui.js?v=107';
+import { renderIcon } from './icons.js?v=107';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -62,20 +75,34 @@ export const ISLAND_FILTER_PILLS = [
   { label: 'Snowdrop (Ice/Normal/Dark)', value: 'Snowdrop Tundra' },
   { label: 'Lapis (Grass/Psychic/Fighting)', value: 'Lapis Lakeside' },
   { label: 'OGPP (Electric/Ghost/Steel)', value: 'Old Gold Power Plant' },
-  { label: 'Amber (Bug/Dragon/Poison)', value: 'Amber Canyon' }
+  { label: 'Amber (Bug/Dragon/Poison)', value: 'Amber Canyon' },
+  { label: 'Greengrass Expert', value: 'Greengrass Expert' },
+  { label: 'Cyan Expert (Water/Fairy/Flying)', value: 'Cyan Expert' }
 ];
 
 export const TYPE_FILTER_PILLS = [
-  'Water', 'Fire', 'Grass', 'Electric', 'Fairy', 'Psychic',
+  'Water', 'Fire', 'Grass', 'Electric', 'Fairy', 'Flying', 'Psychic',
   'Normal', 'Dark', 'Ice', 'Fighting', 'Ground', 'Rock',
   'Steel', 'Ghost', 'Poison', 'Bug', 'Dragon'
 ];
+
+const ISLAND_ART_MAP = {
+  'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
+  'Cyan Beach': 'assets/Islands/Cyan_Beach.png',
+  'Taupe Hollow': 'assets/Islands/Taupe_Hollow.png',
+  'Snowdrop Tundra': 'assets/Islands/Snowdrop_Tundra.png',
+  'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
+  'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
+  'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
+  'Greengrass Expert': 'assets/Islands/Greengrass_Expert.png',
+  'Cyan Expert': 'assets/Islands/Cyan_Expert.png'
+};
 
 // Active Local State for the Meal & Recipe Planner
 let plannerState = {
   selectedRecipeName: '"Bounce" Curry Udon',
   selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
-  potCapacity: 69,
+  potCapacity: 87, // Base Pot Capacity (21–87)
   targetFarmingWindow: 3, // 1 (1 Cook), 3 (3 Cooks / 1 Day), 21 (21 Cooks / 1 Week)
   optimizationStrategy: 'power', // 'power' (Highest Power) | 'speed' (Fastest Time) | 'efficiency' (Fewest Slots)
   showOnlyMakeable: false,
@@ -89,35 +116,100 @@ let plannerState = {
   bonusExtraIng: false, // +1 Bonus Ing (Event/Expert)
   bonusSkillRate: false, // 1.5x Skill Rate
   bonusSkillLevel: 0, // 0 | 1 | 3 (+1 / +3 Skill Lv.)
-  bonusSpeedBoost: 0, // 0 | 0.10 | 0.25 (-10% / -25% Help Speed)
+  bonusSpeedBoost: 0, // 0 | 0.10 | 0.25 (-10% / -25% Help Interval)
   bonusDishMultiplier: 1.0, // 1.0 | 1.5 (1.5x Event Dish Power)
   bonusGoodCamp: false, // Good Camp Ticket (+20% Speed / +50% Pot)
   countIngredientMagnet: true, // Factor Ingredient Magnet S (+Avg Yield/Ing)
   showAllRecipes: false // Grid expansion state (show top 9 vs all)
 };
 
-// Sync with global buffs
+// Keep Pin / Exclude modals open across multi-select clicks
+let activeOpenModal = null; // 'pin' | 'exclude' | null
+let lastModalScrollTop = 0;
+
+// Sync with global buffs & global event planner
 subscribeGlobalBuffs(() => {
   plannerState.bonusGoodCamp = getIsGoodCampActive();
+  invalidateYieldCache();
+});
+subscribeGlobalEventChanges(() => {
   invalidateYieldCache();
 });
 
 // Cached production yields for fast computation
 let cachedMonYields = new Map();
 
-export function getEffectivePotCapacity() {
-  let basePot = plannerState.potCapacity;
-  if (plannerState.bonusGoodCamp || getIsGoodCampActive()) {
-    basePot = Math.round(basePot * 1.5);
+function getEffectiveMonLevel(mon) {
+  const bench = getBenchmarkLevel();
+  const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
+  if (!bench || bench === 'current' || bench === 'C') return actualLvl;
+  const parsed = parseInt(bench, 10);
+  return (!isNaN(parsed) && parsed > 0) ? parsed : actualLvl;
+}
+
+function getPlannerIslandContext() {
+  const globalEvt = getEffectiveEventConfigForTab('dashboard');
+  const selectedIsland = ISLAND_DB[plannerState.filterTypeOrIsland] ? plannerState.filterTypeOrIsland : currentIsland;
+  const islandDef = ISLAND_DB[selectedIsland] || ISLAND_DB['Greengrass Isle'];
+  const areaBonus = ISLAND_DB[plannerState.filterTypeOrIsland]
+    ? getSavedIslandAreaBonus(selectedIsland)
+    : (currentAreaBonus || 0);
+
+  const baseFavBerries = Array.isArray(islandDef.berries)
+    ? [...islandDef.berries]
+    : getActiveFavoriteBerries();
+
+  const globalExp = getExpertSettings();
+  let expertSettings = null;
+  if (islandDef.expertBonus) {
+    expertSettings = (globalExp && globalExp.island === selectedIsland)
+      ? { ...globalExp, isExpertMode: true }
+      : {
+          island: selectedIsland,
+          isExpertMode: true,
+          mainBerry: (globalExp && globalExp.mainBerry) || (Array.isArray(islandDef.berries) ? islandDef.berries[0] : ''),
+          subBerries: (globalExp && Array.isArray(globalExp.subBerries) && globalExp.subBerries.length > 0)
+            ? globalExp.subBerries
+            : (Array.isArray(islandDef.berries) ? islandDef.berries.slice(1) : []),
+          bonus: (globalExp && globalExp.bonus) || 'berry'
+        };
+  } else if (selectedIsland === currentIsland) {
+    expertSettings = globalExp;
   }
-  return basePot;
+
+  const resolved = resolveEffectiveBerriesAndExpert({
+    favoriteBerries: baseFavBerries,
+    expertSettings,
+    eventConfig: globalEvt,
+    islandName: selectedIsland
+  });
+
+  return {
+    globalEvt,
+    selectedIsland,
+    areaBonus,
+    favoriteBerries: resolved.favoriteBerries || baseFavBerries,
+    expertSettings: resolved.expertSettings || expertSettings
+  };
+}
+
+export function getEffectivePotCapacity() {
+  const globalEvt = getEffectiveEventConfigForTab('dashboard');
+  const cooking = globalEvt?.cooking || {};
+  const clampedBase = Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87));
+  const potFlatBonus = Math.max(0, Number(cooking.potFlatBonus) || 0);
+  const eventPotMult = (Number(cooking.potSizeMult) && Number(cooking.potSizeMult) > 0) ? Number(cooking.potSizeMult) : 1.0;
+  const campMult = (plannerState.bonusGoodCamp || getIsGoodCampActive()) ? 1.5 : 1.0;
+  return Math.round((clampedBase + potFlatBonus) * campMult * eventPotMult);
 }
 
 export function getDishPower(recipe, areaBonus = null) {
   if (!recipe) return 0;
-  const areaB = (areaBonus !== null && areaBonus !== undefined) ? areaBonus : (currentAreaBonus || 0);
+  const ctx = getPlannerIslandContext();
+  const areaB = (areaBonus !== null && areaBonus !== undefined) ? areaBonus : ctx.areaBonus;
   const areaMult = 1.0 + (Number(areaB) / 100.0);
-  const mult = plannerState.bonusDishMultiplier || 1.0;
+  const globalDishMult = Number(ctx.globalEvt?.cooking?.dishStrengthMult) || 1.0;
+  const mult = Math.max(plannerState.bonusDishMultiplier || 1.0, globalDishMult);
   const power = recipe.maxPower || Math.round((recipe.baseStrength || recipe.basePower || 0) * 3.58);
   return Math.floor(power * areaMult * mult);
 }
@@ -125,18 +217,53 @@ export function getDishPower(recipe, areaBonus = null) {
 // ============================================================================
 // 2. HELPER: EXTRACT ACCURATE DAILY INGREDIENT YIELDS (INCL. SKILLS & BONUSES)
 // ============================================================================
-export function getMonDailyIngredients(mon, externalHB = 0) {
+export function getMonDailyIngredients(mon, externalHB = null) {
   const isCampActive = plannerState.bonusGoodCamp || getIsGoodCampActive();
+  const ctx = getPlannerIslandContext();
+  const lvl = getEffectiveMonLevel(mon);
+  const soloEnergyMode = getSoloEnergyMode();
+  const useExplicitTeamHB = externalHB !== null && externalHB !== undefined;
+  const effExternalHB = useExplicitTeamHB ? Math.max(0, Number(externalHB) || 0) : getTeammateHBStacks();
+  const effHBMode = useExplicitTeamHB ? 'self' : getHBMode();
+  const customSkill = mon['Main Skill'] || mon.mainSkill || mon.customSkill || null;
+  const ingA = mon['Ingredient A'] || null;
+  const ingB = mon['Ingredient B'] || '';
+  const ingC = mon['Ingredient C'] || '';
+  const globalEvtSig = ctx.globalEvt ? JSON.stringify({
+    r: ctx.globalEvt.rules || [],
+    c: ctx.globalEvt.cooking || {},
+    ob: ctx.globalEvt.overrideBerries || null,
+    oe: ctx.globalEvt.overrideExpert || null
+  }) : 'noevt';
+  const expSig = ctx.expertSettings
+    ? `${ctx.expertSettings.island || ''}|${ctx.expertSettings.mainBerry || ''}|${(ctx.expertSettings.subBerries || []).join(',')}|${ctx.expertSettings.bonus || ''}`
+    : 'noexp';
+
   const cacheKey = [
     mon.id || (mon.Pokemon + '_' + mon.Nickname),
-    mon.Level,
+    lvl,
+    mon.Nature || 'Hardy',
+    parseInt(mon['Skill Seeds']) || 0,
+    parseInt(mon.Evolutions) || 0,
+    customSkill || '',
+    ingA || '',
+    ingB,
+    ingC,
+    ctx.selectedIsland,
+    ctx.areaBonus,
+    (ctx.favoriteBerries || []).join(','),
+    expSig,
+    isMaxSkillInvestment ? 'ms1' : 'ms0',
+    soloEnergyMode,
+    effHBMode,
+    'hb' + effExternalHB,
     plannerState.bonusExtraIng ? 'ing1' : 'ing0',
     plannerState.bonusSkillRate ? 'sk15' : 'sk10',
     plannerState.bonusSkillLevel,
     plannerState.bonusSpeedBoost,
     isCampActive ? 'camp1' : 'camp0',
     plannerState.countIngredientMagnet ? 'mag1' : 'mag0',
-    'hb' + (Number(externalHB) || 0)
+    globalEvtSig
   ].join('_');
 
   if (cachedMonYields.has(cacheKey)) {
@@ -147,7 +274,6 @@ export function getMonDailyIngredients(mon, externalHB = 0) {
   const stats = getPokemonStats(species);
   if (!stats) return {};
 
-  const lvl = Math.max(1, parseInt(mon.Level) || 30);
   const nature = mon.Nature || 'Hardy';
   let subskills = [];
   try {
@@ -156,39 +282,43 @@ export function getMonDailyIngredients(mon, externalHB = 0) {
     subskills = [];
   }
   const evos = parseInt(mon.Evolutions) || 0;
-  const seeds = (parseInt(mon['Skill Seeds']) || 0) + (plannerState.bonusSkillLevel || 0);
-  const ingB = mon['Ingredient B'] || '';
-  const ingC = mon['Ingredient C'] || '';
+  const seeds = parseInt(mon['Skill Seeds']) || 0;
 
-  // Event config for calcProduction
-  const eventRules = [];
+  // Event config for calcProduction (merge Global Event Planner rules + local quick bonuses with enabled: true)
+  const localRules = [];
   if (plannerState.bonusExtraIng) {
-    eventRules.push({ extraIngDrop: 1, badgeEmoji: '' });
+    localRules.push({ enabled: true, extraIngDrop: 1 });
   }
   if (plannerState.bonusSkillRate) {
-    eventRules.push({ skillTriggerMult: 1.5 });
+    localRules.push({ enabled: true, skillTriggerMult: 1.5 });
   }
   if (plannerState.bonusSkillLevel > 0) {
-    eventRules.push({ skillLevelBoost: plannerState.bonusSkillLevel });
+    localRules.push({ enabled: true, skillLevelBoost: plannerState.bonusSkillLevel });
   }
 
   const eventConfig = {
-    rules: eventRules,
+    ...(ctx.globalEvt || {}),
+    rules: [
+      ...((ctx.globalEvt && Array.isArray(ctx.globalEvt.rules)) ? ctx.globalEvt.rules : []),
+      ...localRules
+    ],
     isGoodCamp: isCampActive,
-    _externalHBStacks: Number(externalHB) || 0
+    _externalHBStacks: effExternalHB,
+    _hbMode: effHBMode,
+    _energyMode: soloEnergyMode
   };
 
   const prod = calcProduction(
     stats.name, lvl, nature, subskills, ingB, ingC,
-    evos, seeds, getActiveFavoriteBerries(), currentAreaBonus,
-    isMaxSkillInvestment, activeMealIngredients, getExpertSettings(),
-    eventConfig
+    evos, seeds, ctx.favoriteBerries, ctx.areaBonus,
+    isMaxSkillInvestment, activeMealIngredients, ctx.expertSettings,
+    eventConfig, customSkill, ingA
   );
 
-  // Speed multiplier adjustment (Expert Speed bonus)
+  // Speed multiplier adjustment (-10% interval = 1/0.90 = 1.111x; -25% interval = 1/0.75 = 1.333x)
   let speedMultiplier = 1.0;
-  if (plannerState.bonusSpeedBoost > 0) {
-    speedMultiplier *= (1 + plannerState.bonusSpeedBoost); // e.g. 10% or 25% faster
+  if (plannerState.bonusSpeedBoost > 0 && plannerState.bonusSpeedBoost < 1) {
+    speedMultiplier *= (1 / (1 - plannerState.bonusSpeedBoost));
   }
 
   const yields = {};
@@ -203,24 +333,24 @@ export function getMonDailyIngredients(mon, externalHB = 0) {
       });
     }
 
-    // 2. Skill yields (Ingredient Draw S, Super Luck, Hyper Cutter, Plus/Minus, Ingredient Magnet S)
+    // 2. Skill yields (Ingredient Draw S, Super Luck, Hyper Cutter, Plus/Minus, Ingredient Magnet S, Bulk Up, Present)
     if (Array.isArray(prod.skillYields)) {
       prod.skillYields.forEach(y => {
-        // Specific Draw Skills (Cramorant, Hawlucha, Delibird, Farfetch'd, Murkrow, Pinsir, Crustle, etc.)
+        // Specific Draw Skills (Sandslash, Crustle, Ribombee, Hawlucha, Mawile, Honchkrow) & Plus Slot A
         if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawShare > 0) {
           y.drawPool.forEach(ingName => {
             yields[ingName] = (yields[ingName] || 0) + (y.drawShare * speedMultiplier);
           });
         }
-        // Random Ingredient Skills (Ingredient Magnet S / Present)
+        // Random Ingredient Skills (Ingredient Magnet S / Present / Bulk Up) split across all 20 ingredients
         else if (plannerState.countIngredientMagnet && y.type === 'ingredients' && !y.isDrawSkill && y.dailyYield > 0) {
-          const avgPerIng = (y.dailyYield * speedMultiplier) / 18;
+          const avgPerIng = (y.dailyYield * speedMultiplier) / ALL_INGREDIENTS_LIST.length;
           ALL_INGREDIENTS_LIST.forEach(ing => {
             yields[ing.name] = (yields[ing.name] || 0) + avgPerIng;
           });
           yields._magnetYield = (yields._magnetYield || 0) + (y.dailyYield * speedMultiplier);
         }
-        // Pot Expansion Skills (Cooking Power-Up S)
+        // Pot Expansion Skills (Cooking Power-Up S / Minus / Mystical Fire)
         else if (y.type === 'pot_expansion' || (y.formatted && y.formatted.includes('Pot'))) {
           yields._potExpansion = (yields._potExpansion || 0) + (y.dailyYield * speedMultiplier);
         }
@@ -283,6 +413,10 @@ export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
     const island = ISLAND_DB[filterTypeOrIsland];
     if (Array.isArray(island.berries)) {
       return island.berries.includes(berryName);
+    }
+    const activeFavs = getActiveFavoriteBerries();
+    if (currentIsland === filterTypeOrIsland && Array.isArray(activeFavs) && activeFavs.length > 0) {
+      return activeFavs.includes(berryName);
     }
     return true;
   }
@@ -372,12 +506,12 @@ export function solveMealTeam({
     }
   });
 
-  // If Count Ingredient Magnet is active, add top magnet specialists to pool
+  // If Count Ingredient Magnet is active, add top random-ingredient skill specialists to pool
   if (plannerState.countIngredientMagnet) {
     const magnetMons = [...onFilterRoster, ...(allowOffTypeBypass ? offFilterRoster : [])].filter(m => {
       const s = getPokemonStats(m.Pokemon);
-      const rawSkill = (s?.main_skill?.name || s?.main_skill || '').toString();
-      return rawSkill.includes('Ingredient Magnet');
+      const rawSkill = (m['Main Skill'] || m.mainSkill || m.customSkill || s?.main_skill?.name || s?.main_skill || '').toString();
+      return rawSkill.includes('Ingredient Magnet') || rawSkill.includes('Present') || rawSkill.includes('Bulk Up') || rawSkill.includes('Cooking Assist');
     });
     magnetMons.sort((a, b) => {
       const yA = getMonDailyIngredients(a)._magnetYield || 0;
@@ -387,6 +521,9 @@ export function solveMealTeam({
   }
 
   const candidatePool = Array.from(candidateSet);
+  const effectivePotCap = getEffectivePotCapacity();
+  const potNeededPerCook = Math.max(0, (recipe.potSize || 15) - effectivePotCap);
+
   if (candidatePool.length === 0) {
     const emptyDeficitDetails = {};
     Object.keys(targetIngs).forEach(ing => {
@@ -405,6 +542,10 @@ export function solveMealTeam({
         offFilterCount: 0,
         dailyProduced: {},
         isCompleteCoverage: false,
+        potNeededPerCook,
+        effectivePotCap,
+        teamPotExpansion: 0,
+        potCovered: potNeededPerCook <= 0,
         deficitDetails: emptyDeficitDetails
       }
     };
@@ -413,7 +554,7 @@ export function solveMealTeam({
   // Evaluate candidate teams of size minSize to 5
   const nonPinnedCandidates = candidatePool.filter(m => !pinnedMons.includes(m));
   const maxTeamSlots = 5;
-  const neededSlots = maxTeamSlots - pinnedMons.length;
+  const neededSlots = Math.max(0, maxTeamSlots - pinnedMons.length);
 
   let bestTeam = null;
   let bestScore = -Infinity;
@@ -445,7 +586,7 @@ export function solveMealTeam({
     : (maxPossible > 0 ? [maxPossible] : [0]);
 
   for (const extraCount of sizesToTest) {
-    if (strategy === 'efficiency' && bestMetrics && bestMetrics.totalDeficit === 0) {
+    if (strategy === 'efficiency' && bestMetrics && bestMetrics.isCompleteCoverage) {
       break;
     }
 
@@ -455,12 +596,18 @@ export function solveMealTeam({
       const fullTeam = [...pinnedMons, ...combo];
       if (fullTeam.length === 0) continue;
 
-      // Count total Helping Bonus on this fullTeam
+      // Enforce 1-Special-Pokemon-per-team rule (with Latios + Latias Eon Duo exception)
+      const sFlags = fullTeam.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
+      if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, sFlags[2] || 0, sFlags[3] || 0, sFlags[4] || 0)) {
+        continue;
+      }
+
+      // Count total Helping Bonus on this fullTeam using active benchmark level
       let countHB = 0;
       fullTeam.forEach(m => {
         let subs = [];
         try { subs = typeof m.Subskills === 'string' ? JSON.parse(m.Subskills) : (m.Subskills || []); } catch(e){}
-        const lvl = Math.max(1, parseInt(m.Level) || 30);
+        const lvl = getEffectiveMonLevel(m);
         if (subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl))) {
           countHB++;
         }
@@ -475,7 +622,7 @@ export function solveMealTeam({
       fullTeam.forEach(mon => {
         let subs = [];
         try { subs = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []); } catch(e){}
-        const lvl = Math.max(1, parseInt(mon.Level) || 30);
+        const lvl = getEffectiveMonLevel(mon);
         const hasOwnHB = subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl));
         const extHB = countHB - (hasOwnHB ? 1 : 0);
         const yields = getMonDailyIngredients(mon, extHB);
@@ -489,14 +636,14 @@ export function solveMealTeam({
         }
       });
 
-      // Deficit and farming time
+      // Pure ingredient deficit and farming time (never distorted by pot deficit)
       let totalDeficit = 0;
       let maxHours = 0;
       const deficitDetails = {};
+      const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
 
       Object.keys(targetIngs).forEach(ing => {
         const req = targetIngs[ing];
-        const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
         const windowProduced = dailyProduced[ing] * (windowHours / 24);
 
         const def = Math.max(0, req - windowProduced);
@@ -515,30 +662,14 @@ export function solveMealTeam({
         }
       });
 
-      // Pot Expansion Requirement (Cooking Power-Up S)
-      const effectivePotCap = getEffectivePotCapacity();
-      const potNeededPerCook = Math.max(0, (recipe.potSize || 15) - effectivePotCap);
+      // Track pot expansion requirement separately as informational metadata
       const totalPotNeeded = potNeededPerCook * batchMultiplier;
-      if (totalPotNeeded > 0) {
-        const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
-        const windowPotProduced = teamPotExpansion * (windowHours / 24);
-        const potDef = Math.max(0, totalPotNeeded - windowPotProduced);
-        deficitDetails['Pot Capacity'] = {
-          req: totalPotNeeded,
-          produced: windowPotProduced,
-          deficit: potDef,
-          isPot: true
-        };
-        totalDeficit += potDef;
-        if (teamPotExpansion <= 0) {
-          maxHours = Infinity;
-        } else {
-          const potHours = (totalPotNeeded / (teamPotExpansion / 24));
-          if (potHours > maxHours) maxHours = potHours;
-        }
-      }
+      const windowPotProduced = teamPotExpansion * (windowHours / 24);
+      const potCovered = potNeededPerCook <= 0 || windowPotProduced >= totalPotNeeded;
 
-      const coveragePct = Math.max(0, Math.min(100, ((totalRequired - totalDeficit) / totalRequired) * 100));
+      const coveragePct = totalRequired > 0
+        ? Math.max(0, Math.min(100, ((totalRequired - totalDeficit) / totalRequired) * 100))
+        : 100;
 
       // Scoring
       let score = (coveragePct * 100000) - (offFilterCount * 5000);
@@ -560,8 +691,12 @@ export function solveMealTeam({
           offFilterCount,
           dailyProduced,
           teamMagnetSurplus,
+          teamPotExpansion,
+          potNeededPerCook,
+          effectivePotCap,
+          potCovered,
           deficitDetails,
-          isCompleteCoverage: totalDeficit === 0
+          isCompleteCoverage: totalDeficit <= 0.001
         };
       }
     }
@@ -572,7 +707,7 @@ export function solveMealTeam({
   (bestTeam || []).forEach(m => {
     let subs = [];
     try { subs = typeof m.Subskills === 'string' ? JSON.parse(m.Subskills) : (m.Subskills || []); } catch(e){}
-    const lvl = Math.max(1, parseInt(m.Level) || 30);
+    const lvl = getEffectiveMonLevel(m);
     if (subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl))) {
       finalHBCount++;
     }
@@ -581,7 +716,7 @@ export function solveMealTeam({
   const formattedTeam = (bestTeam || []).map((mon, idx) => {
     let subs = [];
     try { subs = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []); } catch(e){}
-    const lvl = Math.max(1, parseInt(mon.Level) || 30);
+    const lvl = getEffectiveMonLevel(mon);
     const hasOwnHB = subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl));
     const extHB = finalHBCount - (hasOwnHB ? 1 : 0);
     const yields = getMonDailyIngredients(mon, extHB);
@@ -601,6 +736,7 @@ export function solveMealTeam({
     return {
       mon,
       idx,
+      effLvl: lvl,
       color: TEAM_COLORS[idx % TEAM_COLORS.length],
       isPinned,
       isOffFilter,
@@ -627,6 +763,10 @@ export function solveMealTeam({
       isCompleteCoverage: false,
       offFilterCount: 0,
       dailyProduced: {},
+      teamPotExpansion: 0,
+      potNeededPerCook,
+      effectivePotCap,
+      potCovered: potNeededPerCook <= 0,
       deficitDetails: fallbackDeficitDetails
     }
   };
@@ -779,6 +919,12 @@ export function renderMealRecipePlannerTab() {
   const displayedRecipes = visibleRecipes.slice(0, displayLimit);
   const hasMoreRecipes = visibleRecipes.length > 9;
 
+  const plannerCtx = getPlannerIslandContext();
+  const activeIslandArt = ISLAND_ART_MAP[currentIsland] || 'assets/Islands/Greengrass_Isle.png';
+  const activeGlobalEventName = plannerCtx.globalEvt ? getEventPresetDisplayName(plannerCtx.globalEvt) : '';
+  const activeBench = getBenchmarkLevel();
+  const benchMetaLabel = (activeBench && activeBench !== 'current' && activeBench !== 'C') ? `Lv.${activeBench} Benchmark` : 'Current Levels';
+
   // Build HTML Markup
   const html = `
     <!-- TOP CONTROL & FILTER PANEL (ZERO DROPDOWNS) -->
@@ -786,25 +932,28 @@ export function renderMealRecipePlannerTab() {
       <div class="meal-title-strip">
         <div>
           <h2 class="meal-main-title">Meal &amp; Recipe Planner</h2>
-          <p class="meal-sub-title">Auto-sorted by Highest Dish Power, zero dropdowns, live available ingredient pool, and instant team slot solver.</p>
+          <p class="meal-sub-title">Auto-sorted by Highest Dish Power, live available ingredient pool, and instant team slot solver.</p>
         </div>
         <div class="meal-top-meta">
           <span class="meal-meta-pill">${filteredRoster.length} / ${currentRoster.length} Mons Filtered</span>
+          <span class="meal-meta-pill">${benchMetaLabel}</span>
           <span class="meal-meta-pill">${allRecipes.length} Official Dishes</span>
-          <span class="meal-meta-pill" onclick="window.openIslandModal('meal-recipe-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="assets/Islands/Greengrass_Isle.png" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt=""/> ${currentIsland}</span>
+          ${activeGlobalEventName ? `<span class="meal-meta-pill" style="background:#eef2ff;color:#4338ca;border-color:#c7d2fe;">Event: ${escapeHtml(activeGlobalEventName)}</span>` : ''}
+          <span class="meal-meta-pill" onclick="window.openIslandModal('meal-recipe-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="${activeIslandArt}" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt="" onerror="this.src='assets/Islands/Greengrass_Isle.png'"/> ${currentIsland} (+${currentAreaBonus || 0}%)</span>
         </div>
       </div>
 
       <!-- Controls Row 1: Pot Capacity, Farming Window, Strategy -->
       <div class="meal-controls-grid">
-        <!-- Pot Capacity -->
+        <!-- Base Pot Capacity (21–87 adjustable + quick presets) -->
         <div class="meal-ctrl-group">
-          <label class="meal-ctrl-label">Pot Capacity: ${effectivePot !== plannerState.potCapacity ? `<span style="color:#9333ea; font-weight:800;">(Effective: ${effectivePot} )</span>` : ''}</label>
-          <div class="meal-btn-group" id="pot-capacity-toggles">
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57 Std</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69 Max</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 81 ? 'active' : ''}" data-val="81">81 Exp</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity >= 115 ? 'active' : ''}" data-val="115">115+ Camp</button>
+          <label class="meal-ctrl-label" for="meal-base-pot-input">Base Pot (21–87): ${effectivePot !== plannerState.potCapacity ? `<span style="color:#9333ea; font-weight:800;">(Effective: ${effectivePot})</span>` : ''}</label>
+          <div class="meal-btn-group" id="pot-capacity-toggles" style="align-items:center; gap:6px;">
+            <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" style="width:62px; padding:5px 7px; border-radius:8px; border:1px solid #cbd5e1; font-weight:800; font-size:0.84rem; text-align:center; background:#fff; color:#0f172a;" title="Base Pot Capacity before Good Camp or Event multipliers (21–87)" />
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 21 ? 'active' : ''}" data-val="21">21</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69</button>
+            <button class="meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87 Max</button>
           </div>
         </div>
 
@@ -843,7 +992,7 @@ export function renderMealRecipePlannerTab() {
             ${plannerState.bonusSkillLevel > 0 ? `+${plannerState.bonusSkillLevel} Skill Lv.` : '+Skill Lv. (Off)'}
           </button>
           <button type="button" id="bonus-speed-btn" class="meal-bonus-pill ${plannerState.bonusSpeedBoost > 0 ? 'active' : ''}">
-            ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Speed` : 'Speed Bonus (Off)'}
+            ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
           </button>
           <button type="button" id="bonus-dish-power-btn" class="meal-bonus-pill ${plannerState.bonusDishMultiplier > 1.0 ? 'active' : ''}">
             1.5x Event Dish Power
@@ -912,7 +1061,7 @@ export function renderMealRecipePlannerTab() {
       <div class="meal-ing-pool-strip">
         <div class="meal-pool-title">
           <span>Available Ingredients in Filtered Pool (${visibleIngPool.length} Active):</span>
-          <span class="meal-pool-note">Sorted High → Low &bull; Hover for Top 3 Producers</span>
+          <span class="meal-pool-note">Sorted High &rarr; Low &bull; Hover for Top 3 Producers</span>
         </div>
         <div class="meal-pool-chips-row">
           ${visibleIngPool.length > 0 ? visibleIngPool.map(ing => {
@@ -938,7 +1087,7 @@ export function renderMealRecipePlannerTab() {
           <h3 class="meal-stage-title">${activeRecipe.name} &bull; Team Solver Breakdown</h3>
         </div>
         <div class="meal-stage-active-badge">
-          Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> ${(plannerState.bonusGoodCamp || getIsGoodCampActive()) ? `<span style="color:#9333ea; font-weight:700;">(Pot Cap: ${effectivePot} )</span>` : ''}
+          Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span>
         </div>
       </div>
 
@@ -964,7 +1113,7 @@ export function renderMealRecipePlannerTab() {
       <!-- Search & Makeable Filter Strip -->
       <div class="meal-rec-search-strip">
         <div class="meal-rec-search-input-wrap">
-          <input type="text" id="recipe-search-input" class="meal-input" placeholder="Search dishes (e.g. Bounce Curry, Macarons, Corn, Leek)..." value="${plannerState.recipeSearchQuery}"/>
+          <input type="text" id="recipe-search-input" class="meal-input" placeholder="Search dishes (e.g. Bounce Curry, Macarons, Corn, Leek)..." value="${escapeHtml(plannerState.recipeSearchQuery)}"/>
         </div>
         <label class="meal-makeable-toggle">
           <input type="checkbox" id="makeable-only-toggle" ${plannerState.showOnlyMakeable ? 'checked' : ''}/>
@@ -1001,6 +1150,18 @@ export function renderMealRecipePlannerTab() {
   if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
   window.scrollTo(0, prevScrollY);
   bindEvents(container, currentRoster);
+
+  // Restore open modal and its scroll position across multi-select toggles
+  if (activeOpenModal === 'pin' || activeOpenModal === 'exclude') {
+    const modalEl = container.querySelector(activeOpenModal === 'pin' ? '#meal-pin-modal' : '#meal-exclude-modal');
+    if (modalEl) {
+      modalEl.style.display = 'flex';
+      const gridEl = modalEl.querySelector('.meal-modal-grid');
+      if (gridEl && lastModalScrollTop > 0) {
+        gridEl.scrollTop = lastModalScrollTop;
+      }
+    }
+  }
 }
 
 // Render individual recipe discovery card in Stage 1
@@ -1011,6 +1172,7 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
   const safeRecipeName = escapeHtml(recipe.name);
 
   const covPct = Math.round(sim?.metrics?.coveragePct || 0);
+  const potNeeded = sim?.metrics?.potNeededPerCook || 0;
   let statusBadge = '';
   if (covPct >= 100) {
     const hours = (sim?.metrics?.farmingHours != null && isFinite(sim.metrics.farmingHours)) ? `${sim.metrics.farmingHours.toFixed(1)}h` : 'Ready';
@@ -1019,6 +1181,9 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
     statusBadge = `<span class="rec-status-pill yellow">${covPct}% Covered</span>`;
   } else {
     statusBadge = `<span class="rec-status-pill red">0% Covered</span>`;
+  }
+  if (potNeeded > 0) {
+    statusBadge += ` <span class="rec-status-pill yellow" title="Recipe requires ${recipe.potSize} pot slots vs ${sim?.metrics?.effectivePotCap || getEffectivePotCapacity()} effective pot cap">Pot +${potNeeded}</span>`;
   }
 
   const team = sim?.team || [];
@@ -1084,6 +1249,9 @@ function renderSolverStageBody(recipe, solvedResult) {
     totalDeficit: 0,
     farmingHours: Infinity,
     isCompleteCoverage: false,
+    potNeededPerCook: 0,
+    effectivePotCap: getEffectivePotCapacity(),
+    potCovered: true,
     deficitDetails: {},
     dailyProduced: {},
     offFilterCount: 0
@@ -1092,6 +1260,14 @@ function renderSolverStageBody(recipe, solvedResult) {
 
   const windowLabel = plannerState.targetFarmingWindow === 1 ? '1 Cook (~8 hrs)' : (plannerState.targetFarmingWindow === 21 ? '21 Cooks / 1 Week' : '3 Cooks / 1 Day');
   const powerVal = getDishPower(recipe);
+  const mealsPerDayCapacity = (metrics.farmingHours && isFinite(metrics.farmingHours))
+    ? ((24 / Math.max(0.1, metrics.farmingHours)) * plannerState.targetFarmingWindow)
+    : 0;
+  const potNote = (metrics.potNeededPerCook > 0)
+    ? (metrics.potCovered
+      ? ` Pot size (+${metrics.potNeededPerCook}/cook) is covered by team pot expansion.`
+      : ` Note: Dish needs +${metrics.potNeededPerCook} pot expansion per cook (or Good Camp / Sunday 2x Pot).`)
+    : '';
 
   // Overall feasibility banner
   let feasibilityBanner = '';
@@ -1099,8 +1275,8 @@ function renderSolverStageBody(recipe, solvedResult) {
     feasibilityBanner = `
       <div class="solver-feasibility-banner success">
         <div class="banner-text">
-          <strong>100% Sustainable Meal Coverage!</strong>
-          <span>Ready to cook in ${metrics.farmingHours.toFixed(1)} hours (${(24 / Math.max(1, metrics.farmingHours)).toFixed(1)} meals/day capacity).</span>
+          <strong>100% Sustainable Ingredient Coverage!</strong>
+          <span>Ready to farm ${plannerState.targetFarmingWindow} ${plannerState.targetFarmingWindow === 1 ? 'cook' : 'cooks'} in ${metrics.farmingHours.toFixed(1)} hours (${mealsPerDayCapacity.toFixed(1)} meals/day capacity).${potNote}</span>
         </div>
       </div>
     `;
@@ -1118,7 +1294,7 @@ function renderSolverStageBody(recipe, solvedResult) {
       <div class="solver-feasibility-banner warning">
         <div class="banner-text">
           <strong>${metrics.coveragePct.toFixed(0)}% Coverage — Missing ${missingIngs.join(', ')}</strong>
-          <span>Highest coverage team generated. Toggle 'Allow Off-Filter Helpers' or add missing ingredient producers.</span>
+          <span>Highest coverage team generated. Toggle 'Allow Off-Filter Helpers' or add missing ingredient producers.${potNote}</span>
         </div>
       </div>
     `;
@@ -1134,6 +1310,11 @@ function renderSolverStageBody(recipe, solvedResult) {
           <span class="solver-badge pot">Pot: ${recipe.potSize}</span>
           <span class="solver-badge power">Power: ${powerVal.toLocaleString()}</span>
           <span class="solver-badge window">Target: ${windowLabel}</span>
+          ${metrics.potNeededPerCook > 0 ? `
+            <span class="solver-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d;">
+              Needs +${metrics.potNeededPerCook} Pot / Cook
+            </span>
+          ` : ''}
           ${metrics.teamMagnetSurplus > 0 ? `
             <span class="solver-badge" style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc;">
               +${metrics.teamMagnetSurplus.toFixed(1)} Magnet Filler/d
@@ -1176,7 +1357,9 @@ function renderTeamSlotCards(team, recipe) {
       const sprite = getSpriteFromMonData(mon);
       const name = mon.Nickname || mon.Pokemon;
       const spec = mon.Pokemon;
-      const lvl = mon.Level;
+      const effLvl = slotData.effLvl || getEffectiveMonLevel(mon);
+      const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
+      const lvlLabel = effLvl !== actualLvl ? `Lv. ${effLvl} (Box Lv.${actualLvl})` : `Lv. ${actualLvl}`;
       const nature = mon.Nature || 'Hardy';
 
       // Parse subskills
@@ -1204,7 +1387,7 @@ function renderTeamSlotCards(team, recipe) {
             <img src="${sprite}" class="slot-mon-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
             <div class="slot-mon-meta">
               <div class="slot-mon-name">${name}</div>
-              <div class="slot-mon-sub">${spec} &bull; Lv. ${lvl}</div>
+              <div class="slot-mon-sub">${spec} &bull; ${lvlLabel}</div>
             </div>
           </div>
           <div class="slot-card-body">
@@ -1271,10 +1454,10 @@ function renderPinModal(roster) {
     <div id="meal-pin-modal" class="meal-modal-backdrop" style="display:none;">
       <div class="meal-modal-box">
         <div class="meal-modal-header">
-          <h3>Lock Required Pokémon (Max 2)</h3>
+          <h3>Lock Required Pokémon (Max 2) &bull; ${plannerState.pinnedMonIds.length}/2 Pinned</h3>
           <button id="close-pin-modal" class="meal-modal-close">&times;</button>
         </div>
-        <p class="meal-modal-desc">Select up to 2 Pokémon you strictly want locked onto your farming team.</p>
+        <p class="meal-modal-desc">Select up to 2 Pokémon you strictly want locked onto your farming team. Click Done or outside when finished.</p>
         <div class="meal-modal-grid">
           ${roster.map(mon => {
             const isPinned = plannerState.pinnedMonIds.includes(mon.id);
@@ -1289,6 +1472,9 @@ function renderPinModal(roster) {
             `;
           }).join('')}
         </div>
+        <div class="meal-modal-footer">
+          <button type="button" id="done-pin-modal" class="primary-btn" style="padding:7px 18px;font-weight:700;">Done</button>
+        </div>
       </div>
     </div>
   `;
@@ -1300,10 +1486,10 @@ function renderExcludeModal(roster) {
     <div id="meal-exclude-modal" class="meal-modal-backdrop" style="display:none;">
       <div class="meal-modal-box">
         <div class="meal-modal-header">
-          <h3>Exclude Pokémon from Solver</h3>
+          <h3>Exclude Pokémon from Solver (${plannerState.excludedMonIds.length} Excluded)</h3>
           <button id="close-exclude-modal" class="meal-modal-close">&times;</button>
         </div>
-        <p class="meal-modal-desc">Exclude Pokémon that are sleeping, on another island, or busy leveling up.</p>
+        <p class="meal-modal-desc">Toggle multiple Pokémon to exclude from the solver (sleeping, on another island, or leveling up). Modal stays open until closed.</p>
         <div class="meal-modal-grid">
           ${roster.map(mon => {
             const isExcluded = plannerState.excludedMonIds.includes(mon.id);
@@ -1318,6 +1504,9 @@ function renderExcludeModal(roster) {
             `;
           }).join('')}
         </div>
+        <div class="meal-modal-footer">
+          <button type="button" id="done-exclude-modal" class="primary-btn" style="padding:7px 18px;font-weight:700;">Done</button>
+        </div>
       </div>
     </div>
   `;
@@ -1327,10 +1516,21 @@ function renderExcludeModal(roster) {
 // 5. EVENT LISTENERS & LOCAL BINDINGS
 // ============================================================================
 function bindEvents(container, currentRoster) {
-  // Pot capacity toggles
+  // Base Pot Capacity adjustable input (21–87)
+  const potInput = container.querySelector('#meal-base-pot-input');
+  if (potInput) {
+    potInput.addEventListener('change', (e) => {
+      const clamped = Math.max(21, Math.min(87, parseInt(e.target.value, 10) || 87));
+      plannerState.potCapacity = clamped;
+      renderMealRecipePlannerTab();
+    });
+  }
+
+  // Pot capacity quick preset buttons (21 / 57 / 69 / 87)
   container.querySelectorAll('#pot-capacity-toggles .meal-toggle-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
-      plannerState.potCapacity = parseInt(e.currentTarget.dataset.val) || 69;
+      const val = parseInt(e.currentTarget.dataset.val, 10) || 87;
+      plannerState.potCapacity = Math.max(21, Math.min(87, val));
       renderMealRecipePlannerTab();
     });
   });
@@ -1421,6 +1621,7 @@ function bindEvents(container, currentRoster) {
     pill.addEventListener('click', (e) => {
       const val = e.currentTarget.dataset.val;
       plannerState.filterTypeOrIsland = (plannerState.filterTypeOrIsland === val && val !== 'ALL') ? 'ALL' : val;
+      invalidateYieldCache();
       renderMealRecipePlannerTab();
     });
   });
@@ -1494,47 +1695,89 @@ function bindEvents(container, currentRoster) {
     });
   }
 
-  // Pin button -> open pin modal
+  // Pin button -> open pin modal (stays open while toggling)
   const pinBtn = container.querySelector('#meal-pin-btn');
   const pinModal = container.querySelector('#meal-pin-modal');
   if (pinBtn && pinModal) {
-    pinBtn.addEventListener('click', () => { pinModal.style.display = 'flex'; });
-    container.querySelector('#close-pin-modal')?.addEventListener('click', () => { pinModal.style.display = 'none'; });
-    pinModal.addEventListener('click', (e) => { if (e.target === pinModal) pinModal.style.display = 'none'; });
+    pinBtn.addEventListener('click', () => {
+      activeOpenModal = 'pin';
+      lastModalScrollTop = 0;
+      pinModal.style.display = 'flex';
+    });
+    const closePin = () => {
+      activeOpenModal = null;
+      lastModalScrollTop = 0;
+      pinModal.style.display = 'none';
+    };
+    container.querySelector('#close-pin-modal')?.addEventListener('click', closePin);
+    container.querySelector('#done-pin-modal')?.addEventListener('click', closePin);
+    pinModal.addEventListener('click', (e) => { if (e.target === pinModal) closePin(); });
 
     pinModal.querySelectorAll('.modal-mon-item').forEach(item => {
       item.addEventListener('click', () => {
         const id = item.dataset.id;
+        const gridEl = pinModal.querySelector('.meal-modal-grid');
+        lastModalScrollTop = gridEl ? gridEl.scrollTop : 0;
         if (plannerState.pinnedMonIds.includes(id)) {
           plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
         } else {
           if (plannerState.pinnedMonIds.length >= 2) {
-            alert('You can pin a maximum of 2 required Pokémon.');
+            if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+              window.showAppToast('You can pin a maximum of 2 required Pokémon.', 'error');
+            } else {
+              alert('You can pin a maximum of 2 required Pokémon.');
+            }
+            return;
+          }
+          // Enforce 1-Special-Pokemon-per-team rule (with Latios + Latias Eon Duo exception)
+          const nextPinnedIds = [...plannerState.pinnedMonIds, id];
+          const nextPinnedMons = currentRoster.filter(m => nextPinnedIds.includes(String(m.id)));
+          const sFlags = nextPinnedMons.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
+          if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, 0, 0, 0)) {
+            if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+              window.showAppToast('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).', 'error');
+            } else {
+              alert('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).');
+            }
             return;
           }
           plannerState.pinnedMonIds.push(id);
         }
+        activeOpenModal = 'pin';
         renderMealRecipePlannerTab();
       });
     });
   }
 
-  // Exclude button -> open exclude modal
+  // Exclude button -> open exclude modal (stays open while toggling multiple Pokémon)
   const excludeBtn = container.querySelector('#meal-exclude-btn');
   const excludeModal = container.querySelector('#meal-exclude-modal');
   if (excludeBtn && excludeModal) {
-    excludeBtn.addEventListener('click', () => { excludeModal.style.display = 'flex'; });
-    container.querySelector('#close-exclude-modal')?.addEventListener('click', () => { excludeModal.style.display = 'none'; });
-    excludeModal.addEventListener('click', (e) => { if (e.target === excludeModal) excludeModal.style.display = 'none'; });
+    excludeBtn.addEventListener('click', () => {
+      activeOpenModal = 'exclude';
+      lastModalScrollTop = 0;
+      excludeModal.style.display = 'flex';
+    });
+    const closeExclude = () => {
+      activeOpenModal = null;
+      lastModalScrollTop = 0;
+      excludeModal.style.display = 'none';
+    };
+    container.querySelector('#close-exclude-modal')?.addEventListener('click', closeExclude);
+    container.querySelector('#done-exclude-modal')?.addEventListener('click', closeExclude);
+    excludeModal.addEventListener('click', (e) => { if (e.target === excludeModal) closeExclude(); });
 
     excludeModal.querySelectorAll('.modal-mon-item').forEach(item => {
       item.addEventListener('click', () => {
         const id = item.dataset.id;
+        const gridEl = excludeModal.querySelector('.meal-modal-grid');
+        lastModalScrollTop = gridEl ? gridEl.scrollTop : 0;
         if (plannerState.excludedMonIds.includes(id)) {
           plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== id);
         } else {
           plannerState.excludedMonIds.push(id);
         }
+        activeOpenModal = 'exclude';
         renderMealRecipePlannerTab();
       });
     });
