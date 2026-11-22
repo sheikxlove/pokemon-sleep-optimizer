@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=106" />
+  <link rel="stylesheet" href="styles.css?v=107" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=106"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=106"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=106"></script>
+  <script type="module" src="src/icons.js?v=107"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=107"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=107"></script>
 </head>
 
 <body>
@@ -2362,10 +2362,13 @@
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="primary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
+            <button type="button" id="sync-pull-btn" class="primary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
               onclick="window.handleServerSyncNow('pull')">Pull from Server</button>
-            <button type="button" class="secondary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
+            <button type="button" id="sync-push-btn" class="secondary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
               onclick="window.handleServerSyncNow('push')">Push to Server</button>
+          </div>
+          <div id="sync-feedback-msg"
+            style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; font-size:0.82rem; font-weight:700; text-align:center;">
           </div>
         </div>
 
@@ -2389,10 +2392,6 @@
           </div>
           <input type="file" id="import-sync-file-input" accept=".json,application/json" style="display:none;"
             onchange="window.importSyncBackupFile(event)" />
-        </div>
-
-        <div id="sync-feedback-msg"
-          style="display:none; padding:10px 12px; border-radius:8px; font-size:0.82rem; font-weight:700; text-align:center;">
         </div>
       </div>
     </div>
@@ -2609,9 +2608,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=106"></script>
-  <script src="candies.js?v=106"></script>
-  <script type="module" src="src/main.js?v=106"></script>
+  <script src="recipes.js?v=107"></script>
+  <script src="candies.js?v=107"></script>
+  <script type="module" src="src/main.js?v=107"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

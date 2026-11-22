@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=106';
+} from './comparison.js?v=107';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=106';
+} from './state.js?v=107';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=106';
-import { renderIcon } from './icons.js?v=106';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=106';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=107';
+import { renderIcon } from './icons.js?v=107';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=107';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=106';
+} from './eventPlanner.js?v=107';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 

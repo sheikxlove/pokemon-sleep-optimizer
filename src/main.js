@@ -6,8 +6,8 @@
 import { 
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
   pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta
-} from './state.js?v=106';
-import { handleFileSelect } from './excelParser.js?v=106';
+} from './state.js?v=107';
+import { handleFileSelect } from './excelParser.js?v=107';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
@@ -15,16 +15,16 @@ import {
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
   initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
-} from './ui.js?v=106';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=106';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=106';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=106';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=106';
-import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=106';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=106';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=106';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=106';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=106';
+} from './ui.js?v=107';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=107';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=107';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=107';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=107';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=107';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=107';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=107';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=107';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=107';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -207,12 +207,16 @@ window.switchAccount = async function(accountName) {
 
 function showSyncFeedback(text, isError = false) {
   const box = document.getElementById('sync-feedback-msg');
-  if (!box) return;
-  box.style.display = 'block';
-  box.style.background = isError ? '#fef2f2' : '#ecfdf5';
-  box.style.color = isError ? '#dc2626' : '#059669';
-  box.style.border = `1px solid ${isError ? '#fecaca' : '#a7f3d0'}`;
-  box.textContent = text;
+  if (box) {
+    box.style.display = 'block';
+    box.style.background = isError ? '#fef2f2' : '#ecfdf5';
+    box.style.color = isError ? '#dc2626' : '#059669';
+    box.style.border = `1px solid ${isError ? '#fecaca' : '#a7f3d0'}`;
+    box.textContent = text;
+  }
+  if (typeof window.showAppToast === 'function') {
+    window.showAppToast(text, isError ? 'error' : 'success');
+  }
 }
 
 export function updateSyncStatusUI(meta = serverSyncMeta) {
@@ -270,20 +274,37 @@ window.closeSyncModal = function() {
 };
 
 window.handleServerSyncNow = async function(mode) {
-  if (mode === 'push') {
-    const ok = await pushStateToServer();
-    if (ok) {
-      showSyncFeedback('Pushed Main & F2P rosters, teams, and bonuses to local server!');
+  const pullBtn = document.getElementById('sync-pull-btn');
+  const pushBtn = document.getElementById('sync-push-btn');
+  const activeBtn = mode === 'push' ? pushBtn : pullBtn;
+  const origText = activeBtn ? activeBtn.textContent : '';
+  if (activeBtn) {
+    activeBtn.disabled = true;
+    activeBtn.textContent = mode === 'push' ? 'Pushing...' : 'Pulling...';
+  }
+  try {
+    if (mode === 'push') {
+      const ok = await pushStateToServer();
+      if (ok) {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        showSyncFeedback(`Pushed Main & F2P rosters, teams, and bonuses to local server (${timeStr})!`);
+      } else {
+        showSyncFeedback('Local Python server not reachable. Use Export/Copy Sync below!', true);
+      }
     } else {
-      showSyncFeedback('Local Python server not reachable. Use Export/Copy Sync below!', true);
+      const ok = await pullStateFromServer();
+      if (ok) {
+        await reloadAllTabsAfterStateSync();
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        showSyncFeedback(`Pulled latest rosters, teams, and island bonuses from server (${timeStr})!`);
+      } else {
+        showSyncFeedback('Local Python server not reachable. Use Import/Paste Sync below!', true);
+      }
     }
-  } else {
-    const ok = await pullStateFromServer();
-    if (ok) {
-      await reloadAllTabsAfterStateSync();
-      showSyncFeedback('Pulled latest rosters, teams, and island bonuses from server!');
-    } else {
-      showSyncFeedback('Local Python server not reachable. Use Import/Paste Sync below!', true);
+  } finally {
+    if (activeBtn) {
+      activeBtn.disabled = false;
+      activeBtn.textContent = origText;
     }
   }
 };
