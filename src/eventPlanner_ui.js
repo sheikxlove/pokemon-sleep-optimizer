@@ -31,18 +31,54 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=107';
+} from './eventPlanner.js?v=108';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=107';
-import { renderIcon } from './icons.js?v=107';
+} from './state.js?v=108';
+import { renderIcon } from './icons.js?v=108';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
 let activeMatrixRuleIdx = 0;
+let matrixDelegationBound = false;
+let pendingEventNotifyTimer = null;
+let pendingEventNotifyMeta = null;
+
+function scheduleGlobalEventNotify(meta = {}) {
+  pendingEventNotifyMeta = { ...(pendingEventNotifyMeta || {}), ...meta };
+  if (pendingEventNotifyTimer !== null) {
+    clearTimeout(pendingEventNotifyTimer);
+  }
+  pendingEventNotifyTimer = setTimeout(() => {
+    pendingEventNotifyTimer = null;
+    const finalMeta = pendingEventNotifyMeta || {};
+    pendingEventNotifyMeta = null;
+    notifyGlobalEventChanges(finalMeta);
+  }, 40);
+}
+
+function commitEventConfigUpdate(cfg, meta = {}, reRenderModal = true) {
+  setGlobalEventConfig(cfg, { silent: true });
+  if (reRenderModal) {
+    renderModalBody();
+  }
+  renderHeaderEventButton();
+  renderAllEventStatusBanners();
+  scheduleGlobalEventNotify({ reason: 'config', ...meta });
+}
+
+function commitTabScopeUpdate(tabKey, enabled, meta = {}, reRenderModal = false) {
+  setTabEventEnabled(tabKey, enabled, { silent: true });
+  if (reRenderModal) {
+    renderModalBody();
+  }
+  renderHeaderEventButton();
+  renderAllEventStatusBanners();
+  scheduleGlobalEventNotify({ reason: 'tabToggle', tabKey, enabled: !!enabled, ...meta });
+}
 
 export const TAB_LABELS = {
   dashboard: 'Visual Dashboard',
@@ -73,9 +109,7 @@ export function initGlobalEventPlannerUI() {
   window.openEventPlannerModal = openEventPlannerModal;
   window.closeEventPlannerModal = closeEventPlannerModal;
   window.setTabEventEnabled = (tabKey, enabled) => {
-    setTabEventEnabled(tabKey, enabled);
-    renderAllEventStatusBanners();
-    notifyGlobalEventChanges({ source: 'tabToggle', tabKey });
+    commitTabScopeUpdate(tabKey, enabled, { source: 'tabToggle' }, false);
   };
   window.toggleTabEvent = (tabKey) => {
     const cur = isTabEventEnabled(tabKey);
@@ -334,9 +368,7 @@ function renderModalBody() {
     resetBtn.style.display = isEventActive(cfg) ? 'inline-flex' : 'none';
     resetBtn.onclick = () => {
       const standardCfg = createDefaultEventConfig();
-      setGlobalEventConfig(standardCfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'reset' });
+      commitEventConfigUpdate(standardCfg, { source: 'reset' }, true);
     };
   }
 
@@ -361,15 +393,11 @@ function renderModalBody() {
 
   window.toggleTabEventScope = (tabKey) => {
     const cur = isTabEventEnabled(tabKey);
-    setTabEventEnabled(tabKey, !cur);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'scopeToggle', tabKey });
+    commitTabScopeUpdate(tabKey, !cur, { source: 'scopeToggle' }, true);
   };
 
   window.handleScopeCheckboxChange = (tabKey, checked) => {
-    setTabEventEnabled(tabKey, checked);
-    renderModalBody();
-    notifyGlobalEventChanges({ source: 'scopeToggle', tabKey });
+    commitTabScopeUpdate(tabKey, checked, { source: 'scopeToggle' }, true);
   };
 
   // 5. Render RaenonX-Style Event Bonus Matrix
@@ -386,10 +414,8 @@ function renderModalBody() {
       if (!name) return;
       const saved = saveCustomEventPreset(name, cfg);
       cfg.presetId = `saved:${saved.id}`;
-      setGlobalEventConfig(cfg);
       presetNameInput.value = '';
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'savePreset' });
+      commitEventConfigUpdate(cfg, { source: 'savePreset' }, true);
     };
   }
 
@@ -400,9 +426,7 @@ function renderModalBody() {
       const cleanId = cfg.presetId.slice('saved:'.length);
       deleteCustomEventPreset(cleanId);
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'deletePreset' });
+      commitEventConfigUpdate(cfg, { source: 'deletePreset' }, true);
     };
   }
 }
@@ -414,9 +438,7 @@ function handlePresetSelection(presetId) {
   const currentCfg = getGlobalEventConfig();
   const nextCfg = buildPresetEventConfig(presetId, currentCfg, loadSavedEventPresets());
   activeMatrixRuleIdx = 0;
-  setGlobalEventConfig(nextCfg);
-  renderModalBody();
-  notifyGlobalEventChanges({ source: 'presetSelect', presetId });
+  commitEventConfigUpdate(nextCfg, { source: 'presetSelect', presetId }, true);
 }
 
 function ensureEditableRule(cfg) {
@@ -563,6 +585,7 @@ function renderRaenonXEventMatrix(cfg) {
     ? ((ov.expertMainBerry ? 1 : 0) + (ov.expertSubBerries?.length || 0))
     : (ov.pinnedBerries?.length || 0);
 
+  const prevScrollTop = container.scrollTop;
   container.innerHTML = `
     <!-- Target Scope Row -->
     <div class="rx-event-row target-row">
@@ -790,56 +813,70 @@ function renderRaenonXEventMatrix(cfg) {
     </div>
   `;
 
-  // Wire all interactive matrix controls
-  container.querySelectorAll('[data-action="rule-num"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+  container.scrollTop = prevScrollTop;
+  bindMatrixDelegationOnce(container);
+}
+
+function bindMatrixDelegationOnce(container) {
+  if (!container || matrixDelegationBound) return;
+  matrixDelegationBound = true;
+
+  container.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || !container.contains(btn)) return;
+
+    const cfg = getGlobalEventConfig();
+
+    if (btn.id === 'rx-add-rule-tab-btn') {
+      ensureEditableRule(cfg);
+      cfg.rules.push(createEmptyRule({ targetMode: 'berry_type', berries: ['Leppa'], extraIngDrop: 1 }));
+      activeMatrixRuleIdx = cfg.rules.length - 1;
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'addRule' }, true);
+      return;
+    }
+
+    if (btn.id === 'rx-del-rule-tab-btn') {
+      if (Array.isArray(cfg.rules) && cfg.rules.length > 1) {
+        cfg.rules.splice(activeMatrixRuleIdx, 1);
+        activeMatrixRuleIdx = Math.max(0, activeMatrixRuleIdx - 1);
+        cfg.presetId = 'custom';
+        commitEventConfigUpdate(cfg, { source: 'deleteRule' }, true);
+      }
+      return;
+    }
+
+    if (btn.dataset.ruleTab !== undefined) {
+      activeMatrixRuleIdx = Number(btn.dataset.ruleTab) || 0;
+      renderModalBody();
+      return;
+    }
+
+    const action = btn.dataset.action;
+    if (!action) return;
+
+    if (action === 'rule-num') {
       const r = ensureEditableRule(cfg);
       const field = btn.dataset.field;
-      const val = Number(btn.dataset.val);
-      r[field] = val;
+      r[field] = Number(btn.dataset.val);
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: field });
-    });
-  });
-
-  container.querySelectorAll('[data-action="rule-str"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'rule-str') {
       const r = ensureEditableRule(cfg);
       const field = btn.dataset.field;
       r[field] = btn.dataset.val;
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: field });
-    });
-  });
-
-  container.querySelectorAll('[data-action="cook-num"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'cook-num') {
       const field = btn.dataset.field;
-      const val = Number(btn.dataset.val);
-      cfg.cooking[field] = val;
+      cfg.cooking[field] = Number(btn.dataset.val);
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: field });
-    });
-  });
-
-  container.querySelectorAll('[data-action="meal-energy"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'meal-energy') {
       cfg.cooking.bonusMealEnergy = btn.dataset.val === '1';
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'bonusMealEnergy' });
-    });
-  });
-
-  container.querySelectorAll('[data-action="target-mode"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'bonusMealEnergy' }, true);
+    } else if (action === 'target-mode') {
       const r = ensureEditableRule(cfg);
       const mode = btn.dataset.val;
       r.targetMode = mode;
@@ -851,14 +888,8 @@ function renderRaenonXEventMatrix(cfg) {
         r.skillEffects = ['ingredients'];
       }
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'targetMode' });
-    });
-  });
-
-  container.querySelectorAll('[data-action="toggle-rule-berry"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'targetMode' }, true);
+    } else if (action === 'toggle-rule-berry') {
       const r = ensureEditableRule(cfg);
       const berry = btn.dataset.val;
       const list = [...(r.berries || [])];
@@ -867,14 +898,8 @@ function renderRaenonXEventMatrix(cfg) {
       else list.push(berry);
       r.berries = list;
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'toggleRuleBerry' });
-    });
-  });
-
-  container.querySelectorAll('[data-action="toggle-rule-spec"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'toggleRuleBerry' }, true);
+    } else if (action === 'toggle-rule-spec') {
       const r = ensureEditableRule(cfg);
       const sp = btn.dataset.val;
       const list = [...(r.specialties || [])];
@@ -883,14 +908,8 @@ function renderRaenonXEventMatrix(cfg) {
       else list.push(sp);
       r.specialties = list;
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'toggleRuleSpec' });
-    });
-  });
-
-  container.querySelectorAll('[data-action="toggle-rule-eff"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'toggleRuleSpec' }, true);
+    } else if (action === 'toggle-rule-eff') {
       const r = ensureEditableRule(cfg);
       const eff = btn.dataset.val;
       const list = [...(r.skillEffects || [])];
@@ -899,39 +918,16 @@ function renderRaenonXEventMatrix(cfg) {
       else list.push(eff);
       r.skillEffects = list;
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'toggleRuleEff' });
-    });
-  });
-
-  container.querySelectorAll('[data-action="event-berry-mode"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'toggleRuleEff' }, true);
+    } else if (action === 'event-berry-mode') {
       const isCustom = btn.dataset.val === 'custom';
       cfg.berryOverride.enabled = isCustom;
       if (isCustom && (!cfg.berryOverride.pinnedBerries || cfg.berryOverride.pinnedBerries.length === 0) && !cfg.berryOverride.expertMainBerry) {
         cfg.berryOverride.pinnedBerries = ['Leppa'];
       }
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'eventBerryMode' });
-    });
-  });
-
-  const expertChk = container.querySelector('#rx-expert-berry-toggle');
-  if (expertChk) {
-    expertChk.addEventListener('change', (e) => {
-      cfg.berryOverride.useExpertSlots = !!e.target.checked;
-      cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'expertBerryToggle' });
-    });
-  }
-
-  container.querySelectorAll('[data-action="toggle-pin-berry"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+      commitEventConfigUpdate(cfg, { source: 'eventBerryMode' }, true);
+    } else if (action === 'toggle-pin-berry') {
       const berry = btn.dataset.val;
       const bOv = cfg.berryOverride;
       bOv.enabled = true;
@@ -958,56 +954,25 @@ function renderRaenonXEventMatrix(cfg) {
         bOv.pinnedBerries = list;
       }
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'togglePinnedBerry' });
-    });
+      commitEventConfigUpdate(cfg, { source: 'togglePinnedBerry' }, true);
+    }
   });
 
-  const basePotInput = container.querySelector('#modal-base-pot-input');
-  if (basePotInput) {
-    basePotInput.addEventListener('change', (e) => {
-      const clamped = Math.max(21, Math.min(87, Number(e.target.value) || 87));
+  container.addEventListener('change', (e) => {
+    const target = e.target;
+    if (!target || !container.contains(target)) return;
+    const cfg = getGlobalEventConfig();
+
+    if (target.id === 'rx-expert-berry-toggle') {
+      cfg.berryOverride.useExpertSlots = !!target.checked;
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'expertBerryToggle' }, true);
+    } else if (target.id === 'modal-base-pot-input') {
+      const clamped = Math.max(21, Math.min(87, Number(target.value) || 87));
       cfg.cooking.basePotSize = clamped;
-      e.target.value = clamped;
+      target.value = clamped;
       cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'basePotSize' });
-    });
-  }
-
-  container.querySelectorAll('[data-rule-tab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeMatrixRuleIdx = Number(btn.dataset.ruleTab) || 0;
-      renderModalBody();
-    });
+      commitEventConfigUpdate(cfg, { source: 'basePotSize' }, true);
+    }
   });
-
-  const addRuleBtn = container.querySelector('#rx-add-rule-tab-btn');
-  if (addRuleBtn) {
-    addRuleBtn.addEventListener('click', () => {
-      ensureEditableRule(cfg);
-      cfg.rules.push(createEmptyRule({ targetMode: 'berry_type', berries: ['Leppa'], extraIngDrop: 1 }));
-      activeMatrixRuleIdx = cfg.rules.length - 1;
-      cfg.presetId = 'custom';
-      setGlobalEventConfig(cfg);
-      renderModalBody();
-      notifyGlobalEventChanges({ source: 'addRule' });
-    });
-  }
-
-  const delRuleBtn = container.querySelector('#rx-del-rule-tab-btn');
-  if (delRuleBtn) {
-    delRuleBtn.addEventListener('click', () => {
-      if (Array.isArray(cfg.rules) && cfg.rules.length > 1) {
-        cfg.rules.splice(activeMatrixRuleIdx, 1);
-        activeMatrixRuleIdx = Math.max(0, activeMatrixRuleIdx - 1);
-        cfg.presetId = 'custom';
-        setGlobalEventConfig(cfg);
-        renderModalBody();
-        notifyGlobalEventChanges({ source: 'deleteRule' });
-      }
-    });
-  }
 }

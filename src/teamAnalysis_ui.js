@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=107';
+import { simulateTeam } from './teamAnalysis.js?v=108';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=107';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=107';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=107';
-import { renderIcon } from './icons.js?v=107';
-import { calcProduction } from './calculator.js?v=107';
+} from './state.js?v=108';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=108';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=108';
+import { renderIcon } from './icons.js?v=108';
+import { calcProduction } from './calculator.js?v=108';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=107';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=107';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=107';
+} from './eventPlanner.js?v=108';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=108';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=108';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=107';
+} from './rosterFilters.js?v=108';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -741,7 +741,6 @@ export function initTeamAnalysisTab() {
   subscribeGlobalEventChanges((nextCfg) => {
     teamState.eventConfig = normalizeEventConfig(nextCfg);
     renderEventPlannerUI();
-    renderTeamAnalysisTab();
     const modal = document.getElementById('team-picker-modal');
     if (modal && modal.style.display !== 'none') {
       updatePickerContextHeader();
