@@ -20,22 +20,22 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=108';
-import { getBerryStrength } from './berryData.js?v=108';
+} from './calculator.js?v=109';
+import { getBerryStrength } from './berryData.js?v=109';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
   getMewBaseSkillRate
-} from './pokemonData.js?v=108';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=108';
+} from './pokemonData.js?v=109';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=109';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=108';
-import { getVal } from './excelParser.js?v=108';
+} from './eventPlanner.js?v=109';
+import { getVal } from './excelParser.js?v=109';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -444,9 +444,10 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
 
     const monEvent = evaluateMonEventModifiers(stats, eventConfig, species);
 
+    const isExpertFav = isMainFav || isSubFav || isFavorite;
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;
     if (isExpertMode && expertSettings) {
-      if (isMainFav && (expertSettings.bonus === 'berry' || expertSettings.pinMain24x)) {
+      if (isExpertFav && expertSettings.bonus === 'berry') {
         berryStrengthMult = 2.4;
       } else if (isMainFav || isSubFav) {
         berryStrengthMult = 2.0;

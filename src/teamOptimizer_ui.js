@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=108';
+} from './teamOptimizer.js?v=109';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,13 +19,13 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=108';
+} from './weeklyOptimizer.js?v=109';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=108';
+} from './excelParser.js?v=109';
 import {
   ISLAND_DB,
   currentIsland,
@@ -37,21 +37,21 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=108';
-import { getPokemonStats } from './pokemonData.js?v=108';
-import { renderIcon } from './icons.js?v=108';
-import { escapeHtml, recipeSlugify } from './ui.js?v=108';
+} from './state.js?v=109';
+import { getPokemonStats } from './pokemonData.js?v=109';
+import { renderIcon } from './icons.js?v=109';
+import { escapeHtml, recipeSlugify } from './ui.js?v=109';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=108';
-import { simulateTeam } from './teamAnalysis.js?v=108';
+} from './teamAnalysis_ui.js?v=109';
+import { simulateTeam } from './teamAnalysis.js?v=109';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=108';
+} from './eventPlanner.js?v=109';
 
 // Local UI state for Optimizer (Static + Weekly Swap Planner)
 let optState = {
@@ -175,7 +175,7 @@ function renderExpertStatusText(ctx) {
     : 'Expert mode: main favorite +10% speed &amp; +1 skill level, non-favorites -15% speed';
   const bonus = optState.expertBonus || 'none';
   const parts = [];
-  if (bonus === 'berry') parts.push(`Berry <b>&times;2.4</b> on main fav ${main} &bull; subs &times;2.0`);
+  if (bonus === 'berry') parts.push(`Berry <b>&times;2.4</b> on all 3 fav berries (main ${main} + subs)`);
   else if (bonus === 'ingredient') parts.push('Ingredient <b>+1</b> (<b>+2</b> specialists) on favorite-berry Pok&eacute;mon');
   else if (bonus === 'skill') parts.push('Skill trigger <b>&times;1.25</b> on favorite-berry Pok&eacute;mon');
   else parts.push(`No weekly bonus &bull; main fav ${main} &times;2.0`);
@@ -387,7 +387,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
     const mainSpd = isCyan ? '+20%' : '+10%';
     const offSpd = isCyan ? '-35%' : '-15%';
     const bonusDesc = bonus === 'berry'
-      ? `Main Berry 2.4x (${mainB})`
+      ? `All Fav Berries 2.4x (Main: ${mainB})`
       : (bonus === 'ingredient'
         ? 'Fav Ing +1/+1.5 (+2 Specialists)'
         : (bonus === 'skill' ? 'Fav Skill Trigger 1.25x' : 'Standard 2.0x Main/Sub Berries'));

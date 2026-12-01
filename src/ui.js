@@ -63,21 +63,21 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=108';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=108';
+} from './state.js?v=109';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=109';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=108';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=108";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=108";
-import { renderIcon } from './icons.js?v=108';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=108';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=108';
-import { renderComparisonTab } from './comparison_ui.js?v=108';
-import { renderPokedexTab } from './pokedex_ui.js?v=108';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=108';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=108';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=108';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=108';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=109';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=109";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=109";
+import { renderIcon } from './icons.js?v=109';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=109';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=109';
+import { renderComparisonTab } from './comparison_ui.js?v=109';
+import { renderPokedexTab } from './pokedex_ui.js?v=109';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=109';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=109';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=109';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=109';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +87,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=108';
+} from './rosterFilters.js?v=109';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -525,7 +525,7 @@ const ISLAND_SHORT_NAMES = {
 function buildIslandBerryPillsHtml(favBerries, expertSettings) {
   const isExpert = !!(expertSettings && (expertSettings.useExpertSlots || expertSettings.isExpertMode));
   const bType = (expertSettings && (expertSettings.expertWeeklyBonus || expertSettings.bonus)) || expertWeeklyBonus;
-  const isBerryBonus = bType === 'berry' || !!(expertSettings && expertSettings.pinMain24x);
+  const isBerryBonus = isExpert && bType === 'berry';
   let html = '';
   (favBerries || []).forEach(b => {
     let roleClass = '';
@@ -536,7 +536,7 @@ function buildIslandBerryPillsHtml(favBerries, expertSettings) {
         roleText = isBerryBonus ? `${b} (Main 2.4x)` : `${b} (Main 2.0x)`;
       } else if (expertSettings.expertSubBerries && expertSettings.expertSubBerries.includes(b)) {
         roleClass = 'sub-fav';
-        roleText = b;
+        roleText = isBerryBonus ? `${b} (2.4x)` : b;
       }
     }
     html += `
@@ -2529,6 +2529,7 @@ export function renderRosterTable(data) {
     const berryName = row.stats ? row.stats.berry : '';
     const isFavorite = row.isFavoriteBerry || dashCtx.favBerries.includes(berryName);
     const isMainFav = row.isMainFavBerry || (dashCtx.expertSettings?.useExpertSlots && dashCtx.expertSettings?.expertMainBerry === berryName);
+    const isBerry24x = !!(isFavorite && dashCtx.expertSettings && (dashCtx.expertSettings.isExpertMode || dashCtx.expertSettings.useExpertSlots) && dashCtx.expertSettings.bonus === 'berry');
     const highlightStyle = isFavorite
       ? (isMainFav ? `box-shadow: 0 0 0 2px #d97706, 0 0 8px #f59e0b; border-radius:50%; background:#fffbeb;` : `box-shadow: 0 0 0 2px #fbbf24, 0 0 8px #f59e0b; border-radius:50%; background:#fffbeb;`)
       : ``;
@@ -2992,7 +2993,7 @@ export function renderRosterTable(data) {
             <div class="mob-mid-header">
               <img src="assets/berries/${slugify(berryName)}.png" class="w-[22px] h-[22px] inline object-contain" alt="${escapeHtml(berryName)}" onerror="this.onerror=null; this.src='assets/berries/sitrus.png'" />
               <strong>${row.calcBerries > 0 ? row.calcBerries.toFixed(1) : '0.0'}/d</strong>
-              ${isFavorite ? `<span class="mob-fav-mini" title="${isMainFav ? '2.4x Main Fav Berry' : 'Favorite Berry'}">${isMainFav ? '2.4x' : 'Fav'}</span>` : ''}
+              ${isFavorite ? `<span class="mob-fav-mini" title="${isBerry24x ? (isMainFav ? '2.4x Main Fav Berry' : '2.4x Sub Fav Berry') : (isMainFav ? '2.0x Main Fav Berry' : 'Favorite Berry')}">${isBerry24x ? '2.4x' : 'Fav'}</span>` : ''}
             </div>
             <div class="mob-mid-val-row">
               <strong class="mob-mid-sub" style="color:#16a34a;">+${Math.floor(row.dailyBerryStr).toLocaleString()} Str</strong>${mobDeltaBerryStrHtml}

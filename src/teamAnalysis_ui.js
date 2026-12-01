@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=108';
+import { simulateTeam } from './teamAnalysis.js?v=109';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=108';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=108';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=108';
-import { renderIcon } from './icons.js?v=108';
-import { calcProduction } from './calculator.js?v=108';
+} from './state.js?v=109';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=109';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=109';
+import { renderIcon } from './icons.js?v=109';
+import { calcProduction } from './calculator.js?v=109';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=108';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=108';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=108';
+} from './eventPlanner.js?v=109';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=109';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=109';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=108';
+} from './rosterFilters.js?v=109';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2152,8 +2152,10 @@ function updatePickerContextHeader() {
   if (ctxSpan) {
     const berryIcons = favBerries.length > 0
       ? favBerries.map(b => {
-        const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
-        return `<span style="display:inline-flex;align-items:center;gap:2px;" title="${b} (${isMain24 ? '2.4x Main' : '2.0x Fav'})"><img src="assets/items/${slugify(b)}berry.png" style="width:14px;height:14px;vertical-align:middle;"></span>`;
+        const isMain = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.mainBerry === b);
+        const is24x = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
+        const multLbl = is24x ? (isMain ? '2.4x Main' : '2.4x Sub') : (isMain ? '2.0x Main' : '2.0x Fav');
+        return `<span style="display:inline-flex;align-items:center;gap:2px;" title="${b} (${multLbl})"><img src="assets/items/${slugify(b)}berry.png" style="width:14px;height:14px;vertical-align:middle;"></span>`;
       }).join(' ')
       : '<span style="color:#94a3b8;">None pinned</span>';
     ctxSpan.innerHTML = `${renderIcon('mapPin', { size: 13, className: 'w-3.5 h-3.5 icon-emerald' })} ${teamState.island} (+${teamState.areaBonus}% Bonus) &bull; Fav: ${berryIcons}`;
@@ -2306,7 +2308,7 @@ function renderPickerMonGrid() {
     );
 
     const isFav = favBerries.includes(stats.berry);
-    const isMain24x = !!(isFav && expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === stats.berry);
+    const isMain24x = !!(isFav && expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
     const totalDailyIng = Object.values(prod.ingYields || {}).reduce((a, b) => a + b, 0);
     const matchesMeal = hasMealFilterBoost && (
       Boolean(activeMealIngredients[ingA]) ||
@@ -2762,8 +2764,10 @@ export function renderTeamAnalysisTab() {
   if (berriesSlot) {
     berriesSlot.innerHTML = favBerries.length > 0
       ? favBerries.map(b => {
-        const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
-        return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} Berry (${isMain24 ? '2.4x Main Fav' : '2.0x Fav'})">${isMain24 ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:20px; height:20px; vertical-align:middle;"></span>`;
+        const isMain = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.mainBerry === b);
+        const is24x = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
+        const multLbl = is24x ? (isMain ? '2.4x Main Fav' : '2.4x Sub Fav') : (isMain ? '2.0x Main Fav' : '2.0x Fav');
+        return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} Berry (${multLbl})">${isMain ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:20px; height:20px; vertical-align:middle;"></span>`;
       }).join(' ')
       : `<span style="font-size:0.72rem; color:#94a3b8;">None</span>`;
   }

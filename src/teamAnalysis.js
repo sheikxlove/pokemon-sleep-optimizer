@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=108';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=108';
-import { getBerryStrength } from './berryData.js?v=108';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=108';
-import { renderIcon } from './icons.js?v=108';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=108';
+} from './calculator.js?v=109';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=109';
+import { getBerryStrength } from './berryData.js?v=109';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=109';
+import { renderIcon } from './icons.js?v=109';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=109';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=108';
+} from './eventPlanner.js?v=109';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -729,9 +729,10 @@ export function simulateTeam(teamSlots, options = {}) {
     const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) && (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
     const isFavorite = favoriteBerries.includes(berryName);
 
+    const isExpertFav = isMainFav || isSubFav || isFavorite;
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;
     if (isExpertMode && expertSettings) {
-      if (isMainFav && (expertSettings.bonus === 'berry' || expertSettings.pinMain24x)) {
+      if (isExpertFav && expertSettings.bonus === 'berry') {
         berryStrengthMult = 2.4;
       } else if (isMainFav || isSubFav) {
         berryStrengthMult = 2.0;

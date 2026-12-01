@@ -13,7 +13,7 @@ Any gameplay mechanic change MUST be applied in lockstep across all three simula
 ## 2. Islands, Area Bonus & Expert Mode Invariants
 - **Area Bonus Cap**: Multiplies Berry, Cooking/Meal, and Direct Skill Strength by `1 + AreaBonus / 100`. Maximum Area Bonus cap is **95% (`1.95x`)**.
 - **Favored Berries**: `2.0x` Berry Strength on standard islands (`3` fixed berries on Cyan Beach, Taupe Hollow, Snowdrop Tundra, Lapis Lakeside, Old Gold Power Plant, Amber Canyon; `3` random on Greengrass Isle).
-- **Expert Mode (`Greengrass Expert`, `Cyan Expert`)**: `1` Main Favored Berry + `2` Sub Favored Berries (`2.0x` base, or `2.4x` on Main Favored Berry when weekly Expert bonus is `berry`). Main Favored gets `+10%` speed (`+20%` on Cyan Expert) and `+1` Main Skill Level; Non-Favored gets `-15%` speed (`-35%` on Cyan Expert).
+- **Expert Mode (`Greengrass Expert`, `Cyan Expert`)**: `1` Main Favored Berry + `2` Sub Favored Berries (`2.0x` base; **`2.4x` on all 3 favored berries** exclusively when in Expert Mode and the weekly Expert bonus is `berry`; standard islands are always `2.0x`). Main Favored gets `+10%` speed (`+20%` on Cyan Expert) and `+1` Main Skill Level; Non-Favored gets `-15%` speed (`-35%` on Cyan Expert).
 
 ## 3. Energy Decay, Speed Brackets, ERB & Meal Recovery Invariants
 - **Natural Energy Decay**: `-1` Energy per `10` minutes (`-96` over `16` waking hours; `-144` over `24` hours). Maximum Energy cap is **150%**.

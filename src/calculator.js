@@ -73,16 +73,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=108';
-import { renderIcon } from './icons.js?v=108';
-import { getBerryStrength } from './berryData.js?v=108';
+} from './pokemonData.js?v=109';
+import { renderIcon } from './icons.js?v=109';
+import { getBerryStrength } from './berryData.js?v=109';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=108';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=108';
+} from './eventPlanner.js?v=109';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=109';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -272,9 +272,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) && (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
   const isFavorite = Array.isArray(activeFavoriteBerries) ? activeFavoriteBerries.includes(berryName) : false;
   
+  const isExpertFav = isMainFav || isSubFav || isFavorite;
   let berryStrengthMult = isFavorite ? 2.0 : 1.0;
   if (isExpertMode && expertSettings) {
-    if (isMainFav && (expertSettings.bonus === 'berry' || expertSettings.pinMain24x)) {
+    if (isExpertFav && expertSettings.bonus === 'berry') {
       berryStrengthMult = 2.4;
     } else if (isMainFav || isSubFav) {
       berryStrengthMult = 2.0;

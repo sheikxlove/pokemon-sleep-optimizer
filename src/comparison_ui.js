@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=108';
+} from './comparison.js?v=109';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=108';
+} from './state.js?v=109';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=108';
-import { renderIcon } from './icons.js?v=108';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=108';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=109';
+import { renderIcon } from './icons.js?v=109';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=109';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=108';
+} from './eventPlanner.js?v=109';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 
@@ -625,8 +625,10 @@ export function renderComparisonTab() {
         const { favBerries, expertSettings } = analysis.baselineEnv;
         favPreview.innerHTML = favBerries.length > 0
             ? favBerries.map(b => {
-                const isMain24 = expertSettings && expertSettings.pinMain24x && expertSettings.mainBerry === b;
-                return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} (${isMain24 ? '2.4x Main' : '2.0x Fav'})">${isMain24 ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:19px;height:19px;vertical-align:middle;"></span>`;
+                const isMain = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.mainBerry === b);
+                const is24x = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
+                const multLbl = is24x ? (isMain ? '2.4x Main' : '2.4x Sub') : (isMain ? '2.0x Main' : '2.0x Fav');
+                return `<span style="display:inline-flex;align-items:center;gap:1px;" title="${b} (${multLbl})">${isMain ? '<span style="font-size:0.68rem;">Main</span>' : ''}<img src="assets/items/${slugify(b)}berry.png" style="width:19px;height:19px;vertical-align:middle;"></span>`;
             }).join(' ')
             : `<span style="font-size:0.72rem; color:#94a3b8;">None</span>`;
     }
