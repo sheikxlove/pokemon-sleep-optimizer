@@ -19185,3 +19185,272 @@ padding: 1px 5px;
     font-weight: 800;
   }
 }
+
+/* ============================================================================
+ * INTRA-DAY MULTI-SWITCH OPTIMIZER STYLES (DESKTOP + MOBILE)
+ * ============================================================================ */
+
+.intraday-summary-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.intraday-summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.intraday-summary-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.intraday-summary-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 1.35rem;
+  color: #0f172a;
+}
+
+.intraday-summary-score > span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.intraday-gain-pill {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+}
+
+.intraday-summary-metrics {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.intraday-tags-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.intraday-strategy-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+}
+
+.intraday-strategy-tag.muted {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.intraday-baseline-note {
+  font-size: 0.76rem;
+  color: #475569;
+  margin-left: auto;
+}
+
+.intraday-blocks-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intraday-block-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.intraday-block-card.sleep-block {
+  background: #f8fafc;
+  border-color: #c7d2fe;
+}
+
+.intraday-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.intraday-block-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.intraday-block-step {
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.intraday-block-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.intraday-block-str {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+.intraday-swap-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #fefce8;
+  border: 1px solid #fde047;
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.intraday-swap-banner .swap-out-tag {
+  color: #b91c1c;
+}
+
+.intraday-swap-banner .swap-in-tag {
+  color: #15803d;
+}
+
+.intraday-members-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.intraday-mon-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  min-width: 0;
+}
+
+.intraday-mon-chip.swapped-in {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.intraday-mon-sprite {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.intraday-mon-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.intraday-mon-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.intraday-mon-name .in-badge {
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.6rem;
+  padding: 1px 4px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.intraday-mon-sub {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.intraday-meals-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.intraday-meal-pill {
+  font-size: 0.76rem;
+  color: #1e293b;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.intraday-meal-meta {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .intraday-members-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .intraday-baseline-note {
+    margin-left: 0;
+    width: 100%;
+  }
+}
