@@ -2412,7 +2412,7 @@ const POKEMON_DATABASE = {
     pokedexNumber: 558,
     sleepType: "Dozing",
     specialty: "Skills",
-    berryType: "Sitrus Berry",
+    berryType: "Lum Berry",
     berryYieldCount: 1,
     helpFrequency: 3200,
     baseCarryLimit: 22,

@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=111';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=112';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -4400,7 +4400,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 558,
     "name": "Crustle",
     "specialty": "Skills",
-    "berry": "Sitrus",
+    "berry": "Lum",
     "base_freq_s": 3200,
     "base_ing_rate": 0.239,
     "base_skill_rate": 0.064,
