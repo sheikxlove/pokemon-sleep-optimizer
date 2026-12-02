@@ -9777,11 +9777,20 @@ main {
   white-space: nowrap;
 }
 
+.comp-mat-td.ceiling-cell .compact-mat-line {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
 .comp-mat-unlock-chip.ceiling-unlock-chip {
   background: #fefce8;
   border-color: #fde047;
   color: #854d0e;
-  max-width: 140px;
+  max-width: 100%;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 color: #1d4ed8;
