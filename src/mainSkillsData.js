@@ -840,13 +840,13 @@ export const MAIN_SKILLS_DATA =
         "metric_type": "strength",
         "data_classification": "Derived",
         "levels": [
-          {"level": 1, "value": 640, "raw_text": "640"},
-          {"level": 2, "value": 910, "raw_text": "910"},
-          {"level": 3, "value": 1256, "raw_text": "1,256"},
-          {"level": 4, "value": 1734, "raw_text": "1,734"},
-          {"level": 5, "value": 2394, "raw_text": "2,394"},
-          {"level": 6, "value": 3308, "raw_text": "3,308"},
-          {"level": 7, "value": 4805, "raw_text": "4,805"}
+          {"level": 1, "value": 642, "raw_text": "642"},
+          {"level": 2, "value": 913, "raw_text": "913"},
+          {"level": 3, "value": 1259, "raw_text": "1,259"},
+          {"level": 4, "value": 1739, "raw_text": "1,739"},
+          {"level": 5, "value": 2400, "raw_text": "2,400"},
+          {"level": 6, "value": 3316, "raw_text": "3,316"},
+          {"level": 7, "value": 4817, "raw_text": "4,817"}
         ]
       }
     ],

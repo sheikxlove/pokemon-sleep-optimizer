@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=107';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=113';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -382,7 +382,7 @@ export const POKEMON_BASE_STATS = {
     "berry": "Pecha",
     "base_freq_s": 2800,
     "base_ing_rate": 0.168,
-    "base_skill_rate": 0.036,
+    "base_skill_rate": 0.04,
     "base_inventory": 34,
     "sleep_type": "Snoozing",
     "pity_proc_count": 78,
@@ -929,7 +929,7 @@ export const POKEMON_BASE_STATS = {
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 2200,
-    "base_ing_rate": 0.161,
+    "base_ing_rate": 0.166,
     "base_skill_rate": 0.024,
     "base_inventory": 28,
     "sleep_type": "Dozing",
@@ -1135,11 +1135,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Greengrass Soybeans",
-          "count": 6
+          "count": 8
         },
         {
           "name": "Soft Potato",
-          "count": 7
+          "count": 6
         },
         {
           "name": "Warming Ginger",
@@ -2005,7 +2005,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Bean Sausage",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Snoozy Tomato",
@@ -2409,7 +2409,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Pure Oil",
-          "count": 1
+          "count": 2
         }
       ],
       "lvl60": [
@@ -2465,7 +2465,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Bean Sausage",
-          "count": 7
+          "count": 8
         },
         {
           "name": "Warming Ginger",
@@ -2829,7 +2829,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Greengrass Soybeans",
-          "count": 8
+          "count": 7
         },
         {
           "name": "Rousing Coffee",
@@ -2921,14 +2921,14 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Honey",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Fancy Egg",
           "count": 3
         },
         {
-          "name": "Soft Potato",
+          "name": "Moomoo Milk",
           "count": 4
         }
       ]
@@ -3056,7 +3056,7 @@ export const POKEMON_BASE_STATS = {
       "lvl30": [
         {
           "name": "Greengrass Soybeans",
-          "count": 2
+          "count": 3
         },
         {
           "name": "Fancy Egg",
@@ -3066,11 +3066,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Fancy Apple",
-          "count": 3
+          "count": 5
         },
         {
           "name": "Greengrass Soybeans",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Fancy Egg",
@@ -3086,8 +3086,8 @@ export const POKEMON_BASE_STATS = {
     "specialty": "Berries",
     "berry": "Bluk",
     "base_freq_s": 3900,
-    "base_ing_rate": 0.179,
-    "base_skill_rate": 0.033,
+    "base_ing_rate": 0.171,
+    "base_skill_rate": 0.026,
     "base_inventory": 11,
     "sleep_type": "Dozing",
     "pity_proc_count": 78,
@@ -3204,11 +3204,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Tasty Mushroom",
-          "count": 6
+          "count": 7
         },
         {
           "name": "Fancy Apple",
-          "count": 10
+          "count": 12
         },
         {
           "name": "Soothing Cacao",
@@ -3363,7 +3363,7 @@ export const POKEMON_BASE_STATS = {
     "berry": "Yache",
     "base_freq_s": 2800,
     "base_ing_rate": 0.198,
-    "base_skill_rate": 0.030,
+    "base_skill_rate": 0.03,
     "base_inventory": 19,
     "sleep_type": "Dozing",
     "pity_proc_count": 51,
@@ -3470,7 +3470,7 @@ export const POKEMON_BASE_STATS = {
       "lvl30": [
         {
           "name": "Warming Ginger",
-          "count": 2
+          "count": 3
         },
         {
           "name": "Fiery Herb",
@@ -3484,7 +3484,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Warming Ginger",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Fiery Herb",
@@ -3572,7 +3572,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Pure Oil",
-          "count": 6
+          "count": 7
         },
         {
           "name": "Rousing Coffee",
@@ -3608,7 +3608,7 @@ export const POKEMON_BASE_STATS = {
       "lvl30": [
         {
           "name": "Pure Oil",
-          "count": 2
+          "count": 3
         },
         {
           "name": "Greengrass Corn",
@@ -3618,11 +3618,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Soft Potato",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Pure Oil",
-          "count": 3
+          "count": 4
         },
         {
           "name": "Greengrass Corn",
@@ -4166,7 +4166,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Snoozy Tomato",
-          "count": 5
+          "count": 4
         },
         {
           "name": "Soothing Cacao",
@@ -4179,7 +4179,7 @@ export const POKEMON_BASE_STATS = {
     "id": 491,
     "dex": 491,
     "name": "Darkrai",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "All",
     "berry": "Wiki",
     "berry_count": 2,
@@ -4200,34 +4200,106 @@ export const POKEMON_BASE_STATS = {
     },
     "ingredients": {
       "lvl1": [
-        { "name": "Fancy Apple", "count": 2 },
-        { "name": "Fiery Herb", "count": 2 },
-        { "name": "Bean Sausage", "count": 2 },
-        { "name": "Moomoo Milk", "count": 2 },
-        { "name": "Honey", "count": 2 },
-        { "name": "Snoozy Tomato", "count": 2 },
-        { "name": "Greengrass Corn", "count": 2 },
-        { "name": "Rousing Coffee", "count": 2 }
+        {
+          "name": "Fancy Apple",
+          "count": 2
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 2
+        },
+        {
+          "name": "Honey",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 2
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        }
       ],
       "lvl30": [
-        { "name": "Fancy Apple", "count": 5 },
-        { "name": "Fiery Herb", "count": 3 },
-        { "name": "Bean Sausage", "count": 4 },
-        { "name": "Moomoo Milk", "count": 4 },
-        { "name": "Honey", "count": 4 },
-        { "name": "Snoozy Tomato", "count": 4 },
-        { "name": "Greengrass Corn", "count": 3 },
-        { "name": "Rousing Coffee", "count": 3 }
+        {
+          "name": "Fancy Apple",
+          "count": 5
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 3
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 4
+        },
+        {
+          "name": "Honey",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 3
+        }
       ],
       "lvl60": [
-        { "name": "Fancy Apple", "count": 7 },
-        { "name": "Fiery Herb", "count": 5 },
-        { "name": "Bean Sausage", "count": 6 },
-        { "name": "Moomoo Milk", "count": 6 },
-        { "name": "Honey", "count": 6 },
-        { "name": "Snoozy Tomato", "count": 6 },
-        { "name": "Greengrass Corn", "count": 4 },
-        { "name": "Rousing Coffee", "count": 4 }
+        {
+          "name": "Fancy Apple",
+          "count": 7
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 6
+        },
+        {
+          "name": "Moomoo Milk",
+          "count": 6
+        },
+        {
+          "name": "Honey",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 4
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        }
       ]
     }
   },
@@ -4272,7 +4344,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Honey",
-          "count": 4
+          "count": 3
         }
       ]
     }
@@ -4328,7 +4400,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 558,
     "name": "Crustle",
     "specialty": "Skills",
-    "berry": "Sitrus",
+    "berry": "Lum",
     "base_freq_s": 3200,
     "base_ing_rate": 0.239,
     "base_skill_rate": 0.064,
@@ -4391,26 +4463,26 @@ export const POKEMON_BASE_STATS = {
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Bean Sausage",
           "count": 2
         },
         {
-          "name": "Bean Sausage",
+          "name": "Greengrass Corn",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Fiery Herb",
-          "count": 3
-        },
-        {
-          "name": "Soft Potato",
-          "count": 3
-        },
-        {
           "name": "Bean Sausage",
           "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
         }
       ]
     }
@@ -4420,7 +4492,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 697,
     "name": "Tyrantrum",
     "specialty": "Berries",
-    "berry": "Yache",
+    "berry": "Sitrus",
     "base_freq_s": 2800,
     "base_ing_rate": 0.178,
     "base_skill_rate": 0.029,
@@ -4431,32 +4503,32 @@ export const POKEMON_BASE_STATS = {
     "ingredients": {
       "lvl1": [
         {
-          "name": "Warming Ginger",
+          "name": "Bean Sausage",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Bean Sausage",
           "count": 2
         },
         {
-          "name": "Warming Ginger",
-          "count": 2
+          "name": "Fancy Apple",
+          "count": 3
         }
       ],
       "lvl60": [
         {
           "name": "Bean Sausage",
-          "count": 3
+          "count": 4
+        },
+        {
+          "name": "Fancy Apple",
+          "count": 4
         },
         {
           "name": "Soft Potato",
           "count": 3
-        },
-        {
-          "name": "Warming Ginger",
-          "count": 4
         }
       ]
     }
@@ -4477,7 +4549,7 @@ export const POKEMON_BASE_STATS = {
     "ingredients": {
       "lvl1": [
         {
-          "name": "Fancy Egg",
+          "name": "Moomoo Milk",
           "count": 1
         }
       ],
@@ -4487,22 +4559,22 @@ export const POKEMON_BASE_STATS = {
           "count": 2
         },
         {
-          "name": "Fancy Egg",
-          "count": 2
+          "name": "Soothing Cacao",
+          "count": 1
         }
       ],
       "lvl60": [
         {
-          "name": "Soft Potato",
-          "count": 3
-        },
-        {
           "name": "Moomoo Milk",
-          "count": 3
+          "count": 4
         },
         {
-          "name": "Fancy Egg",
-          "count": 4
+          "name": "Soothing Cacao",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 3
         }
       ]
     }
@@ -4678,7 +4750,7 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Honey",
-          "count": 8
+          "count": 11
         },
         {
           "name": "Rousing Coffee",
@@ -4686,7 +4758,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Tasty Mushroom",
-          "count": 6
+          "count": 7
         }
       ]
     }
@@ -4774,11 +4846,11 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Fancy Egg",
-          "count": 10
+          "count": 9
         },
         {
           "name": "Bean Sausage",
-          "count": 8
+          "count": 10
         }
       ]
     }
@@ -4909,7 +4981,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Rousing Coffee",
-          "count": 2
+          "count": 1
         }
       ],
       "lvl60": [
@@ -5015,7 +5087,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Soft Potato",
-          "count": 6
+          "count": 7
         }
       ]
     }
@@ -5161,11 +5233,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Warming Ginger",
-          "count": 7
+          "count": 8
         },
         {
           "name": "Moomoo Milk",
-          "count": 8
+          "count": 9
         },
         {
           "name": "Soft Potato",
@@ -5247,7 +5319,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Large Leek",
-          "count": 3
+          "count": 2
         }
       ],
       "lvl60": [
@@ -5293,7 +5365,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Moomoo Milk",
-          "count": 4
+          "count": 3
         }
       ],
       "lvl60": [
@@ -5339,7 +5411,7 @@ export const POKEMON_BASE_STATS = {
         },
         {
           "name": "Bean Sausage",
-          "count": 6
+          "count": 5
         }
       ],
       "lvl60": [
@@ -5391,11 +5463,11 @@ export const POKEMON_BASE_STATS = {
       "lvl60": [
         {
           "name": "Rousing Coffee",
-          "count": 6
+          "count": 7
         },
         {
           "name": "Soft Potato",
-          "count": 10
+          "count": 9
         },
         {
           "name": "Soothing Cacao",
@@ -5546,11 +5618,11 @@ export const POKEMON_BASE_STATS = {
     "id": 150,
     "dex": 150,
     "name": "Mewtwo",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "Skills",
     "berry": "Mago",
     "base_freq_s": 2300,
-    "base_ing_rate": 0.160,
+    "base_ing_rate": 0.16,
     "base_skill_rate": 0.029,
     "base_inventory": 24,
     "sleep_type": "Snoozing",
@@ -5593,13 +5665,13 @@ export const POKEMON_BASE_STATS = {
     "id": 151,
     "dex": 151,
     "name": "Mew",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "All",
     "berry": "Mago",
     "berry_count": 2,
     "base_freq_s": 2900,
-    "base_ing_rate": 0.200,
-    "base_skill_rate": 0.040,
+    "base_ing_rate": 0.2,
+    "base_skill_rate": 0.04,
     "base_inventory": 26,
     "sleep_type": "Snoozing",
     "pity_proc_count": 49,
@@ -5617,32 +5689,98 @@ export const POKEMON_BASE_STATS = {
     },
     "ingredients": {
       "lvl1": [
-        { "name": "Large Leek", "count": 2 },
-        { "name": "Fancy Egg", "count": 2 },
-        { "name": "Fiery Herb", "count": 2 },
-        { "name": "Bean Sausage", "count": 2 },
-        { "name": "Pure Oil", "count": 2 },
-        { "name": "Greengrass Soybeans", "count": 2 },
-        { "name": "Glossy Avocado", "count": 2 }
+        {
+          "name": "Large Leek",
+          "count": 2
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 2
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 2
+        },
+        {
+          "name": "Pure Oil",
+          "count": 2
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 2
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 2
+        }
       ],
       "lvl30": [
-        { "name": "Large Leek", "count": 3 },
-        { "name": "Fancy Egg", "count": 4 },
-        { "name": "Fiery Herb", "count": 4 },
-        { "name": "Bean Sausage", "count": 4 },
-        { "name": "Pure Oil", "count": 4 },
-        { "name": "Greengrass Soybeans", "count": 5 },
-        { "name": "Glossy Avocado", "count": 3 }
+        {
+          "name": "Large Leek",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 4
+        },
+        {
+          "name": "Pure Oil",
+          "count": 4
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 5
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 3
+        }
       ],
       "lvl60": [
-        { "name": "Large Leek", "count": 4 },
-        { "name": "Fancy Egg", "count": 6 },
-        { "name": "Fiery Herb", "count": 5 },
-        { "name": "Bean Sausage", "count": 7 },
-        { "name": "Pure Oil", "count": 6 },
-        { "name": "Greengrass Soybeans", "count": 7 },
-        { "name": "Glossy Avocado", "count": 4 },
-        { "name": "Slowpoke Tail", "count": 2 }
+        {
+          "name": "Large Leek",
+          "count": 4
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 6
+        },
+        {
+          "name": "Fiery Herb",
+          "count": 5
+        },
+        {
+          "name": "Bean Sausage",
+          "count": 7
+        },
+        {
+          "name": "Pure Oil",
+          "count": 6
+        },
+        {
+          "name": "Greengrass Soybeans",
+          "count": 7
+        },
+        {
+          "name": "Glossy Avocado",
+          "count": 4
+        },
+        {
+          "name": "Slowpoke Tail",
+          "count": 2
+        }
       ]
     }
   },
@@ -5811,12 +5949,12 @@ export const POKEMON_BASE_STATS = {
     "dex": "363-01",
     "name": "Spheal (Holiday)",
     "species": "Spheal (Holiday)",
-    "classification": "Special Costume Pokémon",
+    "classification": "Special Costume Pok\u00e9mon",
     "specialty": "Skills",
     "berry": "Rawst",
     "base_freq_s": 3300,
     "base_ing_rate": 0.214,
-    "base_skill_rate": 0.050,
+    "base_skill_rate": 0.05,
     "base_inventory": 20,
     "sleep_type": "Slumbering",
     "pity_proc_count": 44,

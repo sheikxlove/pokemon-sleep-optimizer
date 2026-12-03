@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=107';
+} from './teamOptimizer.js?v=113';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,13 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=107';
+} from './weeklyOptimizer.js?v=113';
+import {
+  runIntraDaySwitchOptimizer,
+  stopIntraDayOptimizer,
+  getIsIntraDayOptimizerRunning,
+  INTRADAY_PRESETS
+} from './intraDayOptimizer.js?v=113';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=107';
+} from './excelParser.js?v=113';
 import {
   ISLAND_DB,
   currentIsland,
@@ -37,25 +43,25 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=107';
-import { getPokemonStats } from './pokemonData.js?v=107';
-import { renderIcon } from './icons.js?v=107';
-import { escapeHtml, recipeSlugify } from './ui.js?v=107';
+} from './state.js?v=113';
+import { getPokemonStats } from './pokemonData.js?v=113';
+import { renderIcon } from './icons.js?v=113';
+import { escapeHtml, recipeSlugify } from './ui.js?v=113';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=107';
-import { simulateTeam } from './teamAnalysis.js?v=107';
+} from './teamAnalysis_ui.js?v=113';
+import { simulateTeam } from './teamAnalysis.js?v=113';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=107';
+} from './eventPlanner.js?v=113';
 
-// Local UI state for Optimizer (Static + Weekly Swap Planner)
+  // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
-  optimizerMode: 'static', // 'static' | 'weekly'
+  optimizerMode: 'static', // 'static' | 'intraday' | 'weekly'
   selectedIsland: 'Greengrass Isle',
   greengrassBerries: ['Grepa', 'Leppa', 'Oran'],
   selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
@@ -89,9 +95,15 @@ let optState = {
   lastWeeklyResult: null,
   weeklyProgress: null,
   weeklyExportMessage: '',
+  // Intra-Day Multi-Switch Controls & Results
+  intraDayPreset: '2_switches', // '1_switch' | '2_switches' | '3_switches'
+  intraDayMode: 'repeatable', // 'repeatable' | 'sunday_peak'
+  intraDayMaxSwaps: 5, // 2 = Quick Swaps, 5 = Full Rotation
+  lastIntraDayResult: null,
+  intraDayProgress: null,
   // Modals
   showPinModal: false,
-  showExcludeModal: false
+  showExcludeModal: false,
 };
 
 const OPT_ISLAND_ART_MAP = {
@@ -175,7 +187,7 @@ function renderExpertStatusText(ctx) {
     : 'Expert mode: main favorite +10% speed &amp; +1 skill level, non-favorites -15% speed';
   const bonus = optState.expertBonus || 'none';
   const parts = [];
-  if (bonus === 'berry') parts.push(`Berry <b>&times;2.4</b> on main fav ${main} &bull; subs &times;2.0`);
+  if (bonus === 'berry') parts.push(`Berry <b>&times;2.4</b> on all 3 fav berries (main ${main} + subs)`);
   else if (bonus === 'ingredient') parts.push('Ingredient <b>+1</b> (<b>+2</b> specialists) on favorite-berry Pok&eacute;mon');
   else if (bonus === 'skill') parts.push('Skill trigger <b>&times;1.25</b> on favorite-berry Pok&eacute;mon');
   else parts.push(`No weekly bonus &bull; main fav ${main} &times;2.0`);
@@ -387,7 +399,7 @@ function renderActiveCalculationParamsPanel({ targetIsland, targetBonus, expertC
     const mainSpd = isCyan ? '+20%' : '+10%';
     const offSpd = isCyan ? '-35%' : '-15%';
     const bonusDesc = bonus === 'berry'
-      ? `Main Berry 2.4x (${mainB})`
+      ? `All Fav Berries 2.4x (Main: ${mainB})`
       : (bonus === 'ingredient'
         ? 'Fav Ing +1/+1.5 (+2 Specialists)'
         : (bonus === 'skill' ? 'Fav Skill Trigger 1.25x' : 'Standard 2.0x Main/Sub Berries'));
@@ -527,9 +539,11 @@ export function renderTeamOptimizer() {
   const currentRoster = getCurrentRoster();
   const isCamp = getIsGoodCampActive();
   const isWeeklyMode = optState.optimizerMode === 'weekly';
+  const isIntraDayMode = optState.optimizerMode === 'intraday';
   const isStaticRunning = getIsOptimizerRunning() || !!optState.progressInfo;
   const isWeeklyRunning = getIsWeeklyOptimizerRunning() || !!optState.weeklyProgress;
-  const isRunning = isWeeklyMode ? isWeeklyRunning : isStaticRunning;
+  const isIntraDayRunning = getIsIntraDayOptimizerRunning() || !!optState.intraDayProgress;
+  const isRunning = isWeeklyMode ? isWeeklyRunning : (isIntraDayMode ? isIntraDayRunning : isStaticRunning);
 
   const targetIsland = currentIsland || optState.selectedIsland || 'Greengrass Isle';
   optState.selectedIsland = targetIsland;
@@ -555,24 +569,29 @@ export function renderTeamOptimizer() {
       <div class="team-opt-header" style="margin-bottom: 12px;">
         <div class="team-opt-title-wrap">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="team-opt-badge-exact">${isWeeklyMode ? '7-DAY SEQUENTIAL SWAP ENGINE' : '2-STAGE FULL-BOX + BRANCH-AND-BOUND ENGINE'}</span>
+            <span class="team-opt-badge-exact">${isWeeklyMode ? '7-DAY SEQUENTIAL SWAP ENGINE' : (isIntraDayMode ? 'INTRA-DAY MULTI-SWITCH ENGINE' : '2-STAGE FULL-BOX + BRANCH-AND-BOUND ENGINE')}</span>
             <span class="team-opt-badge-legal">1-PER-TEAM SPECIAL RULE</span>
             <span class="team-opt-badge-eon">EON DUO EXCEPTION</span>
           </div>
-          <h3 class="team-opt-title">${isWeeklyMode ? '7-Day Weekly Swap Planner (Monday &rarr; Sunday)' : 'Auto Team Generator v2 (Full-Box Exact Optimizer)'}</h3>
+          <h3 class="team-opt-title">${isWeeklyMode ? '7-Day Weekly Swap Planner (Monday &rarr; Sunday)' : (isIntraDayMode ? 'Intra-Day Multi-Switch Planner (Meal-Aligned Rotations)' : 'Auto Team Generator v2 (Full-Box Exact Optimizer)')}</h3>
           <p class="team-opt-desc">
             ${isWeeklyMode
               ? 'Plans daily team rotations across Monday&ndash;Sunday with persistent 7-day energy, morning swaps (+5% Box Sleep Recovery), shared Ingredient Bag, Markov Extra Tasty Crit carry-over, Sat&rarr;Sun Pot Pre-Stacking, and persistent Mewtwo Mago Zone.'
-              : 'Stage 1 scans 100% of your Box for every archetype, then Stage 2 runs exact parallel Web Workers with optimal 3-meal combinations, deterministic Draw unlocking, pot-capped random Magnet filler, and Branch-and-Bound pruning.'}
+              : (isIntraDayMode
+                ? 'Explores multiple switches within one day (Tasty Chance crit-stacking, Cooking Power-Up pot bursts, Farm-Then-Berry, Healer Top-Up &amp; Bench, Overnight Berry swaps, and Special phase rotation) assuming collect-before-swap.'
+                : 'Stage 1 scans 100% of your Box for every archetype, then Stage 2 runs exact parallel Web Workers with optimal 3-meal combinations, deterministic Draw unlocking, pot-capped random Magnet filler, and Branch-and-Bound pruning.')}
           </p>
         </div>
 
         <div class="opt-mode-switcher" role="tablist" aria-label="Optimizer Mode">
-          <button type="button" class="opt-mode-tab ${!isWeeklyMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode}">
-            ${renderIcon('users', { size: 15 })} Static 5-Mon Team
+          <button type="button" class="opt-mode-tab ${!isWeeklyMode && !isIntraDayMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode && !isIntraDayMode}">
+            ${renderIcon('users', { size: 15 })} Static 5-Mon
+          </button>
+          <button type="button" class="opt-mode-tab ${isIntraDayMode ? 'active' : ''}" id="opt-switch-intraday" role="tab" aria-selected="${isIntraDayMode}">
+            ${renderIcon('repeat', { size: 15 })} Intra-Day Switch
           </button>
           <button type="button" class="opt-mode-tab ${isWeeklyMode ? 'active' : ''}" id="opt-switch-weekly" role="tab" aria-selected="${isWeeklyMode}">
-            ${renderIcon('calendar', { size: 15 })} Weekly 7-Day Swap Planner
+            ${renderIcon('calendar', { size: 15 })} Weekly 7-Day
           </button>
         </div>
       </div>
@@ -723,6 +742,36 @@ export function renderTeamOptimizer() {
           </div>
         </div>
 
+        ${isIntraDayMode ? `
+          <!-- ROW 4 (INTRA-DAY ONLY): Switch-Window Presets + Repeatable Daily vs Sunday Peak + Swaps/Boundary -->
+          <div class="opt-weekly-config-row">
+            <div class="ctrl-subgroup" style="gap:6px;">
+              <span class="ctrl-row-label">Switches / Day:</span>
+              <div class="toggle-group mini-toggles" id="opt-intraday-preset-pills">
+                <button type="button" class="toggle-btn ${optState.intraDayPreset === '1_switch' ? 'active' : ''}" data-preset="1_switch" title="1 Switch/Day: Daytime (16h) + Overnight Sleep (8h)">1 Switch (Day/Night)</button>
+                <button type="button" class="toggle-btn ${optState.intraDayPreset === '2_switches' ? 'active' : ''}" data-preset="2_switches" title="Recommended Default: Morning &amp; Lunch -> Afternoon &amp; Dinner -> Overnight Sleep">2 Switches (Meal-Aligned)</button>
+                <button type="button" class="toggle-btn ${optState.intraDayPreset === '3_switches' ? 'active' : ''}" data-preset="3_switches" title="Maximum Flexibility: Separate team window before Breakfast, Lunch, Dinner, and Overnight">3 Switches (Every Meal)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-subgroup" style="gap:6px;">
+              <span class="ctrl-row-label">Day Mode:</span>
+              <div class="toggle-group mini-toggles" id="opt-intraday-daymode-pills">
+                <button type="button" class="toggle-btn ${optState.intraDayMode === 'repeatable' ? 'active' : ''}" data-daymode="repeatable" title="Default: Keeps benched daytime Pokemon sustainable (>=80% energy) so the rotation repeats cleanly">Repeatable Daily</button>
+                <button type="button" class="toggle-btn ${optState.intraDayMode === 'sunday_peak' ? 'active' : ''}" data-daymode="sunday_peak" title="Single-Day Peak: Sunday 2x Pot &amp; 3x Extra Tasty (30% base crit), allows burning bench energy">Sunday Peak (3x Crit)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-subgroup" style="gap:6px;">
+              <span class="ctrl-row-label">Swaps / Window:</span>
+              <div class="toggle-group mini-toggles" id="opt-intraday-maxswaps-pills">
+                <button type="button" class="toggle-btn ${optState.intraDayMaxSwaps === 2 ? 'active' : ''}" data-maxswaps="2" title="Quick Swaps: swap at most 1-2 specialists per switch boundary">Quick (1&ndash;2)</button>
+                <button type="button" class="toggle-btn ${optState.intraDayMaxSwaps === 5 ? 'active' : ''}" data-maxswaps="5" title="Full Rotation: allow swapping up to all 5 slots per switch boundary">Full (Up to 5)</button>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
         ${isWeeklyMode ? `
           <!-- ROW 4 (WEEKLY ONLY): Swap Budget Presets + Bag Capacity + Box-Realistic Sunday Night Prep -->
           <div class="opt-weekly-config-row">
@@ -773,13 +822,15 @@ export function renderTeamOptimizer() {
         <div class="team-opt-compute-footer">
           ${isRunning ? `
             <button type="button" id="team-opt-stop-btn" class="team-opt-btn stop-btn" style="padding:8px 16px; font-size:0.84rem; font-weight:800;">
-              ${isWeeklyMode ? 'Stop Weekly Optimizer' : 'Stop &amp; Keep Best'}
+              ${isWeeklyMode ? 'Stop Weekly Optimizer' : (isIntraDayMode ? 'Stop Intra-Day Search' : 'Stop &amp; Keep Best')}
             </button>
           ` : `
             <button type="button" id="team-opt-run-btn" class="team-opt-btn run-btn" style="padding:8px 18px; font-size:0.86rem; font-weight:800;">
               ${isWeeklyMode
                 ? (totalDayPins > 0 ? `Re-Optimize 7-Day Plan (${totalDayPins} Day Pin${totalDayPins > 1 ? 's' : ''})` : 'Run 7-Day Weekly Swap Optimizer')
-                : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : 'Balanced Exhaustive')} Compute`}
+                : (isIntraDayMode
+                  ? 'Run Intra-Day Multi-Switch Optimizer'
+                  : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : 'Balanced Exhaustive')} Compute`)}
             </button>
           `}
         </div>
@@ -825,6 +876,18 @@ export function renderTeamOptimizer() {
       ` : ''}
 
       <!-- LIVE PROGRESS PANEL -->
+      ${isIntraDayMode && isIntraDayRunning && optState.intraDayProgress ? `
+        <div class="team-opt-progress-panel">
+          <div class="team-opt-progress-bar-wrap">
+            <div class="team-opt-progress-fill" style="width: ${optState.intraDayProgress.pct || 0}%;"></div>
+          </div>
+          <div class="team-opt-progress-text-row">
+            <span>${escapeHtml(optState.intraDayProgress.message || 'Searching Intra-Day Switch Rotations...')}</span>
+            <span><strong>${optState.intraDayProgress.pct || 0}%</strong></span>
+          </div>
+        </div>
+      ` : ''}
+
       ${isWeeklyMode && isWeeklyRunning && optState.weeklyProgress ? `
         <div class="team-opt-progress-panel">
           <div class="team-opt-progress-bar-wrap">
@@ -871,7 +934,9 @@ export function renderTeamOptimizer() {
       <div class="team-opt-results-section" id="team-opt-results-list">
         ${isWeeklyMode
           ? renderWeeklyResults(optState.lastWeeklyResult)
-          : renderOptimizerResults(optState.lastResults)}
+          : (isIntraDayMode
+            ? renderIntraDayResults(optState.lastIntraDayResult)
+            : renderOptimizerResults(optState.lastResults))}
       </div>
     </div>
 
@@ -1309,12 +1374,21 @@ function renderExcludeModal(currentRoster) {
 }
 
 function attachOptimizerListeners(container, currentRoster) {
-  // Mode Switcher (Static vs Weekly)
+  // Mode Switcher (Static vs Intra-Day vs Weekly)
   const staticTab = container.querySelector('#opt-switch-static');
   if (staticTab) {
     staticTab.addEventListener('click', () => {
       if (optState.optimizerMode !== 'static') {
         optState.optimizerMode = 'static';
+        renderTeamOptimizer();
+      }
+    });
+  }
+  const intraDayTab = container.querySelector('#opt-switch-intraday');
+  if (intraDayTab) {
+    intraDayTab.addEventListener('click', () => {
+      if (optState.optimizerMode !== 'intraday') {
+        optState.optimizerMode = 'intraday';
         renderTeamOptimizer();
       }
     });
@@ -1328,6 +1402,44 @@ function attachOptimizerListeners(container, currentRoster) {
       }
     });
   }
+
+  // Intra-Day Config Controls
+  container.querySelectorAll('#opt-intraday-preset-pills button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      optState.intraDayPreset = btn.dataset.preset || '2_switches';
+      renderTeamOptimizer();
+    });
+  });
+  container.querySelectorAll('#opt-intraday-daymode-pills button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      optState.intraDayMode = btn.dataset.daymode || 'repeatable';
+      renderTeamOptimizer();
+    });
+  });
+  container.querySelectorAll('#opt-intraday-maxswaps-pills button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      optState.intraDayMaxSwaps = parseInt(btn.dataset.maxswaps, 10) || 5;
+      renderTeamOptimizer();
+    });
+  });
+  container.querySelectorAll('.intraday-load-block-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const bIdx = parseInt(btn.dataset.blockIdx, 10);
+      const plan = optState.lastIntraDayResult?.bestPlan;
+      const blk = plan?.blocks?.[bIdx];
+      if (!blk || !blk.members) return;
+      loadTeamIntoSandbox(blk.members.map(m => m.monRef), {
+        island: optState.selectedIsland,
+        areaBonus: getOptimizerAreaBonus(optState.selectedIsland),
+        dishCategory: optState.selectedCategory || 'ALL',
+        basePotSize: optState.basePotSize || 87,
+        expertBonus: optState.expertBonus || 'none'
+      });
+      if (typeof window !== 'undefined' && typeof window.switchTab === 'function') {
+        window.switchTab('team-analysis-tab');
+      }
+    });
+  });
 
   // Dish Category Pills & Base Pot Input
   container.querySelectorAll('#opt-dish-pills button').forEach(btn => {
@@ -1676,6 +1788,8 @@ function attachOptimizerListeners(container, currentRoster) {
     runBtn.addEventListener('click', () => {
       if (optState.optimizerMode === 'weekly') {
         startWeeklyOptimization(getCurrentRoster());
+      } else if (optState.optimizerMode === 'intraday') {
+        startIntraDayOptimization(getCurrentRoster());
       } else {
         startOptimization(getCurrentRoster());
       }
@@ -1688,6 +1802,12 @@ function attachOptimizerListeners(container, currentRoster) {
       if (optState.optimizerMode === 'weekly') {
         stopWeeklyOptimizer();
         optState.weeklyProgress = null;
+        renderTeamOptimizer();
+        return;
+      }
+      if (optState.optimizerMode === 'intraday') {
+        stopIntraDayOptimizer();
+        optState.intraDayProgress = null;
         renderTeamOptimizer();
         return;
       }
@@ -1936,6 +2056,167 @@ function startWeeklyOptimization(passedRoster) {
         window.showAppToast(`Weekly Optimization error: ${err.message}`, 'error');
       } else {
         alert(`Weekly Optimization error: ${err.message}`);
+      }
+    }
+  });
+}
+
+function renderIntraDayResults(result) {
+  if (!result || !result.bestPlan) {
+    return `
+      <div class="team-opt-empty-state">
+        <p style="margin:0; font-size:0.9rem; color:#475569; font-weight:600;">
+          Configure your switch schedule above (1, 2, or 3 switches/day) and click <strong>Run Intra-Day Multi-Switch Optimizer</strong>.
+        </p>
+        <p style="margin:6px 0 0 0; font-size:0.8rem; color:#64748b;">
+          Automatically discovers Tasty Chance crit-stacking windows, Cooking Power-Up pot bursts, Farm-Then-Berry swaps, Healer Top-Up &amp; Bench, Overnight Berry rotations, and Special phase splits.
+        </p>
+      </div>
+    `;
+  }
+
+  const plan = result.bestPlan;
+  const baseline = result.staticBaseline;
+  const gainSign = plan.gainVsStatic >= 0 ? '+' : '';
+  const gainColor = plan.gainVsStatic > 0 ? '#16a34a' : '#64748b';
+  const modeLabel = result.dayMode === 'sunday_peak' ? 'Sunday Peak (2x Pot / 3x Crit)' : 'Repeatable Daily';
+
+  return `
+    <div class="intraday-summary-card">
+      <div class="intraday-summary-top">
+        <div>
+          <div class="intraday-summary-kicker">${escapeHtml(result.preset?.label || 'Intra-Day Rotation')} &bull; ${modeLabel} &bull; ${(result.elapsedMs / 1000).toFixed(2)}s</div>
+          <div class="intraday-summary-score">
+            <strong>${plan.totalStr.toLocaleString()}</strong> <span>Total Daily Str</span>
+            <span class="intraday-gain-pill" style="color:${gainColor};">
+              ${gainSign}${plan.gainVsStatic.toLocaleString()} (${gainSign}${plan.gainPct}%) vs Static
+            </span>
+          </div>
+        </div>
+        <div class="intraday-summary-metrics">
+          <span><strong>Berry:</strong> ${plan.berryStr.toLocaleString()}</span>
+          <span><strong>Meals:</strong> ${plan.mealStr.toLocaleString()}</span>
+          <span><strong>Skills:</strong> ${plan.skillStr.toLocaleString()}</span>
+          <span><strong>Switches:</strong> ${plan.totalSwitches} (${plan.totalMonSwaps} mons)</span>
+        </div>
+      </div>
+
+      <div class="intraday-tags-row">
+        ${(plan.strategyTags || []).map(tag => `<span class="intraday-strategy-tag">${escapeHtml(tag)}</span>`).join('')}
+        ${!result.switchingWorthwhile ? `<span class="intraday-strategy-tag muted">Static 5-Mon Team is already optimal (&lt;0.25% gain from switching)</span>` : ''}
+        ${baseline ? `<span class="intraday-baseline-note">Best Static Baseline: <strong>${baseline.totalStr.toLocaleString()} Str/d</strong></span>` : ''}
+      </div>
+    </div>
+
+    <div class="intraday-blocks-timeline">
+      ${(plan.blocks || []).map((blk, bIdx) => `
+        <div class="intraday-block-card ${blk.isSleep ? 'sleep-block' : ''}">
+          <div class="intraday-block-header">
+            <div class="intraday-block-title">
+              <span class="intraday-block-step">Block ${bIdx + 1}</span>
+              <strong>${escapeHtml(blk.label)}</strong>
+            </div>
+            <div class="intraday-block-stats">
+              <span class="intraday-block-str">${blk.totalStr.toLocaleString()} Str</span>
+              <button type="button" class="secondary-btn intraday-load-block-btn" data-block-idx="${bIdx}" style="padding:3px 9px; font-size:0.72rem; font-weight:700;">
+                Load in Team Analysis
+              </button>
+            </div>
+          </div>
+
+          ${blk.swappedOutNames && blk.swappedOutNames.length > 0 ? `
+            <div class="intraday-swap-banner">
+              <span class="swap-out-tag">OUT: ${blk.swappedOutNames.map(escapeHtml).join(', ')}</span>
+              <span class="swap-in-tag">IN: ${blk.members.filter(m => m.isSwappedIn).map(m => escapeHtml(m.nickname)).join(', ')}</span>
+            </div>
+          ` : ''}
+
+          <div class="intraday-members-grid">
+            ${blk.members.map(m => `
+              <div class="intraday-mon-chip ${m.isSwappedIn ? 'swapped-in' : ''}">
+                <img src="${getSpriteFromMonData(m.monRef)}" class="intraday-mon-sprite" alt="${escapeHtml(m.species)}"/>
+                <div class="intraday-mon-meta">
+                  <div class="intraday-mon-name">${escapeHtml(m.nickname)}${m.isSwappedIn ? '<span class="in-badge">IN</span>' : ''}</div>
+                  <div class="intraday-mon-sub">Lv.${m.level} &bull; ${m.startEnergy}%&rarr;${m.endEnergy}% E</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${blk.meals && blk.meals.length > 0 ? `
+            <div class="intraday-meals-strip">
+              ${blk.meals.map(ml => `
+                <div class="intraday-meal-pill">
+                  <strong>${escapeHtml(ml.mealLabel)}:</strong> ${escapeHtml(ml.recipeName)}
+                  <span class="intraday-meal-meta">Pot ${ml.potUsed}/${ml.potCap}${ml.potBonusAdded > 0 ? ` (+${ml.potBonusAdded})` : ''} &bull; Crit ${ml.critChancePct}% &bull; ${ml.expectedStr.toLocaleString()} Str</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function startIntraDayOptimization(passedRoster) {
+  const currentRoster = (passedRoster && passedRoster.length > 0) ? passedRoster : getCurrentRoster();
+  if (!currentRoster || currentRoster.length < 5) {
+    if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+      window.showAppToast('Need at least 5 Pokémon in your Box to run the Intra-Day Switch Optimizer.', 'error');
+    }
+    return;
+  }
+  const targetIsland = currentIsland || optState.selectedIsland || 'Greengrass Isle';
+  const effectiveFavBerries = (typeof getActiveFavoriteBerries === 'function' && getActiveFavoriteBerries().length > 0)
+    ? getActiveFavoriteBerries()
+    : (ISLAND_DB[targetIsland]?.berries || ['Grepa', 'Leppa', 'Oran']);
+
+  const expertCtx = resolveOptimizerExpertContext(targetIsland, effectiveFavBerries);
+  const areaBonus = getOptimizerAreaBonus(targetIsland);
+
+  optState.intraDayProgress = { pct: 5, message: 'Initializing Intra-Day Multi-Switch search...' };
+  renderTeamOptimizer();
+
+  runIntraDaySwitchOptimizer({
+    roster: currentRoster,
+    favoriteBerries: expertCtx.favBerries,
+    areaBonus,
+    category: optState.selectedCategory || 'ALL',
+    basePotSize: optState.basePotSize || 87,
+    isMaxSkillInvestment,
+    isGoodCamp: getIsGoodCampActive(),
+    expertBonus: optState.expertBonus || 'none',
+    expertSettings: expertCtx.isExpertMode ? expertCtx.expertSettings : null,
+    eventConfig: expertCtx.eventConfig || null,
+    benchmarkLevel: getBenchmarkLevel(),
+    pinnedMonIds: optState.pinnedMonIds || [],
+    excludedMonIds: optState.excludedMonIds || [],
+    objective: optState.objective || 'total',
+    targetRecipeName: optState.targetRecipeName || '',
+    presetId: optState.intraDayPreset || '2_switches',
+    dayMode: optState.intraDayMode || 'repeatable',
+    maxSwapsPerBoundary: optState.intraDayMaxSwaps || 5,
+    bagCapacity: optState.bagCapacity || 700,
+    initialBag: optState.initialBag || null,
+    forceMaxEnergy: optState.forceMaxEnergy,
+    morningTriggerBank: optState.morningTriggerBank
+  }, {
+    onProgress: (prog) => {
+      optState.intraDayProgress = prog;
+      const fill = document.querySelector('#team-optimizer-container .team-opt-progress-fill');
+      if (fill) fill.style.width = `${prog.pct || 0}%`;
+    },
+    onComplete: (result) => {
+      optState.lastIntraDayResult = result;
+      optState.intraDayProgress = null;
+      renderTeamOptimizer();
+    },
+    onError: (err) => {
+      optState.intraDayProgress = null;
+      renderTeamOptimizer();
+      if (typeof window !== 'undefined' && typeof window.showAppToast === 'function') {
+        window.showAppToast(`Intra-Day Optimizer error: ${err.message}`, 'error');
       }
     }
   });

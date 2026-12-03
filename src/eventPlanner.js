@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=107';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=113';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -647,9 +647,8 @@ export function resolveEffectiveBerriesAndExpert(arg1 = {}, arg2 = null, arg3 = 
 
   const override = eventConfig?.berryOverride;
   const isExpertMode = !!(
-    (islandInfo ? islandInfo.expertBonus : (typeof expertBonus === 'string' && expertBonus !== 'none')) ||
-    (incomingExpertSettings && (incomingExpertSettings.useExpertSlots || incomingExpertSettings.isExpertMode || (typeof incomingExpertSettings.island === 'string' && incomingExpertSettings.island.includes('Expert')))) ||
-    (override && override.enabled && override.useExpertSlots)
+    (islandInfo ? islandInfo.expertBonus : (typeof islandName === 'string' && islandName.includes('Expert'))) ||
+    (incomingExpertSettings && (incomingExpertSettings.useExpertSlots || incomingExpertSettings.isExpertMode || (typeof incomingExpertSettings.island === 'string' && incomingExpertSettings.island.includes('Expert'))))
   );
   const spotlightBerries = (eventConfig?.presetId === 'type_spotlight' && Array.isArray(eventConfig.spotlightTypes))
     ? eventConfig.spotlightTypes.map(t => TYPE_TO_BERRY[t]).filter(Boolean)
@@ -681,8 +680,9 @@ export function resolveEffectiveBerriesAndExpert(arg1 = {}, arg2 = null, arg3 = 
 
     favBerries = [mainBerry, ...subBerries].filter(Boolean);
 
-    const hasCustomExpertPin = !!(override && override.enabled && (override.useExpertSlots || override.expertMainBerry || override.expertSubBerries?.length > 0));
+    const hasBerryBonus24x = expertBonus === 'berry';
     const expertSettings = {
+      isExpertMode: true,
       useExpertSlots: true,
       island: islandName,
       bonus: expertBonus,
@@ -690,15 +690,20 @@ export function resolveEffectiveBerriesAndExpert(arg1 = {}, arg2 = null, arg3 = 
       mainBerry: mainBerry || 'Grepa',
       expertSubBerries: subBerries,
       subBerries,
-      // Main Favorite Berry in Expert Mode receives 2.4x ONLY when Weekly Bonus is 'berry' (or explicit Event Planner custom Expert pin)
-      pinMain24x: !!(expertBonus === 'berry' || (hasCustomExpertPin && override.useExpertSlots))
+      // 2.4x applies ONLY in Expert Mode when the weekly Berry bonus is selected (applies to all 3 favored berries)
+      berryBonus24x: hasBerryBonus24x,
+      pinMain24x: hasBerryBonus24x
     };
     return { favBerries, expertSettings, isExpertMode: true };
   }
 
-  // Standard Island (e.g., Greengrass Isle or fixed-berry islands with Event Override)
-  if (override && override.enabled && Array.isArray(override.pinnedBerries) && override.pinnedBerries.length > 0) {
-    favBerries = [...override.pinnedBerries];
+  // Standard Island (strictly 2.0x favored berries; never 2.4x)
+  if (override && override.enabled) {
+    if (override.useExpertSlots && (override.expertMainBerry || (override.expertSubBerries && override.expertSubBerries.length > 0))) {
+      favBerries = [override.expertMainBerry, ...(override.expertSubBerries || [])].filter(Boolean);
+    } else if (Array.isArray(override.pinnedBerries) && override.pinnedBerries.length > 0) {
+      favBerries = [...override.pinnedBerries];
+    }
   }
   spotlightBerries.forEach(sb => {
     if (!favBerries.includes(sb)) {

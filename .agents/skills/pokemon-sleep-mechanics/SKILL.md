@@ -36,13 +36,13 @@ $$\text{AreaMultiplier} = 1 + \frac{\text{AreaBonus}}{100} \quad (\text{Max } 1.
 Applies to Berry Strength, Recipe/Filler Cooking Strength, and Direct Skill Strength.
 
 ### Expert Mode (`Greengrass Expert`, `Cyan Expert`)
-- **Berry Slots**: `1` Main Favored Berry + `2` Sub Favored Berries (`2.0x` base; `2.4x` on Main Favored Berry when weekly Expert bonus is `berry`).
+- **Berry Slots**: `1` Main Favored Berry + `2` Sub Favored Berries (`2.0x` base; **`2.4x` on all 3 favored berries** exclusively when in Expert Mode and the weekly Expert bonus is `berry`; standard islands are strictly `2.0x`).
 - **Helping Speed & Skill Level Modifiers**:
   - **Main Favored Berry**: `+10%` speed (`0.90x` interval) on Greengrass Expert, or `+20%` speed (`0.80x` interval) on Cyan Expert, plus **`+1` Main Skill Level**.
   - **Sub Favored Berries**: Normal base speed (`1.00x`).
   - **Non-Favored Berries**: `-15%` speed (`1.15x` interval) on Greengrass Expert, or `-35%` speed (`1.35x` interval) on Cyan Expert.
-- **Weekly Rotating Expert Bonus** (applies to Favored Berry helpers):
-  - `berry`: Main Favored Berry becomes **`2.4x`** (`Sub` remains `2.0x`).
+- **Weekly Rotating Expert Bonus** (applies to all 3 Favored Berry helpers):
+  - `berry`: **All 3 Favored Berries (Main + 2 Subs) become `2.4x`** (never active on standard islands).
   - `ingredient`: **`+1` extra ingredient** per ingredient drop (`+1.5` weighted average for Ingredient Specialists covering their `+1` Lv.1/30 and `+2` Lv.60 bonus).
   - `skill`: **`1.25x` Skill Trigger Rate**.
 

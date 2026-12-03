@@ -208,7 +208,7 @@ const POKEMON_DATABASE = {
     helpFrequency: 2800,
     baseCarryLimit: 34,
     baseIngredientDropRate: 0.168,
-    baseSkillTriggerRate: 0.036,
+    baseSkillTriggerRate: 0.04,
     pityProcHelpCountLimit: 78,
     mainSkill: "Metronome",
     ingredientPools: {
@@ -506,7 +506,7 @@ const POKEMON_DATABASE = {
     berryYieldCount: 1,
     helpFrequency: 2200,
     baseCarryLimit: 28,
-    baseIngredientDropRate: 0.161,
+    baseIngredientDropRate: 0.166,
     baseSkillTriggerRate: 0.024,
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
@@ -616,8 +616,8 @@ const POKEMON_DATABASE = {
         { name: "Warming Ginger", count: 5 }
       ],
       lv60: [
-        { name: "Greengrass Soybeans", count: 6 },
-        { name: "Soft Potato", count: 7 },
+        { name: "Greengrass Soybeans", count: 8 },
+        { name: "Soft Potato", count: 6 },
         { name: "Warming Ginger", count: 7 }
       ]
     }
@@ -710,19 +710,17 @@ const POKEMON_DATABASE = {
   pityProcHelpCountLimit: 46,
   mainSkill: "Ingredient Magnet S",
   ingredientPools: {
-    lv1: [
-      { name: "Moomoo Milk", count: 1 }
-    ],
-    lv30: [
-      { name: "Moomoo Milk", count: 2 },
-      { name: "Soothing Cacao", count: 1 }
-    ],
-    lv60: [
-      { name: "Moomoo Milk", count: 4 },
-      { name: "Soothing Cacao", count: 2 },
-      { name: "Bean Sausage", count: 3 }
-    ]
-  }
+      lv1: [{ name: "Moomoo Milk", count: 1 }],
+      lv30: [
+        { name: "Moomoo Milk", count: 2 },
+        { name: "Soothing Cacao", count: 1 }
+      ],
+      lv60: [
+        { name: "Moomoo Milk", count: 4 },
+        { name: "Soothing Cacao", count: 2 },
+        { name: "Bean Sausage", count: 3 }
+      ]
+    }
 },
   "Jolteon": {
     pokedexNumber: 135,
@@ -762,19 +760,17 @@ const POKEMON_DATABASE = {
   pityProcHelpCountLimit: 53,
   mainSkill: "Cooking Power-Up S",
   ingredientPools: {
-    lv1: [
-      { name: "Moomoo Milk", count: 1 }
-    ],
-    lv30: [
-      { name: "Moomoo Milk", count: 2 },
-      { name: "Soothing Cacao", count: 1 }
-    ],
-    lv60: [
-      { name: "Moomoo Milk", count: 4 },
-      { name: "Soothing Cacao", count: 2 },
-      { name: "Bean Sausage", count: 3 }
-    ]
-  }
+      lv1: [{ name: "Moomoo Milk", count: 1 }],
+      lv30: [
+        { name: "Moomoo Milk", count: 2 },
+        { name: "Soothing Cacao", count: 1 }
+      ],
+      lv60: [
+        { name: "Moomoo Milk", count: 4 },
+        { name: "Soothing Cacao", count: 2 },
+        { name: "Bean Sausage", count: 3 }
+      ]
+    }
 },
   "Dragonite": {
     pokedexNumber: 149,
@@ -968,9 +964,9 @@ const POKEMON_DATABASE = {
         { name: "Tasty Mushroom", count: 5 }
       ],
       lv60: [
-        { name: "Soft Potato", count: 8 },
+        { name: "Soft Potato", count: 10 },
         { name: "Tasty Mushroom", count: 7 },
-        { name: "Bean Sausage", count: 10 }
+        { name: "Bean Sausage", count: 12 }
       ]
     }
   },
@@ -1094,7 +1090,7 @@ const POKEMON_DATABASE = {
       ],
       lv60: [
         { name: "Soft Potato", count: 3 },
-        { name: "Bean Sausage", count: 3 },
+        { name: "Bean Sausage", count: 4 },
         { name: "Snoozy Tomato", count: 4 }
       ]
     }
@@ -1315,7 +1311,7 @@ const POKEMON_DATABASE = {
       lv1: [{ name: "Fancy Apple", count: 1 }],
       lv30: [
         { name: "Fancy Apple", count: 2 },
-        { name: "Pure Oil", count: 1 }
+        { name: "Pure Oil", count: 2 }
       ],
       lv60: [
         { name: "Fancy Apple", count: 4 },
@@ -1344,7 +1340,7 @@ const POKEMON_DATABASE = {
       ],
       lv60: [
         { name: "Greengrass Soybeans", count: 8 },
-        { name: "Bean Sausage", count: 7 },
+        { name: "Bean Sausage", count: 8 },
         { name: "Warming Ginger", count: 7 }
       ]
     }
@@ -1543,7 +1539,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 5 }
       ],
       lv60: [
-        { name: "Greengrass Soybeans", count: 8 },
+        { name: "Greengrass Soybeans", count: 7 },
         { name: "Rousing Coffee", count: 5 },
         { name: "Bean Sausage", count: 7 }
       ]
@@ -1593,9 +1589,9 @@ const POKEMON_DATABASE = {
         { name: "Fancy Egg", count: 2 }
       ],
       lv60: [
-        { name: "Honey", count: 3 },
+        { name: "Honey", count: 4 },
         { name: "Fancy Egg", count: 3 },
-        { name: "Soft Potato", count: 4 }
+        { name: "Moomoo Milk", count: 4 }
       ]
     }
   },
@@ -1664,12 +1660,12 @@ const POKEMON_DATABASE = {
     ingredientPools: {
       lv1: [{ name: "Fancy Egg", count: 1 }],
       lv30: [
-        { name: "Greengrass Soybeans", count: 2 },
+        { name: "Greengrass Soybeans", count: 3 },
         { name: "Fancy Egg", count: 2 }
       ],
       lv60: [
-        { name: "Fancy Apple", count: 3 },
-        { name: "Greengrass Soybeans", count: 3 },
+        { name: "Fancy Apple", count: 5 },
+        { name: "Greengrass Soybeans", count: 4 },
         { name: "Fancy Egg", count: 4 }
       ]
     }
@@ -1682,8 +1678,8 @@ const POKEMON_DATABASE = {
     berryYieldCount: 2,
     helpFrequency: 3900,
     baseCarryLimit: 11,
-    baseIngredientDropRate: 0.179,
-    baseSkillTriggerRate: 0.033,
+    baseIngredientDropRate: 0.171,
+    baseSkillTriggerRate: 0.026,
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
@@ -1743,8 +1739,8 @@ const POKEMON_DATABASE = {
         { name: "Soothing Cacao", count: 5 }
       ],
       lv60: [
-        { name: "Tasty Mushroom", count: 6 },
-        { name: "Fancy Apple", count: 10 },
+        { name: "Tasty Mushroom", count: 7 },
+        { name: "Fancy Apple", count: 12 },
         { name: "Soothing Cacao", count: 7 }
       ]
     }
@@ -1894,7 +1890,7 @@ const POKEMON_DATABASE = {
       ],
       lv60: [
         { name: "Rousing Coffee", count: 3 },
-        { name: "Warming Ginger", count: 5 },
+        { name: "Warming Ginger", count: 4 },
         { name: "Fiery Herb", count: 4 }
       ]
     }
@@ -1943,7 +1939,7 @@ const POKEMON_DATABASE = {
         { name: "Snoozy Tomato", count: 5 }
       ],
       lv60: [
-        { name: "Pure Oil", count: 6 },
+        { name: "Pure Oil", count: 7 },
         { name: "Rousing Coffee", count: 5 },
         { name: "Snoozy Tomato", count: 7 }
       ]
@@ -1964,12 +1960,12 @@ const POKEMON_DATABASE = {
     ingredientPools: {
       lv1: [{ name: "Greengrass Corn", count: 1 }],
       lv30: [
-        { name: "Pure Oil", count: 2 },
+        { name: "Pure Oil", count: 3 },
         { name: "Greengrass Corn", count: 2 }
       ],
       lv60: [
-        { name: "Soft Potato", count: 3 },
-        { name: "Pure Oil", count: 3 },
+        { name: "Soft Potato", count: 4 },
+        { name: "Pure Oil", count: 4 },
         { name: "Greengrass Corn", count: 4 }
       ]
     }
@@ -2037,9 +2033,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 55,
     mainSkill: "Dream Shard Magnet S",
     ingredientPools: {
-      lv1: [
-        { name: "Pure Oil", count: 1 }
-      ],
+      lv1: [{ name: "Pure Oil", count: 1 }],
       lv30: [
         { name: "Soft Potato", count: 2 },
         { name: "Pure Oil", count: 2 }
@@ -2064,11 +2058,9 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Pure Oil", count: 2 }
-      ],
+      lv1: [{ name: "Pure Oil", count: 2 }],
       lv30: [
-        { name: "Pure Oil", count: 4 },
+        { name: "Pure Oil", count: 5 },
         { name: "Bean Sausage", count: 5 }
       ],
       lv60: [
@@ -2090,9 +2082,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Snoozy Tomato", count: 2 }
-      ],
+      lv1: [{ name: "Snoozy Tomato", count: 2 }],
       lv30: [
         { name: "Fancy Egg", count: 4 },
         { name: "Snoozy Tomato", count: 5 }
@@ -2117,17 +2107,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Tasty Chance S",
     ingredientPools: {
-      lv1: [
-        { name: "Bean Sausage", count: 1 }
-      ],
+      lv1: [{ name: "Bean Sausage", count: 1 }],
       lv30: [
-        { name: "Pure Oil", count: 2 },
-        { name: "Bean Sausage", count: 2 }
+        { name: "Bean Sausage", count: 2 },
+        { name: "Fancy Egg", count: 2 }
       ],
       lv60: [
-        { name: "Soft Potato", count: 3 },
-        { name: "Pure Oil", count: 3 },
-        { name: "Bean Sausage", count: 4 }
+        { name: "Bean Sausage", count: 4 },
+        { name: "Fancy Egg", count: 3 },
+        { name: "Greengrass Soybeans", count: 4 }
       ]
     }
   },
@@ -2144,9 +2132,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 46,
     mainSkill: "Cooking Power-Up S",
     ingredientPools: {
-      lv1: [
-        { name: "Pure Oil", count: 1 }
-      ],
+      lv1: [{ name: "Pure Oil", count: 1 }],
       lv30: [
         { name: "Pure Oil", count: 2 },
         { name: "Fiery Herb", count: 2 }
@@ -2170,9 +2156,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 55,
     mainSkill: "Metronome",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Egg", count: 1 }
-      ],
+      lv1: [{ name: "Fancy Egg", count: 1 }],
       lv30: [
         { name: "Warming Ginger", count: 2 },
         { name: "Fancy Egg", count: 2 }
@@ -2272,16 +2256,14 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 62,
     mainSkill: "Lunar Blessing (Energy for Everyone S)",
     ingredientPools: {
-      lv1: [
-        { name: "Warming Ginger", count: 1 }
-      ],
+      lv1: [{ name: "Warming Ginger", count: 1 }],
       lv30: [
         { name: "Warming Ginger", count: 2 },
         { name: "Soothing Cacao", count: 2 }
       ],
       lv60: [
         { name: "Warming Ginger", count: 4 },
-        { name: "Snoozy Tomato", count: 5 },
+        { name: "Snoozy Tomato", count: 4 },
         { name: "Soothing Cacao", count: 3 }
       ]
     }
@@ -2306,7 +2288,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 2 },
         { name: "Moomoo Milk", count: 2 },
         { name: "Honey", count: 2 },
-        { name: "Snoozy Tomato", count: 2 },
+        { name: "Greengrass Soybeans", count: 2 },
         { name: "Greengrass Corn", count: 2 },
         { name: "Rousing Coffee", count: 2 }
       ],
@@ -2316,7 +2298,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 4 },
         { name: "Moomoo Milk", count: 4 },
         { name: "Honey", count: 4 },
-        { name: "Snoozy Tomato", count: 4 },
+        { name: "Greengrass Soybeans", count: 4 },
         { name: "Greengrass Corn", count: 3 },
         { name: "Rousing Coffee", count: 3 }
       ],
@@ -2326,7 +2308,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 6 },
         { name: "Moomoo Milk", count: 6 },
         { name: "Honey", count: 6 },
-        { name: "Snoozy Tomato", count: 6 },
+        { name: "Greengrass Soybeans", count: 6 },
         { name: "Greengrass Corn", count: 4 },
         { name: "Rousing Coffee", count: 4 }
       ]
@@ -2389,9 +2371,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Dream Shard Magnet S",
     ingredientPools: {
-      lv1: [
-        { name: "Moomoo Milk", count: 1 }
-      ],
+      lv1: [{ name: "Moomoo Milk", count: 1 }],
       lv30: [
         { name: "Moomoo Milk", count: 2 },
         { name: "Honey", count: 2 }
@@ -2399,7 +2379,7 @@ const POKEMON_DATABASE = {
       lv60: [
         { name: "Moomoo Milk", count: 4 },
         { name: "Rousing Coffee", count: 2 },
-        { name: "Honey", count: 4 }
+        { name: "Honey", count: 3 }
       ]
     }
   },
@@ -2432,7 +2412,7 @@ const POKEMON_DATABASE = {
     pokedexNumber: 558,
     sleepType: "Dozing",
     specialty: "Skills",
-    berryType: "Sitrus Berry",
+    berryType: "Lum Berry",
     berryYieldCount: 1,
     helpFrequency: 3200,
     baseCarryLimit: 22,
@@ -2441,9 +2421,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 45,
     mainSkill: "Ingredient Draw S",
     ingredientPools: {
-      lv1: [
-        { name: "Glossy Avocado", count: 1 }
-      ],
+      lv1: [{ name: "Glossy Avocado", count: 1 }],
       lv30: [
         { name: "Glossy Avocado", count: 2 },
         { name: "Soft Potato", count: 3 }
@@ -2468,17 +2446,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 60,
     mainSkill: "Berry Burst",
     ingredientPools: {
-      lv1: [
-        { name: "Bean Sausage", count: 1 }
-      ],
+      lv1: [{ name: "Bean Sausage", count: 1 }],
       lv30: [
-        { name: "Soft Potato", count: 2 },
-        { name: "Bean Sausage", count: 2 }
+        { name: "Bean Sausage", count: 2 },
+        { name: "Greengrass Corn", count: 2 }
       ],
       lv60: [
-        { name: "Fiery Herb", count: 3 },
-        { name: "Soft Potato", count: 3 },
-        { name: "Bean Sausage", count: 4 }
+        { name: "Bean Sausage", count: 4 },
+        { name: "Greengrass Corn", count: 3 },
+        { name: "Rousing Coffee", count: 2 }
       ]
     }
   },
@@ -2486,7 +2462,7 @@ const POKEMON_DATABASE = {
     pokedexNumber: 697,
     sleepType: "Slumbering",
     specialty: "Berries",
-    berryType: "Yache Berry",
+    berryType: "Sitrus Berry",
     berryYieldCount: 2,
     helpFrequency: 2800,
     baseCarryLimit: 28,
@@ -2495,17 +2471,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Cooking Power-Up S",
     ingredientPools: {
-      lv1: [
-        { name: "Warming Ginger", count: 1 }
-      ],
+      lv1: [{ name: "Bean Sausage", count: 1 }],
       lv30: [
-        { name: "Soft Potato", count: 2 },
-        { name: "Warming Ginger", count: 2 }
+        { name: "Bean Sausage", count: 2 },
+        { name: "Fancy Apple", count: 3 }
       ],
       lv60: [
-        { name: "Bean Sausage", count: 3 },
-        { name: "Soft Potato", count: 3 },
-        { name: "Warming Ginger", count: 4 }
+        { name: "Bean Sausage", count: 4 },
+        { name: "Fancy Apple", count: 4 },
+        { name: "Soft Potato", count: 3 }
       ]
     }
   },
@@ -2522,17 +2496,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 55,
     mainSkill: "Energy for Everyone S",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Egg", count: 1 }
-      ],
+      lv1: [{ name: "Moomoo Milk", count: 1 }],
       lv30: [
         { name: "Moomoo Milk", count: 2 },
-        { name: "Fancy Egg", count: 2 }
+        { name: "Soothing Cacao", count: 1 }
       ],
       lv60: [
-        { name: "Soft Potato", count: 3 },
-        { name: "Moomoo Milk", count: 3 },
-        { name: "Fancy Egg", count: 4 }
+        { name: "Moomoo Milk", count: 4 },
+        { name: "Soothing Cacao", count: 2 },
+        { name: "Bean Sausage", count: 3 }
       ]
     }
   },
@@ -2549,9 +2521,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 57,
     mainSkill: "Tasty Chance S",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Apple", count: 1 }
-      ],
+      lv1: [{ name: "Fancy Apple", count: 1 }],
       lv30: [
         { name: "Soothing Cacao", count: 1 },
         { name: "Fancy Apple", count: 2 }
@@ -2576,9 +2546,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Plump Pumpkin", count: 2 }
-      ],
+      lv1: [{ name: "Plump Pumpkin", count: 2 }],
       lv30: [
         { name: "Greengrass Soybeans", count: 11 },
         { name: "Plump Pumpkin", count: 5 }
@@ -2603,9 +2571,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 53,
     mainSkill: "Charge Strength M",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Apple", count: 1 }
-      ],
+      lv1: [{ name: "Fancy Apple", count: 1 }],
       lv30: [
         { name: "Large Leek", count: 1 },
         { name: "Fancy Apple", count: 2 }
@@ -2630,17 +2596,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Rousing Coffee", count: 2 }
-      ],
+      lv1: [{ name: "Rousing Coffee", count: 2 }],
       lv30: [
         { name: "Rousing Coffee", count: 5 },
         { name: "Tasty Mushroom", count: 4 }
       ],
       lv60: [
-        { name: "Honey", count: 8 },
+        { name: "Honey", count: 11 },
         { name: "Rousing Coffee", count: 7 },
-        { name: "Tasty Mushroom", count: 6 }
+        { name: "Tasty Mushroom", count: 7 }
       ]
     }
   },
@@ -2657,9 +2621,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Ingredient Draw S",
     ingredientPools: {
-      lv1: [
-        { name: "Honey", count: 2 }
-      ],
+      lv1: [{ name: "Honey", count: 2 }],
       lv30: [
         { name: "Pure Oil", count: 4 },
         { name: "Honey", count: 5 }
@@ -2684,17 +2646,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Greengrass Corn", count: 2 }
-      ],
+      lv1: [{ name: "Greengrass Corn", count: 2 }],
       lv30: [
         { name: "Greengrass Corn", count: 5 },
         { name: "Bean Sausage", count: 6 }
       ],
       lv60: [
         { name: "Greengrass Corn", count: 7 },
-        { name: "Fancy Egg", count: 10 },
-        { name: "Bean Sausage", count: 8 }
+        { name: "Fancy Egg", count: 9 },
+        { name: "Bean Sausage", count: 10 }
       ]
     }
   },
@@ -2711,9 +2671,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Energizing Cheer S",
     ingredientPools: {
-      lv1: [
-        { name: "Greengrass Corn", count: 2 }
-      ],
+      lv1: [{ name: "Greengrass Corn", count: 2 }],
       lv30: [
         { name: "Warming Ginger", count: 6 },
         { name: "Greengrass Corn", count: 5 }
@@ -2738,9 +2696,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 53,
     mainSkill: "Nuzzle (Energizing Cheer S)",
     ingredientPools: {
-      lv1: [
-        { name: "Moomoo Milk", count: 1 }
-      ],
+      lv1: [{ name: "Moomoo Milk", count: 1 }],
       lv30: [
         { name: "Moomoo Milk", count: 2 },
         { name: "Glossy Avocado", count: 1 }
@@ -2765,12 +2721,10 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 57,
     mainSkill: "Disguise (Berry Burst)",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Apple", count: 1 }
-      ],
+      lv1: [{ name: "Fancy Apple", count: 1 }],
       lv30: [
         { name: "Fancy Apple", count: 2 },
-        { name: "Rousing Coffee", count: 2 }
+        { name: "Rousing Coffee", count: 1 }
       ],
       lv60: [
         { name: "Fancy Apple", count: 4 },
@@ -2792,9 +2746,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Tasty Chance S",
     ingredientPools: {
-      lv1: [
-        { name: "Greengrass Soybeans", count: 2 }
-      ],
+      lv1: [{ name: "Greengrass Soybeans", count: 2 }],
       lv30: [
         { name: "Glossy Avocado", count: 3 },
         { name: "Greengrass Soybeans", count: 5 }
@@ -2819,9 +2771,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Tasty Chance S",
     ingredientPools: {
-      lv1: [
-        { name: "Pure Oil", count: 2 }
-      ],
+      lv1: [{ name: "Pure Oil", count: 2 }],
       lv30: [
         { name: "Pure Oil", count: 5 },
         { name: "Soft Potato", count: 4 }
@@ -2829,7 +2779,7 @@ const POKEMON_DATABASE = {
       lv60: [
         { name: "Fancy Egg", count: 8 },
         { name: "Pure Oil", count: 7 },
-        { name: "Soft Potato", count: 6 }
+        { name: "Soft Potato", count: 7 }
       ]
     }
   },
@@ -2900,16 +2850,14 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Cooking Power-Up S",
     ingredientPools: {
-      lv1: [
-        { name: "Soft Potato", count: 2 }
-      ],
+      lv1: [{ name: "Soft Potato", count: 2 }],
       lv30: [
         { name: "Moomoo Milk", count: 6 },
         { name: "Soft Potato", count: 5 }
       ],
       lv60: [
-        { name: "Warming Ginger", count: 7 },
-        { name: "Moomoo Milk", count: 8 },
+        { name: "Warming Ginger", count: 8 },
+        { name: "Moomoo Milk", count: 9 },
         { name: "Soft Potato", count: 7 }
       ]
     }
@@ -2927,9 +2875,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Energy S",
     ingredientPools: {
-      lv1: [
-        { name: "Fancy Apple", count: 2 }
-      ],
+      lv1: [{ name: "Fancy Apple", count: 2 }],
       lv30: [
         { name: "Fancy Apple", count: 5 },
         { name: "Bean Sausage", count: 4 }
@@ -2954,12 +2900,10 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength M",
     ingredientPools: {
-      lv1: [
-        { name: "Greengrass Soybeans", count: 2 }
-      ],
+      lv1: [{ name: "Greengrass Soybeans", count: 2 }],
       lv30: [
         { name: "Greengrass Soybeans", count: 5 },
-        { name: "Large Leek", count: 3 }
+        { name: "Large Leek", count: 2 }
       ],
       lv60: [
         { name: "Large Leek", count: 4 },
@@ -2981,12 +2925,10 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 60,
     mainSkill: "Energy for Everyone S",
     ingredientPools: {
-      lv1: [
-        { name: "Soothing Cacao", count: 1 }
-      ],
+      lv1: [{ name: "Soothing Cacao", count: 1 }],
       lv30: [
         { name: "Soothing Cacao", count: 2 },
-        { name: "Moomoo Milk", count: 4 }
+        { name: "Moomoo Milk", count: 3 }
       ],
       lv60: [
         { name: "Fancy Egg", count: 5 },
@@ -3008,15 +2950,13 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Energy S",
     ingredientPools: {
-      lv1: [
-        { name: "Soft Potato", count: 2 }
-      ],
+      lv1: [{ name: "Soft Potato", count: 2 }],
       lv30: [
         { name: "Soft Potato", count: 5 },
-        { name: "Bean Sausage", count: 6 }
+        { name: "Bean Sausage", count: 5 }
       ],
       lv60: [
-        { name: "Bean Sausage", count: 8 },
+        { name: "Bean Sausage", count: 9 },
         { name: "Soft Potato", count: 7 },
         { name: "Plump Pumpkin", count: 4 }
       ]
@@ -3035,16 +2975,14 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Energy S",
     ingredientPools: {
-      lv1: [
-        { name: "Soothing Cacao", count: 2 }
-      ],
+      lv1: [{ name: "Soothing Cacao", count: 2 }],
       lv30: [
         { name: "Rousing Coffee", count: 4 },
         { name: "Soothing Cacao", count: 5 }
       ],
       lv60: [
-        { name: "Rousing Coffee", count: 6 },
-        { name: "Soft Potato", count: 10 },
+        { name: "Rousing Coffee", count: 7 },
+        { name: "Soft Potato", count: 9 },
         { name: "Soothing Cacao", count: 7 }
       ]
     }
@@ -3062,9 +3000,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
-      lv1: [
-        { name: "Tasty Mushroom", count: 2 }
-      ],
+      lv1: [{ name: "Tasty Mushroom", count: 2 }],
       lv30: [
         { name: "Tasty Mushroom", count: 5 },
         { name: "Fancy Egg", count: 7 }
@@ -3089,9 +3025,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength M",
     ingredientPools: {
-      lv1: [
-        { name: "Snoozy Tomato", count: 1 }
-      ],
+      lv1: [{ name: "Snoozy Tomato", count: 1 }],
       lv30: [
         { name: "Snoozy Tomato", count: 2 },
         { name: "Soothing Cacao", count: 2 }
@@ -3116,9 +3050,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 60,
     mainSkill: "Ingredient Draw S",
     ingredientPools: {
-      lv1: [
-        { name: "Fiery Herb", count: 1 }
-      ],
+      lv1: [{ name: "Fiery Herb", count: 1 }],
       lv30: [
         { name: "Fiery Herb", count: 2 },
         { name: "Warming Ginger", count: 3 }
@@ -3144,9 +3076,7 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 62,
     mainSkill: "Psystrike (Berry Zone)",
     ingredientPools: {
-      lv1: [
-        { name: "Greengrass Soybeans", count: 1 }
-      ],
+      lv1: [{ name: "Greengrass Soybeans", count: 1 }],
       lv30: [
         { name: "Greengrass Soybeans", count: 2 },
         { name: "Greengrass Corn", count: 2 }

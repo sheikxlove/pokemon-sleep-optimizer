@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=107';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=107';
-import { getVal } from './excelParser.js?v=107';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=107';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=113';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=113';
+import { getVal } from './excelParser.js?v=113';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=113';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=107';
+} from './eventPlanner.js?v=113';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -230,7 +230,9 @@ export function normalizeComparisonSlot(raw) {
     subskills: normSubs,
     evolutions: Math.max(0, Math.min(2, parseInt(raw.evolutions) || 0)),
     skillSeeds: Math.max(0, Math.min(6, parseInt(raw.skillSeeds) || 0)),
-    mainSkill: raw.mainSkill || (stats.name === 'Mew' ? 'Versatile (Metronome)' : (typeof stats.main_skill === 'object' ? stats.main_skill.name : stats.main_skill))
+    mainSkill: stats.name === 'Mew'
+      ? (raw.mainSkill || 'Versatile (Metronome)')
+      : (typeof stats.main_skill === 'object' ? stats.main_skill.name : stats.main_skill)
   };
 }
 

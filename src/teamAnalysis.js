@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=107';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=107';
-import { getBerryStrength } from './berryData.js?v=107';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=107';
-import { renderIcon } from './icons.js?v=107';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=107';
+} from './calculator.js?v=113';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
+import { getBerryStrength } from './berryData.js?v=113';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=113';
+import { renderIcon } from './icons.js?v=113';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=113';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=107';
+} from './eventPlanner.js?v=113';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -729,9 +729,10 @@ export function simulateTeam(teamSlots, options = {}) {
     const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) && (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
     const isFavorite = favoriteBerries.includes(berryName);
 
+    const isExpertFav = isMainFav || isSubFav || isFavorite;
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;
     if (isExpertMode && expertSettings) {
-      if (isMainFav && (expertSettings.bonus === 'berry' || expertSettings.pinMain24x)) {
+      if (isExpertFav && expertSettings.bonus === 'berry') {
         berryStrengthMult = 2.4;
       } else if (isMainFav || isSubFav) {
         berryStrengthMult = 2.0;
@@ -853,7 +854,8 @@ export function simulateTeam(teamSlots, options = {}) {
       });
     }
 
-    let inventory = (stats.base_inventory || 15) + ((cfg.evos || 0) * 5) + (monEvent.carryLimitBonus || 0);
+    // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
+    let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
     if (cfg.subskills.some(sk => sk.name === "Inventory Up L")) inventory += 18;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up M")) inventory += 12;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up S")) inventory += 6;

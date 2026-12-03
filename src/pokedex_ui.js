@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=107';
-import { renderIcon } from './icons.js?v=107';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=107';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=107';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=107';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=113';
+import { renderIcon } from './icons.js?v=113';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=113';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=113';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=113';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -443,16 +443,9 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
   // Base berry count per help: Berries specialty = 2, others = 1
   const berryCountPerHelp = stats.berry_count || (stats.specialty === 'Berries' || stats.specialty === 'All' ? 2 : 1);
 
-  // Inventory scaling breakdown: +5 per prior evolution
+  // v2.9.0: base_inventory already reflects final stage carry limit regardless of catch stage
   const baseInv = stats.base_inventory || 0;
-  const maxPriorEvos = evo.maxStages > 1 ? evo.maxStages - 1 : 0;
-  const maxPossibleInv = baseInv + (maxPriorEvos * 5);
-  const naturalEvoInv = baseInv + (evo.priorEvos * 5);
-
-  let invSubtext = `Base: ${baseInv}`;
-  if (evo.maxStages > 1) {
-    invSubtext = `+5 per evo (up to ${maxPossibleInv} max)`;
-  }
+  let invSubtext = evo.maxStages > 1 ? `Stage ${evo.stage} carry (v2.9.0)` : `Single-stage carry`;
 
   // Specialty color pill
   const specialtyClass = `pokedex-spec-${slugify(stats.specialty || 'other')}`;

@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=107";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=107";
+import { calcProduction } from "./calculator.js?v=113";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=113";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1355,10 +1355,10 @@ export function buildFullSyncBundle() {
   let mainRoster = [];
   let f2pRoster = [];
   try {
-    mainRoster = JSON.parse(localStorage.getItem('pokemon_roster_main') || '[]');
+    mainRoster = JSON.parse(localStorage.getItem('pkmn_sleep_roster_main') || localStorage.getItem('pokemon_roster_main') || '[]');
   } catch (e) { }
   try {
-    f2pRoster = JSON.parse(localStorage.getItem('pokemon_roster_f2p') || '[]');
+    f2pRoster = JSON.parse(localStorage.getItem('pkmn_sleep_roster_f2p') || localStorage.getItem('pokemon_roster_f2p') || '[]');
   } catch (e) { }
 
   if (currentLoadedRosterAccount === 'main' && globalData && globalData.length > 0) {
@@ -1383,10 +1383,14 @@ export async function applyFullSyncBundle(bundle, pushBackToServer = false) {
 
   if (bundle.rosters) {
     if (Array.isArray(bundle.rosters.main) && bundle.rosters.main.length > 0) {
-      localStorage.setItem('pokemon_roster_main', JSON.stringify(bundle.rosters.main));
+      const mStr = JSON.stringify(bundle.rosters.main);
+      localStorage.setItem('pkmn_sleep_roster_main', mStr);
+      localStorage.setItem('pokemon_roster_main', mStr);
     }
     if (Array.isArray(bundle.rosters.f2p) && bundle.rosters.f2p.length > 0) {
-      localStorage.setItem('pokemon_roster_f2p', JSON.stringify(bundle.rosters.f2p));
+      const fStr = JSON.stringify(bundle.rosters.f2p);
+      localStorage.setItem('pkmn_sleep_roster_f2p', fStr);
+      localStorage.setItem('pokemon_roster_f2p', fStr);
     }
   }
 
@@ -1399,6 +1403,13 @@ export async function applyFullSyncBundle(bundle, pushBackToServer = false) {
   }
 
   activeAccount = localStorage.getItem('active_account') || activeAccount || 'main';
+  if (bundle.rosters) {
+    const activeImported = activeAccount === 'f2p' ? bundle.rosters.f2p : bundle.rosters.main;
+    if (Array.isArray(activeImported) && activeImported.length > 0) {
+      globalData = activeImported;
+      currentLoadedRosterAccount = activeAccount;
+    }
+  }
   loadAreaBonuses();
   currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
 
@@ -1452,10 +1463,14 @@ export async function pullStateFromServer() {
     // Sync rosters from server into localStorage
     if (payload.rosters) {
       if (Array.isArray(payload.rosters.main) && payload.rosters.main.length > 0) {
-        localStorage.setItem('pokemon_roster_main', JSON.stringify(payload.rosters.main));
+        const mStr = JSON.stringify(payload.rosters.main);
+        localStorage.setItem('pkmn_sleep_roster_main', mStr);
+        localStorage.setItem('pokemon_roster_main', mStr);
       }
       if (Array.isArray(payload.rosters.f2p) && payload.rosters.f2p.length > 0) {
-        localStorage.setItem('pokemon_roster_f2p', JSON.stringify(payload.rosters.f2p));
+        const fStr = JSON.stringify(payload.rosters.f2p);
+        localStorage.setItem('pkmn_sleep_roster_f2p', fStr);
+        localStorage.setItem('pokemon_roster_f2p', fStr);
       }
     }
 
