@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=112';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=113';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -382,7 +382,7 @@ export const POKEMON_BASE_STATS = {
     "berry": "Pecha",
     "base_freq_s": 2800,
     "base_ing_rate": 0.168,
-    "base_skill_rate": 0.036,
+    "base_skill_rate": 0.04,
     "base_inventory": 34,
     "sleep_type": "Snoozing",
     "pity_proc_count": 78,
@@ -929,7 +929,7 @@ export const POKEMON_BASE_STATS = {
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 2200,
-    "base_ing_rate": 0.161,
+    "base_ing_rate": 0.166,
     "base_skill_rate": 0.024,
     "base_inventory": 28,
     "sleep_type": "Dozing",
@@ -2928,8 +2928,8 @@ export const POKEMON_BASE_STATS = {
           "count": 3
         },
         {
-          "name": "Soft Potato",
-          "count": 3
+          "name": "Moomoo Milk",
+          "count": 4
         }
       ]
     }
@@ -3086,8 +3086,8 @@ export const POKEMON_BASE_STATS = {
     "specialty": "Berries",
     "berry": "Bluk",
     "base_freq_s": 3900,
-    "base_ing_rate": 0.179,
-    "base_skill_rate": 0.033,
+    "base_ing_rate": 0.171,
+    "base_skill_rate": 0.026,
     "base_inventory": 11,
     "sleep_type": "Dozing",
     "pity_proc_count": 78,
@@ -3594,7 +3594,7 @@ export const POKEMON_BASE_STATS = {
     "base_freq_s": 2500,
     "base_ing_rate": 0.128,
     "base_skill_rate": 0.063,
-    "base_inventory": 17,
+    "base_inventory": 22,
     "sleep_type": "Dozing",
     "pity_proc_count": 57,
     "main_skill": "Stockpile (Charge Strength S)",
@@ -4179,7 +4179,7 @@ export const POKEMON_BASE_STATS = {
     "id": 491,
     "dex": 491,
     "name": "Darkrai",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "All",
     "berry": "Wiki",
     "berry_count": 2,
@@ -4221,7 +4221,7 @@ export const POKEMON_BASE_STATS = {
           "count": 2
         },
         {
-          "name": "Snoozy Tomato",
+          "name": "Greengrass Soybeans",
           "count": 2
         },
         {
@@ -4255,7 +4255,7 @@ export const POKEMON_BASE_STATS = {
           "count": 4
         },
         {
-          "name": "Snoozy Tomato",
+          "name": "Greengrass Soybeans",
           "count": 4
         },
         {
@@ -4289,7 +4289,7 @@ export const POKEMON_BASE_STATS = {
           "count": 6
         },
         {
-          "name": "Snoozy Tomato",
+          "name": "Greengrass Soybeans",
           "count": 6
         },
         {
@@ -4463,26 +4463,26 @@ export const POKEMON_BASE_STATS = {
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Bean Sausage",
           "count": 2
         },
         {
-          "name": "Bean Sausage",
+          "name": "Greengrass Corn",
           "count": 2
         }
       ],
       "lvl60": [
         {
-          "name": "Fiery Herb",
-          "count": 3
-        },
-        {
-          "name": "Soft Potato",
-          "count": 3
-        },
-        {
           "name": "Bean Sausage",
           "count": 4
+        },
+        {
+          "name": "Greengrass Corn",
+          "count": 3
+        },
+        {
+          "name": "Rousing Coffee",
+          "count": 2
         }
       ]
     }
@@ -4492,7 +4492,7 @@ export const POKEMON_BASE_STATS = {
     "dex": 697,
     "name": "Tyrantrum",
     "specialty": "Berries",
-    "berry": "Yache",
+    "berry": "Sitrus",
     "base_freq_s": 2800,
     "base_ing_rate": 0.178,
     "base_skill_rate": 0.029,
@@ -4503,18 +4503,18 @@ export const POKEMON_BASE_STATS = {
     "ingredients": {
       "lvl1": [
         {
-          "name": "Warming Ginger",
+          "name": "Bean Sausage",
           "count": 1
         }
       ],
       "lvl30": [
         {
-          "name": "Soft Potato",
+          "name": "Bean Sausage",
           "count": 2
         },
         {
-          "name": "Warming Ginger",
-          "count": 2
+          "name": "Fancy Apple",
+          "count": 3
         }
       ],
       "lvl60": [
@@ -4523,12 +4523,12 @@ export const POKEMON_BASE_STATS = {
           "count": 4
         },
         {
-          "name": "Soft Potato",
-          "count": 3
+          "name": "Fancy Apple",
+          "count": 4
         },
         {
-          "name": "Warming Ginger",
-          "count": 4
+          "name": "Soft Potato",
+          "count": 3
         }
       ]
     }
@@ -5618,7 +5618,7 @@ export const POKEMON_BASE_STATS = {
     "id": 150,
     "dex": 150,
     "name": "Mewtwo",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "Skills",
     "berry": "Mago",
     "base_freq_s": 2300,
@@ -5665,7 +5665,7 @@ export const POKEMON_BASE_STATS = {
     "id": 151,
     "dex": 151,
     "name": "Mew",
-    "classification": "Special Pokémon",
+    "classification": "Special Pok\u00e9mon",
     "specialty": "All",
     "berry": "Mago",
     "berry_count": 2,
@@ -5949,7 +5949,7 @@ export const POKEMON_BASE_STATS = {
     "dex": "363-01",
     "name": "Spheal (Holiday)",
     "species": "Spheal (Holiday)",
-    "classification": "Special Costume Pokémon",
+    "classification": "Special Costume Pok\u00e9mon",
     "specialty": "Skills",
     "berry": "Rawst",
     "base_freq_s": 3300,

@@ -73,16 +73,16 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate
-} from './pokemonData.js?v=112';
-import { renderIcon } from './icons.js?v=112';
-import { getBerryStrength } from './berryData.js?v=112';
+} from './pokemonData.js?v=113';
+import { renderIcon } from './icons.js?v=113';
+import { getBerryStrength } from './berryData.js?v=113';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=112';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=112';
+} from './eventPlanner.js?v=113';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=113';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -850,7 +850,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const totalBerries = helpsWithBerry * totalBerryPerHelp;
   const dailyBerryStrength = totalBerries * berryStrength * areaBonusMult;
 
-  let inventory = (stats.base_inventory || 15) + ((evolutions || 0) * 5) + (monEvent.carryLimitBonus || 0);
+  // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
+  let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
   if (subskills.some(sk => sk.name === "Inventory Up L" && isSubskillUnlocked(sk, level))) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && isSubskillUnlocked(sk, level))) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && isSubskillUnlocked(sk, level))) inventory += 6;

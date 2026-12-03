@@ -208,7 +208,7 @@ const POKEMON_DATABASE = {
     helpFrequency: 2800,
     baseCarryLimit: 34,
     baseIngredientDropRate: 0.168,
-    baseSkillTriggerRate: 0.036,
+    baseSkillTriggerRate: 0.04,
     pityProcHelpCountLimit: 78,
     mainSkill: "Metronome",
     ingredientPools: {
@@ -506,7 +506,7 @@ const POKEMON_DATABASE = {
     berryYieldCount: 1,
     helpFrequency: 2200,
     baseCarryLimit: 28,
-    baseIngredientDropRate: 0.161,
+    baseIngredientDropRate: 0.166,
     baseSkillTriggerRate: 0.024,
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
@@ -1591,7 +1591,7 @@ const POKEMON_DATABASE = {
       lv60: [
         { name: "Honey", count: 4 },
         { name: "Fancy Egg", count: 3 },
-        { name: "Soft Potato", count: 3 }
+        { name: "Moomoo Milk", count: 4 }
       ]
     }
   },
@@ -1678,8 +1678,8 @@ const POKEMON_DATABASE = {
     berryYieldCount: 2,
     helpFrequency: 3900,
     baseCarryLimit: 11,
-    baseIngredientDropRate: 0.179,
-    baseSkillTriggerRate: 0.033,
+    baseIngredientDropRate: 0.171,
+    baseSkillTriggerRate: 0.026,
     pityProcHelpCountLimit: 78,
     mainSkill: "Charge Strength S",
     ingredientPools: {
@@ -1952,7 +1952,7 @@ const POKEMON_DATABASE = {
     berryType: "Bluk Berry",
     berryYieldCount: 1,
     helpFrequency: 2500,
-    baseCarryLimit: 17,
+    baseCarryLimit: 22,
     baseIngredientDropRate: 0.128,
     baseSkillTriggerRate: 0.063,
     pityProcHelpCountLimit: 57,
@@ -2288,7 +2288,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 2 },
         { name: "Moomoo Milk", count: 2 },
         { name: "Honey", count: 2 },
-        { name: "Snoozy Tomato", count: 2 },
+        { name: "Greengrass Soybeans", count: 2 },
         { name: "Greengrass Corn", count: 2 },
         { name: "Rousing Coffee", count: 2 }
       ],
@@ -2298,7 +2298,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 4 },
         { name: "Moomoo Milk", count: 4 },
         { name: "Honey", count: 4 },
-        { name: "Snoozy Tomato", count: 4 },
+        { name: "Greengrass Soybeans", count: 4 },
         { name: "Greengrass Corn", count: 3 },
         { name: "Rousing Coffee", count: 3 }
       ],
@@ -2308,7 +2308,7 @@ const POKEMON_DATABASE = {
         { name: "Bean Sausage", count: 6 },
         { name: "Moomoo Milk", count: 6 },
         { name: "Honey", count: 6 },
-        { name: "Snoozy Tomato", count: 6 },
+        { name: "Greengrass Soybeans", count: 6 },
         { name: "Greengrass Corn", count: 4 },
         { name: "Rousing Coffee", count: 4 }
       ]
@@ -2448,13 +2448,13 @@ const POKEMON_DATABASE = {
     ingredientPools: {
       lv1: [{ name: "Bean Sausage", count: 1 }],
       lv30: [
-        { name: "Soft Potato", count: 2 },
-        { name: "Bean Sausage", count: 2 }
+        { name: "Bean Sausage", count: 2 },
+        { name: "Greengrass Corn", count: 2 }
       ],
       lv60: [
-        { name: "Fiery Herb", count: 3 },
-        { name: "Soft Potato", count: 3 },
-        { name: "Bean Sausage", count: 4 }
+        { name: "Bean Sausage", count: 4 },
+        { name: "Greengrass Corn", count: 3 },
+        { name: "Rousing Coffee", count: 2 }
       ]
     }
   },
@@ -2462,7 +2462,7 @@ const POKEMON_DATABASE = {
     pokedexNumber: 697,
     sleepType: "Slumbering",
     specialty: "Berries",
-    berryType: "Yache Berry",
+    berryType: "Sitrus Berry",
     berryYieldCount: 2,
     helpFrequency: 2800,
     baseCarryLimit: 28,
@@ -2471,15 +2471,15 @@ const POKEMON_DATABASE = {
     pityProcHelpCountLimit: 78,
     mainSkill: "Cooking Power-Up S",
     ingredientPools: {
-      lv1: [{ name: "Warming Ginger", count: 1 }],
+      lv1: [{ name: "Bean Sausage", count: 1 }],
       lv30: [
-        { name: "Soft Potato", count: 2 },
-        { name: "Warming Ginger", count: 2 }
+        { name: "Bean Sausage", count: 2 },
+        { name: "Fancy Apple", count: 3 }
       ],
       lv60: [
         { name: "Bean Sausage", count: 4 },
-        { name: "Soft Potato", count: 3 },
-        { name: "Warming Ginger", count: 4 }
+        { name: "Fancy Apple", count: 4 },
+        { name: "Soft Potato", count: 3 }
       ]
     }
   },

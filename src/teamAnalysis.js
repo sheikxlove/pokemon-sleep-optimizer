@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=112';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=112';
-import { getBerryStrength } from './berryData.js?v=112';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=112';
-import { renderIcon } from './icons.js?v=112';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=112';
+} from './calculator.js?v=113';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
+import { getBerryStrength } from './berryData.js?v=113';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=113';
+import { renderIcon } from './icons.js?v=113';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=113';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=112';
+} from './eventPlanner.js?v=113';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -854,7 +854,8 @@ export function simulateTeam(teamSlots, options = {}) {
       });
     }
 
-    let inventory = (stats.base_inventory || 15) + ((cfg.evos || 0) * 5) + (monEvent.carryLimitBonus || 0);
+    // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
+    let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
     if (cfg.subskills.some(sk => sk.name === "Inventory Up L")) inventory += 18;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up M")) inventory += 12;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up S")) inventory += 6;
