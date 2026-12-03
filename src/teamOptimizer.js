@@ -20,22 +20,24 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=113';
-import { getBerryStrength } from './berryData.js?v=113';
+} from './calculator.js?v=114';
+import { getBerryStrength } from './berryData.js?v=114';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
   MAIN_SKILLS_DB,
   getSkillResonanceBonus,
-  getMewBaseSkillRate
-} from './pokemonData.js?v=113';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
+  getMewBaseSkillRate,
+  getGoodNightRibbonBonus,
+  getMonSleepHours
+} from './pokemonData.js?v=114';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=114';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=113';
-import { getVal } from './excelParser.js?v=113';
+} from './eventPlanner.js?v=114';
+import { getVal } from './excelParser.js?v=114';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -470,19 +472,20 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       }
     }
 
+    const ribbon = getGoodNightRibbonBonus(getMonSleepHours(mon), species);
     const berryDropCount = stats?.berry_count || (stats?.specialty === 'Berries' || stats?.specialty === 'All' ? 2 : 1);
     const berryPerHelp = berryDropCount + (hasBFS ? 1 : 0) + (monEvent.extraBerryDrop || 0);
     const lvlFactor = (501 - Math.min(lvl, 100)) / 500;
     const natureMult = NATURE_FREQ_MULT[nature] ?? 1.0;
     const baseFreqSec = stats?.base_freq_s ?? 3600;
 
-    // Pass 1 & Pass 2 base helps across hbStacks 0..5 (exact teamAnalysis.js parity: 35% subskill cap + Expert speed)
+    // Pass 1 & Pass 2 base helps across hbStacks 0..5 (exact teamAnalysis.js parity: 35% subskill cap + Good-Night Ribbon + Expert speed)
     const baseHelps = new Float32Array(6);
     const pass1BaseHelps = new Float32Array(6);
 
     for (let h = 0; h <= 5; h++) {
       const speedCap = Math.min(0.35, subskillSpeed + (0.05 * h));
-      let freq = baseFreqSec * lvlFactor * natureMult * (1 - speedCap);
+      let freq = baseFreqSec * lvlFactor * natureMult * (1 - speedCap) * ribbon.freqMultiplier;
       if (isGoodCamp) freq = freq / 1.2;
       const effFreq = Math.floor(freq * (1 - expertSpeedBonus));
       baseHelps[h] = SECONDS_IN_DAY / Math.max(1, effFreq);
@@ -2909,9 +2912,9 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const catRecipes = (category && category !== 'ALL')
       ? allRecipes
           .filter(r => (r.category || '').toLowerCase().startsWith(category.toLowerCase().slice(0, 4)))
-          .sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)))
+          .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a))
       : [...allRecipes]
-          .sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)));
+          .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a));
 
     const serializedRecipes = catRecipes.map(r => {
       const req = new Int32Array(NUM_INGREDIENTS);
@@ -2925,7 +2928,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         name: r.name,
         potSize: r.potSize,
         basePower: r.basePower || r.baseStrength,
-        maxPower: r.maxPower || Math.round(((r.basePower || r.baseStrength || 0)) * 3.58),
+        maxPower: getRecipeEffectivePower(r) || r.basePower || 0,
         ingReq: Array.from(req)
       };
     });

@@ -72,17 +72,18 @@ import {
   POKEMON_BASE_STATS, 
   getPokemonStats,
   MAIN_SKILLS_DB,
-  getMewBaseSkillRate
-} from './pokemonData.js?v=113';
-import { renderIcon } from './icons.js?v=113';
-import { getBerryStrength } from './berryData.js?v=113';
+  getMewBaseSkillRate,
+  getGoodNightRibbonBonus
+} from './pokemonData.js?v=114';
+import { renderIcon } from './icons.js?v=114';
+import { getBerryStrength } from './berryData.js?v=114';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=113';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=113';
+} from './eventPlanner.js?v=114';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=114';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -248,7 +249,7 @@ export function calcIngRate(baseIngRate, nature, subskills=[], level=30) {
 
 export function formatTime(s) { return `${Math.floor(s/60)}m ${s%60}s`; }
 
-export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null) {
+export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null, sleepHours = 0) {
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
@@ -309,10 +310,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     ? eventConfig._hbMode
     : (typeof getHBMode === 'function' ? getHBMode() : 'team');
 
+  const ribbon = getGoodNightRibbonBonus(sleepHours, speciesName);
   const baseFrequency = calcFrequency(stats.base_freq_s, level, natureName, subskills, externalHBStacks, isGoodCamp);
-  // Apply expert speed modifier: baseFreq * (1 - expertSpeedBonus)
-  // If expertSpeedBonus is -0.35, frequency becomes baseFreq * 1.35 (slower)
-  const frequency = Math.floor(baseFrequency * (1 - expertSpeedBonus));
+  // Apply Good-Night Ribbon multiplicative frequency reduction (NFE only, outside 35% subskill cap) + Expert speed modifier
+  const frequency = Math.floor(baseFrequency * ribbon.freqMultiplier * (1 - expertSpeedBonus));
   const ingRate = calcIngRate(stats.base_ing_rate, natureName, subskills, level);
   
   // Calculate skill rate
@@ -851,7 +852,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const dailyBerryStrength = totalBerries * berryStrength * areaBonusMult;
 
   // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
-  let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
+  let inventory = (stats.base_inventory || 15) + (ribbon.carryBonus || 0) + (monEvent.carryLimitBonus || 0);
   if (subskills.some(sk => sk.name === "Inventory Up L" && isSubskillUnlocked(sk, level))) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && isSubskillUnlocked(sk, level))) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && isSubskillUnlocked(sk, level))) inventory += 6;
@@ -941,6 +942,11 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     dailyIngredientStrength: Math.floor(dailyIngredientStrength),
     dailySkillStrength: Math.floor(dailySkillStrength),
     baseSelfStrength: Math.floor(baseSelfStrength),
-    totalStrength: Math.floor(baseSelfStrength + hbTeamAuraStrength)
+    totalStrength: Math.floor(baseSelfStrength + hbTeamAuraStrength),
+    ribbonTier: ribbon.tier,
+    ribbonHours: ribbon.hours,
+    ribbonCarryBonus: ribbon.carryBonus,
+    ribbonFreqReduction: ribbon.freqReduction,
+    ribbonAssetUrl: ribbon.assetUrl
   };
 }

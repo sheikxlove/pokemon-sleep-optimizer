@@ -24,22 +24,24 @@ import {
   TEAM_COLORS,
   getIsGoodCampActive,
   setIsGoodCampActive,
-  subscribeGlobalBuffs
-} from './state.js?v=113';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=113';
-import { getPokemonStats } from './pokemonData.js?v=113';
-import { BERRY_DATA } from './berryData.js?v=113';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=113';
+  subscribeGlobalBuffs,
+  getRecipeEffectivePower,
+  getRecipeLevel
+} from './state.js?v=114';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=114';
+import { getPokemonStats } from './pokemonData.js?v=114';
+import { BERRY_DATA } from './berryData.js?v=114';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=114';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=113';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=113';
-import { recipeSlugify, escapeHtml } from './ui.js?v=113';
-import { renderIcon } from './icons.js?v=113';
+} from './eventPlanner.js?v=114';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=114';
+import { recipeSlugify, escapeHtml } from './ui.js?v=114';
+import { renderIcon } from './icons.js?v=114';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -210,7 +212,7 @@ export function getDishPower(recipe, areaBonus = null) {
   const areaMult = 1.0 + (Number(areaB) / 100.0);
   const globalDishMult = Number(ctx.globalEvt?.cooking?.dishStrengthMult) || 1.0;
   const mult = Math.max(plannerState.bonusDishMultiplier || 1.0, globalDishMult);
-  const power = recipe.maxPower || Math.round((recipe.baseStrength || recipe.basePower || 0) * 3.58);
+  const power = getRecipeEffectivePower(recipe);
   return Math.floor(power * areaMult * mult);
 }
 
@@ -1086,8 +1088,9 @@ export function renderMealRecipePlannerTab() {
           <span class="meal-stage-number">Active Dish</span>
           <h3 class="meal-stage-title">${activeRecipe.name} &bull; Team Solver Breakdown</h3>
         </div>
-        <div class="meal-stage-active-badge">
-          Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span>
+        <div class="meal-stage-active-badge" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>Lv. <strong>${getRecipeLevel(activeRecipe.name)}</strong> &bull; Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span></span>
+          <button type="button" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" style="padding:3px 8px; border-radius:6px; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; cursor:pointer;">Recipe Levels</button>
         </div>
       </div>
 

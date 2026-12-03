@@ -25,10 +25,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=113';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=113';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=113';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
+} from './teamOptimizer.js?v=114';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=114';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=114';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=114';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -135,7 +135,7 @@ export function getCategoryRecipesForWeekly(category = 'ALL', recipesOverride = 
     return {
       name: r.name,
       category: r.category,
-      maxPower: r.maxPower || Math.round((r.basePower || 0) * 3.58),
+      maxPower: getRecipeEffectivePower(r) || r.basePower || 0,
       basePower: r.basePower || 0,
       potSize,
       reqIndices,

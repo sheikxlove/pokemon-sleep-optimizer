@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=113';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=114';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -6151,4 +6151,99 @@ export function getMewBaseSkillRate(skillName) {
     return 0.0284;
   }
   return 0.0400;
+}
+
+
+// ============================================================================
+// GOOD-NIGHT RIBBON MECHANICS (Canonical Tiers 1-4: 200h / 500h / 1000h / 2000h)
+// ============================================================================
+const ONE_EVO_LEFT_SPECIES = new Set([
+  'chansey', 'onix', 'houndour', 'shuppet', 'vigoroth', 'pikachu', 'eevee',
+  'haunter', 'dragonair', 'pupitar', 'ivysaur', 'charmeleon', 'wartortle',
+  'sneasel', 'swablu', 'combusken', 'kirlia', 'sealeo', 'riolu', 'togetic',
+  'magneton', 'lairon', 'shelgon', 'vibrava', 'graveler', 'weepinbell',
+  'flaaffy', 'bayleef', 'quilava', 'croconaw', 'metapod', 'grotle',
+  'monferno', 'prinplup', 'luxio', 'floragato', 'crocalor', 'quaxwell',
+  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix',
+  'wooper', 'paldeanwooper', 'slowpoke', 'diglett', 'meowth', 'psyduck',
+  'growlithe', 'doduo', 'cubone', 'ekans', 'rattata', 'natu', 'bonsly',
+  'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
+  'foongus', 'pumpkaboo', 'noibat', 'grubbin', 'charjabug', 'cutiefly',
+  'stufful', 'cetoddle', 'toxel', 'croagunk', 'snover', 'drifloon',
+  'misdreavus', 'murkrow', 'munna'
+]);
+
+const TWO_EVOS_LEFT_SPECIES = new Set([
+  'pichu', 'bulbasaur', 'charmander', 'squirtle', 'caterpie', 'bellsprout',
+  'geodude', 'gastly', 'dratini', 'chikorita', 'cyndaquil', 'totodile',
+  'mareep', 'larvitar', 'treecko', 'torchic', 'mudkip', 'ralts', 'slakoth',
+  'aron', 'trapinch', 'bagon', 'spheal', 'turtwig', 'chimchar', 'piplup',
+  'shinx', 'sprigatito', 'fuecoco', 'quaxly', 'pawmi', 'happiny', 'cleffa',
+  'igglybuff', 'togepi', 'magnemite', 'tinkatink'
+]);
+
+export function getRemainingEvolutions(speciesName) {
+  if (!speciesName) return 0;
+  const raw = String(speciesName).toLowerCase();
+  if (raw.includes('holiday') || raw.includes('halloween')) return 0;
+  const clean = raw.replace(/[^a-z0-9]/g, '');
+  if (TWO_EVOS_LEFT_SPECIES.has(clean)) return 2;
+  if (ONE_EVO_LEFT_SPECIES.has(clean)) return 1;
+  return 0;
+}
+
+export function getMonSleepHours(mon) {
+  if (!mon || typeof mon !== 'object') return 0;
+  const raw = mon['Sleep Hours'] ?? mon['Ribbon Hours'] ?? mon.sleepHours ?? 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+}
+
+export function getGoodNightRibbonTierFromHours(sleepHours) {
+  const h = Math.max(0, Number(sleepHours) || 0);
+  if (h >= 2000) return 4;
+  if (h >= 1000) return 3;
+  if (h >= 500) return 2;
+  if (h >= 200) return 1;
+  return 0;
+}
+
+export function getGoodNightRibbonAsset(tier) {
+  const t = Math.max(0, Math.min(4, Math.floor(Number(tier) || 0)));
+  return t > 0 ? `assets/icons/120px-Good-Night_Ribbon_Level_${t}.png` : null;
+}
+
+/**
+ * Canonical Good-Night Ribbon bonuses:
+ * - Carry Limit (All Pokemon): T1 +1, T2 +3, T3 +6, T4 +8
+ * - Multiplicative Frequency Reduction (outside 35% subskill cap, NFE only):
+ *   1 Evo Left: T2/T3 -5% (0.95x), T4 -12% (0.88x)
+ *   2 Evos Left: T2/T3 -11% (0.89x), T4 -25% (0.75x)
+ */
+export function getGoodNightRibbonBonus(sleepHours, speciesName) {
+  const hours = Math.max(0, Math.floor(Number(sleepHours) || 0));
+  const tier = getGoodNightRibbonTierFromHours(hours);
+  const remainingEvos = getRemainingEvolutions(speciesName);
+  const carryTable = [0, 1, 3, 6, 8];
+  const carryBonus = carryTable[tier] || 0;
+
+  let freqReduction = 0;
+  if (remainingEvos === 1) {
+    if (tier >= 4) freqReduction = 0.12;
+    else if (tier >= 2) freqReduction = 0.05;
+  } else if (remainingEvos === 2) {
+    if (tier >= 4) freqReduction = 0.25;
+    else if (tier >= 2) freqReduction = 0.11;
+  }
+
+  return {
+    hours,
+    tier,
+    remainingEvos,
+    carryBonus,
+    freqReduction,
+    freqMultiplier: 1 - freqReduction,
+    assetUrl: getGoodNightRibbonAsset(tier)
+  };
 }

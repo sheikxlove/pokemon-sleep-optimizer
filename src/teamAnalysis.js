@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=113';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
-import { getBerryStrength } from './berryData.js?v=113';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus } from './pokemonData.js?v=113';
-import { renderIcon } from './icons.js?v=113';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=113';
+} from './calculator.js?v=114';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=114';
+import { getBerryStrength } from './berryData.js?v=114';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=114';
+import { renderIcon } from './icons.js?v=114';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=114';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=113';
+} from './eventPlanner.js?v=114';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -170,7 +170,7 @@ export function solveOptimal3MealsForPool(
     if (ok) {
       affordable.push({
         rec,
-        power: rec.maxPower || Math.round((rec.basePower || 0) * 3.58),
+        power: getRecipeEffectivePower(rec) || rec.basePower || 0,
         entries: Object.entries(rec.ingredients),
         reqSum: Object.values(rec.ingredients).reduce((s, n) => s + n, 0)
       });
@@ -764,9 +764,10 @@ export function simulateTeam(teamSlots, options = {}) {
     const spClean = (cfg.species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const isEonMember = hasEonDuo && (spClean === 'latios' || spClean === 'latias');
 
+    const ribbon = getGoodNightRibbonBonus(getMonSleepHours(cfg.mon), cfg.species);
     const lvlFactor = (501 - Math.min(cfg.level, 100)) / 500;
     const natureMult = NATURE_FREQ_MULT[cfg.nature] ?? 1.0;
-    let baseFreq = stats.base_freq_s * lvlFactor * natureMult * (1 - cappedSubskillSpeed);
+    let baseFreq = stats.base_freq_s * lvlFactor * natureMult * (1 - cappedSubskillSpeed) * ribbon.freqMultiplier;
     if (isGoodCamp) {
       baseFreq = baseFreq / 1.2;
     }
@@ -855,7 +856,7 @@ export function simulateTeam(teamSlots, options = {}) {
     }
 
     // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
-    let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
+    let inventory = (stats.base_inventory || 15) + (ribbon.carryBonus || 0) + (monEvent.carryLimitBonus || 0);
     if (cfg.subskills.some(sk => sk.name === "Inventory Up L")) inventory += 18;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up M")) inventory += 12;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up S")) inventory += 6;
@@ -1820,7 +1821,7 @@ export function simulateTeam(teamSlots, options = {}) {
   // Allow recipes that fit within single-meal pot capacity
   const maxMealCapacity = effectivePotPerMeal + Math.floor(totalTeamPotExpansion / 3);
   candidateRecipes = candidateRecipes.filter(r => (r.potSize || 15) <= maxMealCapacity);
-  candidateRecipes.sort((a, b) => (b.maxPower || Math.round((b.basePower || 0) * 3.58)) - (a.maxPower || Math.round((a.basePower || 0) * 3.58)));
+  candidateRecipes.sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a));
 
   // Daily ingredient pool for cooking
   const dailyPool = {};

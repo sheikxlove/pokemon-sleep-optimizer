@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=113" />
+  <link rel="stylesheet" href="styles.css?v=114" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=113"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=113"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=113"></script>
+  <script type="module" src="src/icons.js?v=114"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=114"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=114"></script>
 </head>
 
 <body>
@@ -36,6 +36,17 @@
           <img id="mobile-header-island-art" src="assets/Islands/Greengrass_Isle.png"
             style="width:16px;height:16px;border-radius:4px;object-fit:cover;flex-shrink:0;" alt="" />
           <span id="mobile-header-island-label">GG +0%</span>
+        </button>
+        <button id="open-recipe-levels-btn" class="header-event-btn header-recipes-btn"
+          title="Configure Recipe Levels (Lv. 1–70)" aria-label="Recipe Levels">
+          <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12h20" />
+            <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+            <path d="m4 8 16-4" />
+            <path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8" />
+          </svg>
+          <span class="desk-only-inline">Recipes</span>
         </button>
         <button id="open-event-modal-btn" class="header-event-btn"
           title="Global Event Bonus & Weekly Planner" aria-label="Event Planner">
@@ -2207,6 +2218,17 @@
               </div>
             </div>
 
+            <div class="add-mon-ribbon-row" style="margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label for="add-mon-sleep-hours" style="font-size:0.82rem; font-weight:700; color:#475569; white-space:nowrap;">Good-Night Ribbon (Hours)</label>
+                <input type="number" id="add-mon-sleep-hours" min="0" max="99999" step="10" value="0" placeholder="0"
+                  style="width:84px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; font-size:0.85rem; color:#0f172a; background:#ffffff;" />
+              </div>
+              <div id="add-mon-ribbon-preview" style="display:flex; align-items:center; gap:6px; font-size:0.76rem; color:#64748b; font-weight:600;">
+                <span>No Ribbon (&lt;200h)</span>
+              </div>
+            </div>
+
             <div style="flex-grow:1;"></div>
 
             <button id="auto-populate-btn" class="primary-btn"
@@ -2608,9 +2630,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=113"></script>
-  <script src="candies.js?v=113"></script>
-  <script type="module" src="src/main.js?v=113"></script>
+  <script src="recipes.js?v=114"></script>
+  <script src="candies.js?v=114"></script>
+  <script type="module" src="src/main.js?v=114"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
@@ -2715,8 +2737,14 @@
               <span class="pill-label">Dinner: None</span>
             </div>
           </div>
-          <button id="modal-clear-all-meals-btn" class="meal-clear-all-btn" title="Clear all planned meal slots">Clear
-            All</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" id="meal-modal-open-levels-btn" class="meal-clear-all-btn"
+              style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd;"
+              onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()"
+              title="Configure exact Lv. 1-70 Recipe Levels">Recipe Levels</button>
+            <button id="modal-clear-all-meals-btn" class="meal-clear-all-btn" title="Clear all planned meal slots">Clear
+              All</button>
+          </div>
         </div>
 
         <!-- Category Filter & Search Bar -->
@@ -2746,6 +2774,51 @@
 
       <!-- Dense 2-Column Recipe Grid -->
       <div id="meal-recipe-grid" class="recipe-card-grid modern-recipe-grid"></div>
+    </div>
+  </div>
+
+  <!-- DEDICATED RECIPE LEVELS MANAGER MODAL (Serebii Exact Lv. 1-70) -->
+  <div id="recipe-levels-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-content rl-modal-content">
+      <div class="rl-modal-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 style="margin:0; font-size:1.15rem; color:#0f172a;">Recipe Levels Manager</h2>
+            <span id="rl-account-badge" class="rl-account-badge">Main Account</span>
+          </div>
+          <div id="rl-summary-stats" class="rl-summary-stats">81 Official Recipes | Defaults to Lv. 1</div>
+        </div>
+        <button type="button" id="close-recipe-levels-modal" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="rl-toolbar">
+        <div class="toggle-group rl-cat-group">
+          <button type="button" class="toggle-btn rl-cat-tab active" data-cat="ALL">All</button>
+          <button type="button" class="toggle-btn rl-cat-tab" data-cat="Curry">Curries</button>
+          <button type="button" class="toggle-btn rl-cat-tab" data-cat="Salad">Salads</button>
+          <button type="button" class="toggle-btn rl-cat-tab" data-cat="Dessert">Desserts</button>
+        </div>
+
+        <input type="text" id="rl-search-input" class="rl-search-input" placeholder="Search dish or ingredient..." autocomplete="off" />
+
+        <select id="rl-sort-select" class="rl-sort-select" aria-label="Sort recipes">
+          <option value="power-desc">Strength (High to Low)</option>
+          <option value="level-desc">Level (High to Low)</option>
+          <option value="pot-desc">Pot Size (High to Low)</option>
+          <option value="name-asc">Name (A to Z)</option>
+        </select>
+      </div>
+
+      <div class="rl-bulk-bar">
+        <span class="rl-bulk-label">Bulk Set All Recipes:</span>
+        <button type="button" class="rl-bulk-btn" data-lvl="1">Lv. 1</button>
+        <button type="button" class="rl-bulk-btn" data-lvl="30">Lv. 30</button>
+        <button type="button" class="rl-bulk-btn" data-lvl="50">Lv. 50</button>
+        <button type="button" class="rl-bulk-btn" data-lvl="60">Lv. 60</button>
+        <button type="button" class="rl-bulk-btn" data-lvl="70">Lv. 70 (Max)</button>
+      </div>
+
+      <div id="rl-modal-list" class="rl-modal-list"></div>
     </div>
   </div>
 

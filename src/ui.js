@@ -62,22 +62,24 @@ import {
   setBenchmark,
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
-  isCurrentBenchmark
-} from './state.js?v=113';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=113';
+  isCurrentBenchmark,
+  getRecipeEffectivePower,
+  getRecipeLevel
+} from './state.js?v=114';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=114';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=113';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=113";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=113";
-import { renderIcon } from './icons.js?v=113';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=113';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=113';
-import { renderComparisonTab } from './comparison_ui.js?v=113';
-import { renderPokedexTab } from './pokedex_ui.js?v=113';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=113';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=113';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=113';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=113';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=114';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=114";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours } from "./pokemonData.js?v=114";
+import { renderIcon } from './icons.js?v=114';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=114';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=114';
+import { renderComparisonTab } from './comparison_ui.js?v=114';
+import { renderPokedexTab } from './pokedex_ui.js?v=114';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=114';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=114';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=114';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=114';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=113';
+} from './rosterFilters.js?v=114';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1444,8 +1446,8 @@ function computeActiveMealIngredients() {
       Object.entries(recipe.ingredients || {}).forEach(([name, count]) => {
         totalIngStr += (Number(count) || 0) * (INGREDIENT_BASE_STRENGTH[name] || 90);
       });
-      const maxPower = Number(recipe.maxPower) || 0;
-      let multiplier = (totalIngStr > 0 && maxPower > 0) ? (maxPower / totalIngStr) : 1;
+      const effPower = Number(getRecipeEffectivePower(recipe)) || Number(recipe.basePower) || 0;
+      let multiplier = (totalIngStr > 0 && effPower > 0) ? (effPower / totalIngStr) : 1;
       if (isNaN(multiplier) || !isFinite(multiplier)) multiplier = 1;
 
       Object.entries(recipe.ingredients || {}).forEach(([ing, count]) => {
@@ -1462,9 +1464,7 @@ function computeActiveMealIngredients() {
 
 export function openMealModal() {
   document.getElementById('meal-picker-modal').style.display = 'flex';
-  if (!isMealGridBuilt) {
-    buildMealRecipeGrid();
-  }
+  buildMealRecipeGrid();
   updateMealRecipeVisibility();
 }
 
@@ -1487,15 +1487,15 @@ function buildMealRecipeGrid() {
 
   const sortedRecipes = [...window.RECIPES_DATA].sort((a, b) => {
     if (mealModalSortMode === 'strength') {
-      const pA = Number(a.maxPower || a.basePower || 0);
-      const pB = Number(b.maxPower || b.basePower || 0);
+      const pA = Number(getRecipeEffectivePower(a) || a.basePower || 0);
+      const pB = Number(getRecipeEffectivePower(b) || b.basePower || 0);
       if (pB !== pA) return pB - pA;
       return (Number(b.potSize) || 0) - (Number(a.potSize) || 0);
     } else {
       const potA = Number(a.potSize || 0);
       const potB = Number(b.potSize || 0);
       if (potB !== potA) return potB - potA;
-      return (Number(b.maxPower) || 0) - (Number(a.maxPower) || 0);
+      return Number(getRecipeEffectivePower(b) || 0) - Number(getRecipeEffectivePower(a) || 0);
     }
   });
 
@@ -1521,7 +1521,7 @@ function buildMealRecipeGrid() {
         <div class="recipe-details">
           <div class="recipe-top-line">
             <span class="recipe-name" title="${safeDishName}">${safeDishName}</span>
-            <span class="recipe-power"><span class="recipe-pot-badge">Pot: ${r.potSize || 0}</span> · ${Number(r.maxPower).toLocaleString()} Pwr <span class="recipe-power-sub">(Lv. 70)</span></span>
+            <span class="recipe-power"><span class="recipe-pot-badge">Pot: ${r.potSize || 0}</span> · ${Number(getRecipeEffectivePower(r)).toLocaleString()} Pwr <span class="recipe-power-sub">(Lv. ${getRecipeLevel(r.name)})</span></span>
           </div>
           <div class="recipe-ings-row">${ingsHtml}</div>
         </div>
@@ -2339,6 +2339,7 @@ export function renderRosterTable(data) {
     let baseSim = null;
     const monMainSkill = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
     const monIngA = getVal(mon, 'Ingredient A') || null;
+    const monSleepHours = getMonSleepHours(mon);
     if (stats) {
       sim = calcProduction(
         species,
@@ -2356,7 +2357,8 @@ export function renderRosterTable(data) {
         dashCtx.expertSettings,
         dashCtx.eventCfg,
         monMainSkill,
-        monIngA
+        monIngA,
+        monSleepHours
       );
 
       const isBenchmarkOrSeedActive = !isBenchCurrent || maxSeedsActive;
@@ -2463,6 +2465,11 @@ export function renderRosterTable(data) {
       dishEvalMult: sim ? (sim.dishEvalMult || 1.0) : 1.0,
       isFavoriteBerry: sim ? !!sim.isFavorite : false,
       isMainFavBerry: sim ? !!sim.isMainFav : false,
+      ribbonTier: sim ? (sim.ribbonTier || 0) : 0,
+      ribbonHours: sim ? (sim.ribbonHours || 0) : 0,
+      ribbonCarryBonus: sim ? (sim.ribbonCarryBonus || 0) : 0,
+      ribbonFreqReduction: sim ? (sim.ribbonFreqReduction || 0) : 0,
+      ribbonAssetUrl: sim ? (sim.ribbonAssetUrl || null) : null,
       baseSim: baseSim,
       baseAggIngs: baseAggIngs,
       baseBerries: baseBerries,
@@ -2886,6 +2893,7 @@ export function renderRosterTable(data) {
               <!-- Row 1: Nickname and Level -->
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <strong style="font-size:0.92rem; color:#1e293b; line-height:1.1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px;">${row.nickname}</strong>
+                ${row.ribbonTier > 0 && row.ribbonAssetUrl ? `<span class="mon-ribbon-badge" title="Good-Night Ribbon Lv.${row.ribbonTier} (${row.ribbonHours}h): +${row.ribbonCarryBonus} Carry${row.ribbonFreqReduction > 0 ? `, -${Math.round(row.ribbonFreqReduction * 100)}% Freq` : ''}"><img src="${row.ribbonAssetUrl}" alt="Ribbon Lv.${row.ribbonTier}" /></span>` : ''}
                 <span style="font-size:0.75rem; color:#64748b; font-weight:bold; line-height:1.1; white-space:nowrap;">Lv. ${row.level}${row.simLvl > row.level ? ` <span style="color:#2563eb;">&rarr; ${row.simLvl}</span>` : ''}</span>
                 ${eventBadgesHTML}
               </div>
@@ -2945,6 +2953,7 @@ export function renderRosterTable(data) {
           <div class="mob-card-ident">
             <div class="mob-card-title-row">
               <strong class="mob-card-nick">${escapeHtml(row.nickname)}</strong>
+              ${row.ribbonTier > 0 && row.ribbonAssetUrl ? `<span class="mon-ribbon-badge" title="Good-Night Ribbon Lv.${row.ribbonTier} (${row.ribbonHours}h): +${row.ribbonCarryBonus} Carry${row.ribbonFreqReduction > 0 ? `, -${Math.round(row.ribbonFreqReduction * 100)}% Freq` : ''}"><img src="${row.ribbonAssetUrl}" alt="Ribbon Lv.${row.ribbonTier}" /></span>` : ''}
               ${row.nickname !== row.species ? `<span class="mob-card-species">${escapeHtml(row.species)}</span>` : ''}
             </div>
             <div class="mob-card-meta-row">
@@ -3770,12 +3779,16 @@ export function updateAddMonPreview() {
     const dashCtx = getDashboardEffectiveContext();
     const skillSelect = document.getElementById('add-mon-skill-select');
     const customSkill = (stats.name === 'Mew' && skillSelect && skillSelect.value) ? `Versatile (${skillSelect.value})` : null;
+    const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+    const sleepHours = sleepHoursEl ? Math.max(0, Math.floor(Number(sleepHoursEl.value) || 0)) : 0;
+    updateAddMonRibbonPreview(sleepHours, stats.name);
+
     const sim = calcProduction(
       stats.name, level, selectedNature, subskills,
       selectedIngs[30], selectedIngs[60], evos, seeds,
       dashCtx.favBerries, currentAreaBonus, isMaxSkillInvestment,
       activeMealIngredients, dashCtx.expertSettings, dashCtx.eventCfg,
-      customSkill, selectedIngs[1]
+      customSkill, selectedIngs[1], sleepHours
     );
 
     // Update Berries
@@ -4222,7 +4235,7 @@ export function setupAddMonModal() {
     });
   });
 
-  ['add-mon-level', 'add-mon-skill-select'].forEach(id => {
+  ['add-mon-level', 'add-mon-skill-select', 'add-mon-sleep-hours'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', updateAddMonPreview);
@@ -4246,6 +4259,22 @@ export function setupAddMonModal() {
 }
 
 
+function updateAddMonRibbonPreview(sleepHours, speciesName) {
+  const el = document.getElementById('add-mon-ribbon-preview');
+  if (!el) return;
+  const r = getGoodNightRibbonBonus(sleepHours, speciesName);
+  if (r.tier === 0) {
+    el.innerHTML = `<span style="color:#64748b;">No Ribbon (&lt;200h)</span>`;
+    return;
+  }
+  const freqTxt = r.freqReduction > 0 ? `, -${Math.round(r.freqReduction * 100)}% Freq` : '';
+  el.innerHTML = `
+    <img src="${r.assetUrl}" alt="Ribbon Lv.${r.tier}" style="width:22px; height:22px; object-fit:contain;" />
+    <span style="color:#0f172a; font-weight:700;">Lv.${r.tier}</span>
+    <span style="color:#15803d; font-weight:700;">(+${r.carryBonus} Pack${freqTxt})</span>
+  `;
+}
+
 export let editingMonIndex = null;
 
 export function openAddMonModal() {
@@ -4257,6 +4286,9 @@ export function openAddMonModal() {
   document.getElementById('add-mon-species').value = '';
   document.getElementById('add-mon-nick').value = '';
   document.getElementById('add-mon-level').value = 30;
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  if (sleepHoursEl) sleepHoursEl.value = 0;
+  updateAddMonRibbonPreview(0, '');
 
   document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => {
     b.classList.remove('active');
@@ -4331,6 +4363,9 @@ export function handleSaveNewMon() {
   const seedBtn = document.querySelector('#add-mon-seeds-grid .seed-btn.active');
   const seeds = seedBtn ? parseInt(seedBtn.dataset.val) : 0;
 
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  const sleepHours = sleepHoursEl ? Math.max(0, Math.floor(Number(sleepHoursEl.value) || 0)) : 0;
+
   const subskills = [];
   [10, 25, 50, 70, 80].forEach(lvl => {
     if (selectedSubskills[lvl]) subskills.push({ level: lvl, name: selectedSubskills[lvl] });
@@ -4343,6 +4378,7 @@ export function handleSaveNewMon() {
   mon["Nature"] = selectedNature;
   mon["Evolutions"] = evos;
   mon["Skill Seeds"] = seeds;
+  mon["Sleep Hours"] = sleepHours;
   mon["Ingredient A"] = selectedIngs[1];
   mon["Ingredient B"] = selectedIngs[30] || selectedIngs[1];
   mon["Ingredient C"] = selectedIngs[60] || selectedIngs[1];
@@ -4365,7 +4401,7 @@ export function handleSaveNewMon() {
 
   // Pre-calculate ingredient amounts immediately
   try {
-    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"]);
+    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"], sleepHours);
     if (sim && sim.slotYields) {
       mon["Amount A"] = sim.slotYields[0] ? parseFloat(sim.slotYields[0].amount.toFixed(2)) : 0;
       mon["Amount B"] = sim.slotYields[1] ? parseFloat(sim.slotYields[1].amount.toFixed(2)) : 0;
@@ -4423,6 +4459,10 @@ export function openEditMonModal(idxOrId) {
 
   document.getElementById('add-mon-nick').value = mon.Nickname || '';
   document.getElementById('add-mon-level').value = mon.Level || 30;
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  const savedSleepHours = getMonSleepHours(mon);
+  if (sleepHoursEl) sleepHoursEl.value = savedSleepHours;
+  updateAddMonRibbonPreview(savedSleepHours, mon.Pokemon || '');
 
   selectedNature = mon.Nature || 'Hardy';
   setAddMonNature(selectedNature);
