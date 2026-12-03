@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=115';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=115';
+} from './state.js?v=116';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=116';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=115';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=115";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=115";
-import { renderIcon } from './icons.js?v=115';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=115';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=115';
-import { renderComparisonTab } from './comparison_ui.js?v=115';
-import { renderPokedexTab } from './pokedex_ui.js?v=115';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=115';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=115';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=115';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=115';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=116';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=116";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=116";
+import { renderIcon } from './icons.js?v=116';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=116';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=116';
+import { renderComparisonTab } from './comparison_ui.js?v=116';
+import { renderPokedexTab } from './pokedex_ui.js?v=116';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=116';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=116';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=116';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=116';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=115';
+} from './rosterFilters.js?v=116';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -3587,26 +3587,26 @@ function renderSubskillPool() {
 
   Object.entries(subskillGroups).forEach(([groupName, skills]) => {
     const groupDiv = document.createElement('div');
-    groupDiv.style.marginBottom = '10px';
-    groupDiv.innerHTML = `<div style="font-size:0.72rem; font-weight:800; color:#64748b; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.02em;">${groupName}</div>`;
+    groupDiv.style.marginBottom = '3px';
+    groupDiv.innerHTML = `<div style="font-size:0.62rem; font-weight:800; color:#64748b; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.03em;">${groupName}</div>`;
     const chipContainer = document.createElement('div');
     chipContainer.style.display = 'flex';
     chipContainer.style.flexWrap = 'wrap';
-    chipContainer.style.gap = '6px';
+    chipContainer.style.gap = '4px';
 
     skills.forEach(skill => {
       const chip = document.createElement('div');
       chip.className = 'subskill-pool-chip';
-      chip.style.padding = '6px 10px';
-      chip.style.borderRadius = '12px';
-      chip.style.fontSize = '0.78rem';
-      chip.style.fontWeight = 'bold';
+      chip.style.padding = '3px 7px';
+      chip.style.borderRadius = '7px';
+      chip.style.fontSize = '0.7rem';
+      chip.style.fontWeight = '700';
       chip.style.cursor = 'pointer';
       chip.style.touchAction = 'manipulation';
       chip.style.userSelect = 'none';
       chip.style.display = 'inline-flex';
       chip.style.alignItems = 'center';
-      chip.style.minHeight = '32px';
+      chip.style.minHeight = '23px';
 
       const rStyle = styles[rarityColors[skill]];
       const usedLvl = usedMap[skill];

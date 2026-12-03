@@ -20044,3 +20044,112 @@ padding: 1px 5px;
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Compact Add/Edit Modal Layout Refinement (v116): Production Below Ribbon + Tight Subskills */
+.add-mon-compact-cols {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+  gap: 12px !important;
+}
+
+.add-mon-dash-strip.am-strip-below {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  margin: 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.am-strip-row-top {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(110px, 1.1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.am-strip-row-bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid #e2e8f0;
+  min-width: 0;
+}
+
+.am-strip-skill-icon-sm {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.am-strip-row-bottom .am-strip-skill-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.am-strip-row-bottom .am-strip-skill-procs {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.add-mon-compact-modal .add-mon-milestone-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  overflow: visible;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.add-mon-compact-modal .sub-slot-pill {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.add-mon-compact-modal .sub-slot-pill .sub-slot-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.64rem;
+}
+
+.add-mon-compact-modal .sub-slot-lvl {
+  font-size: 0.6rem;
+  padding: 0px 4px;
+}
+
+.add-mon-compact-modal .add-mon-subskill-pool {
+  gap: 5px;
+  padding: 7px 8px;
+  max-height: none;
+  overflow-y: visible;
+}
+
+@media (max-width: 768px) {
+  .add-mon-compact-cols {
+    grid-template-columns: 1fr !important;
+  }
+  .am-strip-row-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .am-strip-row-top .am-strip-total {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 4px;
+  }
+}
