@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=114';
+} from './teamOptimizer.js?v=115';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=114';
+} from './weeklyOptimizer.js?v=115';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=114';
+} from './intraDayOptimizer.js?v=115';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=114';
+} from './excelParser.js?v=115';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,21 +43,21 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=114';
-import { getPokemonStats } from './pokemonData.js?v=114';
-import { renderIcon } from './icons.js?v=114';
-import { escapeHtml, recipeSlugify } from './ui.js?v=114';
+} from './state.js?v=115';
+import { getPokemonStats } from './pokemonData.js?v=115';
+import { renderIcon } from './icons.js?v=115';
+import { escapeHtml, recipeSlugify } from './ui.js?v=115';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=114';
-import { simulateTeam } from './teamAnalysis.js?v=114';
+} from './teamAnalysis_ui.js?v=115';
+import { simulateTeam } from './teamAnalysis.js?v=115';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=114';
+} from './eventPlanner.js?v=115';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {

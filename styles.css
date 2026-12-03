@@ -19752,3 +19752,295 @@ padding: 1px 5px;
     margin-left: auto;
   }
 }
+
+
+/* ==========================================================================
+   Compact Add/Edit Pokemon Modal (Visual Dashboard Minimalist Strip + Mew Picker)
+   ========================================================================== */
+.add-mon-compact-modal {
+  padding: 14px 18px !important;
+}
+
+.add-mon-compact-header {
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+.add-mon-dash-strip {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.15fr) minmax(180px, 1.35fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.am-strip-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 8px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.am-strip-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.am-strip-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.am-strip-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.am-strip-top {
+  font-size: 0.82rem;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.am-strip-muted {
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+.am-strip-str-green {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.am-strip-str-orange {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ea580c;
+  white-space: nowrap;
+}
+
+.am-strip-ings {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.am-strip-ing-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.am-strip-ing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.74rem;
+  color: #0f172a;
+}
+
+.am-strip-ing-pill img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.am-strip-skill-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-strip-skill-procs {
+  font-size: 0.72rem;
+  color: #475569;
+}
+
+.am-strip-total {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding-left: 6px;
+}
+
+.am-strip-total-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.am-strip-total-val {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #15803d;
+  line-height: 1.1;
+}
+
+.add-mon-compact-cols {
+  gap: 14px !important;
+}
+
+.add-mon-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.am-sprite-box {
+  width: 44px;
+  height: 44px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.am-field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 3px;
+}
+
+.am-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+#add-mon-seeds-grid .seed-btn.disabled,
+#add-mon-seeds-grid .seed-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+/* Mew Versatile Skill Bar & Dedicated Picker Modal */
+.am-mew-skill-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
+  border-radius: 8px;
+}
+
+.am-mew-pick-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #f472b6;
+  background: #ffffff;
+  color: #be185d;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.am-mew-pick-btn:hover {
+  background: #fce7f3;
+}
+
+.mew-skill-modal-content {
+  width: min(560px, 94vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  border-radius: 14px;
+}
+
+.mew-skill-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.mew-skill-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mew-skill-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.mew-skill-card.active {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+
+.mew-skill-card-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mew-skill-card-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+@media (max-width: 768px) {
+  .add-mon-dash-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .am-strip-cell {
+    border-right: none;
+    padding-right: 0;
+  }
+  .am-strip-total {
+    align-items: flex-start;
+    padding-left: 0;
+  }
+  .mew-skill-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}

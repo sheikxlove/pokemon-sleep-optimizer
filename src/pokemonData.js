@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=114';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=115';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -6246,4 +6246,40 @@ export function getGoodNightRibbonBonus(sleepHours, speciesName) {
     freqMultiplier: 1 - freqReduction,
     assetUrl: getGoodNightRibbonAsset(tier)
   };
+}
+
+
+// ============================================================================
+// CANONICAL PRIOR EVOLUTIONS & MAIN SKILL ICON HELPERS (All 126 Species)
+// ============================================================================
+const MAX_PRIOR_EVOS_BY_SPECIES = {"abomasnow": 1, "absol": 0, "aggron": 2, "alolanninetales": 1, "altaria": 1, "amoonguss": 1, "ampharos": 2, "arbok": 1, "arcanine": 1, "banette": 1, "bewear": 1, "blastoise": 2, "blaziken": 2, "blissey": 2, "braviary": 1, "butterfree": 2, "cetitan": 1, "chansey": 1, "charizard": 2, "clefable": 2, "clodsire": 1, "comfey": 0, "cramorant": 0, "cresselia": 0, "crustle": 1, "darkrai": 0, "dedenne": 0, "delibird": 0, "ditto": 0, "dodrio": 1, "dragonite": 2, "drampa": 0, "drifblim": 1, "dugtrio": 1, "empoleon": 2, "entei": 0, "espeon": 1, "farfetch'd": 0, "feraligatr": 2, "flareon": 1, "flygon": 2, "gallade": 2, "gardevoir": 2, "gengar": 2, "glaceon": 1, "golduck": 1, "golem": 2, "gourgeist": 1, "hawlucha": 0, "heracross": 0, "honchkrow": 1, "houndoom": 1, "houndour": 0, "infernape": 2, "jolteon": 1, "kangaskhan": 0, "latias": 0, "latios": 0, "leafeon": 1, "lucario": 1, "luxray": 2, "magnezone": 2, "marowak": 1, "mawile": 0, "meganium": 2, "meowscarada": 2, "mew": 0, "mewtwo": 0, "mimikyu": 0, "minun": 0, "mismagius": 1, "mrmime": 1, "musharna": 1, "ninetales": 1, "noivern": 1, "onix": 0, "pawmot": 2, "persian": 1, "pinsir": 0, "plusle": 0, "primeape": 1, "quagsire": 1, "quaquaval": 2, "raichu": 2, "raikou": 0, "raticate": 1, "ribombee": 1, "sableye": 0, "salamence": 2, "sandslash": 1, "sceptile": 2, "shuckle": 0, "shuppet": 0, "skeledirge": 2, "slaking": 2, "slowbro": 1, "slowking": 1, "sphealholiday": 0, "spiritomb": 0, "steelix": 1, "sudowoodo": 1, "suicune": 0, "swalot": 1, "swampert": 2, "sylveon": 1, "tinkaton": 2, "togedemaru": 0, "togekiss": 2, "torterra": 2, "toxicroak": 1, "toxtricityamped": 1, "toxtricitylowkey": 1, "typhlosion": 2, "tyranitar": 2, "tyrantrum": 1, "umbreon": 1, "vaporeon": 1, "venusaur": 2, "victreebel": 2, "vikavolt": 2, "walrein": 2, "weavile": 1, "whimsicott": 1, "wigglytuff": 2, "wobbuffet": 1, "xatu": 1};
+
+export function getMaxPriorEvolutions(speciesName) {
+  if (!speciesName) return 0;
+  const clean = String(speciesName).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (Object.prototype.hasOwnProperty.call(MAX_PRIOR_EVOS_BY_SPECIES, clean)) {
+    return MAX_PRIOR_EVOS_BY_SPECIES[clean];
+  }
+  return 0;
+}
+
+export function getMainSkillIconPath(skillName) {
+  const s = String(skillName || '').toLowerCase();
+  if (s.includes('berry zone') || s.includes('psystrike')) return 'assets/icons/120px-Sleep_Skill_Berry_Zone.png';
+  if (s.includes('berry burst') || s.includes('disguise') || s.includes('draco meteor')) return 'assets/icons/120px-Sleep_Skill_Berry_Burst.png';
+  if (s.includes('charge energy') || s.includes('moonlight')) return 'assets/icons/energy for self.png';
+  if (s.includes('energy for everyone') || s.includes('energizing cheer') || s.includes('heal pulse') || s.includes('lunar blessing') || s.includes('berry juice') || s.includes('nuzzle')) return 'assets/skills/energy.png';
+  if (s.includes('stockpile')) return 'assets/icons/120px-Sleep_Skill_Stockpile.png';
+  if (s.includes('charge strength') || s.includes('bad dreams')) return 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png';
+  if (s.includes('cooking advance') || s.includes('mystical fire')) return 'assets/icons/120px-Sleep_Skill_Cooking_Advance_S.png';
+  if (s.includes('cooking assist') || s.includes('bulk up')) return 'assets/icons/120px-Sleep_Skill_Cooking_Assist_S.png';
+  if (s.includes('cooking power-up') || s.includes('minus')) return 'assets/icons/120px-Sleep_Skill_Cooking_Power-Up_S.png';
+  if (s.includes('tasty chance')) return 'assets/icons/120px-Sleep_Skill_Tasty_Chance_S.png';
+  if (s.includes('ingredient draw') || s.includes('super luck') || s.includes('hyper cutter')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Draw_S.png';
+  if (s.includes('ingredient magnet') || s.includes('plus') || s.includes('present')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png';
+  if (s.includes('extra helpful') || s.includes('helper boost')) return 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png';
+  if (s.includes('dream shard') || s.includes('aura sphere')) return 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png';
+  if (s.includes('skill copy') || s.includes('transform') || s.includes('mimic')) return 'assets/icons/120px-Sleep_Skill_Skill_Copy.png';
+  if (s.includes('metronome') || s.includes('versatile')) return 'assets/icons/120px-Sleep_Skill_Metronome.png';
+  return 'assets/skills/main_skill.png';
 }
