@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=119';
+import { simulateTeam } from './teamAnalysis.js?v=120';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=119';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=119';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=119';
-import { renderIcon } from './icons.js?v=119';
-import { calcProduction } from './calculator.js?v=119';
+} from './state.js?v=120';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=120';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=120';
+import { renderIcon } from './icons.js?v=120';
+import { calcProduction } from './calculator.js?v=120';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=119';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=119';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=119';
+} from './eventPlanner.js?v=120';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=120';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=120';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=119';
+} from './rosterFilters.js?v=120';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3400,7 +3400,7 @@ function updateTeamAggregateDock(sim) {
     const surplus = Math.round(sim.bagSurplus || 0);
     const pUnit = teamState.period === 'weekly' ? 'Ing/wk' : 'Ing/d';
     const mealsCount = teamState.period === 'weekly' ? ((sim.cookedRecipesList?.length || 3) * 7) : (sim.cookedRecipesList?.length || 3);
-    let potHtml = `Pot: <strong>${potUsed}/${maxPot}</strong> ${pUnit} (${mealsCount} Meals)`;
+    let potHtml = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" /> Pot: <strong>${potUsed}/${maxPot}</strong> ${pUnit} (${mealsCount} Meals)`;
     if (surplus > 0) {
       potHtml += ` <span class="chip-surplus-tag" title="Surplus ingredients beyond pot capacity provide 0 Snorlax Strength. Add a Pot Expansion specialist or swap helpers to use them!">+${surplus} Surplus</span>`;
     }
@@ -3408,7 +3408,7 @@ function updateTeamAggregateDock(sim) {
       const mealNames = plannedMeals.map(m => escapeSafeText(m.name)).join(' / ');
       const mealIcons = plannedMeals.map(m => {
         const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
-        return `<span class="team-dock-planned-item" title="${slotLbl}: ${escapeSafeText(m.name)}"><img src="assets/dishes/${m.image}" class="w-3.5 h-3.5 object-contain" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /></span>`;
+        return `<span class="team-dock-planned-item" title="${slotLbl}: ${escapeSafeText(m.name)}"><img src="assets/dishes/${m.image}" class="w-4 h-4 object-contain" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /></span>`;
       }).join('');
       potHtml += ` <span class="team-dock-planned-badge" title="Total Strength accounts for selected Meal Plan: ${mealNames}">Meals Included: ${mealIcons}</span>`;
     }
@@ -3418,13 +3418,13 @@ function updateTeamAggregateDock(sim) {
   // Energy Sustainability Badge Pill
   if (energyEl) {
     if (teamState.forceMaxEnergy) {
-      energyEl.innerHTML = `<span class="team-energy-badge-pill force-max" title="Max Energy mode locks all Pokemon at 150% energy (2.22x helping speed)">Max Energy (2.22x)</span>`;
+      energyEl.innerHTML = `<span class="team-energy-badge-pill force-max inline-flex items-center gap-1" title="Max Energy mode locks all Pokemon at 150% energy (2.22x helping speed)"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="Energy" /> Max Energy (2.22x)</span>`;
     } else {
       const decayMult = sim.teamEnergyMultiplier || '1.00';
       const bedtime = Math.round(sim.bedtimeEndingEnergy || 0);
       const heal = Math.round(sim.dailyHealPerMember || 0);
       const statusCls = sim.isReadyForSleepSwap ? 'ready' : (bedtime >= 100 ? 'good' : 'warning');
-      energyEl.innerHTML = `<span class="team-energy-badge-pill ${statusCls}" title="General Decay simulates 24h energy drop minus healer triggers (${decayMult}x average speed, +${heal} daily healing)">General Decay: ${decayMult}x &bull; +${heal} En</span>`;
+      energyEl.innerHTML = `<span class="team-energy-badge-pill ${statusCls} inline-flex items-center gap-1" title="General Decay simulates 24h energy drop minus healer triggers (${decayMult}x average speed, +${heal} daily healing)"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="Energy" /> General Decay: ${decayMult}x &bull; +${heal} En</span>`;
     }
   }
 
@@ -3433,27 +3433,27 @@ function updateTeamAggregateDock(sim) {
     let buffHtml = '';
     const periodLabel = teamState.period === 'weekly' ? '/wk' : '/d';
     if (sim.totalERBCount > 0) {
-      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px;" title="Energy Recovery Bonus (${sim.totalERBCount} active): 105% morning wake energy for individual ERB holder(s), 100% cap for teammates">${renderIcon('heartPulse', { size: 11, className: 'w-3 h-3' })} ${sim.totalERBCount}x ERB (105% Self)</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px;" title="Energy Recovery Bonus (${sim.totalERBCount} active): 105% morning wake energy for individual ERB holder(s), 100% cap for teammates"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="ERB" /> ${sim.totalERBCount}x ERB (105% Self)</span>`;
     }
     if (sim.totalHelpingBonusCount > 0) {
-      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#1d4ed8; background:#dbeafe; border:1px solid #93c5fd; border-radius:6px; padding:1px 6px;" title="Helping Bonus (${sim.totalHelpingBonusCount} active): +${sim.teamHBSpeedBoost}% team helping speed">${sim.totalHelpingBonusCount}x HB (+${sim.teamHBSpeedBoost}% Spd)</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#1d4ed8; background:#dbeafe; border:1px solid #93c5fd; border-radius:6px; padding:1px 6px;" title="Helping Bonus (${sim.totalHelpingBonusCount} active): +${sim.teamHBSpeedBoost}% team helping speed"><img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="HB" /> ${sim.totalHelpingBonusCount}x HB (+${sim.teamHBSpeedBoost}% Spd)</span>`;
     }
     if (sim.totalPotExpansion > 0) {
-      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:1px 6px;">${renderIcon('cookingPot', { size: 11, className: 'w-3 h-3' })} +${sim.totalPotExpansion.toFixed(1)} Pot${periodLabel}</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:1px 6px;"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" /> +${sim.totalPotExpansion.toFixed(1)} Pot${periodLabel}</span>`;
     }
     if (sim.totalTastyChance > 0) {
-      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#be185d; background:#fce7f3; border:1px solid #f9a8d4; border-radius:6px; padding:1px 6px;">${renderIcon('sparkle', { size: 11, className: 'w-3 h-3' })} +${sim.totalTastyChance.toFixed(1)}% Tasty Chance${periodLabel}</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#be185d; background:#fce7f3; border:1px solid #f9a8d4; border-radius:6px; padding:1px 6px;"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-dock-icon" alt="Tasty" /> +${sim.totalTastyChance.toFixed(1)}% Tasty Chance${periodLabel}</span>`;
     }
     if (sim.cookingSummary) {
       const cs = sim.cookingSummary;
       if (cs.potSizeMult && cs.potSizeMult !== 1.0) {
-        buffHtml += `<span style="font-size:0.7rem; font-weight:bold; color:#c2410c; background:#ffedd5; border:1px solid #fdba74; border-radius:6px; padding:1px 6px;" title="Mon–Sat: ${cs.weekdayMealPot}/meal (${cs.weekdayPotMult}x) • Sun: ${cs.sundayMealPot}/meal (${cs.sundayPotMult}x)">Pot ${cs.weekdayMealPot}/${cs.sundayMealPot} (${cs.weeklyWeightedPotMult.toFixed(2)}x wk)</span>`;
+        buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#c2410c; background:#ffedd5; border:1px solid #fdba74; border-radius:6px; padding:1px 6px;" title="Mon–Sat: ${cs.weekdayMealPot}/meal (${cs.weekdayPotMult}x) • Sun: ${cs.sundayMealPot}/meal (${cs.sundayPotMult}x)"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" /> Pot ${cs.weekdayMealPot}/${cs.sundayMealPot} (${cs.weeklyWeightedPotMult.toFixed(2)}x wk)</span>`;
       }
       if (cs.dishStrengthMult && cs.dishStrengthMult !== 1.0) {
-        buffHtml += `<span style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px; display:inline-flex; align-items:center; gap:3px;" title="Weekday Crit: ${cs.weekdayCritMult.toFixed(2)}x • Sunday Crit: ${cs.sundayCritMult.toFixed(2)}x">${renderIcon('soup', { size: 12, className: 'w-3 h-3 icon-amber' })} ${cs.dishStrengthMult}x Dish Str</span>`;
+        buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px;" title="Weekday Crit: ${cs.weekdayCritMult.toFixed(2)}x • Sunday Crit: ${cs.sundayCritMult.toFixed(2)}x"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="Dish Str" /> ${cs.dishStrengthMult}x Dish Str</span>`;
       }
       if (cs.bonusMealEnergy) {
-        buffHtml += `<span style="font-size:0.7rem; font-weight:bold; color:#15803d; background:#dcfce7; border:1px solid #86efac; border-radius:6px; padding:1px 6px;">+15 Meal Energy/d</span>`;
+        buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#15803d; background:#dcfce7; border:1px solid #86efac; border-radius:6px; padding:1px 6px;"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="Energy" /> +15 Meal Energy/d</span>`;
       }
     }
     if (buffHtml) {
@@ -3473,7 +3473,7 @@ function updateTeamAggregateDock(sim) {
         const isMatched = Boolean(activeMealIngredients && activeMealIngredients[item.name]);
         return `
           <div class="team-basket-chip icon-only-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${item.name} — Produced: ${item.qty.toFixed(1)}${pLabel} | Cooked in Pot: ${item.inPot.toFixed(1)}${pLabel} | Leftover Surplus: +${item.inSurplus.toFixed(1)}${pLabel}">
-            <img src="assets/ingredients/${slugify(item.name)}.png" style="width:17px; height:17px;" alt="${item.name}">
+            <img src="assets/ingredients/${slugify(item.name)}.png" style="width:20px; height:20px;" alt="${item.name}">
             <strong>${item.qty.toFixed(0)}</strong>
             ${item.inSurplus >= 0.5 ? `<span class="chip-surplus-tag" title="${item.inSurplus.toFixed(0)} uncooked surplus">+${item.inSurplus.toFixed(0)}</span>` : ''}
           </div>

@@ -9,8 +9,8 @@ import {
   getRecipeEffectivePower,
   activeAccount,
   loadRecipeLevels
-} from './state.js?v=119';
-import { slugify } from './excelParser.js?v=119';
+} from './state.js?v=120';
+import { slugify } from './excelParser.js?v=120';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';

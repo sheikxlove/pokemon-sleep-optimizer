@@ -20172,8 +20172,9 @@ padding: 1px 5px;
 }
 
 #team-controls-bar .team-dashboard-toggles .pill-label-icon {
-  width: 22px !important;
-  height: 22px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
   object-fit: contain;
 }
 
@@ -20316,8 +20317,8 @@ padding: 1px 5px;
 }
 
 .ta-ing-sub-item img {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 
@@ -20363,8 +20364,38 @@ padding: 1px 5px;
 
 .ta-str-icon,
 .ta-chip-icon {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.ta-dock-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.ta-support-sprite,
+#team-slots-grid .synergy-chip .ta-support-sprite,
+.rx-synergy-attribution-panel .synergy-chip .ta-support-sprite {
+  width: 24px !important;
+  height: 24px !important;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+#team-slots-grid .synergy-chip .ta-chip-icon,
+.rx-synergy-attribution-panel .synergy-chip .ta-chip-icon {
+  width: 19px !important;
+  height: 19px !important;
   object-fit: contain;
   vertical-align: middle;
   flex-shrink: 0;
@@ -20372,25 +20403,45 @@ padding: 1px 5px;
 }
 
 .ta-str-icon-lg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   vertical-align: middle;
   flex-shrink: 0;
 }
 
 .ta-main-skill-icon {
-  width: 22px !important;
-  height: 22px !important;
+  width: 26px !important;
+  height: 26px !important;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#team-slots-grid .rx-skill-name {
+  font-size: 0.72rem !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+}
+
+#team-slots-grid .rx-skill-meta {
+  font-size: 0.66rem !important;
+  font-weight: 700 !important;
+}
+
+#team-slots-grid .rx-direct-ing-block .ing-chip img,
+#team-slots-grid .ta-berry-inline-pill img {
+  width: 20px !important;
+  height: 20px !important;
+  object-fit: contain;
 }
 
 #team-slots-grid .rx-val-chip {
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  font-size: 0.8rem !important;
+  font-size: 0.72rem !important;
   font-weight: 800 !important;
-  padding: 3px 8px !important;
+  padding: 2px 7px !important;
   border-radius: 7px !important;
 }
 
@@ -20399,9 +20450,9 @@ padding: 1px 5px;
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  font-size: 0.76rem !important;
+  font-size: 0.69rem !important;
   font-weight: 700 !important;
-  padding: 3px 7px !important;
+  padding: 2px 6px !important;
   flex-wrap: wrap !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
