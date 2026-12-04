@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=125';
-import { calcProduction } from './calculator.js?v=125';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=125';
-import { BERRY_DATA } from './berryData.js?v=125';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=125';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=125';
-import { renderIcon } from './icons.js?v=125';
+} from './state.js?v=126';
+import { calcProduction } from './calculator.js?v=126';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=126';
+import { BERRY_DATA } from './berryData.js?v=126';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=126';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=126';
+import { renderIcon } from './icons.js?v=126';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS

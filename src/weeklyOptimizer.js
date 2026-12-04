@@ -25,10 +25,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=125';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=125';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=125';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=125';
+} from './teamOptimizer.js?v=126';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=126';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=126';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=126';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -224,15 +224,20 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
     r.potSize <= maxSunPot &&
     r.reqIndices.every(idx => farmableMask[idx] === 1)
   );
+  // Prefer recipes whose required ingredients are realistically farmable (>= 12/d best farmer)
+  const realisticRecipes = farmableRecipes.filter(r =>
+    r.reqIndices.every(idx => (bestFarmer[idx]?.dailyQty || 0) >= 12)
+  );
+  const candidateRecipes = realisticRecipes.length > 0 ? realisticRecipes : farmableRecipes;
 
   let chosenRecipes = [];
   if (targetRecipeName) {
     const locked = farmableRecipes.find(r => r.name === targetRecipeName);
     if (locked) chosenRecipes.push(locked);
   }
-  for (let i = 0; i < farmableRecipes.length && chosenRecipes.length < 2; i++) {
-    if (!chosenRecipes.includes(farmableRecipes[i])) {
-      chosenRecipes.push(farmableRecipes[i]);
+  for (let i = 0; i < candidateRecipes.length && chosenRecipes.length < 2; i++) {
+    if (!chosenRecipes.includes(candidateRecipes[i])) {
+      chosenRecipes.push(candidateRecipes[i]);
     }
   }
 
@@ -240,7 +245,8 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
   let used = 0;
 
   if (chosenRecipes.length > 0) {
-    // Stock ~65-75% of bag capacity with exact ratios for the top farmable recipes (focusing 70% on #1, 30% on #2)
+    // Stock ~65-72% of bag capacity with exact ratios for the top farmable recipes,
+    // capped at <= 3.0 days of realistic pre-week farming per ingredient.
     const recipeBudget = Math.floor(cap * 0.72);
     const primary = chosenRecipes[0];
     const secondary = chosenRecipes[1] || null;
@@ -248,7 +254,9 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
 
     for (let r = 0; r < primary.reqIndices.length; r++) {
       const idx = primary.reqIndices[r];
-      const add = Math.min(cap - used, primary.reqCounts[r] * primaryMeals);
+      const maxThreeDay = Math.max(1, Math.floor((bestFarmer[idx]?.dailyQty || 0) * 3.0));
+      const want = Math.min(primary.reqCounts[r] * primaryMeals, maxThreeDay);
+      const add = Math.min(cap - used, Math.max(0, want - initialBag[idx]));
       if (add > 0) {
         initialBag[idx] += add;
         used += add;
@@ -260,7 +268,9 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
       const secMeals = Math.max(1, Math.min(4, Math.floor((recipeBudget - used) / Math.max(1, secondary.potSize))));
       for (let r = 0; r < secondary.reqIndices.length; r++) {
         const idx = secondary.reqIndices[r];
-        const add = Math.min(cap - used, secondary.reqCounts[r] * secMeals);
+        const maxThreeDay = Math.max(1, Math.floor((bestFarmer[idx]?.dailyQty || 0) * 3.0));
+        const want = Math.min(initialBag[idx] + secondary.reqCounts[r] * secMeals, maxThreeDay);
+        const add = Math.min(cap - used, Math.max(0, want - initialBag[idx]));
         if (add > 0) {
           initialBag[idx] += add;
           used += add;
@@ -270,19 +280,29 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
     }
   }
 
-  // Fill remaining capacity up to bagCapacity with highest-value Box-farmable Sunday filler ingredients
+  // Fill remaining capacity up to bagCapacity with realistic High-Value Box-farmable filler ingredients:
+  // Gate: bestFarmer.dailyQty >= 25/d (eliminates unrealistic ~5/d Slowpoke Tail stockpiles) and <= 2.5d cap per filler.
   let remaining = cap - used;
   if (remaining > 0) {
-    const farmableFillers = SORTED_ING_INDICES.filter(idx => farmableMask[idx] === 1);
+    let farmableFillers = SORTED_ING_INDICES.filter(idx => farmableMask[idx] === 1 && (bestFarmer[idx]?.dailyQty || 0) >= 25);
+    if (farmableFillers.length === 0) {
+      farmableFillers = SORTED_ING_INDICES.filter(idx => farmableMask[idx] === 1 && (bestFarmer[idx]?.dailyQty || 0) >= 12);
+    }
+    if (farmableFillers.length === 0) {
+      farmableFillers = SORTED_ING_INDICES.filter(idx => farmableMask[idx] === 1);
+    }
     if (farmableFillers.length > 0) {
-      // Spread across top 1-3 highest-value farmable ingredients (e.g., Slowpoke Tail if owned, Leek, Mushroom, Coffee, Avocado, Pumpkin, Nuts)
-      const topFillers = farmableFillers.slice(0, Math.min(3, farmableFillers.length));
-      const weights = topFillers.length === 1 ? [1.0] : (topFillers.length === 2 ? [0.65, 0.35] : [0.50, 0.30, 0.20]);
-      for (let f = 0; f < topFillers.length && remaining > 0; f++) {
-        const idx = topFillers[f];
-        const share = (f === topFillers.length - 1) ? remaining : Math.min(remaining, Math.round((cap - used) * weights[f]));
+      const maxFillers = Math.min(6, farmableFillers.length);
+      for (let f = 0; f < maxFillers && remaining > 0; f++) {
+        const idx = farmableFillers[f];
+        const daily = bestFarmer[idx]?.dailyQty || 0;
+        const maxFillerTotal = Math.max(1, Math.floor(daily * 2.5));
+        const headroom = Math.max(0, maxFillerTotal - initialBag[idx]);
+        if (headroom <= 0) continue;
+        const share = Math.min(remaining, headroom);
         if (share > 0) {
           initialBag[idx] += share;
+          used += share;
           remaining -= share;
           if (!roleMap[idx]) roleMap[idx] = 'High-Value Filler';
         }
@@ -296,6 +316,7 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
     if (initialBag[k] > 0) {
       totalItems += initialBag[k];
       const bf = bestFarmer[k];
+      const bfDaily = bf ? bf.dailyQty : 0;
       shoppingList.push({
         ingIdx: k,
         name: CANONICAL_INGREDIENTS[k],
@@ -304,7 +325,8 @@ export function computeBoxRealisticSundayPrep(eligiblePool, catRecipes, envOptio
         role: roleMap[k] || 'Stockpile',
         bestFarmerName: bf ? bf.name : 'Box Producer',
         bestFarmerSpecies: bf ? bf.species : '',
-        bestFarmerDaily: bf ? bf.dailyQty : 0
+        bestFarmerDaily: bfDaily,
+        prepDays: bfDaily > 0 ? Number((initialBag[k] / bfDaily).toFixed(1)) : 0
       });
     }
   }
@@ -684,6 +706,7 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
   let totalWeeklySkill = 0;
   let totalWeeklyTastyCrit = 0;
   let totalWeeklyDreamShards = 0;
+  let cumulativeDrowsyStr = 0;
   let totalSwaps = 0;
   let constraintPenalty = 0;
 
@@ -939,12 +962,13 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
       }
     }
 
-    // Compute Day d per-meal pot caps (with Saturday Post-Dinner Pot Pre-Stacking into Sunday Breakfast)
+    // Compute Day d per-meal pot caps (with Saturday Post-Dinner Pot Pre-Stacking into Sunday Breakfast;
+    // disabled in drowsy_frontload mode so Pot Expansion fires early in the week at 7x-2x instead of hoarding for 1x Sunday)
     const isSunday = (d === 6);
     const potExpTotal = Math.floor(totalPotExp);
     let potExpToday = potExpTotal;
     let satCarriedThisDay = 0;
-    if (d === 5 && enableSatPotCarry && potExpTotal > 0) {
+    if (d === 5 && enableSatPotCarry && objective !== 'drowsy_frontload' && potExpTotal > 0) {
       // Final-third Saturday evening Pot Expansion carries into Sunday Breakfast (deducted from Saturday -> zero double-counting!)
       satCarriedThisDay = Math.min(200, Math.floor(potExpTotal * 0.33));
       satCarryPot = satCarriedThisDay;
@@ -960,10 +984,11 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
       basePot + perMealExp + remExp
     ];
 
+    const effReserveRatio = (objective === 'drowsy_frontload') ? 0.0 : reserveRatio;
     const mealSolve = solveDayMealsFromBag(
       bag, recipeTable, mealCaps, randomFillerQty,
       sortedIngIndices, ingBase,
-      isSunday, reserveRatio, reserveMask, bagCapacity,
+      isSunday, effReserveRatio, reserveMask, bagCapacity,
       targetRecipeIdx, targetMinCooks, detailed
     );
 
@@ -1006,12 +1031,15 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
       magoZoneBonusStr + dayTastyCritStr;
 
     const effDayDreamShards = Math.round(dayDreamShards + (dsbCount * 1500));
+    const dayTotalStr = dayBerryStr + dayMealStr + daySkillStr;
+    const dayWeight = 7 - d; // Mon=7x, Tue=6x, Wed=5x, Thu=4x, Fri=3x, Sat=2x, Sun=1x
 
     totalWeeklyBerry += dayBerryStr;
     totalWeeklyMeal += dayMealStr;
     totalWeeklySkill += daySkillStr;
     totalWeeklyTastyCrit += dayTastyCritStr;
     totalWeeklyDreamShards += effDayDreamShards;
+    cumulativeDrowsyStr += dayTotalStr * dayWeight;
 
     // Overnight Sleep Recovery (Morning Swap Model):
     // Active 5 mons sleep together overnight; benched Box mons recover +5% Box Sleep Recovery (capped at 100%, never reducing >100%)
@@ -1068,7 +1096,9 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
         mealStr: dayMealStr,
         skillStr: daySkillStr,
         tastyCritStr: dayTastyCritStr,
-        totalStr: dayBerryStr + dayMealStr + daySkillStr,
+        totalStr: dayTotalStr,
+        drowsyWeight: dayWeight,
+        drowsyContribution: dayTotalStr * dayWeight,
         dreamShards: effDayDreamShards,
         meals: mealsList,
         mealCaps,
@@ -1090,7 +1120,9 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
 
   const totalWeeklyStr = totalWeeklyBerry + totalWeeklyMeal + totalWeeklySkill;
   let objScore = totalWeeklyStr;
-  if (objective === 'cooking') {
+  if (objective === 'drowsy_frontload') {
+    objScore = cumulativeDrowsyStr;
+  } else if (objective === 'cooking') {
     objScore = totalWeeklyMeal + totalWeeklyTastyCrit + (0.35 * (totalWeeklyBerry + Math.max(0, totalWeeklySkill - totalWeeklyTastyCrit)));
   } else if (objective === 'berry_skill') {
     objScore = totalWeeklyBerry + Math.max(0, totalWeeklySkill - totalWeeklyTastyCrit) + (0.25 * totalWeeklyMeal);
@@ -1105,6 +1137,7 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
     score: penalizedScore,
     rawObjScore: objScore,
     totalWeeklyStr,
+    cumulativeDrowsyStr,
     totalWeeklyBerry,
     totalWeeklyMeal,
     totalWeeklySkill,
@@ -1449,12 +1482,14 @@ export function runWeeklySearchCore(simCtx, palette, options = {}) {
   let bestReserveRatio = simCtx.reserveRatio;
   let evaluatedCount = 0;
 
-  const reserveChoices = [0.0, 0.55, 0.72, 0.85];
+  const isFrontLoad = simCtx.objective === 'drowsy_frontload';
+  const reserveChoices = isFrontLoad ? [0.0, 0.25, 0.45] : [0.0, 0.55, 0.72, 0.85];
+  const initReserves = isFrontLoad ? [0.0] : [0.0, 0.72];
 
   for (let p = 0; p < palette.length; p++) {
     const base = palette[p];
     const staticDays = makeRepairedSchedule([base, base, base, base, base, base, base]);
-    for (const rr of [0.0, 0.72]) {
+    for (const rr of initReserves) {
       const ev = simulateWeeklySchedule(staticDays, { ...simCtx, reserveRatio: rr }, false);
       evaluatedCount++;
       if (!ev) continue;
@@ -1472,19 +1507,22 @@ export function runWeeklySearchCore(simCtx, palette, options = {}) {
     }
   }
 
-  // Also test Core + Sunday Swap combinations across top palette pairs right away!
+  // Also test Core + Sunday Swap combinations (or Mon-Wed Front-Load Burst + Thu-Sun Sustain in drowsy_frontload mode) right away!
   const topPalCount = Math.min(palette.length, 12);
   for (let a = 0; a < Math.min(topPalCount, 8); a++) {
     for (let b = 0; b < topPalCount; b++) {
       if (a === b) continue;
-      const raw = [palette[a], palette[a], palette[a], palette[a], palette[a], palette[a], palette[b]];
+      const raw = isFrontLoad
+        ? [palette[a], palette[a], palette[a], palette[b], palette[b], palette[b], palette[b]]
+        : [palette[a], palette[a], palette[a], palette[a], palette[a], palette[a], palette[b]];
       const sched = makeRepairedSchedule(raw);
-      const ev = simulateWeeklySchedule(sched, { ...simCtx, reserveRatio: 0.72 }, false);
+      const seedRR = isFrontLoad ? 0.0 : 0.72;
+      const ev = simulateWeeklySchedule(sched, { ...simCtx, reserveRatio: seedRR }, false);
       evaluatedCount++;
       if (ev && (!bestEval || ev.score > bestEval.score)) {
         bestEval = ev;
         bestSchedule = sched.map(x => [...x]);
-        bestReserveRatio = 0.72;
+        bestReserveRatio = seedRR;
       }
     }
   }
@@ -1505,7 +1543,7 @@ export function runWeeklySearchCore(simCtx, palette, options = {}) {
   let curSchedule = bestSchedule.map(x => [...x]);
   let curReserve = bestReserveRatio;
   let curEval = bestEval;
-  const startTemp = Math.max(15000, Math.abs(bestEval.totalWeeklyStr || 500000) * 0.035);
+  const startTemp = Math.max(15000, Math.abs(bestEval.rawObjScore || bestEval.totalWeeklyStr || 500000) * 0.035);
 
   for (let iter = 0; iter < iterations; iter++) {
     if (shouldAbort && shouldAbort()) break;
@@ -1711,12 +1749,22 @@ function hydrateWeeklyResult({
   const gainVsStaticStr = simDetail.totalWeeklyStr - staticWeeklyStr;
   const gainVsStaticPct = staticWeeklyStr > 0 ? (gainVsStaticStr / staticWeeklyStr) * 100 : 0;
 
+  const cumulativeDrowsyStr = simDetail.cumulativeDrowsyStr || 0;
+  const staticDrowsyStr = staticDetail ? (staticDetail.cumulativeDrowsyStr || 0) : cumulativeDrowsyStr;
+  const gainVsStaticDrowsyStr = cumulativeDrowsyStr - staticDrowsyStr;
+  const gainVsStaticDrowsyPct = staticDrowsyStr > 0 ? (gainVsStaticDrowsyStr / staticDrowsyStr) * 100 : 0;
+
   const noPrepWeeklyStr = noPrepDetail ? noPrepDetail.totalWeeklyStr : null;
   const prepGainStr = (noPrepWeeklyStr !== null) ? (simDetail.totalWeeklyStr - noPrepWeeklyStr) : 0;
   const prepGainPct = (noPrepWeeklyStr !== null && noPrepWeeklyStr > 0) ? (prepGainStr / noPrepWeeklyStr) * 100 : 0;
 
+  const noPrepDrowsyStr = noPrepDetail ? (noPrepDetail.cumulativeDrowsyStr || 0) : null;
+  const prepGainDrowsyStr = (noPrepDrowsyStr !== null) ? (cumulativeDrowsyStr - noPrepDrowsyStr) : 0;
+  const prepGainDrowsyPct = (noPrepDrowsyStr !== null && noPrepDrowsyStr > 0) ? (prepGainDrowsyStr / noPrepDrowsyStr) * 100 : 0;
+
   return {
     totalWeeklyStr: simDetail.totalWeeklyStr,
+    cumulativeDrowsyStr,
     totalWeeklyBerry: simDetail.totalWeeklyBerry,
     totalWeeklyMeal: simDetail.totalWeeklyMeal,
     totalWeeklySkill: simDetail.totalWeeklySkill,
@@ -1731,6 +1779,7 @@ function hydrateWeeklyResult({
     days,
     staticBaseline: staticDetail ? {
       totalWeeklyStr: staticDetail.totalWeeklyStr,
+      cumulativeDrowsyStr: staticDetail.cumulativeDrowsyStr || 0,
       totalWeeklyBerry: staticDetail.totalWeeklyBerry,
       totalWeeklyMeal: staticDetail.totalWeeklyMeal,
       totalWeeklySkill: staticDetail.totalWeeklySkill,
@@ -1738,10 +1787,15 @@ function hydrateWeeklyResult({
     } : null,
     gainVsStaticStr,
     gainVsStaticPct,
+    gainVsStaticDrowsyStr,
+    gainVsStaticDrowsyPct,
     prepInfo: prepInfo || null,
     noPrepWeeklyStr,
     prepGainStr,
     prepGainPct,
+    noPrepDrowsyStr,
+    prepGainDrowsyStr,
+    prepGainDrowsyPct,
     evaluatedCount,
     durationMs,
     settings
@@ -1932,9 +1986,9 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       eonHealPulseBaseTable,
       bagCapacity: Math.max(100, Math.min(1000, Math.round(Number(bagCapacity) || 700))),
       initialBag,
-      reserveRatio: 0.72,
+      reserveRatio: objective === 'drowsy_frontload' ? 0.0 : 0.72,
       reserveMask,
-      enableSatPotCarry: true,
+      enableSatPotCarry: objective !== 'drowsy_frontload',
       objective,
       targetRecipeIdx,
       targetMinCooks

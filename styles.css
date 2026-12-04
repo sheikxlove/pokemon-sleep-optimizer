@@ -21302,3 +21302,368 @@ padding: 1px 5px;
   justify-content: center;
   gap: 5px;
 }
+
+/* ============================================================================
+   v126: Auto Team Generator Card Alignment (Team Analysis / Comparison Format)
+   + Realistic Bag Prep Days + Front-Load (7x -> 1x) Weekly Badges
+   ============================================================================ */
+@media (min-width: 1024px) {
+  .opt-members-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+.opt-member-card.opt-ta-card {
+  align-items: stretch;
+  text-align: left;
+  padding: 8px 8px;
+  gap: 5px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.opt-member-card.opt-ta-card.special-member {
+  background: #fffdf5;
+  border-color: #fde68a;
+}
+
+.opt-ta-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.opt-ta-avatar-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.opt-ta-sprite {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.opt-ta-avatar-wrap .opt-special-star {
+  top: -5px;
+  left: -5px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 0.54rem;
+  font-weight: 900;
+  padding: 1px 3px;
+  border-radius: 4px;
+  line-height: 1.1;
+}
+
+.opt-ta-id-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.opt-ta-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.opt-ta-lvl-pill {
+  flex-shrink: 0;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.opt-ta-drops-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.opt-ta-berry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1e293b;
+  flex-shrink: 0;
+}
+
+.opt-ta-berry-pill img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.opt-ta-ings-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.opt-ta-ings-inline .ta-ing-sub-item {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.opt-ta-ings-inline .ta-ing-sub-item img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.opt-ta-ings-inline .ta-ing-sub-item sub {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #334155;
+  margin-left: -2px;
+  line-height: 1;
+}
+
+.opt-ta-ings-inline .ta-ing-sub-item.locked {
+  opacity: 0.38;
+  filter: grayscale(0.5);
+}
+
+.opt-ta-subskills {
+  margin: 0 !important;
+  gap: 3px !important;
+}
+
+.opt-ta-subskills .ta-dash-sub-badge {
+  font-size: 0.58rem;
+  padding: 2px 2px;
+}
+
+.opt-total-out-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.opt-total-out-block .opt-total-out-row {
+  margin-top: 0;
+  align-items: center;
+  padding: 4px 7px;
+}
+
+.opt-total-out-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.opt-total-out-val small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.8;
+  margin-left: 1px;
+}
+
+.opt-inline-str-icon {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+
+.opt-contrib-bar {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.opt-cbar-berry { background: #16a34a; }
+.opt-cbar-ing { background: #f59e0b; }
+.opt-cbar-skill { background: #6366f1; }
+
+.opt-compact-bi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.opt-bi-cell {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.opt-bi-cell.berry {
+  border-left: 3px solid #22c55e;
+}
+
+.opt-bi-cell.ing {
+  border-left: 3px solid #f59e0b;
+}
+
+.opt-bi-top {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opt-bi-ings {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.opt-bi-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.opt-skill-box {
+  margin-top: 0 !important;
+  padding: 5px 7px !important;
+}
+
+.opt-skill-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.opt-skill-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.opt-skill-main-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-skill-box .rx-skill-name {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opt-ta-card .team-share-footer {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Front-Load (7x -> 1x) Weekly Styles & Prep Days Pill */
+.opt-frontload-pill.active {
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%) !important;
+  color: #ffffff !important;
+  border-color: #b45309 !important;
+}
+
+.weekly-hero-banner.is-frontload {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #451a03 0%, #78350f 55%, #1e293b 100%);
+  color: #ffffff;
+}
+
+.weekly-hero-banner.is-frontload .weekly-hero-kicker {
+  color: #fde68a;
+}
+
+.weekly-hero-secondary-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fef3c7;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.weekly-hero-secondary-val strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.weekly-drowsy-weight-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.weekly-drowsy-weight-pill.frontload-on {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.weekly-drowsy-weight-pill.frontload-hot {
+  background: #f59e0b;
+  color: #ffffff;
+  border-color: #d97706;
+}
+
+.weekly-prep-days-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: #dbeafe;
+  color: #1d4ed8;
+  vertical-align: middle;
+}
