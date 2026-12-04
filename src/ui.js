@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=116';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=116';
+} from './state.js?v=117';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=117';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=116';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=116";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=116";
-import { renderIcon } from './icons.js?v=116';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=116';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=116';
-import { renderComparisonTab } from './comparison_ui.js?v=116';
-import { renderPokedexTab } from './pokedex_ui.js?v=116';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=116';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=116';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=116';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=116';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=117';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=117";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=117";
+import { renderIcon } from './icons.js?v=117';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=117';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=117';
+import { renderComparisonTab } from './comparison_ui.js?v=117';
+import { renderPokedexTab } from './pokedex_ui.js?v=117';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=117';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=117';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=117';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=117';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=116';
+} from './rosterFilters.js?v=117';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -4526,6 +4526,12 @@ export function handleSaveNewMon() {
   setGlobalData(globalData);
   closeAddMonModal();
   renderApp();
+  if (typeof window.reloadTeamStateAndRender === 'function') {
+    const taTab = document.getElementById('team-analysis-tab');
+    if (taTab && taTab.classList.contains('active-tab')) {
+      window.reloadTeamStateAndRender();
+    }
+  }
 }
 
 export function handleClearRoster() {

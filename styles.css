@@ -20153,3 +20153,137 @@ padding: 1px 5px;
     padding-top: 4px;
   }
 }
+
+
+/* ==========================================================================
+   Team Analysis Settings & Card Redesign (v117)
+   ========================================================================== */
+#team-controls-bar .team-dashboard-toggles .pill-switch {
+  padding: 5px 12px 5px 7px !important;
+  min-height: 36px !important;
+  font-size: 0.84rem !important;
+  gap: 8px !important;
+}
+
+#team-controls-bar .team-dashboard-toggles .pill-label {
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  gap: 6px !important;
+}
+
+#team-controls-bar .team-dashboard-toggles .pill-label-icon {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain;
+}
+
+.team-edit-btn {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.team-edit-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.ta-berry-ing-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ta-ing-drop-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.ta-ing-drop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ta-ing-drop-pill img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.ta-ing-drop-pill.locked {
+  opacity: 0.42;
+}
+
+.ta-dash-subskills-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.ta-dash-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.ta-dash-sub-badge.sub-gold {
+  background: #fef08a;
+  border-color: #ca8a04;
+  color: #854d0e;
+}
+
+.ta-dash-sub-badge.sub-blue,
+.ta-dash-sub-badge.sub-silver {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.ta-dash-sub-badge.sub-white {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.ta-dash-sub-badge.sub-locked {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+  opacity: 0.65;
+}
+
+.ta-main-skill-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}

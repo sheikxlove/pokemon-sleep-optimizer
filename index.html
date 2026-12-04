@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=116" />
+  <link rel="stylesheet" href="styles.css?v=117" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=116"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=116"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=116"></script>
+  <script type="module" src="src/icons.js?v=117"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=117"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=117"></script>
 </head>
 
 <body>
@@ -682,18 +682,9 @@
             </div>
 
             <div class="ctrl-subgroup cooking-pot-dish-subgroup" style="gap:4px;">
-              <label for="team-dish-category-select" class="ctrl-row-label">Dish:</label>
-              <select id="team-dish-category-select" class="team-select"
-                style="padding:3px 6px; font-size:0.74rem; height:28px;"
-                title="Weekly dish category (or All Dishes during cooking events)">
-                <option value="ALL">All Dishes</option>
-                <option value="Curry">Curries</option>
-                <option value="Salad">Salads</option>
-                <option value="Dessert">Desserts</option>
-              </select>
-              <label for="team-base-pot-input" class="ctrl-row-label" style="margin-left:2px;">Pot:</label>
+              <label for="team-base-pot-input" class="ctrl-row-label">Pot:</label>
               <input type="number" id="team-base-pot-input" min="21" max="87" step="3" value="87"
-                style="width:48px; padding:2px 5px; font-size:0.74rem; height:28px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;"
+                style="width:50px; padding:2px 5px; font-size:0.78rem; height:30px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;"
                 title="Base Pot Capacity (21 to 87, before Good Camp / Cooking Power-Up / Event bonuses)" />
             </div>
 
@@ -722,9 +713,9 @@
             </div>
           </div>
 
-          <!-- ROW 2: Toggles (Max Seeds, Good Camp, General Decay vs Max Energy), Inline Event & Visible Metrics -->
+          <!-- ROW 2: Dashboard-Style Toggles (Max Skill Seeds, Good Camp, Max Energy), Inline Event & Visible Metrics -->
           <div class="dashboard-ctrl-row-2">
-            <div class="ctrl-subgroup toggles-subgroup">
+            <div class="ctrl-subgroup toggles-subgroup team-dashboard-toggles">
               <button type="button" class="pill-switch pill-max-skills has-large-icon" id="team-pill-max-skills"
                 title="Project main skill at natural maximum skill level across all helpers">
                 <span class="pill-track">
@@ -732,9 +723,8 @@
                   <span class="pill-thumb"></span>
                 </span>
                 <span class="pill-label">
-                  <img src="assets/main_skill_seed.png" style="width:20px;height:20px;object-fit:contain;"
-                    class="pill-label-icon" alt="Max Skill Seeds" onerror="this.style.display='none'" />
-                  Max Seeds
+                  <img src="assets/main_skill_seed.png" class="pill-label-icon" alt="Max Skill Seeds" onerror="this.style.display='none'" />
+                  Max Skill Seeds
                 </span>
               </button>
 
@@ -745,20 +735,22 @@
                   <span class="pill-thumb"></span>
                 </span>
                 <span class="pill-label">
-                  <img src="assets/good_camp_ticket.png" style="width:20px;height:20px;object-fit:contain;"
-                    class="pill-label-icon" alt="Good Camp" onerror="this.src='assets/items/apple.png'" />
+                  <img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="Good Camp" onerror="this.src='assets/items/apple.png'" />
                   Good Camp
                 </span>
               </button>
 
-              <div class="ctrl-subgroup" style="gap:4px;">
-                <span class="ctrl-row-label">Energy:</span>
-                <div id="team-energy-mode-toggles" class="toggle-group mini-toggles"
-                  title="General Decay simulates real 24h energy drop minus team healing; Max Energy locks all Pokemon at 150% energy (2.22x speed)">
-                  <button type="button" class="toggle-btn active" data-energy="decay">General Decay</button>
-                  <button type="button" class="toggle-btn" data-energy="max">Max Energy</button>
-                </div>
-              </div>
+              <button type="button" class="pill-switch pill-solo-energy has-large-icon" id="team-pill-max-energy"
+                title="Max Energy ON locks all Pokemon at 150% energy (2.22x speed); OFF simulates General 24h Decay minus team healing">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/skills/energy.png" class="pill-label-icon" alt="Max Energy" onerror="this.src='assets/energy.png'" />
+                  Max Energy
+                </span>
+              </button>
             </div>
 
             <div class="ctrl-subgroup event-inline-subgroup">
@@ -2597,9 +2589,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=116"></script>
-  <script src="candies.js?v=116"></script>
-  <script type="module" src="src/main.js?v=116"></script>
+  <script src="recipes.js?v=117"></script>
+  <script src="candies.js?v=117"></script>
+  <script type="module" src="src/main.js?v=117"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
