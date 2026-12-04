@@ -9654,7 +9654,9 @@ main {
 
 .comp-scaling-svg {
   width: 100%;
-  max-height: 220px;
+  height: auto;
+  min-height: 310px;
+  max-height: 440px;
   display: block;
 }
 
@@ -20922,4 +20924,132 @@ padding: 1px 5px;
 
 .comp-svg-pt {
   cursor: pointer;
+}
+
+/* v122: Comparison Berry Pill Polish, Chart Zoom Bar & Investment Cap Pills */
+#comp-slots-grid .ta-berry-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+#comp-slots-grid .ta-berry-inline-pill.fav-berry-glow {
+  border-color: #eab308;
+  background: #fefce8;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+}
+
+#comp-slots-grid .ta-identity-drops-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.comp-chart-header {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 8px;
+}
+
+.comp-chart-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.comp-chart-zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.comp-zoom-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.comp-zoom-sep {
+  color: #cbd5e1;
+  margin: 0 2px;
+}
+
+.comp-zoom-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.comp-zoom-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.comp-zoom-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+
+.inv-cap-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inv-cap-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f1f5f9;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+.inv-cap-pill {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.inv-cap-pill:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.inv-cap-pill.active {
+  background: #1e293b;
+  color: #ffffff;
 }

@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=121';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=122';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -6267,7 +6267,7 @@ export function getMainSkillIconPath(skillName) {
   const s = String(skillName || '').toLowerCase();
   if (s.includes('berry zone') || s.includes('psystrike')) return 'assets/icons/120px-Sleep_Skill_Berry_Zone.png';
   if (s.includes('berry burst') || s.includes('disguise') || s.includes('draco meteor')) return 'assets/icons/120px-Sleep_Skill_Berry_Burst.png';
-  if (s.includes('charge energy') || s.includes('moonlight')) return 'assets/icons/energy for self.png';
+  if (s.includes('charge energy') || s.includes('moonlight')) return 'assets/icons/120px-Sleep_Skill_Energizing_Cheer_S.png';
   if (s.includes('energy for everyone') || s.includes('energizing cheer') || s.includes('heal pulse') || s.includes('lunar blessing') || s.includes('berry juice') || s.includes('nuzzle')) return 'assets/icons/120px-Sleep_Icon_Energy.png';
   if (s.includes('stockpile')) return 'assets/icons/120px-Sleep_Skill_Stockpile.png';
   if (s.includes('charge strength') || s.includes('bad dreams')) return 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png';

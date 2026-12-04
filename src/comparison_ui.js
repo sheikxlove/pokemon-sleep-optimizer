@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=121';
+} from './comparison.js?v=122';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=121';
+} from './state.js?v=122';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=121';
-import { renderIcon } from './icons.js?v=121';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=121';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=122';
+import { renderIcon } from './icons.js?v=122';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=122';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,9 +55,11 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=121';
+} from './eventPlanner.js?v=122';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
+let compChartYMode = 'zero'; // 'zero' | 'zoom'
+let compChartLvlRange = 'all'; // 'all' (10-80) | 'mid' (30-65/70) | 'endgame' (50-80)
 
 const NATURES_INFO = {
     "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -931,28 +933,94 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     const compPotIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot" />`;
     const compTastyIcon = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Tasty" />`;
     const compShardIcon = `<img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />`;
+    const compGenBerryIcon = `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-chip-icon" alt="Berries" />`;
+    const compZoneIcon = `<img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="ta-chip-icon" alt="Zone" />`;
 
     const skillChipsArr = [];
     if (prod.skillYields && prod.skillYields.length > 0) {
         prod.skillYields.forEach(sy => {
             const rawText = (sy.formatted || '').replace(/<[^>]+>/g, '').trim();
             if (!rawText) return;
-            if (rawText.includes('Energy')) {
+            // 1. Deterministic Ingredient Draw (Crustle, Mawile, Honchkrow, Ribombee, Sandslash, Hawlucha, Delibird, Plus)
+            if (sy.isDrawSkill && Array.isArray(sy.drawPool) && sy.drawPool.length > 0) {
+                const share = Number(sy.drawShare || ((sy.dailyYield || 0) / sy.drawPool.length));
+                const poolChips = sy.drawPool.map(pName => {
+                    const pSlug = slugify(pName);
+                    return `<span class="rx-val-chip ing" title="${pName}: +${share.toFixed(1)}/d"><img src="assets/ingredients/${pSlug}.png" class="ta-chip-icon" alt="${pName}" onerror="this.style.display='none'" />+${share.toFixed(1)}</span>`;
+                }).join('');
+                skillChipsArr.push(poolChips);
+                if (Number(sy.rawStr) > 0) {
+                    skillChipsArr.push(`<span class="rx-val-chip str" title="Estimated Ingredient Draw Strength">${compStrIcon}+${Math.floor(sy.rawStr).toLocaleString()}</span>`);
+                }
+                return;
+            }
+            // 2. Berry Burst / Lunar Blessing / Draco Meteor / Disguise
+            if (sy.type === 'berries_self' || sy.type === 'berries') {
+                const bSlug = slugify(sy.berryName || berryName);
+                const bAmt = Number(sy.dailyYield || 0).toFixed(1);
+                skillChipsArr.push(`<span class="rx-val-chip" style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;" title="${berryName} Berries: +${bAmt}/d"><img src="assets/berries/${bSlug}.png" class="ta-chip-icon" alt="${berryName}" onerror="this.src='assets/items/${bSlug}berry.png'" />+${bAmt}</span>`);
+                const bStr = Number(sy.skillBerryStrength || sy.rawStr || 0);
+                if (bStr > 0) {
+                    skillChipsArr.push(`<span class="rx-val-chip str">${compStrIcon}+${Math.floor(bStr).toLocaleString()}</span>`);
+                }
+                return;
+            }
+            if (sy.type === 'berries_team') {
+                const tAmt = Number(sy.dailyYield || 0).toFixed(1);
+                skillChipsArr.push(`<span class="rx-val-chip" style="background:#fdf2f8;border:1px solid #fbcfe8;color:#9d174d;" title="Team Berries: +${tAmt}/d">${compGenBerryIcon}+${tAmt} Team</span>`);
+                return;
+            }
+            // 3. Berry Zone (Mewtwo Psystrike)
+            if (sy.type === 'zone_multiplier') {
+                const zStr = Math.round(Number(sy.zoneBonusStr || 0)).toLocaleString();
+                const zPct = Number(sy.bAvg || 0).toFixed(1);
+                skillChipsArr.push(`<span class="rx-val-chip helps" title="Mago Berry Zone (+${zPct}% avg)">${compZoneIcon}+${zStr} (${zPct}%)</span>`);
+                return;
+            }
+            // 4. Dream Shards
+            if (sy.type === 'dream_shards' || rawText.includes('Shard')) {
                 const m = rawText.match(/([+-]?[\d,.]+)/);
-                skillChipsArr.push(`<span class="rx-val-chip en" title="${rawText}">${compEnIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} En</span>`);
-            } else if (rawText.includes('Ing')) {
-                const m = rawText.match(/([+-]?[\d,.]+)/);
-                skillChipsArr.push(`<span class="rx-val-chip ing" title="${rawText}">${compIngIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Ing</span>`);
-            } else if (rawText.includes('Pot')) {
+                skillChipsArr.push(`<span class="rx-val-chip helps" title="${rawText}">${compShardIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText}</span>`);
+                return;
+            }
+            // 5. Pot Expansion
+            if (sy.type === 'pot_expansion' || rawText.includes('Pot')) {
                 const m = rawText.match(/([+-]?[\d,.]+)/);
                 skillChipsArr.push(`<span class="rx-val-chip pot" title="${rawText}">${compPotIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Pot</span>`);
-            } else if (rawText.includes('Crit') || rawText.includes('Tasty')) {
+                return;
+            }
+            // 6. Tasty Chance / Crit
+            if (sy.isTasty || sy.type === 'tasty_chance' || rawText.includes('Crit') || rawText.includes('Tasty')) {
                 const m = rawText.match(/([+-]?[\d,.]+%)/);
                 skillChipsArr.push(`<span class="rx-val-chip crit" title="${rawText}">${compTastyIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Crit</span>`);
-            } else if (rawText.includes('Shard')) {
+                return;
+            }
+            // 7. Energy
+            if (sy.type === 'energy' || rawText.includes('Energy')) {
                 const m = rawText.match(/([+-]?[\d,.]+)/);
-                skillChipsArr.push(`<span class="rx-val-chip helps" title="${rawText}">${compShardIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Shards</span>`);
-            } else if (rawText.includes('Str')) {
+                skillChipsArr.push(`<span class="rx-val-chip en" title="${rawText}">${compEnIcon}${m ? `${m[1].startsWith('-') ? m[1] : '+' + m[1].replace(/^\+/, '')}` : rawText} En</span>`);
+                return;
+            }
+            // 8. Random Ingredient Magnet / Bulk Up / Present
+            if (sy.type === 'ingredients' || rawText.includes('Ing')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip ing" title="${rawText}">${compIngIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Ing</span>`);
+                if (Number(sy.rawStr) > 0) {
+                    skillChipsArr.push(`<span class="rx-val-chip str">${compStrIcon}+${Math.floor(sy.rawStr).toLocaleString()}</span>`);
+                }
+                return;
+            }
+            // 9. Extra Helpful / Helper Boost / Heal Pulse Items
+            if (sy.type === 'item_proc' || sy.type === 'item_proc_items') {
+                const helpsAmt = Number(sy.dailyYield || 0).toFixed(1);
+                skillChipsArr.push(`<span class="rx-val-chip helps" title="Extra Helps: +${helpsAmt}/d"><img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Helps" />+${helpsAmt} Helps</span>`);
+                if (Number(ev.skillStrength) > 0) {
+                    skillChipsArr.push(`<span class="rx-val-chip str">${compStrIcon}+${Math.floor(ev.skillStrength).toLocaleString()}</span>`);
+                }
+                return;
+            }
+            // 10. Charge Strength / Fallback
+            if (sy.type === 'strength' || sy.type === 'strength_random' || rawText.includes('Str')) {
                 const m = rawText.match(/([+-]?[\d,.]+)/);
                 skillChipsArr.push(`<span class="rx-val-chip str" title="${rawText}">${compStrIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText}</span>`);
             } else {
@@ -1577,9 +1645,21 @@ function renderLevelScalingMatrixSection(analysis) {
         }
     }
 
-    // 2. Multi-Series SVG Level Scaling Curve (Lv. 10 -> 25 -> 30 -> 50 -> 60 -> 70 -> 80)
+    // 2. Multi-Series SVG Level Scaling Curve (Lv. 10 -> 25 -> 30 -> 50 -> 60 -> 70 -> 80) + Zoom Controls
     if (chartMount) {
         chartMount.innerHTML = buildScalingCurveSVG(activeCards, analysis);
+        chartMount.querySelectorAll('[data-chart-ymode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                compChartYMode = btn.dataset.chartYmode || 'zero';
+                renderLevelScalingMatrixSection(analysis);
+            });
+        });
+        chartMount.querySelectorAll('[data-chart-range]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                compChartLvlRange = btn.dataset.chartRange || 'all';
+                renderLevelScalingMatrixSection(analysis);
+            });
+        });
     }
 
     // 3. Milestone Comparison Matrix Table (Milestones as rows, Active Slots as aligned columns)
@@ -1728,12 +1808,18 @@ function renderLevelScalingMatrixSection(analysis) {
 }
 
 function buildScalingCurveSVG(activeCards, analysis) {
-    const levels = CURVE_SAMPLE_LEVELS; // [10, 25, 30, 50, 60, 70, 80]
+    const allLevels = CURVE_SAMPLE_LEVELS; // [10, 25, 30, 50, 60, 70, 80]
+    const levels = compChartLvlRange === 'mid'
+        ? allLevels.filter(l => l >= 30 && l <= 70)
+        : (compChartLvlRange === 'endgame' ? allLevels.filter(l => l >= 50) : allLevels);
+
     let maxVal = 0;
+    let minVal = Infinity;
     activeCards.forEach(sc => {
         levels.forEach(lvl => {
             const v = sc.breakpoints?.metricByLevel?.[lvl]?.value || 0;
             if (v > maxVal) maxVal = v;
+            if (v < minVal) minVal = v;
         });
     });
 
@@ -1743,33 +1829,41 @@ function buildScalingCurveSVG(activeCards, analysis) {
             levels.forEach(lvl => {
                 const v = ceil.curveEvaluations?.[lvl]?.value || 0;
                 if (v > maxVal) maxVal = v;
+                if (v < minVal) minVal = v;
             });
         });
     }
 
     if (maxVal <= 0) maxVal = 10;
+    if (!Number.isFinite(minVal) || minVal < 0) minVal = 0;
 
-    const width = 700;
-    const height = 248;
-    const padL = 56;
-    const padR = 30;
-    const padT = 26;
-    const padB = 34;
+    const yMin = (compChartYMode === 'zoom' && maxVal > minVal)
+        ? Math.max(0, minVal - (maxVal - minVal) * 0.14)
+        : 0;
+    const yMax = maxVal + Math.max((maxVal - yMin) * 0.14, maxVal * 0.08);
+    const ySpan = Math.max(1e-6, yMax - yMin);
+
+    const width = 1060;
+    const height = 360;
+    const padL = 70;
+    const padR = 44;
+    const padT = 36;
+    const padB = 42;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
 
-    const xForIdx = (i) => padL + (i / (levels.length - 1)) * plotW;
-    const yForVal = (v) => padT + plotH - (Math.max(0, v) / (maxVal * 1.10)) * plotH;
+    const xForIdx = (i) => levels.length <= 1 ? (padL + plotW / 2) : (padL + (i / (levels.length - 1)) * plotW);
+    const yForVal = (v) => padT + plotH - (Math.max(0, v - yMin) / ySpan) * plotH;
 
     // Horizontal grid lines (4 steps)
     let gridLines = '';
     for (let g = 0; g <= 4; g++) {
-        const val = (maxVal * 1.10 * g) / 4;
+        const val = yMin + (ySpan * g) / 4;
         const y = padT + plotH - (g / 4) * plotH;
         const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : (val >= 20 ? Math.round(val) : val.toFixed(1));
         gridLines += `
-      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-weight="600">${label}</text>
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="4,4" />
+      <text x="${padL - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="13" font-weight="700">${label}</text>
     `;
     }
 
@@ -1778,8 +1872,8 @@ function buildScalingCurveSVG(activeCards, analysis) {
     levels.forEach((lvl, i) => {
         const x = xForIdx(i);
         xLabels += `
-      <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#f1f5f9" />
-      <text x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">Lv.${lvl}</text>
+      <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#f1f5f9" stroke-width="1.2" />
+      <text x="${x.toFixed(1)}" y="${height - 12}" text-anchor="middle" fill="#334155" font-size="14" font-weight="800">Lv.${lvl}</text>
     `;
     });
 
@@ -1791,7 +1885,7 @@ function buildScalingCurveSVG(activeCards, analysis) {
     let markersSvg = '';
     let legendHtml = '';
 
-    // 1. Species Potential Ceiling Reference Curves (Rendered beneath active slot curves, with distinct colors + sprite markers)
+    // 1. Species Potential Ceiling Reference Curves (Rendered beneath active slot curves, with distinct colors + large sprite markers)
     if (Array.isArray(analysis.speciesCeilings)) {
         analysis.speciesCeilings.forEach((ceil, cIdx) => {
             const ceilCol = COMP_CEILING_COLORS[cIdx % COMP_CEILING_COLORS.length];
@@ -1802,16 +1896,16 @@ function buildScalingCurveSVG(activeCards, analysis) {
                 return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
             });
             const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-            linesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.88" />`;
+            linesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="3" stroke-dasharray="8,5" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.9" />`;
             pts.forEach((p, pIdx) => {
                 const clipId = `comp-clip-ceil-${cIdx}-${pIdx}`;
-                const r = 10;
-                defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 1.5}" /></clipPath>`;
+                const r = 17;
+                defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 2.2}" /></clipPath>`;
                 markersSvg += `
                   <g class="comp-svg-pt ceiling-pt">
-                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#fffbeb" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="3,2" />
-                    <image href="${ceilSprite}" x="${(p.x - 8).toFixed(1)}" y="${(p.y - 8).toFixed(1)}" width="16" height="16" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
-                    <circle cx="${(p.x + 7.5).toFixed(1)}" cy="${(p.y - 7.5).toFixed(1)}" r="3.2" fill="${ceilCol}" stroke="#ffffff" stroke-width="1" />
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#fffbeb" stroke="${ceilCol}" stroke-width="2.8" stroke-dasharray="4,2.5" />
+                    <image href="${ceilSprite}" x="${(p.x - 13).toFixed(1)}" y="${(p.y - 13).toFixed(1)}" width="26" height="26" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                    <circle cx="${(p.x + 12.5).toFixed(1)}" cy="${(p.y - 12.5).toFixed(1)}" r="4.5" fill="${ceilCol}" stroke="#ffffff" stroke-width="1.4" />
                     <title>${ceil.species} Potential Ceiling @ Lv.${p.lvl}: ${p.label} (${ceil.ceilingDesc})</title>
                   </g>
                 `;
@@ -1827,7 +1921,7 @@ function buildScalingCurveSVG(activeCards, analysis) {
         });
     }
 
-    // 2. Active Slot Curves & Circular Sprite-Icon Markers with Solid Colored Outlines
+    // 2. Active Slot Curves & Large Circular Sprite-Icon Markers with Solid Colored Outlines
     activeCards.forEach((sc, sIdx) => {
         const col = COMP_SLOT_COLORS[sc.slotIndex % COMP_SLOT_COLORS.length];
         const slotSprite = getSpriteForSpeciesOrSlot(sc.slot);
@@ -1837,15 +1931,15 @@ function buildScalingCurveSVG(activeCards, analysis) {
             return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
         });
         const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        linesSvg += `<polyline fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
+        linesSvg += `<polyline fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
         pts.forEach((p, pIdx) => {
             const clipId = `comp-clip-slot-${sIdx}-${pIdx}`;
-            const r = 10.5;
-            defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 1.5}" /></clipPath>`;
+            const r = 18;
+            defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 2.2}" /></clipPath>`;
             markersSvg += `
               <g class="comp-svg-pt slot-pt">
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${col}" stroke-width="2.5" />
-                <image href="${slotSprite}" x="${(p.x - 8.5).toFixed(1)}" y="${(p.y - 8.5).toFixed(1)}" width="17" height="17" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${col}" stroke-width="3.2" />
+                <image href="${slotSprite}" x="${(p.x - 14).toFixed(1)}" y="${(p.y - 14).toFixed(1)}" width="28" height="28" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
                 <title>S${sc.slotIndex + 1} ${sc.slot.nickname} @ Lv.${p.lvl}: ${p.label}</title>
               </g>
             `;
@@ -1868,7 +1962,19 @@ function buildScalingCurveSVG(activeCards, analysis) {
 
     return `
     <div class="comp-chart-header">
-      <span class="comp-chart-title">${focusTitleMap[analysis.focusMode] || 'Milestone Scaling'}</span>
+      <div class="comp-chart-title-row">
+        <span class="comp-chart-title">${focusTitleMap[analysis.focusMode] || 'Milestone Scaling'}</span>
+        <div class="comp-chart-zoom-bar">
+          <span class="comp-zoom-lbl">Scale:</span>
+          <button type="button" class="comp-zoom-btn ${compChartYMode === 'zero' ? 'active' : ''}" data-chart-ymode="zero">From 0</button>
+          <button type="button" class="comp-zoom-btn ${compChartYMode === 'zoom' ? 'active' : ''}" data-chart-ymode="zoom">Zoom to Data</button>
+          <span class="comp-zoom-sep">|</span>
+          <span class="comp-zoom-lbl">Levels:</span>
+          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'all' ? 'active' : ''}" data-chart-range="all">10–80</button>
+          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'mid' ? 'active' : ''}" data-chart-range="mid">30–70</button>
+          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'endgame' ? 'active' : ''}" data-chart-range="endgame">50–80</button>
+        </div>
+      </div>
       <div class="comp-chart-legend">${legendHtml}</div>
     </div>
     <svg viewBox="0 0 ${width} ${height}" class="comp-scaling-svg" role="img" aria-label="Level Scaling Curve">

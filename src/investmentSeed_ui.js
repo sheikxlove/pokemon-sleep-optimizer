@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=121';
-import { calcProduction } from './calculator.js?v=121';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=121';
-import { BERRY_DATA } from './berryData.js?v=121';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=121';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=121';
-import { renderIcon } from './icons.js?v=121';
+} from './state.js?v=122';
+import { calcProduction } from './calculator.js?v=122';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=122';
+import { BERRY_DATA } from './berryData.js?v=122';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=122';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=122';
+import { renderIcon } from './icons.js?v=122';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -179,6 +179,7 @@ let optSearchQuery = '';
 let optOnlyReadyCandies = false;
 let optShowLowGain = false;
 let optShowOutclassed = false;
+let optMaxLevelCap = 70; // Default to current in-game max level (Lv. 70); configurable 50/60/70/80
 
 // ============================================================================
 // 2. SKILL SUB-TYPE MAPPING (MULTI-MODE FOR HYBRIDS) & INGREDIENT POOL HELPERS
@@ -222,7 +223,7 @@ export function getSkillSubModesForMon(mon, stats, sim) {
     modes.add('skill_ingredients');
   }
   // 9. Extra Helps (Extra Helpful S, Helper Boost, Heal Pulse)
-  if (lower.includes('extra helpful') || lower.includes('helper boost') || lower.includes('heal pulse') || yields.some(y => y.type === 'item_proc' && y.name && y.name.includes('Help'))) {
+  if (lower.includes('extra helpful') || lower.includes('helper boost') || lower.includes('heal pulse') || yields.some(y => (y.type === 'item_proc' || y.type === 'item_proc_items') && (y.name || '').toLowerCase().includes('help'))) {
     modes.add('extra_helps');
   }
   // 10. Dream Shards (Dream Shard Magnet S, Aura Sphere, Super Luck)
@@ -293,7 +294,27 @@ export function doesMonProduceIngredient(mon, stats, targetIng, sim) {
 // ============================================================================
 // 3. SMART LEVEL CAP & OPTIMAL STOPPING POINT DETECTION (Lv. 10 - Lv. 80)
 // ============================================================================
-export function getOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient) {
+export function getOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient, maxLevelCap = optMaxLevelCap) {
+  const curLvl = Math.max(1, parseInt(mon.Level) || 30);
+  const capLimit = Math.max(curLvl, parseInt(maxLevelCap) || 70);
+  const clampCap = (res) => {
+    if (!res) return res;
+    if (res.targetLevel > capLimit) {
+      return {
+        ...res,
+        targetLevel: capLimit,
+        badgeLabel: curLvl >= capLimit ? `At Max Cap: Lv. ${capLimit}` : `Target Cap: Lv. ${capLimit}`,
+        reason: curLvl >= capLimit
+          ? `Already at selected level cap (Lv. ${capLimit}). Increase Level Cap to project higher.`
+          : `Capped at Lv. ${capLimit} (selected max level cap).`
+      };
+    }
+    return res;
+  };
+  return clampCap(getRawOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient));
+}
+
+function getRawOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient) {
   const curLvl = Math.max(1, parseInt(mon.Level) || 30);
   const rawSpecialty = (stats?.specialty || mon.Specialty || 'Berries').toString().toLowerCase();
 
@@ -526,13 +547,19 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
   let areaBonus = currentAreaBonus;
   let expertSettings = getExpertSettings();
 
-  if (islandContext && islandContext !== 'current' && ISLAND_DB[islandContext]) {
-    const isData = ISLAND_DB[islandContext];
-    favBerries = isData.type === 'fixed' ? (isData.berries || []) : favBerries;
-    areaBonus = getSavedIslandAreaBonus(islandContext);
-    expertSettings = isData.expertBonus
-      ? { ...(getExpertSettings() || {}), island: islandContext, useExpertSlots: true, isExpertMode: true }
-      : null;
+  if (islandContext && islandContext !== 'current') {
+    if (typeof islandContext === 'string' && islandContext.startsWith('BERRY:')) {
+      const singleBerry = islandContext.slice(6);
+      favBerries = [singleBerry];
+      expertSettings = null;
+    } else if (ISLAND_DB[islandContext]) {
+      const isData = ISLAND_DB[islandContext];
+      favBerries = isData.type === 'fixed' ? (isData.berries || []) : favBerries;
+      areaBonus = getSavedIslandAreaBonus(islandContext);
+      expertSettings = isData.expertBonus
+        ? { ...(getExpertSettings() || {}), island: islandContext, useExpertSlots: true, isExpertMode: true }
+        : null;
+    }
   }
 
   const resolved = resolveEffectiveBerriesAndExpert(favBerries, expertSettings, eventCfg);
@@ -761,7 +788,11 @@ export function extractFocusMetric(prod, currentFocus, focusIngredient, skillSub
       let helps = 0;
       if (Array.isArray(prod.skillYields)) {
         prod.skillYields.forEach(y => {
-          if (y.type === 'item_proc' && y.name.includes('Help')) helps += (y.dailyYield || 0);
+          const fmt = y.formatted || '';
+          const yName = (y.name || '').toLowerCase();
+          const isHelpProc = (y.type === 'item_proc' || y.type === 'item_proc_items')
+            && (yName.includes('help') || (!fmt.includes('Pot') && !fmt.includes('Berry Juice') && !fmt.includes('Candy') && !fmt.includes('Crit') && !fmt.includes('Tasty')));
+          if (isHelpProc) helps += (y.dailyYield || 0);
         });
       }
       return {
@@ -990,8 +1021,14 @@ export function getMainSkillSeedROI(mon, evalLvl, curFocus, curIng, skillMode, i
     }
 
     if (skillMode === 'extra_helps') {
-      const hBase = (simCurrent.skillYields || []).filter(y => y.type === 'item_proc' && y.name.includes('Help')).reduce((s, y) => s + (y.dailyYield || 0), 0);
-      const hSeed = (simWithSeeds.skillYields || []).filter(y => y.type === 'item_proc' && y.name.includes('Help')).reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const isHelpItem = (y) => {
+        const fmt = y.formatted || '';
+        const yName = (y.name || '').toLowerCase();
+        return (y.type === 'item_proc' || y.type === 'item_proc_items')
+          && (yName.includes('help') || (!fmt.includes('Pot') && !fmt.includes('Berry Juice') && !fmt.includes('Candy') && !fmt.includes('Crit') && !fmt.includes('Tasty')));
+      };
+      const hBase = (simCurrent.skillYields || []).filter(isHelpItem).reduce((s, y) => s + (y.dailyYield || 0), 0);
+      const hSeed = (simWithSeeds.skillYields || []).filter(isHelpItem).reduce((s, y) => s + (y.dailyYield || 0), 0);
       const delta = Math.max(0, hSeed - hBase);
       const gainPerSeed = delta / seedsNeeded;
       if (gainPerSeed <= 0.05) return null;
@@ -1175,9 +1212,10 @@ function resolveSelectedBerryIslandMeta() {
   const isAllBerries = optBerryIsland === 'ALL_BERRIES';
   const islandName = isAllBerries ? currentIsland : (optBerryIsland === 'current' ? currentIsland : optBerryIsland);
   const info = ISLAND_DB[islandName] || ISLAND_DB['Greengrass Isle'];
+  const capTitle = (s) => s ? (s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()) : '';
   let favoredBerries = [];
   if (isAllBerries) {
-    favoredBerries = Object.keys(BERRY_DATA || {});
+    favoredBerries = Object.keys(BERRY_DATA || {}).map(capTitle);
   } else if (info && info.type === 'fixed' && Array.isArray(info.berries)) {
     favoredBerries = [...info.berries];
   } else if (info && info.expertBonus) {
@@ -1187,16 +1225,23 @@ function resolveSelectedBerryIslandMeta() {
   } else {
     favoredBerries = getActiveFavoriteBerries();
   }
-  const activeBerries = (!isAllBerries && optBerryFilter !== 'ALL' && favoredBerries.includes(optBerryFilter))
-    ? [optBerryFilter]
-    : (isAllBerries && optBerryFilter !== 'ALL' ? [optBerryFilter] : favoredBerries);
+  const favLower = favoredBerries.map(b => b.toLowerCase());
+  const filtLower = (optBerryFilter || 'ALL').toLowerCase();
+  const activeBerries = (optBerryFilter !== 'ALL' && favLower.includes(filtLower))
+    ? [favoredBerries[favLower.indexOf(filtLower)]]
+    : favoredBerries;
+  const activeBerriesLower = activeBerries.map(b => b.toLowerCase());
+  const simIslandArg = isAllBerries
+    ? (optBerryFilter !== 'ALL' ? `BERRY:${activeBerries[0]}` : 'current')
+    : optBerryIsland;
   return {
     isAllBerries,
     islandName,
     isExpert: Boolean(info && info.expertBonus),
     favoredBerries,
     activeBerries,
-    simIslandArg: isAllBerries ? 'current' : optBerryIsland
+    activeBerriesLower,
+    simIslandArg
   };
 }
 
@@ -1260,8 +1305,8 @@ export function renderInvestmentSeedTab() {
       if (!doesMonProduceIngredient(m, s, optIngredient, prod)) return;
     }
     if (optFocus === 'berry') {
-      const mBerry = s.berry || '';
-      if (!berryMeta.activeBerries.includes(mBerry)) return;
+      const mBerry = (s.berry || '').toLowerCase();
+      if (!berryMeta.activeBerriesLower.includes(mBerry)) return;
     }
     if (optFocus === 'skill' && optSkillSubMode !== 'all') {
       if (!isMonMatchingSkillSubMode(m, s, prod, optSkillSubMode)) return;
@@ -1293,8 +1338,8 @@ export function renderInvestmentSeedTab() {
       if (!doesMonProduceIngredient(mon, stats, optIngredient, simCurrent)) return;
     }
     if (optFocus === 'berry') {
-      const mBerry = stats.berry || '';
-      if (!berryMeta.activeBerries.includes(mBerry)) return;
+      const mBerry = (stats.berry || '').toLowerCase();
+      if (!berryMeta.activeBerriesLower.includes(mBerry)) return;
     }
     if (optFocus === 'skill' && optSkillSubMode !== 'all') {
       if (!isMonMatchingSkillSubMode(mon, stats, simCurrent, optSkillSubMode)) return;
@@ -1560,6 +1605,12 @@ export function renderInvestmentSeedTab() {
             <option value="shortfall" ${optSortBy === 'shortfall' ? 'selected' : ''}>Candies Needed (Least First)</option>
             <option value="level" ${optSortBy === 'level' ? 'selected' : ''}>Current Level (Highest)</option>
           </select>
+        </div>
+        <div class="inv-cap-wrap" title="Maximum target level used for investment projections (current in-game max is Lv. 70)">
+          <label class="inv-label">Max Cap:</label>
+          <div class="inv-cap-pills">
+            ${[50, 60, 70, 80].map(cap => `<button type="button" class="inv-cap-pill ${optMaxLevelCap === cap ? 'active' : ''}" data-lvl-cap="${cap}">Lv.${cap}</button>`).join('')}
+          </div>
         </div>
         <label class="inv-checkbox-wrap">
           <input type="checkbox" id="inv-ready-candy-toggle" ${optOnlyReadyCandies ? 'checked' : ''} />
@@ -2118,6 +2169,17 @@ function bindEvents(container) {
       renderInvestmentSeedTab();
     });
   }
+
+  // Max Target Level Cap pills (Lv. 50 / 60 / 70 / 80)
+  container.querySelectorAll('.inv-cap-pill').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const cap = parseInt(e.currentTarget.dataset.lvlCap) || 70;
+      if (cap !== optMaxLevelCap) {
+        optMaxLevelCap = cap;
+        renderInvestmentSeedTab();
+      }
+    });
+  });
 
   // Ready candy checkbox
   const readyToggle = container.querySelector('#inv-ready-candy-toggle');
