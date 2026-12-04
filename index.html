@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=120" />
+  <link rel="stylesheet" href="styles.css?v=121" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=120"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=120"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=120"></script>
+  <script type="module" src="src/icons.js?v=121"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=121"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=121"></script>
 </head>
 
 <body>
@@ -1177,14 +1177,15 @@
               </div>
 
               <!-- Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
-              <button type="button" class="pill-switch pill-solo-energy active" id="comp-solo-energy-btn"
+              <button type="button" class="pill-switch pill-solo-energy has-large-icon active" id="comp-solo-energy-btn"
                 title="Max Energy ON: 2.22x peak speed. OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
                 <span class="pill-track">
                   <span class="pill-check-icon">ON</span>
                   <span class="pill-thumb"></span>
                 </span>
                 <span class="pill-label">
-                  <img src="assets/energy.png" style="width:16px;height:16px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'" />
+                  <img src="assets/icons/Sleep_Energy_Icon_S.png" style="width:30px;height:30px;object-fit:contain;"
+                    class="pill-label-icon" alt="Energy" onerror="this.style.display='none'" />
                   Max Energy
                 </span>
               </button>
@@ -1219,40 +1220,10 @@
             <div class="ctrl-subgroup" style="align-items:center; gap:6px;">
               <span class="ctrl-row-label">Focus:</span>
               <div id="comp-focus-toggles" class="toggle-group mini-toggles">
-                <button type="button" class="toggle-btn active" data-focus="totalStrength"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-amber"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                  </svg> Total Strength</button>
-                <button type="button" class="toggle-btn" data-focus="berryOutput"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-rose"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"></path>
-                    <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"></path>
-                  </svg> Berry Output</button>
-                <button type="button" class="toggle-btn" data-focus="specificIngredient"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-emerald"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8Z"></path>
-                    <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"></path>
-                    <path d="m2.1 21.8 6.4-6.3"></path>
-                    <path d="m19 5-7 7"></path>
-                  </svg> Specific Ingredient</button>
-                <button type="button" class="toggle-btn" data-focus="mainSkill"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-purple"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <circle cx="19" cy="5" r="2"></circle>
-                    <circle cx="5" cy="19" r="2"></circle>
-                    <path d="M10.4 21.9a10 10 0 0 0 9.94-8.4"></path>
-                    <path d="M13.6 2.1a10 10 0 0 0-9.94 8.4"></path>
-                  </svg> Main Skill</button>
+                <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
+                <button type="button" class="toggle-btn" data-focus="berryOutput"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berry Output</button>
+                <button type="button" class="toggle-btn" data-focus="specificIngredient"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Specific Ingredient</button>
+                <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Main Skill</button>
               </div>
 
               <!-- Compact Single-Click Ingredient Icon Row -->
@@ -2589,9 +2560,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=120"></script>
-  <script src="candies.js?v=120"></script>
-  <script type="module" src="src/main.js?v=120"></script>
+  <script src="recipes.js?v=121"></script>
+  <script src="candies.js?v=121"></script>
+  <script type="module" src="src/main.js?v=121"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

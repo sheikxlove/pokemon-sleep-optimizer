@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=120';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=120';
-import { getBerryStrength } from './berryData.js?v=120';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=120';
-import { renderIcon } from './icons.js?v=120';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=120';
+} from './calculator.js?v=121';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=121';
+import { getBerryStrength } from './berryData.js?v=121';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=121';
+import { renderIcon } from './icons.js?v=121';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=121';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=120';
+} from './eventPlanner.js?v=121';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -2022,7 +2022,7 @@ export function simulateTeam(teamSlots, options = {}) {
     const helpIcon = `<img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Helps" />`;
     const potIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot" />`;
     const tastyIcon = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Tasty" />`;
-    const ingSkillIcon = `<img src="assets/skills/ingredient_magnet.png" class="ta-chip-icon" alt="Ing" />`;
+    const ingSkillIcon = `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-chip-icon" alt="Ing" />`;
 
     if (detail && (detail.kind === 'lunar_blessing' || detail.kind === 'berry_burst')) {
       baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${detail.totalStr.toLocaleString()}</span>`);

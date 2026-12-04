@@ -20842,3 +20842,84 @@ padding: 1px 5px;
     width: 100%;
   }
 }
+
+/* ============================================================================
+   v121: PRODUCTION COMPARISON ALIGNMENT & SPRITE-POINT SCALING GRAPH
+   ============================================================================ */
+
+#comp-slots-grid .rx-skill-name {
+  font-size: 0.72rem !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+}
+
+#comp-slots-grid .rx-skill-meta {
+  font-size: 0.66rem !important;
+  font-weight: 700 !important;
+}
+
+#comp-slots-grid .rx-val-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  padding: 2px 7px !important;
+  border-radius: 7px !important;
+}
+
+#comp-slots-grid .ta-berry-inline-pill img,
+#comp-slots-grid .comp-ing-chip-icon {
+  width: 20px !important;
+  height: 20px !important;
+  object-fit: contain;
+}
+
+#comp-focus-toggles .toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.comp-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.72rem;
+}
+
+.comp-chart-legend-item.ceiling-legend {
+  background: #fffbeb;
+}
+
+.comp-legend-sprite-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #2563eb;
+  background: #ffffff;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.comp-legend-sprite-ring.dashed {
+  border-style: dashed;
+  background: #fffbeb;
+}
+
+.comp-legend-sprite-ring img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.comp-svg-pt {
+  cursor: pointer;
+}

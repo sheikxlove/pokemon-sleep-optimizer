@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=120';
+} from './comparison.js?v=121';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=120';
+} from './state.js?v=121';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=120';
-import { renderIcon } from './icons.js?v=120';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=120';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=121';
+import { renderIcon } from './icons.js?v=121';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=121';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=120';
+} from './eventPlanner.js?v=121';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 
@@ -870,16 +870,17 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     const berryMult = prod.berryMultiplier || (isFav ? 2.0 : 1.0);
     const hasOverrideLvl = slot.overrideLevel !== null && slot.overrideLevel !== undefined;
 
-    // Subskill 5-milestone pills
+    // Strict Single-Line 5-Column Subskill Badges (Matching Visual Dashboard & Team Analysis)
     const subPillsHtml = [10, 25, 50, 70, 80].map(lvl => {
         const sName = slot.subskills?.[lvl];
         if (!sName) {
-            return `<div class="team-subskill-pill sub-locked" title="Lv.${lvl}: Empty"><span class="sub-lvl">${lvl}</span><span class="sub-code">--</span></div>`;
+            return `<span class="subskill-badge ta-dash-sub-badge subskill-locked" title="Lv.${lvl}: Empty">--</span>`;
         }
         const unlocked = ev.level >= lvl;
-        const cls = unlocked ? getSubskillChipClass(sName) : 'sub-locked';
+        const rawCls = getSubskillChipClass(sName);
+        const tierCls = rawCls.includes('gold') ? 'subskill-gold' : (rawCls.includes('blue') ? 'subskill-blue' : 'subskill-white');
         const code = SUBSKILL_SHORT_CODES[sName] || sName.slice(0, 3).toUpperCase();
-        return `<div class="team-subskill-pill ${cls}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})"><span class="sub-lvl">${lvl}</span><span class="sub-code">${code}</span></div>`;
+        return `<span class="subskill-badge ta-dash-sub-badge ${unlocked ? tierCls : 'subskill-locked'}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})">${code}</span>`;
     }).join('');
 
     // Event Buff Badges if any
@@ -887,14 +888,17 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
         ? `<div class="team-event-badges-row">${prod.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`).join('')}</div>`
         : '';
 
-    // Ingredient Chain (A/B/C)
+    // Inline Subscript Ingredient Chain (A/B/C with drop counts, matching Team Analysis)
+    const ingACount = stats.ingredients?.lvl1?.find(i => i.name === slot.ingA)?.count || stats.ingredients?.lvl1?.[0]?.count || 1;
+    const ingBCount = stats.ingredients?.lvl30?.find(i => i.name === slot.ingB)?.count || stats.ingredients?.lvl30?.[0]?.count || 2;
+    const ingCCount = stats.ingredients?.lvl60?.find(i => i.name === slot.ingC)?.count || stats.ingredients?.lvl60?.[0]?.count || 3;
     const ingChainHtml = `
-    <div style="display:flex; align-items:center; gap:2px;" title="Spread: ${slot.ingA} / ${slot.ingB} / ${slot.ingC}">
-      <img src="assets/ingredients/${slugify(slot.ingA)}.png" style="width:14px;height:14px;" title="Lv.1 A: ${slot.ingA}">
-      <img src="assets/ingredients/${slugify(slot.ingB)}.png" style="width:14px;height:14px;${ev.level < 30 ? 'opacity:0.38;' : ''}" title="Lv.30 B: ${slot.ingB}">
-      <img src="assets/ingredients/${slugify(slot.ingC)}.png" style="width:14px;height:14px;${ev.level < 60 ? 'opacity:0.38;' : ''}" title="Lv.60 C: ${slot.ingC}">
-    </div>
-  `;
+      <div class="ta-ing-sub-chain" title="Spread: ${slot.ingA} (${ingACount}) / ${slot.ingB} (${ingBCount}) / ${slot.ingC} (${ingCCount})">
+        <span class="ta-ing-sub-item" title="Lv.1 A: ${slot.ingA} x${ingACount}"><img src="assets/ingredients/${slugify(slot.ingA)}.png" alt="${slot.ingA}" onerror="this.style.display='none'" /><sub>${ingACount}</sub></span>
+        <span class="ta-ing-sub-item ${ev.level < 30 ? 'locked' : ''}" title="Lv.30 B: ${slot.ingB} x${ingBCount}"><img src="assets/ingredients/${slugify(slot.ingB)}.png" alt="${slot.ingB}" onerror="this.style.display='none'" /><sub>${ingBCount}</sub></span>
+        <span class="ta-ing-sub-item ${ev.level < 60 ? 'locked' : ''}" title="Lv.60 C: ${slot.ingC} x${ingCCount}"><img src="assets/ingredients/${slugify(slot.ingC)}.png" alt="${slot.ingC}" onerror="this.style.display='none'" /><sub>${ingCCount}</sub></span>
+      </div>
+    `;
 
     // Relative Delta Banner
     const db = sc.deltaBadge;
@@ -906,34 +910,59 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
         ? ingEntries.map(([name, amt]) => {
             const isFocusIng = analysis.focusMode === 'specificIngredient' && name === analysis.focusIngredient;
             return `
-          <div class="team-ing-pill ${isFocusIng ? 'comp-target-ing-glow' : ''}" title="${name}: ${amt.toFixed(1)}/day">
-            <img src="assets/ingredients/${slugify(name)}.png" class="team-ing-icon">
-            <span class="team-ing-qty">${amt.toFixed(1)}</span>
+          <div class="ing-chip ${isFocusIng ? 'comp-target-ing-glow' : ''}" title="${name}: ${amt.toFixed(1)}/day">
+            <img src="assets/ingredients/${slugify(name)}.png" class="comp-ing-chip-icon" alt="${name}" onerror="this.style.display='none'">
+            <span>${amt.toFixed(1)}</span>
           </div>
         `;
         }).join('')
         : `<span style="font-size:0.72rem; color:#94a3b8;">No unlocked drops</span>`;
 
-    // Main Skill Lines
+    // Main Skill Header Icon & Styled Chips (Matching Team Analysis)
+    const rawSkillName = slot.mainSkill || stats.main_skill || prod.mainSkill || '';
+    const skillIconUrl = getMainSkillIconPath(rawSkillName);
     const skillBoostHtml = prod.rawSkillLevelBoost > 0
         ? `<span class="skill-boost-pill" title="Base Lv.${prod.unboostedSkillLevel} +${prod.rawSkillLevelBoost} Event Boost (capped at Lv.${prod.maxSkillLevel})">[+${prod.rawSkillLevelBoost}]</span>`
         : '';
 
-    const skillLinesHtml = (prod.skillYields && prod.skillYields.length > 0)
-        ? prod.skillYields.map(sy => {
-            const text = sy.formatted || '';
-            if (text.startsWith('<')) return `<div class="team-skill-line">${text}</div>`;
-            let color = '#64748b';
-            if (text.includes('Zone') || sy.type === 'zone_multiplier' || sy.type === 'berry_zone') color = '#a855f7';
-            else if (text.includes(' Str')) color = '#0ea5e9';
-            if (text.includes('Ing/day')) color = '#10b981';
-            if (text.includes('Energy')) color = '#f59e0b';
-            if (text.includes('Shards')) color = '#8b5cf6';
-            if (text.includes('Pot')) color = '#ef4444';
-            if (text.includes('Crit Rate') || text.includes('Tasty')) color = '#ec4899';
-            return `<div class="team-skill-line" style="color:${color}; font-weight:bold;">${text}</div>`;
-        }).join('')
-        : `<div class="team-skill-line" style="color:#64748b; font-weight:bold;">Varies</div>`;
+    const compStrIcon = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str" />`;
+    const compEnIcon = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" />`;
+    const compIngIcon = `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-chip-icon" alt="Ing" />`;
+    const compPotIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot" />`;
+    const compTastyIcon = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Tasty" />`;
+    const compShardIcon = `<img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />`;
+
+    const skillChipsArr = [];
+    if (prod.skillYields && prod.skillYields.length > 0) {
+        prod.skillYields.forEach(sy => {
+            const rawText = (sy.formatted || '').replace(/<[^>]+>/g, '').trim();
+            if (!rawText) return;
+            if (rawText.includes('Energy')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip en" title="${rawText}">${compEnIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} En</span>`);
+            } else if (rawText.includes('Ing')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip ing" title="${rawText}">${compIngIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Ing</span>`);
+            } else if (rawText.includes('Pot')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip pot" title="${rawText}">${compPotIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Pot</span>`);
+            } else if (rawText.includes('Crit') || rawText.includes('Tasty')) {
+                const m = rawText.match(/([+-]?[\d,.]+%)/);
+                skillChipsArr.push(`<span class="rx-val-chip crit" title="${rawText}">${compTastyIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Crit</span>`);
+            } else if (rawText.includes('Shard')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip helps" title="${rawText}">${compShardIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText} Shards</span>`);
+            } else if (rawText.includes('Str')) {
+                const m = rawText.match(/([+-]?[\d,.]+)/);
+                skillChipsArr.push(`<span class="rx-val-chip str" title="${rawText}">${compStrIcon}${m ? `+${m[1].replace(/^\+/, '')}` : rawText}</span>`);
+            } else {
+                skillChipsArr.push(`<span class="rx-val-chip str" title="${rawText}">${rawText}</span>`);
+            }
+        });
+    }
+    const skillLinesHtml = skillChipsArr.length > 0
+        ? `<div class="rx-skill-base-vals">${skillChipsArr.join('')}</div>`
+        : `<div class="rx-skill-base-vals"><span class="rx-val-chip str">${compStrIcon}+${(ev.skillStrength || 0).toLocaleString()}</span></div>`;
 
     // Breakpoint Summary Pills on Card Footer
     const bp = sc.breakpoints;
@@ -967,11 +996,11 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     <!--Inline Sandbox Quick Editor (Shown when Edit is toggled) -->
     <div class="comp-quick-editor-mount" style="display:${isEditing ? 'block' : 'none'};"></div>
 
-    <!-- Standardized Card Header: Identity & Build Row -->
+    <!-- Standardized Card Header: Identity & Build Row (Matching Team Analysis) -->
     <div class="team-col-header comp-compact-identity">
-      <div style="display:flex; align-items:center; gap:6px; width:100%;">
-        <img src="${sprite}" style="width:34px; height:34px; object-fit:contain; flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-        <div style="display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:0;">
+      <div style="display:flex; align-items:center; gap:8px; width:100%;">
+        <img src="${sprite}" style="width:40px; height:40px; object-fit:contain; flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+        <div style="display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:0; gap:2px;">
           <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; width:100%;">
             <strong style="font-size:0.86rem; color:#0f172a; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;" title="${slot.nickname} (${slot.species})">${slot.nickname}</strong>
             ${(typeof sc.speciesCeilingPct === 'number') ? `
@@ -988,94 +1017,87 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
             </span>
             ${hasOverrideLvl ? `<button type="button" class="comp-lvl-reset-pin" data-act="reset-lvl" title="Pinned to Lv.${ev.level} — click to re-sync with Global Benchmark">${renderIcon('refreshCw', { size: 11 })}</button>` : ''}
             <span>&bull; <strong style="color:#1e293b;">${slot.nature}</strong></span>
-            <span>&bull;</span>
-            <span class="team-header-berry-badge ${isFav ? 'fav-berry-glow' : ''}">
-              <img src="assets/items/${berrySlug}berry.png" style="width:12px; height:12px; vertical-align:middle;">
+          </div>
+          <div class="ta-identity-drops-row">
+            <span class="ta-berry-inline-pill ${isFav ? 'fav-berry-glow' : ''}" title="${berryName} Berry (x${prod.berryPerHelp} per help)">
+              <img src="assets/berries/${berrySlug}.png" alt="${berryName}" onerror="this.src='assets/items/${berrySlug}berry.png'">
               <span>x${prod.berryPerHelp}</span>
-              ${isFav ? `<span style="color:#eab308; font-size:0.62rem;">${berryMult >= 2.39 ? '' : ''}</span>` : ''}
             </span>
+            ${ingChainHtml}
           </div>
         </div>
       </div>
       ${eventBadgesHtml}
-      <div class="comp-subskills-ing-row">
-        <div class="team-subskills-row" style="margin:0; gap:2px; flex:1; min-width:0;">
-          ${subPillsHtml}
-        </div>
-        ${ingChainHtml}
+      <div class="ta-dash-subskills-row" style="margin-top:4px;">
+        ${subPillsHtml}
       </div>
     </div>
 
-    <!-- Total Output Block -->
-    <div class="team-metric-block total-str-block ${analysis.focusMode === 'totalStrength' ? 'comp-focus-block' : ''}">
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <span style="font-size:0.66rem; color:#64748b; font-weight:bold; text-transform:uppercase;">TOTAL OUTPUT</span>
-        <span style="font-size:1.02rem; font-weight:900; color:#15803d; white-space:nowrap;">
-          +${ev.totalStrength.toLocaleString()} <span style="font-size:0.68rem; font-weight:bold;">Str/d</span>
+    <!-- Total Output Block (Matching Team Analysis) -->
+    <div class="team-metric-block rx-total-output-block ${analysis.focusMode === 'totalStrength' ? 'comp-focus-block' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+        <span style="font-size:0.65rem; color:#64748b; font-weight:800; text-transform:uppercase; line-height:1.15;">TOTAL<br>OUTPUT</span>
+        <span class="ta-str-readout" style="font-size:1.0rem; font-weight:900; color:#15803d; white-space:nowrap;">
+          <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${ev.totalStrength.toLocaleString()} <span style="font-size:0.68rem; font-weight:800;">/d</span>
         </span>
       </div>
-      <div class="team-contrib-bar" style="height:4px; margin:2px 0;">
+      <div class="team-contrib-bar" style="height:4px; margin:3px 0;">
         <div style="flex: 0 0 ${ev.berryPct}%; height:100%; background:#16a34a; min-width:0;"></div>
         <div style="flex: 0 0 ${ev.ingPct}%; height:100%; background:#f97316; min-width:0;"></div>
         <div style="flex: 0 0 ${ev.skillPct}%; height:100%; background:#3b82f6; min-width:0;"></div>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.63rem; color:#64748b;">
-        <span style="color:#16a34a; font-weight:bold;">${ev.berryPct.toFixed(0)}% B</span>
-        <span style="color:#f97316; font-weight:bold;">${ev.ingPct.toFixed(0)}% I</span>
-        <span style="color:#3b82f6; font-weight:bold;">${ev.skillPct.toFixed(0)}% S</span>
+      <div class="rx-ratio-row">
+        <span style="color:#16a34a;">${ev.berryPct.toFixed(0)}% B</span>
+        <span>|</span>
+        <span style="color:#f97316;">${ev.ingPct.toFixed(0)}% I</span>
+        <span>|</span>
+        <span style="color:#2563eb;">${ev.skillPct.toFixed(0)}% S</span>
       </div>
     </div>
 
-    <!-- Berry Stats Block (Compact Single Line) -->
-    <div class="team-metric-block berry-stats-block ${analysis.focusMode === 'berryOutput' ? 'comp-focus-block' : ''}">
-      <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-        <div style="display:flex; align-items:center; gap:4px; font-size:0.72rem;">
-          <img src="assets/items/${berrySlug}berry.png" style="width:16px; height:16px; object-fit:contain; flex-shrink:0;">
-          <strong style="color:#1e293b;">${ev.dailyBerries.toFixed(1)}/d</strong>
-          <span style="color:#64748b; font-size:0.67rem;">• ${isFav ? `${berryMult >= 2.39 ? '' : ''}${berryMult.toFixed(1)}x Fav` : '1.0x'}</span>
-        </div>
-        <div style="font-size:0.78rem; font-weight:900; color:#16a34a; white-space:nowrap;">
-          +${ev.berryStrength.toLocaleString()} Str <span style="font-size:0.65rem; font-weight:700; color:#15803d;">(${ev.berryPct.toFixed(0)}%)</span>
-        </div>
+    <!-- Berry Stats Block (Matching Team Analysis) -->
+    <div class="team-metric-block rx-direct-berry-block ${isFav ? 'fav-berry-block-glow' : ''} ${analysis.focusMode === 'berryOutput' ? 'comp-focus-block' : ''}">
+      <div class="berry-row flex items-center justify-center gap-2">
+        <img src="assets/berries/${berrySlug}.png" class="w-5 h-5 inline object-contain ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}" onerror="this.src='assets/items/${berrySlug}berry.png'" />
+        <span class="font-bold">${ev.dailyBerries.toFixed(1)}/d</span>
+        <span class="text-gray-400">&middot;</span>
+        <span class="ta-str-readout font-bold text-green-600"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${ev.berryStrength.toLocaleString()}</span>
       </div>
     </div>
 
-    <!-- Ingredient Stats Block -->
-    <div class="team-metric-block ingredients-block ${analysis.focusMode === 'specificIngredient' ? 'comp-focus-block' : ''}">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-        <span style="font-size:0.66rem; color:#64748b; font-weight:bold; text-transform:uppercase;">Ingredients (${ev.totalRegularIngPerDay.toFixed(1)}/d)</span>
-        <span style="font-size:0.74rem; font-weight:bold; color:#f97316;">+${ev.ingStrength.toLocaleString()} Str</span>
+    <!-- Ingredient Stats Block (Matching Team Analysis) -->
+    <div class="team-metric-block rx-direct-ing-block ${analysis.focusMode === 'specificIngredient' ? 'comp-focus-block' : ''}">
+      <div class="rx-ing-header">
+        <span>INGREDIENTS (${ev.totalRegularIngPerDay.toFixed(1)}/D)</span>
+        <strong class="ta-str-readout" style="color:#f97316;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${ev.ingStrength.toLocaleString()}</strong>
       </div>
-      <div class="team-ing-grid" style="flex-wrap:wrap; gap:3px;">
+      <div class="rx-ing-chips-row">
         ${ingGridHtml}
       </div>
     </div>
 
-    <!-- Main Skill Block -->
-    <div class="team-metric-block skill-stats-block ${analysis.focusMode === 'mainSkill' ? 'comp-focus-block' : ''}">
-      <div style="display:flex; justify-content:space-between; align-items:baseline; width:100%;">
-        <div class="team-skill-title" style="font-size:0.72rem; line-height:1.2;">
-          ${slot.mainSkill || stats.main_skill || prod.mainSkill} <span class="skill-lvl-accent">(Lv. ${prod.skillLevel}${analysis.baselineEnv.isMaxSkillInvestment ? ' Max ' : ''})</span> ${skillBoostHtml}
+    <!-- Main Skill Block (Matching Team Analysis) -->
+    <div class="team-metric-block rx-direct-skill-block ${analysis.focusMode === 'mainSkill' ? 'comp-focus-block' : ''}">
+      <div class="rx-skill-box-header">
+        <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+          <img src="${skillIconUrl}" class="ta-main-skill-icon" alt="" />
+          <strong class="rx-skill-name">${rawSkillName} ${skillBoostHtml}</strong>
         </div>
-        <div style="font-size:0.71rem; font-weight:800; color:#6d28d9; white-space:nowrap;">
-          ${ev.expectedSkills.toFixed(2)} procs
+        <span class="rx-skill-meta">${ev.expectedSkills.toFixed(2)} procs (Lv. ${prod.skillLevel})</span>
+      </div>
+      ${skillLinesHtml}
+      ${(prod.hasHB && prod.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
+        <div class="hb-team-aura-badge" style="margin-top:4px; display:inline-flex; align-items:center; gap:4px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
+          <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="HB" /> HB Aura: +${Math.round(prod.hbTeamAuraStrength).toLocaleString()}
         </div>
-      </div>
-      <div class="team-skill-breakdown" style="font-size:0.71rem; line-height:1.2; margin-top:2px;">
-        ${skillLinesHtml}
-        ${(prod.hasHB && prod.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
-          <div class="hb-team-aura-badge" style="margin-top:3px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
-            ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} HB Team Aura: +${Math.round(prod.hbTeamAuraStrength).toLocaleString()} Str (+4 Teammates +5% Spd)
-          </div>
-        ` : ''}
-      </div>
+      ` : ''}
     </div>
 
-    <!-- Footer Stats Badges Row: Freq, Pack, Peak, Breakpoint Spikes -->
+    <!-- Footer Stats Badges Row: Freq, Pack, Energy Band & Breakpoints -->
     <div class="comp-footer-badges-row">
       <span class="comp-footer-badge" title="Frequency: ${prod.frequencyFormatted} (${prod.helpsPerDay} helps/day)">${prod.frequencyFormatted}</span>
       <span class="comp-footer-badge" title="Carry Limit: ${prod.inventory} | Full Pack in ~${prod.timeToFullPackFormatted}">${prod.inventory} (~${prod.timeToFullPackFormatted})</span>
-      <span class="comp-footer-badge energy ${prod.energyFactor >= 2.2 ? 'band-peak' : (prod.energyFactor >= 1.8 ? 'band-high' : 'band-normal')}" title="${energyDesc}${hbStacks > 0 ? ` • +${hbStacks} Ext HB` : ''}">${prod.energyFactor >= 2.2 ? 'Peak' : 'Decay'}${hbStacks > 0 ? ` +${hbStacks}HB` : ''}</span>
+      <span class="comp-footer-badge energy inline-flex items-center gap-1 ${prod.energyFactor >= 2.2 ? 'band-peak' : (prod.energyFactor >= 1.8 ? 'band-high' : 'band-normal')}" title="${energyDesc}${hbStacks > 0 ? ` • +${hbStacks} Ext HB` : ''}"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="En" /> ${prod.energyFactor >= 2.2 ? '2.22x' : `${prod.energyFactor.toFixed(2)}x`}${hbStacks > 0 ? ` +${hbStacks}HB` : ''}</span>
       ${spikePillHtml}
       ${stopPillHtml}
     </div>
@@ -1727,22 +1749,22 @@ function buildScalingCurveSVG(activeCards, analysis) {
 
     if (maxVal <= 0) maxVal = 10;
 
-    const width = 680;
-    const height = 210;
+    const width = 700;
+    const height = 248;
     const padL = 56;
-    const padR = 24;
-    const padT = 20;
+    const padR = 30;
+    const padT = 26;
     const padB = 34;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
 
     const xForIdx = (i) => padL + (i / (levels.length - 1)) * plotW;
-    const yForVal = (v) => padT + plotH - (Math.max(0, v) / (maxVal * 1.08)) * plotH;
+    const yForVal = (v) => padT + plotH - (Math.max(0, v) / (maxVal * 1.10)) * plotH;
 
     // Horizontal grid lines (4 steps)
     let gridLines = '';
     for (let g = 0; g <= 4; g++) {
-        const val = (maxVal * 1.08 * g) / 4;
+        const val = (maxVal * 1.10 * g) / 4;
         const y = padT + plotH - (g / 4) * plotH;
         const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : (val >= 20 ? Math.round(val) : val.toFixed(1));
         gridLines += `
@@ -1761,69 +1783,87 @@ function buildScalingCurveSVG(activeCards, analysis) {
     `;
     });
 
-    // Polyline & Circles for each active slot
-    let seriesSvg = '';
+    // Distinct high-contrast colors for Species Potential Ceiling curves
+    const COMP_CEILING_COLORS = ['#d97706', '#0891b2', '#db2777', '#4f46e5', '#059669'];
+
+    let defsSvg = '';
+    let linesSvg = '';
+    let markersSvg = '';
     let legendHtml = '';
 
-    activeCards.forEach(sc => {
-        const col = COMP_SLOT_COLORS[sc.slotIndex % COMP_SLOT_COLORS.length];
-        const pts = levels.map((lvl, i) => {
-            const m = sc.breakpoints?.metricByLevel?.[lvl];
-            const v = m?.value || 0;
-            return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
-        });
-        const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        seriesSvg += `<polyline fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
-        pts.forEach(p => {
-            seriesSvg += `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#ffffff" stroke="${col}" stroke-width="2.4">
-          <title>${sc.slot.nickname} @ Lv.${p.lvl}: ${p.label}</title>
-        </circle>
-      `;
-        });
-
-        legendHtml += `
-      <span class="comp-chart-legend-item">
-        <span style="width:10px;height:10px;border-radius:50%;background:${col};display:inline-block;"></span>
-        <strong>S${sc.slotIndex + 1}: ${sc.slot.nickname}</strong>
-      </span>
-    `;
-    });
-
-    // Polyline & Diamond Markers for Species Potential Ceiling Reference Curves
+    // 1. Species Potential Ceiling Reference Curves (Rendered beneath active slot curves, with distinct colors + sprite markers)
     if (Array.isArray(analysis.speciesCeilings)) {
-        analysis.speciesCeilings.forEach((ceil) => {
-            const ceilCol = '#d97706'; // Warm amber gold
+        analysis.speciesCeilings.forEach((ceil, cIdx) => {
+            const ceilCol = COMP_CEILING_COLORS[cIdx % COMP_CEILING_COLORS.length];
+            const ceilSprite = getSpriteForSpeciesOrSlot({ species: ceil.species });
             const pts = levels.map((lvl, i) => {
                 const m = ceil.curveEvaluations?.[lvl];
                 const v = m?.value || 0;
                 return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
             });
             const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-            seriesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.88" />`;
-            pts.forEach(p => {
-                seriesSvg += `
-          <polygon points="${p.x.toFixed(1)},${(p.y - 4.5).toFixed(1)} ${(p.x + 4.5).toFixed(1)},${p.y.toFixed(1)} ${p.x.toFixed(1)},${(p.y + 4.5).toFixed(1)} ${(p.x - 4.5).toFixed(1)},${p.y.toFixed(1)}" fill="#fef08a" stroke="${ceilCol}" stroke-width="1.8">
-            <title>${ceil.species} Potential Ceiling @ Lv.${p.lvl}: ${p.label} (${ceil.ceilingDesc})</title>
-          </polygon>
-        `;
+            linesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.88" />`;
+            pts.forEach((p, pIdx) => {
+                const clipId = `comp-clip-ceil-${cIdx}-${pIdx}`;
+                const r = 10;
+                defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 1.5}" /></clipPath>`;
+                markersSvg += `
+                  <g class="comp-svg-pt ceiling-pt">
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#fffbeb" stroke="${ceilCol}" stroke-width="2.2" stroke-dasharray="3,2" />
+                    <image href="${ceilSprite}" x="${(p.x - 8).toFixed(1)}" y="${(p.y - 8).toFixed(1)}" width="16" height="16" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                    <circle cx="${(p.x + 7.5).toFixed(1)}" cy="${(p.y - 7.5).toFixed(1)}" r="3.2" fill="${ceilCol}" stroke="#ffffff" stroke-width="1" />
+                    <title>${ceil.species} Potential Ceiling @ Lv.${p.lvl}: ${p.label} (${ceil.ceilingDesc})</title>
+                  </g>
+                `;
             });
 
             legendHtml += `
-        <span class="comp-chart-legend-item ceiling-legend">
-          <span class="comp-chart-dash-pill"></span>
-          <strong>${ceil.species} Ceiling</strong>
-          <span style="font-size:0.65rem; color:#92400e;">(${ceil.ceilingDesc.split('•')[0].trim()})</span>
+        <span class="comp-chart-legend-item ceiling-legend" style="border-color:${ceilCol};">
+          <span class="comp-legend-sprite-ring dashed" style="border-color:${ceilCol};"><img src="${ceilSprite}" alt="${ceil.species}" onerror="this.src='assets/pokemon/default.png'" /></span>
+          <strong style="color:${ceilCol};">${ceil.species} Ceiling</strong>
+          <span style="font-size:0.65rem; color:#64748b;">(${ceil.ceilingDesc.split('•')[0].trim()})</span>
         </span>
       `;
         });
     }
 
+    // 2. Active Slot Curves & Circular Sprite-Icon Markers with Solid Colored Outlines
+    activeCards.forEach((sc, sIdx) => {
+        const col = COMP_SLOT_COLORS[sc.slotIndex % COMP_SLOT_COLORS.length];
+        const slotSprite = getSpriteForSpeciesOrSlot(sc.slot);
+        const pts = levels.map((lvl, i) => {
+            const m = sc.breakpoints?.metricByLevel?.[lvl];
+            const v = m?.value || 0;
+            return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
+        });
+        const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        linesSvg += `<polyline fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
+        pts.forEach((p, pIdx) => {
+            const clipId = `comp-clip-slot-${sIdx}-${pIdx}`;
+            const r = 10.5;
+            defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 1.5}" /></clipPath>`;
+            markersSvg += `
+              <g class="comp-svg-pt slot-pt">
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${col}" stroke-width="2.5" />
+                <image href="${slotSprite}" x="${(p.x - 8.5).toFixed(1)}" y="${(p.y - 8.5).toFixed(1)}" width="17" height="17" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                <title>S${sc.slotIndex + 1} ${sc.slot.nickname} @ Lv.${p.lvl}: ${p.label}</title>
+              </g>
+            `;
+        });
+
+        legendHtml += `
+      <span class="comp-chart-legend-item" style="border-color:${col};">
+        <span class="comp-legend-sprite-ring" style="border-color:${col};"><img src="${slotSprite}" alt="${sc.slot.nickname}" onerror="this.src='assets/pokemon/default.png'" /></span>
+        <strong>S${sc.slotIndex + 1}: ${sc.slot.nickname}</strong>
+      </span>
+    `;
+    });
+
     const focusTitleMap = {
-        totalStrength: `<span class="inline-flex items-center gap-1.5">${renderIcon('zap', { className: 'icon-amber' })} <span>Total Daily Strength Scaling</span></span>`,
-        berryOutput: `<span class="inline-flex items-center gap-1.5">${renderIcon('cherry', { className: 'icon-rose' })} <span>Daily Berry Strength Scaling</span></span>`,
-        specificIngredient: `<span class="inline-flex items-center gap-1.5">${renderIcon('utensilsCrossed', { className: 'icon-emerald' })} <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
-        mainSkill: `<span class="inline-flex items-center gap-1.5">${renderIcon('orbit', { className: 'icon-purple' })} <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
+        totalStrength: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Total Daily Strength Scaling</span></span>`,
+        berryOutput: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Daily Berry Strength Scaling</span></span>`,
+        specificIngredient: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
+        mainSkill: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
     };
 
     return `
@@ -1832,9 +1872,11 @@ function buildScalingCurveSVG(activeCards, analysis) {
       <div class="comp-chart-legend">${legendHtml}</div>
     </div>
     <svg viewBox="0 0 ${width} ${height}" class="comp-scaling-svg" role="img" aria-label="Level Scaling Curve">
+      <defs>${defsSvg}</defs>
       ${gridLines}
       ${xLabels}
-      ${seriesSvg}
+      ${linesSvg}
+      ${markersSvg}
     </svg>
   `;
 }
