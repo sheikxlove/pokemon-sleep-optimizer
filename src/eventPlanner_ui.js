@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=124';
+} from './eventPlanner.js?v=125';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=124';
-import { renderIcon } from './icons.js?v=124';
+} from './state.js?v=125';
+import { renderIcon } from './icons.js?v=125';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -608,7 +608,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 1. Berry Strength Multiplier -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('flame', { size: 14, className: 'icon-rose' })}
+        <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Berry</span>
       </div>
       <div class="rx-row-controls">
@@ -624,7 +624,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 2. Cooking Dish Multiplier -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('flame', { size: 14, className: 'icon-amber' })}
+        <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Cooking</span>
       </div>
       <div class="rx-row-controls">
@@ -640,7 +640,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 3. Skill Output Multiplier -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('flame', { size: 14, className: 'icon-blue' })}
+        <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />
         <span>Skill</span>
       </div>
       <div class="rx-row-controls">
@@ -656,7 +656,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 4. Event Berry Override (Icons Only) -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        <img src="assets/berries/leppa.png" class="w-4 h-4 object-contain" alt="" />
+        <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Event Berry</span>
       </div>
       <div class="rx-row-controls">
@@ -671,7 +671,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 5. Berry Count + -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('plusCircle', { size: 14, className: 'icon-emerald' })}
+        <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Berry Count +</span>
       </div>
       <div class="rx-row-controls">
@@ -686,7 +686,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 6. Ingredient Count + -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('plusCircle', { size: 14, className: 'icon-amber' })}
+        <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Ingredient Count +</span>
       </div>
       <div class="rx-row-controls">
@@ -701,7 +701,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 7. Pot Capacity (Multiplier & Flat Bonus) -->
     <div class="rx-event-row pot-row">
       <div class="rx-row-label">
-        ${renderIcon('cookingPot', { size: 14, className: 'icon-rose' })}
+        <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Pot Capacity</span>
       </div>
       <div class="rx-row-controls rx-dual-subrows">
@@ -734,7 +734,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 8. Meal Energy Recovery -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('heartPulse', { size: 14, className: 'icon-emerald' })}
+        <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Meal Energy Recovery</span>
       </div>
       <div class="rx-row-controls">
@@ -748,7 +748,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 9. Carry Limit -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('package', { size: 14, className: 'icon-amber' })}
+        <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Carry Limit</span>
       </div>
       <div class="rx-row-controls">
@@ -765,7 +765,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 10. Skill Rate ^ -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('zap', { size: 14, className: 'icon-purple' })}
+        <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />
         <span>Skill Rate ^</span>
       </div>
       <div class="rx-row-controls">
@@ -781,7 +781,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 11. Skill Level ^ -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('zap', { size: 14, className: 'icon-blue' })}
+        <img src="assets/main_skill_seed.png" class="ta-dock-icon" alt="" />
         <span>Skill Level ^</span>
       </div>
       <div class="rx-row-controls">
@@ -798,7 +798,7 @@ function renderRaenonXEventMatrix(cfg) {
     <!-- 12. Skill Effect Boost ^ Target -->
     <div class="rx-event-row">
       <div class="rx-row-label">
-        ${renderIcon('sparkles', { size: 14, className: 'icon-purple' })}
+        <img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Skill Effect Boost ^</span>
       </div>
       <div class="rx-row-controls">

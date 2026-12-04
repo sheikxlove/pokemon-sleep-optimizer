@@ -27,21 +27,21 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=124';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=124';
-import { getPokemonStats } from './pokemonData.js?v=124';
-import { BERRY_DATA } from './berryData.js?v=124';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=124';
+} from './state.js?v=125';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=125';
+import { getPokemonStats } from './pokemonData.js?v=125';
+import { BERRY_DATA } from './berryData.js?v=125';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=125';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=124';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=124';
-import { recipeSlugify, escapeHtml } from './ui.js?v=124';
-import { renderIcon } from './icons.js?v=124';
+} from './eventPlanner.js?v=125';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=125';
+import { recipeSlugify, escapeHtml } from './ui.js?v=125';
+import { renderIcon } from './icons.js?v=125';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -71,15 +71,15 @@ export const ALL_INGREDIENTS_LIST = [
 
 export const ISLAND_FILTER_PILLS = [
   { label: 'All', value: 'ALL' },
-  { label: `<img src="assets/Islands/Greengrass_Isle.png" style="width:13px;height:13px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:2px;" alt=""/> Greengrass`, value: 'Greengrass Isle' },
-  { label: 'Cyan (Water/Fairy/Flying)', value: 'Cyan Beach' },
-  { label: 'Taupe (Fire/Ground/Rock)', value: 'Taupe Hollow' },
-  { label: 'Snowdrop (Ice/Normal/Dark)', value: 'Snowdrop Tundra' },
-  { label: 'Lapis (Grass/Psychic/Fighting)', value: 'Lapis Lakeside' },
-  { label: 'OGPP (Electric/Ghost/Steel)', value: 'Old Gold Power Plant' },
-  { label: 'Amber (Bug/Dragon/Poison)', value: 'Amber Canyon' },
-  { label: 'Greengrass Expert', value: 'Greengrass Expert' },
-  { label: 'Cyan Expert (Water/Fairy/Flying)', value: 'Cyan Expert' }
+  { label: `<img src="assets/Islands/Greengrass_Isle.png" class="meal-island-pill-art" alt=""/> Greengrass`, value: 'Greengrass Isle' },
+  { label: `<img src="assets/Islands/Cyan_Beach.png" class="meal-island-pill-art" alt=""/> Cyan`, value: 'Cyan Beach' },
+  { label: `<img src="assets/Islands/Taupe_Hollow.png" class="meal-island-pill-art" alt=""/> Taupe`, value: 'Taupe Hollow' },
+  { label: `<img src="assets/Islands/Snowdrop_Tundra.png" class="meal-island-pill-art" alt=""/> Snowdrop`, value: 'Snowdrop Tundra' },
+  { label: `<img src="assets/Islands/Lapis_Lakeside.png" class="meal-island-pill-art" alt=""/> Lapis`, value: 'Lapis Lakeside' },
+  { label: `<img src="assets/Islands/Old_Gold_Power_Plant.png" class="meal-island-pill-art" alt=""/> OGPP`, value: 'Old Gold Power Plant' },
+  { label: `<img src="assets/Islands/Amber_Canyon.png" class="meal-island-pill-art" alt=""/> Amber`, value: 'Amber Canyon' },
+  { label: `<img src="assets/Islands/greengrassexpert.png" class="meal-island-pill-art" alt=""/> GG Expert`, value: 'Greengrass Expert' },
+  { label: `<img src="assets/Islands/Cyan Beach Expert.jpeg" class="meal-island-pill-art" alt=""/> Cyan Expert`, value: 'Cyan Expert' }
 ];
 
 export const TYPE_FILTER_PILLS = [
@@ -96,8 +96,8 @@ const ISLAND_ART_MAP = {
   'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
   'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
   'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
-  'Greengrass Expert': 'assets/Islands/Greengrass_Expert.png',
-  'Cyan Expert': 'assets/Islands/Cyan_Expert.png'
+  'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
 };
 
 // Active Local State for the Meal & Recipe Planner
@@ -1020,12 +1020,12 @@ export function renderMealRecipePlannerTab() {
           `).join('')}
         </div>
 
-        <!-- Single Type Pills -->
+        <!-- Single Type Pills (Icon-Only Official Type Icons) -->
         <div class="meal-pill-row types-row">
           <span class="meal-pill-row-label">Types:</span>
           ${TYPE_FILTER_PILLS.map(t => `
-            <button type="button" class="meal-filter-pill type-pill ${plannerState.filterTypeOrIsland === t ? 'active' : ''}" data-filter-type="type" data-val="${t}">
-              ${t}
+            <button type="button" class="meal-filter-pill meal-type-icon-pill ${plannerState.filterTypeOrIsland === t ? 'active' : ''}" data-filter-type="type" data-val="${t}" title="${t} Type">
+              <img src="assets/icons/120px-${t}_icon_Sleep.png" class="meal-type-icon-img" alt="${t}" onerror="this.style.display='none'" />
             </button>
           `).join('')}
         </div>

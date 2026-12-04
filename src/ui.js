@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=124';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=124';
+} from './state.js?v=125';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=125';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=124';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=124";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=124";
-import { renderIcon } from './icons.js?v=124';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=124';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=124';
-import { renderComparisonTab } from './comparison_ui.js?v=124';
-import { renderPokedexTab } from './pokedex_ui.js?v=124';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=124';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=124';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=124';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=124';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=125';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=125";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=125";
+import { renderIcon } from './icons.js?v=125';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=125';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=125';
+import { renderComparisonTab } from './comparison_ui.js?v=125';
+import { renderPokedexTab } from './pokedex_ui.js?v=125';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=125';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=125';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=125';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=125';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=124';
+} from './rosterFilters.js?v=125';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -226,7 +226,7 @@ export function getCompactControlsBarHTML(tabKey = 'dashboard') {
               <span class="pill-thumb"></span>
             </span>
             <span class="pill-label">
-              <img src="assets/energy.png" style="width:16px;height:16px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'"/>
+              <img src="assets/icons/Sleep_Energy_Icon_S.png" style="width:20px;height:20px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'"/>
               Max Energy
             </span>
           </button>
@@ -3540,21 +3540,33 @@ function renderSubskillPool() {
   if (!pool) return;
   pool.innerHTML = '';
 
-  // Render 5 milestone slots (Lv. 10, 25, 50, 70, 80)
+  // Render 5 milestone slots (Lv. 10, 25, 50, 70, 80) using Team-Analysis-style short acronyms & Gold/Silver/White colors
+  const ADD_MON_SUB_SHORT = {
+    'Berry Finding S': 'BFS', 'Helping Bonus': 'HB', 'Helping Speed M': 'HSM', 'Helping Speed S': 'HSS',
+    'Ingredient Finder M': 'IFM', 'Ingredient Finder S': 'IFS', 'Skill Trigger M': 'STM', 'Skill Trigger S': 'STS',
+    'Skill Level Up M': 'SLUM', 'Skill Level Up S': 'SLUS', 'Inventory Up L': 'InvL', 'Inventory Up M': 'InvM',
+    'Inventory Up S': 'InvS', 'Energy Recovery Bonus': 'ERB', 'Sleep EXP Bonus': 'SEB',
+    'Research EXP Bonus': 'ResEXP', 'Dream Shard Bonus': 'DSB'
+  };
+  const ADD_MON_GOLD_SUBS = new Set(['Berry Finding S', 'Helping Bonus', 'Skill Level Up M', 'Sleep EXP Bonus', 'Research EXP Bonus', 'Dream Shard Bonus', 'Energy Recovery Bonus']);
+  const ADD_MON_SILVER_SUBS = new Set(['Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M', 'Skill Level Up S', 'Inventory Up L', 'Inventory Up M']);
+
   const slotsContainer = document.getElementById('add-mon-milestone-slots');
   if (slotsContainer) {
     slotsContainer.innerHTML = [10, 25, 50, 70, 80].map(lvl => {
       const assigned = selectedSubskills[lvl];
       if (assigned) {
-        return `<div class="sub-slot-pill assigned" data-lvl="${lvl}" title="Tap to remove ${assigned} from Lv. ${lvl}">
+        const shortCode = ADD_MON_SUB_SHORT[assigned] || assigned.slice(0, 4);
+        const tierCls = ADD_MON_GOLD_SUBS.has(assigned) ? 'sub-gold' : (ADD_MON_SILVER_SUBS.has(assigned) ? 'sub-silver' : 'sub-white');
+        return `<div class="sub-slot-pill assigned ta-addmon-sub-slot ${tierCls}" data-lvl="${lvl}" title="Lv.${lvl}: ${assigned} (Tap to remove)">
           <span class="sub-slot-lvl">Lv.${lvl}</span>
-          <span class="sub-slot-name">${assigned}</span>
+          <span class="sub-slot-code">${shortCode}</span>
           <span class="sub-slot-x">&times;</span>
         </div>`;
       }
-      return `<div class="sub-slot-pill empty" data-lvl="${lvl}">
+      return `<div class="sub-slot-pill empty ta-addmon-sub-slot" data-lvl="${lvl}" title="Lv.${lvl}: Empty">
         <span class="sub-slot-lvl">Lv.${lvl}</span>
-        <span class="sub-slot-name">Empty</span>
+        <span class="sub-slot-code">--</span>
       </div>`;
     }).join('');
 

@@ -21211,3 +21211,94 @@ padding: 1px 5px;
     border-top: 1px solid #cbd5e1;
   }
 }
+
+/* v125: Add-Mon Team-Analysis Subskill Slots, Meal Planner Island/Type Icons, Fast Recipe Levels & Inv Focus Icons */
+.ta-addmon-sub-slot {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 4px 6px !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+
+.ta-addmon-sub-slot .sub-slot-code {
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+}
+
+.ta-addmon-sub-slot.sub-gold {
+  background: #fef08a !important;
+  border-color: #eab308 !important;
+  color: #854d0e !important;
+}
+
+.ta-addmon-sub-slot.sub-silver {
+  background: #e0f2fe !important;
+  border-color: #38bdf8 !important;
+  color: #0369a1 !important;
+}
+
+.ta-addmon-sub-slot.sub-white {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.meal-island-pill-art {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  object-fit: cover;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.meal-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meal-type-icon-pill {
+  padding: 4px 6px !important;
+  min-width: 32px;
+  justify-content: center;
+}
+
+.meal-type-icon-img {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  display: block;
+}
+
+.rl-step-jump {
+  font-size: 0.69rem !important;
+  font-weight: 800 !important;
+  min-width: 28px !important;
+  padding: 0 5px !important;
+}
+
+.rl-step-max {
+  font-size: 0.69rem !important;
+  font-weight: 800 !important;
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  min-width: 28px !important;
+  padding: 0 6px !important;
+}
+
+.rl-step-max:hover {
+  background: #dbeafe !important;
+}
+
+.inv-focus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}

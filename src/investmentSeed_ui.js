@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=124';
-import { calcProduction } from './calculator.js?v=124';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=124';
-import { BERRY_DATA } from './berryData.js?v=124';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=124';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=124';
-import { renderIcon } from './icons.js?v=124';
+} from './state.js?v=125';
+import { calcProduction } from './calculator.js?v=125';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=125';
+import { BERRY_DATA } from './berryData.js?v=125';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=125';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=125';
+import { renderIcon } from './icons.js?v=125';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1580,10 +1580,10 @@ export function renderInvestmentSeedTab() {
 
       <!-- Segmented Focus Selector Ribbon -->
       <div class="inv-focus-ribbon">
-        <button class="inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength">Total Strength</button>
-        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient">Ingredients</button>
-        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry">Berries (Islands)</button>
-        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill">Skills (Levels &amp; Seeds)</button>
+        <button class="inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
+        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
+        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries (Islands)</button>
+        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills (Levels &amp; Seeds)</button>
       </div>
 
       <!-- Icon-Only Context Sub-Bar -->
@@ -1770,7 +1770,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <!-- CARD 1: BEST CANDY ROI -->
     <div class="inv-summary-card gold-border">
       <div class="inv-sc-header">
-        <span class="inv-sc-badge">Best Candy Level-Up ROI</span>
+        <span class="inv-sc-badge inline-flex items-center gap-1"><img src="assets/items/handy_candy_s.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Best Candy Level-Up ROI</span>
       </div>
       <div class="inv-sc-body">
         <img src="${cSprite}" class="inv-sc-sprite" alt="${cName}" onerror="this.src='assets/pokemon/default.png'"/>
@@ -1790,7 +1790,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <!-- CARD 2: BEST MAIN SKILL SEED ROI -->
     <div class="inv-summary-card blue-border">
       <div class="inv-sc-header">
-        <span class="inv-sc-badge">Best Main Skill Seed ROI</span>
+        <span class="inv-sc-badge inline-flex items-center gap-1"><img src="assets/main_skill_seed.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Best Main Skill Seed ROI</span>
       </div>
       <div class="inv-sc-body">
         <img src="${mSprite}" class="inv-sc-sprite" alt="${mName}" onerror="this.src='assets/pokemon/default.png'"/>
@@ -1810,7 +1810,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <!-- CARD 3: BEST SUBSKILL SEED ROI -->
     <div class="inv-summary-card purple-border">
       <div class="inv-sc-header">
-        <span class="inv-sc-badge">Best Subskill Seed ROI</span>
+        <span class="inv-sc-badge inline-flex items-center gap-1"><img src="assets/sub_skill_seed.png" class="ta-dock-icon" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Subskill Seed ROI</span>
       </div>
       <div class="inv-sc-body">
         <img src="${sSprite}" class="inv-sc-sprite" alt="${sName}" onerror="this.src='assets/pokemon/default.png'"/>

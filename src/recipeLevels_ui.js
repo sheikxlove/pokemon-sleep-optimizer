@@ -8,13 +8,39 @@ import {
   setAllRecipeLevels,
   getRecipeEffectivePower,
   activeAccount,
-  loadRecipeLevels
-} from './state.js?v=124';
-import { slugify } from './excelParser.js?v=124';
+  loadRecipeLevels,
+  notifyRecipeLevelsChanged
+} from './state.js?v=125';
+import { slugify } from './excelParser.js?v=125';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';
 let rlSortBy = 'power-desc';
+let rlDirtyNotifyTimer = null;
+let rlHasPendingNotify = false;
+
+function scheduleRecipeLevelsNotify() {
+  rlHasPendingNotify = true;
+  if (rlDirtyNotifyTimer) clearTimeout(rlDirtyNotifyTimer);
+  rlDirtyNotifyTimer = setTimeout(() => {
+    rlDirtyNotifyTimer = null;
+    if (rlHasPendingNotify) {
+      rlHasPendingNotify = false;
+      notifyRecipeLevelsChanged();
+    }
+  }, 450);
+}
+
+function flushRecipeLevelsNotify() {
+  if (rlDirtyNotifyTimer) {
+    clearTimeout(rlDirtyNotifyTimer);
+    rlDirtyNotifyTimer = null;
+  }
+  if (rlHasPendingNotify) {
+    rlHasPendingNotify = false;
+    notifyRecipeLevelsChanged();
+  }
+}
 
 function escapeHtml(str) {
   return String(str || '')
@@ -36,6 +62,7 @@ export function closeRecipeLevelsModal() {
   const modal = document.getElementById('recipe-levels-modal');
   if (!modal) return;
   modal.style.display = 'none';
+  flushRecipeLevelsNotify();
 }
 
 export function renderRecipeLevelsModal() {
@@ -109,20 +136,23 @@ export function renderRecipeLevelsModal() {
           <div class="rl-dish-title-row">
             <strong class="rl-dish-name">${safeName}</strong>
             <span class="rl-cat-badge cat-${(r.category || '').toLowerCase()}">${escapeHtml(r.category || '')}</span>
-            <span class="rl-pot-badge">Pot ${r.potSize || 0}</span>
+            <span class="rl-pot-badge inline-flex items-center gap-1"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" />${r.potSize || 0}</span>
           </div>
           <div class="rl-dish-sub-row">
             <div class="rl-ing-strip">${ingHtml}</div>
             <div class="rl-power-readout" data-power-for="${safeName}">
-              <strong class="rl-power-val">${power.toLocaleString()} Str</strong>
+              <strong class="rl-power-val inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="Str" />${power.toLocaleString()}</strong>
               <span class="rl-power-meta">${bonusPct > 0 ? `+${bonusPct}%` : 'Base'} &middot; Max ${maxP.toLocaleString()}</span>
             </div>
           </div>
         </div>
         <div class="rl-level-ctrl">
+          <button type="button" class="rl-step-btn rl-step-jump" data-step="-5" data-recipe="${safeName}" title="Decrease by 5">-5</button>
           <button type="button" class="rl-step-btn" data-step="-1" data-recipe="${safeName}" aria-label="Decrease level">-</button>
           <input type="number" class="rl-level-input" min="1" max="70" value="${lvl}" data-recipe="${safeName}" aria-label="Recipe level for ${safeName}" />
           <button type="button" class="rl-step-btn" data-step="1" data-recipe="${safeName}" aria-label="Increase level">+</button>
+          <button type="button" class="rl-step-btn rl-step-jump" data-step="5" data-recipe="${safeName}" title="Increase by 5">+5</button>
+          <button type="button" class="rl-step-btn rl-step-max" data-set-lvl="70" data-recipe="${safeName}" title="Set to Max Lv. 70">70</button>
         </div>
       </div>
     `;
@@ -147,7 +177,7 @@ function updateSingleRowPowerUI(recipeName, newLvl) {
       if (inp && Number(inp.value) !== newLvl) inp.value = newLvl;
       const valEl = row.querySelector('.rl-power-val');
       const metaEl = row.querySelector('.rl-power-meta');
-      if (valEl) valEl.textContent = `${power.toLocaleString()} Str`;
+      if (valEl) valEl.innerHTML = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="Str" />${power.toLocaleString()}`;
       if (metaEl) metaEl.textContent = `${bonusPct > 0 ? `+${bonusPct}%` : 'Base'} · Max ${maxP.toLocaleString()}`;
       break;
     }
@@ -209,10 +239,41 @@ export function initRecipeLevelsModal() {
       const stepBtn = e.target.closest('.rl-step-btn');
       if (!stepBtn) return;
       const rName = stepBtn.dataset.recipe;
-      const delta = parseInt(stepBtn.dataset.step, 10) || 0;
-      const next = Math.max(1, Math.min(70, getRecipeLevel(rName) + delta));
-      setRecipeLevel(rName, next);
+      const next = stepBtn.dataset.setLvl
+        ? parseInt(stepBtn.dataset.setLvl, 10)
+        : Math.max(1, Math.min(70, getRecipeLevel(rName) + (parseInt(stepBtn.dataset.step, 10) || 0)));
+      setRecipeLevel(rName, next, true);
       updateSingleRowPowerUI(rName, next);
+      scheduleRecipeLevelsNotify();
+    });
+
+    listEl.addEventListener('focusin', (e) => {
+      const inp = e.target.closest('.rl-level-input');
+      if (inp) inp.select();
+    });
+
+    listEl.addEventListener('input', (e) => {
+      const inp = e.target.closest('.rl-level-input');
+      if (!inp) return;
+      const raw = inp.value.trim();
+      if (raw === '') return;
+      const parsed = Math.max(1, Math.min(70, Math.round(Number(raw) || 1)));
+      const rName = inp.dataset.recipe;
+      setRecipeLevel(rName, parsed, true);
+      const allRecipes = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+      const r = allRecipes.find(x => x.name === rName);
+      if (r) {
+        const power = getRecipeEffectivePower(r);
+        const baseP = Number(r.basePower || 0);
+        const maxP = Number(r.maxPower || 0);
+        const bonusPct = baseP > 0 ? Math.round(((power / baseP) - 1) * 100) : 0;
+        const row = inp.closest('.rl-dish-row');
+        const valEl = row?.querySelector('.rl-power-val');
+        const metaEl = row?.querySelector('.rl-power-meta');
+        if (valEl) valEl.innerHTML = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="Str" />${power.toLocaleString()}`;
+        if (metaEl) metaEl.textContent = `${bonusPct > 0 ? `+${bonusPct}%` : 'Base'} · Max ${maxP.toLocaleString()}`;
+      }
+      scheduleRecipeLevelsNotify();
     });
 
     listEl.addEventListener('change', (e) => {
@@ -221,8 +282,9 @@ export function initRecipeLevelsModal() {
       const rName = inp.dataset.recipe;
       const next = Math.max(1, Math.min(70, Math.round(Number(inp.value) || 1)));
       inp.value = next;
-      setRecipeLevel(rName, next);
+      setRecipeLevel(rName, next, true);
       updateSingleRowPowerUI(rName, next);
+      scheduleRecipeLevelsNotify();
     });
   }
 
