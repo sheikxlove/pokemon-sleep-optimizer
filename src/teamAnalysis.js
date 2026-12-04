@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=117';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=117';
-import { getBerryStrength } from './berryData.js?v=117';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=117';
-import { renderIcon } from './icons.js?v=117';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=117';
+} from './calculator.js?v=118';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=118';
+import { getBerryStrength } from './berryData.js?v=118';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=118';
+import { renderIcon } from './icons.js?v=118';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=118';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=117';
+} from './eventPlanner.js?v=118';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1035,7 +1035,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="Heal Pulse: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="w-4 h-4 inline rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/skills/energy.png" class="w-3.5 h-3.5 inline" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="Heal Pulse: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           }
         });
@@ -1064,7 +1064,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName}: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="w-4 h-4 inline rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/skills/energy.png" class="w-3.5 h-3.5 inline" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName}: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           });
         }
@@ -1093,7 +1093,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="Cheer: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="w-4 h-4 inline rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/skills/energy.png" class="w-3.5 h-3.5 inline" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="Cheer: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           }
         });
@@ -1292,7 +1292,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${bonusBerries} ${targetMon.berryName} · +${bonusIngs} ${topIngName} (+${bonusStr} Str)`,
-              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName} from ${cfg.nickname}: +${bonusBerries} ${targetMon.berryName} Berries · +${bonusIngs} ${topIngName} (+${bonusStr} Str)"><img src="${spriteUrl}" class="w-3.5 h-3.5 inline rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'" /> <img src="assets/berries/${tBerrySlug}.png" class="w-3.5 h-3.5 inline" alt="${targetMon.berryName}" /> +${bonusBerries} &middot; <img src="assets/ingredients/${topIngSlug}.png" class="w-3.5 h-3.5 inline" alt="${topIngName}" /> +${bonusIngs} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3 h-3 inline" alt="Str" /> +${bonusStr})</span>`
+              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName} from ${cfg.nickname}: +${bonusBerries} ${targetMon.berryName} Berries · +${bonusIngs} ${topIngName} (+${bonusStr} Str)"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'" /> <img src="assets/berries/${tBerrySlug}.png" class="ta-chip-icon" alt="${targetMon.berryName}" /> +${bonusBerries} &middot; <img src="assets/ingredients/${topIngSlug}.png" class="ta-chip-icon" alt="${topIngName}" /> +${bonusIngs} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str" /> +${bonusStr})</span>`
             });
           }
         }
@@ -1402,7 +1402,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${bonusBerries} ${targetMon.berryName} · +${bonusIngs} ${topIngName} (+${bonusStr} Str)`,
-              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName} from ${cfg.nickname}: +${bonusBerries} ${targetMon.berryName} Berries · +${bonusIngs} ${topIngName} (+${bonusStr} Str)"><img src="${spriteUrl}" class="w-3.5 h-3.5 inline rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'" /> <img src="assets/berries/${tBerrySlug}.png" class="w-3.5 h-3.5 inline" alt="${targetMon.berryName}" /> +${bonusBerries} &middot; <img src="assets/ingredients/${topIngSlug}.png" class="w-3.5 h-3.5 inline" alt="${topIngName}" /> +${bonusIngs} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3 h-3 inline" alt="Str" /> +${bonusStr})</span>`
+              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName} from ${cfg.nickname}: +${bonusBerries} ${targetMon.berryName} Berries · +${bonusIngs} ${topIngName} (+${bonusStr} Str)"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'" /> <img src="assets/berries/${tBerrySlug}.png" class="ta-chip-icon" alt="${targetMon.berryName}" /> +${bonusBerries} &middot; <img src="assets/ingredients/${topIngSlug}.png" class="ta-chip-icon" alt="${topIngName}" /> +${bonusIngs} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str" /> +${bonusStr})</span>`
             });
           }
         }
@@ -2013,13 +2013,13 @@ export function simulateTeam(teamSlots, options = {}) {
     let berryBurstStripHtml = '';
     let helpsPerProcBadge = '';
 
-    const strIcon = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Str" />`;
-    const enTeamIcon = `<img src="assets/skills/energy.png" class="w-3.5 h-3.5 inline mr-0.5" alt="En" />`;
-    const enSelfIcon = `<img src="assets/icons/energy for self.png" class="w-3.5 h-3.5 inline mr-0.5" alt="En" />`;
-    const helpIcon = `<img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Helps" />`;
-    const potIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Pot" />`;
-    const tastyIcon = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Tasty" />`;
-    const ingSkillIcon = `<img src="assets/skills/ingredient_magnet.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Ing" />`;
+    const strIcon = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str" />`;
+    const enTeamIcon = `<img src="assets/energy.png" class="ta-chip-icon" alt="En" />`;
+    const enSelfIcon = `<img src="assets/icons/energy for self.png" class="ta-chip-icon" alt="En" />`;
+    const helpIcon = `<img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Helps" />`;
+    const potIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot" />`;
+    const tastyIcon = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Tasty" />`;
+    const ingSkillIcon = `<img src="assets/skills/ingredient_magnet.png" class="ta-chip-icon" alt="Ing" />`;
 
     if (detail && (detail.kind === 'lunar_blessing' || detail.kind === 'berry_burst')) {
       baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${detail.totalStr.toLocaleString()}</span>`);

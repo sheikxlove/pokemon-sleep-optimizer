@@ -4,7 +4,7 @@ import re
 files = [os.path.join('src', f) for f in os.listdir('src') if f.endswith('.js')]
 files.append('index.html')
 
-TARGET_V = '117'
+TARGET_V = '118'
 
 for path in files:
     with open(path, 'r', encoding='utf-8') as f:

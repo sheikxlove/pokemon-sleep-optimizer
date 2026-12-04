@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=117';
+import { simulateTeam } from './teamAnalysis.js?v=118';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=117';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=117';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=117';
-import { renderIcon } from './icons.js?v=117';
-import { calcProduction } from './calculator.js?v=117';
+} from './state.js?v=118';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=118';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=118';
+import { renderIcon } from './icons.js?v=118';
+import { calcProduction } from './calculator.js?v=118';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=117';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=117';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=117';
+} from './eventPlanner.js?v=118';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=118';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=118';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=117';
+} from './rosterFilters.js?v=118';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2896,20 +2896,20 @@ export function renderTeamAnalysisTab() {
     const cntB = getIngDropCount('lvl30', cfg.ingB);
     const cntC = getIngDropCount('lvl60', cfg.ingC);
 
-    // Ingredient preview chain (A, B, C) with drop counts & meal-match glow on unlocked slots
+    // Ingredient preview chain (A, B, C) with compact subscript drop counts & meal-match glow
     const matchA = Boolean(activeMealIngredients && activeMealIngredients[cfg.ingA]);
     const matchB = Boolean(member.level >= 30 && activeMealIngredients && activeMealIngredients[cfg.ingB]);
     const matchC = Boolean(member.level >= 60 && activeMealIngredients && activeMealIngredients[cfg.ingC]);
     const ingChainHTML = `
-      <div class="ta-ing-drop-chain">
-        <span class="ta-ing-drop-pill ${matchA ? 'meal-matched-glow' : ''}" title="Lv.1: ${cfg.ingA} x${cntA}">
-          <img src="assets/ingredients/${slugify(cfg.ingA)}.png" alt="${cfg.ingA}" /><span>${cntA}</span>
+      <div class="ta-ing-sub-chain">
+        <span class="ta-ing-sub-item ${matchA ? 'meal-matched-glow' : ''}" title="Lv.1: ${cfg.ingA} x${cntA}">
+          <img src="assets/ingredients/${slugify(cfg.ingA)}.png" alt="${cfg.ingA}" /><sub>${cntA}</sub>
         </span>
-        <span class="ta-ing-drop-pill ${matchB ? 'meal-matched-glow' : ''} ${member.level < 30 ? 'locked' : ''}" title="Lv.30: ${cfg.ingB} x${cntB}">
-          <img src="assets/ingredients/${slugify(cfg.ingB)}.png" alt="${cfg.ingB}" /><span>${cntB}</span>
+        <span class="ta-ing-sub-item ${matchB ? 'meal-matched-glow' : ''} ${member.level < 30 ? 'locked' : ''}" title="Lv.30: ${cfg.ingB} x${cntB}">
+          <img src="assets/ingredients/${slugify(cfg.ingB)}.png" alt="${cfg.ingB}" /><sub>${cntB}</sub>
         </span>
-        <span class="ta-ing-drop-pill ${matchC ? 'meal-matched-glow' : ''} ${member.level < 60 ? 'locked' : ''}" title="Lv.60: ${cfg.ingC} x${cntC}">
-          <img src="assets/ingredients/${slugify(cfg.ingC)}.png" alt="${cfg.ingC}" /><span>${cntC}</span>
+        <span class="ta-ing-sub-item ${matchC ? 'meal-matched-glow' : ''} ${member.level < 60 ? 'locked' : ''}" title="Lv.60: ${cfg.ingC} x${cntC}">
+          <img src="assets/ingredients/${slugify(cfg.ingC)}.png" alt="${cfg.ingC}" /><sub>${cntC}</sub>
         </span>
       </div>
     `;
@@ -2986,10 +2986,10 @@ export function renderTeamAnalysisTab() {
         <!-- 2. Total Output & Breakdown Bar -->
         ${vis.totalStrength ? `
           <div class="team-metric-block total-str-block">
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:0.66rem; color:#64748b; font-weight:800; text-transform:uppercase;">TOTAL OUTPUT</span>
-              <span style="font-size:1.05rem; font-weight:900; color:#15803d;">
-                +${member.totalStrength.toLocaleString()} <span style="font-size:0.66rem; font-weight:800;">Str${pSuffix}</span>
+              <span class="ta-str-readout" style="font-size:1.05rem; font-weight:900; color:#15803d;">
+                <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.totalStrength.toLocaleString()}<span style="font-size:0.66rem; font-weight:800;">${pSuffix}</span>
               </span>
             </div>
             <div class="team-contrib-bar" title="Berry: ${member.berryPct.toFixed(1)}% | Ing: ${member.ingPct.toFixed(1)}% | Skill: ${member.skillPct.toFixed(1)}%">
@@ -3014,7 +3014,7 @@ export function renderTeamAnalysisTab() {
               <img src="assets/berries/${berrySlug}.png" class="w-5 h-5 inline object-contain ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}" onerror="this.style.display='none'" />
               <span class="font-bold">${member.dailyBerries}${pSuffix}</span>
               <span class="text-gray-400">&middot;</span>
-              <span class="font-bold text-green-600">+${member.berryStrength.toLocaleString()} Str</span>
+              <span class="ta-str-readout font-bold text-green-600"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.berryStrength.toLocaleString()}</span>
             </div>
           </div>
         ` : ''}
@@ -3024,7 +3024,7 @@ export function renderTeamAnalysisTab() {
           <div class="team-metric-block rx-direct-ing-block">
             <div class="rx-ing-header">
               <span>INGREDIENTS (${dp.ingredient.count}${pSuffix})</span>
-              <strong style="color:#f97316;">+${member.ingStrength.toLocaleString()} Str</strong>
+              <strong class="ta-str-readout" style="color:#f97316;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.ingStrength.toLocaleString()}</strong>
             </div>
             <div class="rx-ing-chips-row">
               ${member.ingYields.length > 0 ? member.ingYields.map(ing => {
@@ -3385,10 +3385,10 @@ function updateTeamAggregateDock(sim) {
   const potEl = document.getElementById('team-dock-pot-summary');
   const energyEl = document.getElementById('team-dock-energy-sustainability');
 
-  if (dailyEl) dailyEl.innerHTML = `<span class="inline-flex items-center gap-1">${renderIcon('zap', { className: 'icon-amber' })} Daily: ${sim.dailyEquivalentStrength.toLocaleString()} Str</span>`;
-  if (weeklyEl) weeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()} Str</span>`;
-  if (mobDailyEl) mobDailyEl.innerHTML = `<span class="inline-flex items-center gap-1">${renderIcon('zap', { className: 'icon-amber' })} Daily: ${sim.dailyEquivalentStrength.toLocaleString()} Str</span>`;
-  if (mobWeeklyEl) mobWeeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()} Str</span>`;
+  if (dailyEl) dailyEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon-lg" alt="Str" /> Daily: ${sim.dailyEquivalentStrength.toLocaleString()}</span>`;
+  if (weeklyEl) weeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()}</span>`;
+  if (mobDailyEl) mobDailyEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" /> Daily: ${sim.dailyEquivalentStrength.toLocaleString()}</span>`;
+  if (mobWeeklyEl) mobWeeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()}</span>`;
 
   const plannedMeals = getLivePlannedMealsSnapshot();
 

@@ -20287,3 +20287,119 @@ padding: 1px 5px;
   object-fit: contain;
   flex-shrink: 0;
 }
+
+
+/* ==========================================================================
+   Team Analysis Card Polish (v118): Subscript Ingredients, 1-Line Subskills,
+   Standardized Strength & Energy Assets, Larger Skill Chips
+   ========================================================================== */
+.ta-berry-ing-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.ta-ing-sub-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.ta-ing-sub-item {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1;
+  position: relative;
+}
+
+.ta-ing-sub-item img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+
+.ta-ing-sub-item sub {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #334155;
+  line-height: 1;
+  margin-left: -1px;
+  bottom: -1px;
+  position: relative;
+}
+
+.ta-ing-sub-item.locked {
+  opacity: 0.38;
+}
+
+/* Strict Single-Line 5-Column Subskill Row */
+.ta-dash-subskills-row {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px !important;
+  width: 100%;
+  flex-wrap: nowrap !important;
+}
+
+.ta-dash-sub-badge {
+  padding: 2px 2px !important;
+  font-size: 0.62rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  min-width: 0;
+}
+
+/* Standardized Strength, Energy & Larger Skill Production Chips */
+.ta-str-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ta-str-icon,
+.ta-chip-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.ta-str-icon-lg {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.ta-main-skill-icon {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+#team-slots-grid .rx-val-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+}
+
+#team-slots-grid .synergy-chip,
+#team-slots-grid .berry-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  padding: 3px 7px !important;
+}
