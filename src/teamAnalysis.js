@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=118';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=118';
-import { getBerryStrength } from './berryData.js?v=118';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=118';
-import { renderIcon } from './icons.js?v=118';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=118';
+} from './calculator.js?v=119';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=119';
+import { getBerryStrength } from './berryData.js?v=119';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=119';
+import { renderIcon } from './icons.js?v=119';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=119';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=118';
+} from './eventPlanner.js?v=119';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1035,7 +1035,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="Heal Pulse: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="Heal Pulse: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           }
         });
@@ -1064,7 +1064,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName}: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="${cleanSkillName}: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           });
         }
@@ -1093,7 +1093,7 @@ export function simulateTeam(teamSlots, options = {}) {
               sourceSpecies: cfg.species,
               sourceSprite: spriteUrl,
               valText: `+${incE} En`,
-              badgeHtml: `<span class="synergy-chip" title="Cheer: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/energy.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
+              badgeHtml: `<span class="synergy-chip" title="Cheer: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-chip-icon rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
             });
           }
         });
@@ -2014,7 +2014,7 @@ export function simulateTeam(teamSlots, options = {}) {
     let helpsPerProcBadge = '';
 
     const strIcon = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str" />`;
-    const enTeamIcon = `<img src="assets/energy.png" class="ta-chip-icon" alt="En" />`;
+    const enTeamIcon = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" />`;
     const enSelfIcon = `<img src="assets/icons/energy for self.png" class="ta-chip-icon" alt="En" />`;
     const helpIcon = `<img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Helps" />`;
     const potIcon = `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot" />`;

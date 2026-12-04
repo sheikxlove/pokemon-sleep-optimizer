@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=118';
+import { simulateTeam } from './teamAnalysis.js?v=119';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=118';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=118';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=118';
-import { renderIcon } from './icons.js?v=118';
-import { calcProduction } from './calculator.js?v=118';
+} from './state.js?v=119';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=119';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=119';
+import { renderIcon } from './icons.js?v=119';
+import { calcProduction } from './calculator.js?v=119';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=118';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=118';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=118';
+} from './eventPlanner.js?v=119';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=119';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=119';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=118';
+} from './rosterFilters.js?v=119';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2703,7 +2703,7 @@ function buildMobileTeamSlotHTML({
             </div>
           ` : ''}
           ${sp.berryBurstStripHtml ? `<div class="ta-mob-burst-line">${sp.berryBurstStripHtml}</div>` : ''}
-          ${sp.incomingChipsHtml ? `<div class="ta-mob-synergy-line">${sp.incomingChipsHtml}</div>` : ''}
+          ${sp.incomingChipsHtml ? `<div class="ta-mob-synergy-line"><div class="ta-synergy-section-hdr">TEAM SUPPORT</div><div class="ta-synergy-chips-wrap">${sp.incomingChipsHtml}</div></div>` : ''}
         </div>
       ` : ''}
 
@@ -2712,7 +2712,7 @@ function buildMobileTeamSlotHTML({
         <div class="ta-mob-freq-footer" title="${escapeSafeText(member.teamEnergyStatus || (speedVal + 'x Speed'))}">
           <span>${member.frequencyFormatted} &middot; Pack ${member.inventory} (${member.timeToFullPackFormatted})</span>
           <span class="ta-mob-speed-pill ${isPeakSpeed ? 'peak' : ''}">
-            <img src="assets/energy.png" class="w-3 h-3 inline-block align-middle" alt="" />
+            <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="Energy" />
             <strong>${member.energySpeedText || (speedVal + 'x')}</strong>
             <span>&middot; ${escapeSafeText(member.energyShortTier || (teamState.forceMaxEnergy ? 'Max' : '81%+'))}</span>
           </span>
@@ -3061,10 +3061,11 @@ export function renderTeamAnalysisTab() {
           </div>
         ` : ''}
 
-        <!-- 6. Bottom Synergy & Teammate Attribution Panel (Above Team Share) -->
+        <!-- 6. Bottom Team Support Attribution Panel (Above Team Share) -->
         ${sp.incomingChipsHtml ? `
           <div class="rx-synergy-attribution-panel">
-            ${sp.incomingChipsHtml}
+            <div class="ta-synergy-section-hdr">TEAM SUPPORT</div>
+            <div class="ta-synergy-chips-wrap">${sp.incomingChipsHtml}</div>
           </div>
         ` : ''}
 
@@ -3082,7 +3083,7 @@ export function renderTeamAnalysisTab() {
             </div>
             <div class="team-energy-band-row" title="${escapeSafeText(member.teamEnergyStatus || (member.energyMultiplier + 'x Speed'))}">
               <span class="team-energy-pill ${member.energyMultiplier >= 2.2 ? 'band-peak' : (member.energyMultiplier >= 1.8 ? 'band-high' : 'band-normal')}">
-                <img src="assets/energy.png" class="w-3.5 h-3.5 inline" alt="Energy" />
+                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="Energy" />
                 <strong>${member.energySpeedText || (Number(member.energyMultiplier || 1).toFixed(2) + 'x')}</strong>
                 <span class="energy-tier-sep">&middot;</span>
                 ${renderIcon('activity', { size: 11, className: 'energy-tier-icon' })}
