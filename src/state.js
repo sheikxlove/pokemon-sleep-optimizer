@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=123";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=123";
+import { calcProduction } from "./calculator.js?v=124";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=124";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -80,7 +80,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "shuppet": "shuppet_family", "banette": "shuppet_family",
   "absol": "absol_family",
   "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
-  "spheal_holiday": "spheal_holiday_family", "sphealholiday": "spheal_holiday_family", "holidayspheal": "spheal_holiday_family",
+  "spheal_holiday": "spheal_family", "sphealholiday": "spheal_family", "holidayspheal": "spheal_family",
   "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
   "latias": "latias_family", "latios": "latios_family",
 

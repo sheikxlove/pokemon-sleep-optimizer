@@ -21084,3 +21084,130 @@ padding: 1px 5px;
   vertical-align: middle;
   display: inline-block;
 }
+
+/* v124: Tight Skill Parentheses, Compact Evaluator Strip, Pokedex Icon-Only Type/Berry & Meal Planner Pills */
+.vd-str-paren {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+
+.eval-live-strip-compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+}
+
+.eval-live-strip-compact .am-strip-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.eval-live-strip-compact .am-strip-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.eval-live-strip-compact .am-strip-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eval-live-strip-compact .am-strip-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.03em;
+}
+
+.eval-live-strip-compact .am-strip-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.eval-live-strip-compact .am-strip-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.eval-live-strip-compact .am-strip-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-left: 12px;
+  border-left: 1.5px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+#eval-focus-toggles .toggle-btn,
+#pokedex-specialty-pills .pokedex-filter-pill,
+.meal-bonus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pokedex-type-icon {
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.pokedex-icon-only-berry {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 7px !important;
+}
+
+.pokedex-icon-only-berry img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.pokedex-type-icon-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 4px 7px !important;
+}
+
+.pokedex-type-icon-pill img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .eval-live-strip-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eval-live-strip-compact .am-strip-total {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: none;
+    border-top: 1px solid #cbd5e1;
+  }
+}

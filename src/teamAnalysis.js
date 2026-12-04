@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=123';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=123';
-import { getBerryStrength } from './berryData.js?v=123';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=123';
-import { renderIcon } from './icons.js?v=123';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=123';
+} from './calculator.js?v=124';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=124';
+import { getBerryStrength } from './berryData.js?v=124';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=124';
+import { renderIcon } from './icons.js?v=124';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=124';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=123';
+} from './eventPlanner.js?v=124';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1705,7 +1705,12 @@ export function simulateTeam(teamSlots, options = {}) {
           }
           return {
             type: sy.type,
-            formatted: scaledFormatted
+            formatted: scaledFormatted,
+            isDrawSkill: Boolean(sy.isDrawSkill),
+            drawPool: sy.drawPool || null,
+            drawShare: sy.drawShare ? (sy.drawShare * periodMultiplier) : 0,
+            rawStr: sy.rawStr ? (sy.rawStr * periodMultiplier) : 0,
+            dailyYield: sy.dailyYield ? (sy.dailyYield * periodMultiplier) : 0
           };
         });
         skillDescription = sim.skillYields[0].formatted;
@@ -2060,17 +2065,27 @@ export function simulateTeam(teamSlots, options = {}) {
         baseSkillChips.push(`<span class="rx-val-chip en">${enSelfIcon}+${personalHealVal} En</span>`);
       }
       (m.skillBreakdown || []).forEach(sb => {
+        if (sb.isDrawSkill && Array.isArray(sb.drawPool) && sb.drawPool.length > 0 && sb.drawShare > 0) {
+          sb.drawPool.forEach(pName => {
+            const pSlug = slugify(pName);
+            baseSkillChips.push(`<span class="rx-val-chip ing" title="${pName} drawn by skill (+${sb.drawShare.toFixed(1)}/${pUnit}, scored in Ingredient Basket &amp; Cooking)"><img src="assets/ingredients/${pSlug}.png" class="ta-chip-icon" alt="${pName}" onerror="this.style.display='none'" />+${sb.drawShare.toFixed(1)}</span>`);
+          });
+          return;
+        }
         const rawText = (sb.formatted || sb.text || '').replace(/<[^>]+>/g, '').trim();
         if (!rawText || rawText === 'Varies') return;
         const ingMatch = rawText.match(/\+([\d.]+)\s*Ing/i);
         const potMatch = rawText.match(/\+([\d.]+)\s*Pot/i);
         const tastyMatch = rawText.match(/\+([\d.]+)%\s*(?:Tasty|Crit)/i);
+        const shardMatch = rawText.match(/\+([\d,]+)\s*Shard/i);
         if (ingMatch) {
           baseSkillChips.push(`<span class="rx-val-chip ing">${ingSkillIcon}+${ingMatch[1]} Ing</span>`);
         } else if (potMatch) {
           baseSkillChips.push(`<span class="rx-val-chip pot">${potIcon}+${potMatch[1]} Pot</span>`);
         } else if (tastyMatch) {
           baseSkillChips.push(`<span class="rx-val-chip crit">${tastyIcon}+${tastyMatch[1]}% Crit</span>`);
+        } else if (shardMatch) {
+          baseSkillChips.push(`<span class="rx-val-chip helps"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />+${shardMatch[1]}</span>`);
         }
       });
       if (m.skillStrength > 0) {

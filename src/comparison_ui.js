@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=123';
+} from './comparison.js?v=124';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=123';
+} from './state.js?v=124';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=123';
-import { renderIcon } from './icons.js?v=123';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=123';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=124';
+import { renderIcon } from './icons.js?v=124';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=124';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,11 +55,12 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=123';
+} from './eventPlanner.js?v=124';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
 let compChartLvlRange = 'all'; // 'all' (10-80) | 'mid' (30-65/70) | 'endgame' (50-80)
+let compChartShowCeilings = true; // Toggle Species Ideal Potential Ceiling curves on/off
 
 const NATURES_INFO = {
     "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -563,6 +564,67 @@ function setupComparisonControls() {
         });
     }
 
+    const runQuickFillSimilar = (mode) => {
+        const anchor = compState.slots.find(s => s && !s.isEmpty);
+        if (!anchor) return;
+        const anchorStats = getPokemonStats(anchor.species);
+        const targetIng = (compState.focusMode === 'specificIngredient' && compState.focusIngredient)
+            ? compState.focusIngredient
+            : (anchor.ingA || anchorStats?.ingredients?.lvl1?.[0]?.name || '');
+        const targetSkill = (anchor.mainSkill || anchorStats?.main_skill?.name || anchorStats?.main_skill || '').toString().toLowerCase().trim();
+        const existingIds = new Set(compState.slots.filter(s => s && !s.isEmpty).map(s => s.boxMonId || `${s.species}|${s.nickname}|${s.actualLevel}`));
+
+        const matches = (globalData || []).filter(mon => {
+            const sp = getVal(mon, 'Pokemon') || mon.species || mon.name || '';
+            const st = getPokemonStats(sp);
+            if (!st) return false;
+            const nick = getVal(mon, 'Nickname') || sp;
+            const lvl = parseInt(getVal(mon, 'Level')) || 30;
+            const key = mon.id || `${sp}|${nick}|${lvl}`;
+            if (existingIds.has(key)) return false;
+
+            if (mode === 'ingredient') {
+                if (!targetIng) return false;
+                const iA = getVal(mon, 'Ingredient A') || st.ingredients?.lvl1?.[0]?.name || '';
+                const iB = getVal(mon, 'Ingredient B') || '';
+                const iC = getVal(mon, 'Ingredient C') || '';
+                return iA === targetIng || iB === targetIng || iC === targetIng;
+            } else {
+                if (!targetSkill) return false;
+                const sk = (getVal(mon, 'Main Skill') || mon.mainSkill || st.main_skill?.name || st.main_skill || '').toString().toLowerCase().trim();
+                return sk === targetSkill || (sk && targetSkill && (sk.includes(targetSkill.split('(')[0].trim()) || targetSkill.includes(sk.split('(')[0].trim())));
+            }
+        });
+
+        // Sort matches by Level desc (strongest box contenders first)
+        matches.sort((a, b) => (parseInt(getVal(b, 'Level')) || 0) - (parseInt(getVal(a, 'Level')) || 0));
+
+        // Ensure up to 5 slots exist and fill empty slots
+        while (compState.slots.length < 5 && compState.slots.filter(s => s && !s.isEmpty).length + matches.length > compState.slots.length) {
+            compState.slots.push(createEmptyComparisonSlot());
+        }
+        let mIdx = 0;
+        for (let i = 0; i < compState.slots.length && mIdx < matches.length; i++) {
+            if (!compState.slots[i] || compState.slots[i].isEmpty) {
+                compState.slots[i] = importMonToComparisonSlot(matches[mIdx++]);
+            }
+        }
+        if (mode === 'ingredient' && targetIng) {
+            compState.focusMode = 'specificIngredient';
+            compState.focusIngredient = targetIng;
+        } else if (mode === 'skill') {
+            compState.focusMode = 'mainSkill';
+        }
+        saveComparisonState();
+        renderComparisonTab();
+    };
+
+    const sameIngBtn = document.getElementById('comp-fill-same-ing-btn');
+    if (sameIngBtn) sameIngBtn.addEventListener('click', () => runQuickFillSimilar('ingredient'));
+
+    const sameSkillBtn = document.getElementById('comp-fill-same-skill-btn');
+    if (sameSkillBtn) sameSkillBtn.addEventListener('click', () => runQuickFillSimilar('skill'));
+
     syncComparisonControlVisuals();
 }
 
@@ -872,17 +934,16 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     const berryMult = prod.berryMultiplier || (isFav ? 2.0 : 1.0);
     const hasOverrideLvl = slot.overrideLevel !== null && slot.overrideLevel !== undefined;
 
-    // Strict Single-Line 5-Column Subskill Badges (Matching Visual Dashboard & Team Analysis)
+    // Strict Single-Line 5-Column Subskill Badges (Matching Visual Dashboard & Team Analysis 1:1)
     const subPillsHtml = [10, 25, 50, 70, 80].map(lvl => {
         const sName = slot.subskills?.[lvl];
         if (!sName) {
-            return `<span class="subskill-badge ta-dash-sub-badge subskill-locked" title="Lv.${lvl}: Empty">--</span>`;
+            return `<span class="ta-dash-sub-badge sub-locked" title="Lv.${lvl}: Empty">--</span>`;
         }
         const unlocked = ev.level >= lvl;
         const rawCls = getSubskillChipClass(sName);
-        const tierCls = rawCls.includes('gold') ? 'subskill-gold' : (rawCls.includes('blue') ? 'subskill-blue' : 'subskill-white');
         const code = SUBSKILL_SHORT_CODES[sName] || sName.slice(0, 3).toUpperCase();
-        return `<span class="subskill-badge ta-dash-sub-badge ${unlocked ? tierCls : 'subskill-locked'}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})">${code}</span>`;
+        return `<span class="ta-dash-sub-badge ${unlocked ? rawCls : 'sub-locked'}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})">${code}</span>`;
     }).join('');
 
     // Event Buff Badges if any
@@ -1660,6 +1721,13 @@ function renderLevelScalingMatrixSection(analysis) {
                 renderLevelScalingMatrixSection(analysis);
             });
         });
+        const ceilBtn = chartMount.querySelector('[data-chart-ceilings]');
+        if (ceilBtn) {
+            ceilBtn.addEventListener('click', () => {
+                compChartShowCeilings = !compChartShowCeilings;
+                renderLevelScalingMatrixSection(analysis);
+            });
+        }
     }
 
     // 3. Milestone Comparison Matrix Table (Milestones as rows, Active Slots as aligned columns)
@@ -1823,8 +1891,8 @@ function buildScalingCurveSVG(activeCards, analysis) {
         });
     });
 
-    // Include species ceilings in scale calculation so ceiling reference curves never clip
-    if (Array.isArray(analysis.speciesCeilings)) {
+    // Include species ceilings in scale calculation only when ceilings are shown
+    if (compChartShowCeilings && Array.isArray(analysis.speciesCeilings)) {
         analysis.speciesCeilings.forEach(ceil => {
             levels.forEach(lvl => {
                 const v = ceil.curveEvaluations?.[lvl]?.value || 0;
@@ -1885,8 +1953,8 @@ function buildScalingCurveSVG(activeCards, analysis) {
     let markersSvg = '';
     let legendHtml = '';
 
-    // 1. Species Potential Ceiling Reference Curves (Rendered beneath active slot curves, with distinct colors + large sprite markers)
-    if (Array.isArray(analysis.speciesCeilings)) {
+    // 1. Species Potential Ceiling Reference Curves (Rendered beneath active slot curves, toggleable via Ceilings button)
+    if (compChartShowCeilings && Array.isArray(analysis.speciesCeilings)) {
         analysis.speciesCeilings.forEach((ceil, cIdx) => {
             const ceilCol = COMP_CEILING_COLORS[cIdx % COMP_CEILING_COLORS.length];
             const ceilSprite = getSpriteForSpeciesOrSlot({ species: ceil.species });
@@ -1973,6 +2041,8 @@ function buildScalingCurveSVG(activeCards, analysis) {
           <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'all' ? 'active' : ''}" data-chart-range="all">10–80</button>
           <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'mid' ? 'active' : ''}" data-chart-range="mid">30–70</button>
           <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'endgame' ? 'active' : ''}" data-chart-range="endgame">50–80</button>
+          <span class="comp-zoom-sep">|</span>
+          <button type="button" class="comp-zoom-btn ${compChartShowCeilings ? 'active' : ''}" data-chart-ceilings="1" title="Show or hide dashed Species Potential Ceiling reference curves">Ideal Ceiling: ${compChartShowCeilings ? 'ON' : 'OFF'}</button>
         </div>
       </div>
       <div class="comp-chart-legend">${legendHtml}</div>

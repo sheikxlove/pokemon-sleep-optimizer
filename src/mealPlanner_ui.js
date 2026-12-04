@@ -27,21 +27,21 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=123';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=123';
-import { getPokemonStats } from './pokemonData.js?v=123';
-import { BERRY_DATA } from './berryData.js?v=123';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=123';
+} from './state.js?v=124';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=124';
+import { getPokemonStats } from './pokemonData.js?v=124';
+import { BERRY_DATA } from './berryData.js?v=124';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=124';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=123';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=123';
-import { recipeSlugify, escapeHtml } from './ui.js?v=123';
-import { renderIcon } from './icons.js?v=123';
+} from './eventPlanner.js?v=124';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=124';
+import { recipeSlugify, escapeHtml } from './ui.js?v=124';
+import { renderIcon } from './icons.js?v=124';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -985,25 +985,25 @@ export function renderMealRecipePlannerTab() {
         <span class="meal-bonus-title">Event &amp; Expert Bonuses:</span>
         <div class="meal-bonus-chips">
           <button type="button" id="bonus-extra-ing-btn" class="meal-bonus-pill ${plannerState.bonusExtraIng ? 'active' : ''}">
-            <img src="assets/ingredients/fancyapple.png" style="width:14px;height:14px;vertical-align:middle;margin-right:2px;" alt=""/> +1 Bonus Ing (Event/Expert)
+            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> +1 Bonus Ing (Event/Expert)
           </button>
           <button type="button" id="bonus-skill-rate-btn" class="meal-bonus-pill ${plannerState.bonusSkillRate ? 'active' : ''}">
-            1.5x Skill Rate
+            <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt=""/> 1.5x Skill Rate
           </button>
           <button type="button" id="bonus-skill-level-btn" class="meal-bonus-pill ${plannerState.bonusSkillLevel > 0 ? 'active' : ''}">
             ${plannerState.bonusSkillLevel > 0 ? `+${plannerState.bonusSkillLevel} Skill Lv.` : '+Skill Lv. (Off)'}
           </button>
           <button type="button" id="bonus-speed-btn" class="meal-bonus-pill ${plannerState.bonusSpeedBoost > 0 ? 'active' : ''}">
-            ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
+            <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt=""/> ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
           </button>
           <button type="button" id="bonus-dish-power-btn" class="meal-bonus-pill ${plannerState.bonusDishMultiplier > 1.0 ? 'active' : ''}">
-            1.5x Event Dish Power
+            <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt=""/> 1.5x Event Dish Power
           </button>
           <button type="button" id="bonus-good-camp-btn" class="meal-bonus-pill ${(plannerState.bonusGoodCamp || getIsGoodCampActive()) ? 'active' : ''}">
-            <img src="assets/good_camp_ticket.png" alt="Good Camp Ticket" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:4px;" /> Good Camp (+20% Speed / +50% Pot)
+            <img src="assets/good_camp_ticket.png" alt="Good Camp Ticket" style="width:22px; height:22px; object-fit:contain; vertical-align:middle;" /> Good Camp (+20% Speed / +50% Pot)
           </button>
           <button type="button" id="toggle-magnet-btn" class="meal-bonus-pill ${plannerState.countIngredientMagnet ? 'active' : ''}">
-            Count Ingredient Magnet S
+            <img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="ta-dock-icon" alt=""/> Count Ingredient Magnet S
           </button>
         </div>
       </div>

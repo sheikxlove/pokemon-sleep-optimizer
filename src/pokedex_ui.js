@@ -3,11 +3,11 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=123';
-import { renderIcon } from './icons.js?v=123';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=123';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=123';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=123';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=124';
+import { renderIcon } from './icons.js?v=124';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=124';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=124';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=124';
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -545,16 +545,17 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
 
           <div class="pokedex-card-badge-row">
             <span class="pokedex-spec-pill ${specialtyClass}" style="display:inline-flex; align-items:center; gap:4px;">
-              ${stats.specialty === 'Berries' ? renderIcon('cherry', { size: 12, className: 'w-3 h-3 icon-rose' }) : ''}
-              ${stats.specialty === 'Ingredients' ? renderIcon('utensilsCrossed', { size: 12, className: 'w-3 h-3 icon-emerald' }) : ''}
-              ${stats.specialty === 'Skills' ? renderIcon('zap', { size: 12, className: 'w-3 h-3 icon-amber' }) : ''}
-              ${stats.specialty === 'All' ? renderIcon('orbit', { size: 12, className: 'w-3 h-3 icon-purple' }) : ''}
+              ${stats.specialty === 'Berries' ? `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
+              ${stats.specialty === 'Ingredients' ? `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
+              ${stats.specialty === 'Skills' ? `<img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />` : ''}
+              ${stats.specialty === 'All' ? `<img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" />` : ''}
               <span>${stats.specialty}</span>
             </span>
             <span class="pokedex-sleep-pill ${sleepClass}">${stats.sleep_type}</span>
-            <span class="pokedex-berry-pill" style="border-left: 3px solid ${typeColor};" title="${berryName} Berry (${berryType} Type) • Base ${berryCountPerHelp} per help">
-              <img src="assets/items/${berrySlug}berry.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'" />
-              <span>${berryName} (${berryType}) <strong>×${berryCountPerHelp}</strong></span>
+            <span class="pokedex-berry-pill pokedex-icon-only-berry" style="border-left: 3px solid ${typeColor};" title="${berryType} Type • ${berryName} Berry (×${berryCountPerHelp} per help)">
+              <img src="assets/icons/120px-${berryType}_icon_Sleep.png" class="pokedex-type-icon" alt="${berryType}" onerror="this.style.display='none'" />
+              <img src="assets/berries/${berrySlug}.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/${berrySlug}berry.png'" />
+              <strong>&times;${berryCountPerHelp}</strong>
             </span>
           </div>
         </div>
@@ -602,7 +603,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
         <!-- Main Skill Details Box -->
         <div class="pokedex-stat-cell pokedex-stat-cell-wide">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:2px;">
-            <span class="pokedex-stat-label" style="margin-bottom:0; display:inline-flex; align-items:center; gap:4px;">${renderIcon('zap', { size: 12, className: 'w-3 h-3 icon-amber' })} <span>Main Skill</span></span>
+            <span class="pokedex-stat-label" style="margin-bottom:0; display:inline-flex; align-items:center; gap:5px;"><img src="${getMainSkillIconPath(stats.main_skill)}" style="width:20px;height:20px;object-fit:contain;" alt="" /> <span>Main Skill</span></span>
             <span class="pokedex-skill-scaling-badge">${skill.scalingText}</span>
           </div>
           <strong class="pokedex-stat-value" style="color:#0369a1; font-size:0.95rem;">${stats.main_skill}</strong>
@@ -640,7 +641,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
       <div class="pokedex-ing-pool-section">
         <div class="pokedex-ing-pool-header">
           <span style="font-weight:700; color:#334155; font-size:0.82rem; display:flex; align-items:center; gap:5px;">
-            <img src="assets/ingredients/fancyapple.png" style="width:15px;height:15px;" alt=""/> Milestone Ingredient Unlock Pools
+            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> Milestone Ingredient Unlock Pools
           </span>
           <span style="font-size:0.72rem; color:#64748b;">(A / B / C Drop Sets)</span>
         </div>
@@ -923,9 +924,9 @@ export function initPokedexTab() {
       const berrySlug = slugify(berryName || 'sitrus');
       const color = POKEMON_TYPES[typeName] || '#64748b';
       typeHtml += `
-        <button type="button" class="pokedex-type-pill" data-type="${typeName}" style="--pill-color:${color};" title="Filter by ${berryName} Berry">
-          <img src="assets/items/${berrySlug}berry.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'" />
-          <span>${berryName}</span>
+        <button type="button" class="pokedex-type-pill pokedex-type-icon-pill" data-type="${typeName}" style="--pill-color:${color};" title="${typeName} Type • ${berryName} Berry">
+          <img src="assets/icons/120px-${typeName}_icon_Sleep.png" class="pokedex-type-icon" alt="${typeName}" onerror="this.style.display='none'" />
+          <img src="assets/berries/${berrySlug}.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/${berrySlug}berry.png'" />
         </button>
       `;
     });

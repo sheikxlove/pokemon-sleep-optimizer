@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=123';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=123';
+} from './state.js?v=124';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=124';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=123';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=123";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=123";
-import { renderIcon } from './icons.js?v=123';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=123';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=123';
-import { renderComparisonTab } from './comparison_ui.js?v=123';
-import { renderPokedexTab } from './pokedex_ui.js?v=123';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=123';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=123';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=123';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=123';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=124';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=124";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=124";
+import { renderIcon } from './icons.js?v=124';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=124';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=124';
+import { renderComparisonTab } from './comparison_ui.js?v=124';
+import { renderPokedexTab } from './pokedex_ui.js?v=124';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=124';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=124';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=124';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=124';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=123';
+} from './rosterFilters.js?v=124';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2249,7 +2249,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const teamPart = (teamBerryComp && Number(teamBerryComp.dailyYield) > 0)
       ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700">${genBerryIco}+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
       : '';
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${enIco}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="vd-skill-berry-icon" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} (${strIco}+${berryStr})</span>${teamPart}`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${enIco}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="vd-skill-berry-icon" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} <span class="vd-str-paren">(${strIco}+${berryStr})</span></span>${teamPart}`;
   } else if (skillLower.includes('bulk up') || skillLower.includes('cooking assist')) {
     const ingComp = yields.find(y => y.type === 'ingredients');
     const tastyComp = yields.find(y => y.isTasty || y.type === 'tasty_chance' || (y.formatted && (y.formatted.includes('Crit Rate') || y.formatted.includes('Tasty Chance'))));
@@ -2257,7 +2257,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const ingStrNum = (ingComp && Number.isFinite(Number(ingComp.rawStr))) ? Number(ingComp.rawStr) : (row.dailySkillStr || 0);
     const ingStr = Math.floor(ingStrNum).toLocaleString();
     const critPct = Number(tastyComp?.dailyYield || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-amber-700">${ingIco}+${ingCount} Ing (${strIco}+${ingStr})</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${tastyIco}+${critPct}% Crit Rate</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-amber-700">${ingIco}+${ingCount} Ing <span class="vd-str-paren">(${strIco}+${ingStr})</span></span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${tastyIco}+${critPct}% Crit Rate</span>`;
   } else {
     mainChips = fallbackYieldsHtml;
   }

@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=123" />
+  <link rel="stylesheet" href="styles.css?v=124" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=123"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=123"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=123"></script>
+  <script type="module" src="src/icons.js?v=124"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=124"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=124"></script>
 </head>
 
 <body>
@@ -1195,10 +1195,16 @@
                 style="font-size:0.75rem; padding:3px 8px;"
                 title="Configure Global Event Rules">Event Planner</button>
 
-              <!-- Add Slot Button -->
+              <!-- Add Slot & 1-Click Similar-Pokémon Quick-Fill Buttons -->
               <button type="button" id="comp-add-slot-btn" class="primary-btn"
                 style="padding:4px 10px; font-size:0.74rem; white-space:nowrap;"
                 title="Add comparison column (up to 5)">Add Slot (3/5)</button>
+              <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn"
+                style="padding:4px 9px; font-size:0.72rem; white-space:nowrap; font-weight:700;"
+                title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's primary or active focus ingredient">+ Same Ing</button>
+              <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn"
+                style="padding:4px 9px; font-size:0.72rem; white-space:nowrap; font-weight:700;"
+                title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's Main Skill">+ Same Skill</button>
             </div>
           </div>
 
@@ -1478,61 +1484,6 @@
           </div>
         </div>
 
-        <!-- Top Live Production Banner (Dark Bar - Sticky on Mobile) -->
-        <div id="eval-live-banner" class="eval-live-banner"
-          style="background:#1e293b; color:white; padding:12px 18px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); width:100%; box-sizing:border-box;">
-          <div style="display:flex; gap: 20px; flex: 1; align-items:center; flex-wrap:wrap;">
-            <!-- Berries -->
-            <div style="display:flex; align-items:center; gap:8px;">
-              <img id="eval-live-berry-icon" src="assets/items/grepaberry.png" style="width:28px;">
-              <div style="display:flex; flex-direction:column;">
-                <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="eval-live-berry-name">Berry</span>
-                <div style="display:flex; align-items:baseline; gap:4px;">
-                  <span style="font-size:1.2rem; font-weight:bold; color:#facc15;" id="eval-live-berries">0.0</span>
-                  <span style="font-size:0.75rem; color:#4ade80;" id="eval-live-berry-str">+0</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Skills -->
-            <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px;">
-              <div style="display:flex; flex-direction:column;">
-                <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;" id="eval-live-skill-name">Main
-                  Skill</span>
-                <div style="display:flex; align-items:baseline; gap:4px;">
-                  <span style="font-size:1.2rem; font-weight:bold; color:#60a5fa;" id="eval-live-skills">0.0</span>
-                  <span style="font-size:0.75rem; color:#cbd5e1;" id="eval-live-skill-rate">Rate: 0%</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Ingredients -->
-            <div
-              style="display:flex; align-items:center; gap:8px; border-left:1px solid #334155; padding-left:20px; flex: 1; min-width:200px;">
-              <div style="display:flex; flex-direction:column; width:100%;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:0.7rem; color:#cbd5e1; font-weight:bold;">Ingredients</span>
-                  <span style="font-size:0.7rem; color:#cbd5e1;" id="eval-live-ing-rate">Rate: 0%</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height: 24px;"
-                    id="eval-live-ings">
-                    <span style="color:#94a3b8; font-size:0.8rem;">--</span>
-                  </div>
-                  <span style="font-size:0.85rem; color:#4ade80; white-space:nowrap;" id="eval-live-ing-str">+0</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Total -->
-          <div class="eval-live-total-box"
-            style="display:flex; flex-direction:column; align-items:flex-end; border-left:1px solid #334155; padding-left:20px; min-width: 120px;">
-            <div style="font-size:0.75rem; color:#cbd5e1; font-weight:bold;">TOTAL STRENGTH</div>
-            <div style="font-size:1.5rem; font-weight:bold; color:#4ade80;" id="eval-live-str">0</div>
-          </div>
-        </div>
-
         <!-- Mobile 2-Tab Switcher for Evaluator -->
         <div id="eval-mobile-tabs" class="eval-mobile-tabs mob-only-flex">
           <button type="button" class="eval-mob-tab-btn active" data-eval-pane="setup"
@@ -1740,6 +1691,47 @@
                 </div>
               </div>
             </div>
+
+            <!-- Compact Live Production Strip (Moved Below Inputs, Add-Mon Style) -->
+            <div id="eval-live-banner" class="am-live-strip eval-live-strip-compact">
+              <div class="am-strip-item">
+                <img id="eval-live-berry-icon" src="assets/berries/grepa.png" class="am-strip-icon" alt="Berry" onerror="this.src='assets/items/grepaberry.png'">
+                <div class="am-strip-col">
+                  <span class="am-strip-lbl" id="eval-live-berry-name">Berry</span>
+                  <div class="am-strip-val-row">
+                    <strong id="eval-live-berries">0.0</strong>
+                    <span class="am-strip-sub" id="eval-live-berry-str">+0</span>
+                  </div>
+                </div>
+              </div>
+              <div class="am-strip-item">
+                <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="am-strip-icon" alt="Ing">
+                <div class="am-strip-col">
+                  <span class="am-strip-lbl">Ingredients <span id="eval-live-ing-rate" style="font-weight:600; color:#64748b;">Rate: 0%</span></span>
+                  <div class="am-strip-val-row" style="flex-wrap:wrap;">
+                    <div id="eval-live-ings" style="display:inline-flex; gap:5px; align-items:center; flex-wrap:wrap;"><span style="color:#94a3b8;">--</span></div>
+                    <span class="am-strip-sub" id="eval-live-ing-str">+0</span>
+                  </div>
+                </div>
+              </div>
+              <div class="am-strip-item">
+                <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="am-strip-icon" alt="Skill">
+                <div class="am-strip-col">
+                  <span class="am-strip-lbl" id="eval-live-skill-name">Main Skill</span>
+                  <div class="am-strip-val-row">
+                    <strong id="eval-live-skills">0.0</strong>
+                    <span class="am-strip-sub" id="eval-live-skill-rate">Rate: 0%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="am-strip-total">
+                <span class="am-strip-lbl">TOTAL / DAY</span>
+                <div class="ta-str-readout" style="color:#15803d; font-size:1.12rem; font-weight:900;">
+                  <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />
+                  <span id="eval-live-str">0</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div id="eval-report-pane" class="eval-output-card card eval-report-pane">
@@ -1764,48 +1756,11 @@
             <div class="focus-toggles-container" style="margin-top:10px;">
               <label style="font-size:0.85em; color:#64748b; font-weight:bold;">Evaluation Focus:</label>
               <div id="eval-focus-toggles" class="toggle-group" style="margin-top:5px; width:100%;">
-                <button class="toggle-btn active" data-val="Auto"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-amber"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path
-                      d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z">
-                    </path>
-                  </svg> Auto</button>
-                <button class="toggle-btn" data-val="Berries"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-rose"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"></path>
-                    <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"></path>
-                  </svg> Berry</button>
-                <button class="toggle-btn" data-val="Ingredients"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-emerald"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8Z"></path>
-                    <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"></path>
-                    <path d="m2.1 21.8 6.4-6.3"></path>
-                    <path d="m19 5-7 7"></path>
-                  </svg> Ingredient</button>
-                <button class="toggle-btn" data-val="Skills"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-amber"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                  </svg> Skill</button>
-                <button class="toggle-btn" data-val="All"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-purple"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <circle cx="19" cy="5" r="2"></circle>
-                    <circle cx="5" cy="19" r="2"></circle>
-                    <path d="M10.4 21.9a10 10 0 0 0 9.94-8.4"></path>
-                    <path d="M13.6 2.1a10 10 0 0 0-9.94 8.4"></path>
-                  </svg> All</button>
+                <button class="toggle-btn active" data-val="Auto"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
+                <button class="toggle-btn" data-val="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berry</button>
+                <button class="toggle-btn" data-val="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredient</button>
+                <button class="toggle-btn" data-val="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skill</button>
+                <button class="toggle-btn" data-val="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /> All</button>
               </div>
             </div>
 
@@ -1906,40 +1861,10 @@
               <span class="pokedex-group-label">Specialty:</span>
               <div class="pokedex-pill-buttons" id="pokedex-specialty-pills">
                 <button type="button" class="pokedex-filter-pill active" data-specialty="ALL">All</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-rose"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"></path>
-                    <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"></path>
-                    <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"></path>
-                  </svg> Berries</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-emerald"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8Z"></path>
-                    <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"></path>
-                    <path d="m2.1 21.8 6.4-6.3"></path>
-                    <path d="m19 5-7 7"></path>
-                  </svg> Ingredients</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-amber"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                  </svg> Skills</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="All"><svg
-                    class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-purple"
-                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <circle cx="19" cy="5" r="2"></circle>
-                    <circle cx="5" cy="19" r="2"></circle>
-                    <path d="M10.4 21.9a10 10 0 0 0 9.94-8.4"></path>
-                    <path d="M13.6 2.1a10 10 0 0 0-9.94 8.4"></path>
-                  </svg> All</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /> All</button>
               </div>
             </div>
 
@@ -2560,9 +2485,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=123"></script>
-  <script src="candies.js?v=123"></script>
-  <script type="module" src="src/main.js?v=123"></script>
+  <script src="recipes.js?v=124"></script>
+  <script src="candies.js?v=124"></script>
+  <script type="module" src="src/main.js?v=124"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

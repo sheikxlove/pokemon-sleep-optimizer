@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=123';
-import { renderIcon } from './icons.js?v=123';
-import { getBerryStrength } from './berryData.js?v=123';
+} from './pokemonData.js?v=124';
+import { renderIcon } from './icons.js?v=124';
+import { getBerryStrength } from './berryData.js?v=124';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=123';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=123';
+} from './eventPlanner.js?v=124';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=124';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -561,11 +561,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="vd-skill-prod-icon" alt="Pot" />+${compDailyYield.toFixed(1)} Pot</span>`;
           } else if (isTastyComp) {
             compIsTasty = true;
-            if (cleanSkillName.includes("Mystical Fire") || cleanSkillName.includes("Cooking Advance")) {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Tasty" />+${compDailyYield.toFixed(1)}% Tasty Chance</span>`;
-            } else {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />+${compDailyYield.toFixed(1)}% Crit Rate</span>`;
-            }
+            compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />+${compDailyYield.toFixed(1)}% Crit Rate</span>`;
           } else if (cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Ingredient Draw") || cleanSkillName.includes("Plus") || compSkillType === "ingredients") {
            const sp = speciesName ? speciesName.toLowerCase() : '';
            const isSuperLuck = cleanSkillName.includes("Super Luck") || sp === 'honchkrow' || sp === 'murkrow';
@@ -634,7 +630,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
            } else if (cleanSkillName === "Present" || cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Plus")) {
              compFormatted = `<div style="display:flex; align-items:center; gap:4px;"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" /><span>+${compDailyYield.toFixed(1)} Ing</span></div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
            } else {
-             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />+${compDailyYield.toFixed(1)} Ing (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />+${compDailyYield.toFixed(1)} Ing <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
            }
          } else if (compSkillType === "strength" || compSkillType === "strength_random") {
             if (cleanSkillName === "Dream Shard Magnet S") return;
@@ -698,7 +694,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               dailySkillStrength += rawStr;
               skillBerriesSelf += compDailyYield;
               skillBerryStrength += rawStr;
-              const selfBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+              const selfBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
               skillYields.push({ 
                 type: compSkillType + "_self", 
                 name: component.component_name,
@@ -729,14 +725,14 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const rawStr = compDailyYield * berryStrength * areaBonusMult;
              compRawStr = rawStr;
              dailySkillStrength += rawStr;
-             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
            }
          } else if (compSkillType === "item_proc") {
               const cn = component.component_name;
               if (cleanSkillName === "Berry Juice" || cn.includes("Berry Juice") || (levelData && levelData.value && levelData.value.item === "drink")) {
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
-                compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/items/berryjuice.png" style="width:18px;height:18px;vertical-align:middle;" onerror="this.style.display='none'"/> +${compDailyYield.toFixed(2)} Berry Juice</span>`;
+                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
               } else if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
                 const expectedHelps = cleanSkillName.includes("Helpful") ? compDailyYield * 0.20 : compDailyYield;
                 
@@ -767,12 +763,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                
                if (cleanSkillName === "Heal Pulse" && rawSkill.includes("Heal Pulse")) {
                  const helpsLine = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div>`;
-                 const strLine = `+${Math.floor(rawStr).toLocaleString()} Str`;
-                 skillYields.push({ type: compSkillType + "_items", value: compSkillValue, dailyYield: compDailyYield, formatted: helpsLine });
-                 skillYields.push({ type: compSkillType + "_str", value: compSkillValue, dailyYield: compDailyYield, formatted: strLine });
+                 const strLine = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span>`;
+                 skillYields.push({ type: compSkillType + "_items", name: component.component_name || 'Extra Helps', value: compSkillValue, dailyYield: compDailyYield, formatted: helpsLine });
+                 skillYields.push({ type: compSkillType + "_str", name: 'Extra Helps Strength', value: compSkillValue, dailyYield: compDailyYield, formatted: strLine });
                  return;
                } else {
-                 compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div><div style="font-weight:bold; color:#0ea5e9;">+${Math.floor(rawStr).toLocaleString()} Str</div>`;
+                 compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div><div style="font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
                }
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * (1 / 3); // 33.33% canonical Present candy chance

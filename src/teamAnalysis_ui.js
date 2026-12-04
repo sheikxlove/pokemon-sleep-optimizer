@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=123';
+import { simulateTeam } from './teamAnalysis.js?v=124';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=123';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=123';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=123';
-import { renderIcon } from './icons.js?v=123';
-import { calcProduction } from './calculator.js?v=123';
+} from './state.js?v=124';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=124';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=124';
+import { renderIcon } from './icons.js?v=124';
+import { calcProduction } from './calculator.js?v=124';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,9 +47,9 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=123';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=123';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=123';
+} from './eventPlanner.js?v=124';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=124';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=124';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -63,7 +63,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=123';
+} from './rosterFilters.js?v=124';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3436,7 +3436,7 @@ function updateTeamAggregateDock(sim) {
       buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px;" title="Energy Recovery Bonus (${sim.totalERBCount} active): 105% morning wake energy for individual ERB holder(s), 100% cap for teammates"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="ERB" /> ${sim.totalERBCount}x ERB (105% Self)</span>`;
     }
     if (sim.totalHelpingBonusCount > 0) {
-      buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#1d4ed8; background:#dbeafe; border:1px solid #93c5fd; border-radius:6px; padding:1px 6px;" title="Helping Bonus (${sim.totalHelpingBonusCount} active): +${sim.teamHBSpeedBoost}% team helping speed"><img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="HB" /> ${sim.totalHelpingBonusCount}x HB (+${sim.teamHBSpeedBoost}% Spd)</span>`;
+      buffHtml += `<span class="sub-gold inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:800; border-radius:6px; padding:2px 7px;" title="Helping Bonus (${sim.totalHelpingBonusCount} active): +${sim.teamHBSpeedBoost}% team helping speed">${sim.totalHelpingBonusCount}x HB (+${sim.teamHBSpeedBoost}% Spd)</span>`;
     }
     if (sim.totalPotExpansion > 0) {
       buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:1px 6px;"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" /> +${sim.totalPotExpansion.toFixed(1)} Pot${periodLabel}</span>`;
