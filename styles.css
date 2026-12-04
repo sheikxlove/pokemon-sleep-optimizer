@@ -21053,3 +21053,34 @@ padding: 1px 5px;
   background: #1e293b;
   color: #ffffff;
 }
+
+/* v123: Larger Visual Dashboard Main Skill Icons (Font Sizes Unchanged) */
+.vd-skill-hdr-icon {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+  display: inline-block;
+}
+
+.vd-skill-prod-icon {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+  display: inline-block;
+}
+
+.vd-skill-berry-icon {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+  display: inline-block;
+}

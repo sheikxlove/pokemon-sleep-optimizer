@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=122';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=122';
+} from './state.js?v=123';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=123';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=122';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=122";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=122";
-import { renderIcon } from './icons.js?v=122';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=122';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=122';
-import { renderComparisonTab } from './comparison_ui.js?v=122';
-import { renderPokedexTab } from './pokedex_ui.js?v=122';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=122';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=122';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=122';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=122';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=123';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=123";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=123";
+import { renderIcon } from './icons.js?v=123';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=123';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=123';
+import { renderComparisonTab } from './comparison_ui.js?v=123';
+import { renderPokedexTab } from './pokedex_ui.js?v=123';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=123';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=123';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=123';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=123';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=122';
+} from './rosterFilters.js?v=123';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2213,12 +2213,12 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
   const strComp = yields.find(y => y.type === 'strength' || y.type === 'strength_random');
   const zoneComp = yields.find(y => y.type === 'zone_multiplier');
 
-  const strIco = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />`;
-  const enIco = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Energy" />`;
-  const ingIco = `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Ing" />`;
-  const tastyIco = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Crit" />`;
-  const zoneIco = `<img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="w-4 h-4 object-contain inline-block" alt="Zone" />`;
-  const genBerryIco = `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Team Berries" />`;
+  const strIco = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />`;
+  const enIco = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="vd-skill-prod-icon" alt="Energy" />`;
+  const ingIco = `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />`;
+  const tastyIco = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />`;
+  const zoneIco = `<img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="vd-skill-prod-icon" alt="Zone" />`;
+  const genBerryIco = `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="vd-skill-berry-icon" alt="Team Berries" />`;
 
   if ((skillLower.includes('psystrike') || zoneComp) && zoneComp) {
     const zoneStrNum = Number(zoneComp.zoneBonusStr) || 0;
@@ -2249,7 +2249,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const teamPart = (teamBerryComp && Number(teamBerryComp.dailyYield) > 0)
       ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700">${genBerryIco}+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
       : '';
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${enIco}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="w-4 h-4 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} (${strIco}+${berryStr})</span>${teamPart}`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${enIco}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="vd-skill-berry-icon" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} (${strIco}+${berryStr})</span>${teamPart}`;
   } else if (skillLower.includes('bulk up') || skillLower.includes('cooking assist')) {
     const ingComp = yields.find(y => y.type === 'ingredients');
     const tastyComp = yields.find(y => y.isTasty || y.type === 'tasty_chance' || (y.formatted && (y.formatted.includes('Crit Rate') || y.formatted.includes('Tasty Chance'))));
@@ -2699,7 +2699,7 @@ export function renderRosterTable(data) {
     const skillHTML = `
       <div style="display:flex; flex-direction:column; gap:2px; font-size:0.82rem; white-space:nowrap; overflow:hidden;">
         <div style="display:flex; align-items:center; gap:5px; font-size:0.74rem; color:#475569; line-height:1.2; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(cleanSkillName)}">
-          <img src="${dashSkillIconUrl}" style="width:18px; height:18px; object-fit:contain; flex-shrink:0;" alt="" />
+          <img src="${dashSkillIconUrl}" class="vd-skill-hdr-icon" alt="" />
           <span style="overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cleanSkillName)} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span>${deltaSkillLvlHtml}${skillBoostBadge}</span>
         </div>
         <div style="display:flex; align-items:center; gap:4px; white-space:nowrap;">
@@ -3047,7 +3047,7 @@ export function renderRosterTable(data) {
           <!-- Row 1: Skill Name & Daily Procs -->
           <div class="flex items-center justify-between text-xs font-bold text-gray-800 mb-1">
             <div class="flex items-center gap-1.5">
-              <img src="${dashSkillIconUrl}" class="w-5 h-5 object-contain inline" alt="${escapeHtml(cleanSkillName)}" />
+              <img src="${dashSkillIconUrl}" class="vd-skill-hdr-icon" alt="${escapeHtml(cleanSkillName)}" />
               <span>${escapeHtml(cleanSkillName)} (Lv.${skillLvl}${deltaSkillLvlHtml})${skillBoostBadge}</span>
             </div>
             <span class="text-blue-600" style="white-space:nowrap;">${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '0.00'} procs/d${mobDeltaProcsHtml}${procBoostBadge}</span>

@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=122';
-import { renderIcon } from './icons.js?v=122';
-import { getBerryStrength } from './berryData.js?v=122';
+} from './pokemonData.js?v=123';
+import { renderIcon } from './icons.js?v=123';
+import { getBerryStrength } from './berryData.js?v=123';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=122';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=122';
+} from './eventPlanner.js?v=123';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=123';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -558,13 +558,13 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
           const isTastyComp = (compSkillType === "tasty_chance" || cleanSkillName === "Tasty Chance S" || cleanSkillName.includes("Tasty Chance") || cleanSkillName.includes("Cooking Advance") || cleanSkillName.includes("Mystical Fire") || cn.includes("Tasty Chance") || cn.includes("Extra Tasty")) && compSkillType !== "berries";
 
           if (isPotComp) {
-            compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Pot" />+${compDailyYield.toFixed(1)} Pot</span>`;
+            compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="vd-skill-prod-icon" alt="Pot" />+${compDailyYield.toFixed(1)} Pot</span>`;
           } else if (isTastyComp) {
             compIsTasty = true;
             if (cleanSkillName.includes("Mystical Fire") || cleanSkillName.includes("Cooking Advance")) {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Tasty" />+${compDailyYield.toFixed(1)}% Tasty Chance</span>`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Tasty" />+${compDailyYield.toFixed(1)}% Tasty Chance</span>`;
             } else {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Crit" />+${compDailyYield.toFixed(1)}% Crit Rate</span>`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />+${compDailyYield.toFixed(1)}% Crit Rate</span>`;
             }
           } else if (cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Ingredient Draw") || cleanSkillName.includes("Plus") || compSkillType === "ingredients") {
            const sp = speciesName ? speciesName.toLowerCase() : '';
@@ -618,23 +618,23 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  shardsPerProc = 1008;
                }
                const dailyShards = expectedSkills * shardsPerProc;
-               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:2px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:2px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="w-4 h-4 object-contain inline-block" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
+               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
                if (dailyShards > 0) {
                  skillYields.push({
                    type: 'dream_shards',
                    name: 'Dream Shards',
                    value: shardsPerProc,
                    dailyYield: dailyShards,
-                   formatted: `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="w-4 h-4 object-contain inline-block" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span>`
+                   formatted: `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span>`
                  });
                }
              } else {
-               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:2px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
+               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
              }
            } else if (cleanSkillName === "Present" || cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Plus")) {
-             compFormatted = `<div style="display:flex; align-items:center; gap:4px;"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Ing" /><span>+${compDailyYield.toFixed(1)} Ing</span></div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:2px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
+             compFormatted = `<div style="display:flex; align-items:center; gap:4px;"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" /><span>+${compDailyYield.toFixed(1)} Ing</span></div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
            } else {
-             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Ing" />+${compDailyYield.toFixed(1)} Ing (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />+${compDailyYield.toFixed(1)} Ing (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
            }
          } else if (compSkillType === "strength" || compSkillType === "strength_random") {
             if (cleanSkillName === "Dream Shard Magnet S") return;
@@ -642,9 +642,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
             compRawStr = rawStr;
             dailySkillStrength += rawStr;
             if (cleanSkillName.includes("Psystrike")) {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />+${Math.round(rawStr).toLocaleString()}</span>`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.round(rawStr).toLocaleString()}</span>`;
             } else {
-              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span>`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span>`;
             }
          } else if (compSkillType === "zone_multiplier") {
            const procBonusPercent = compSkillValue;
@@ -663,9 +663,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
            soloZoneBonusStr = soloBerryStr * (B_avg / 100);
 
            dailySkillStrength += soloZoneBonusStr;
-           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="w-4 h-4 object-contain inline-block" alt="Zone" />+${Math.round(soloZoneBonusStr).toLocaleString()} Berry Zone (${B_avg.toFixed(1)}%)</span>`;
+           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="vd-skill-prod-icon" alt="Zone" />+${Math.round(soloZoneBonusStr).toLocaleString()} Berry Zone (${B_avg.toFixed(1)}%)</span>`;
          } else if (compSkillType === "energy") {
-           const enIcon = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="w-4 h-4 object-contain inline-block" alt="Energy" />`;
+           const enIcon = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="vd-skill-prod-icon" alt="Energy" />`;
            if (cleanSkillName === "Bad Dreams" || rawSkill.includes("Bad Dreams") || compSkillValue < 0) {
              compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}${compDailyYield.toFixed(1)} Energy (Drain Non-Dark)</span>`;
            } else if (cleanSkillName === "Lunar Blessing") {
@@ -686,7 +686,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy</span>`;
            }
          } else if (compSkillType === "dream_shards") {
-           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="w-4 h-4 object-contain inline-block" alt="Shards" />+${Math.floor(compDailyYield).toLocaleString()} Shards</span>`;
+           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.floor(compDailyYield).toLocaleString()} Shards</span>`;
          } else if (compSkillType === "berries") {
            if (component.component_name.includes("Berry Burst") || cleanSkillName === "Draco Meteor" || cleanSkillName === "Lunar Blessing" || cleanSkillName.includes("Disguise")) {
               const isDisguiseSkill = cleanSkillName.includes("Disguise") || rawSkill.includes("Disguise");
@@ -698,7 +698,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               dailySkillStrength += rawStr;
               skillBerriesSelf += compDailyYield;
               skillBerryStrength += rawStr;
-              const selfBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" style="width:18px;height:18px;vertical-align:middle;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+              const selfBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
               skillYields.push({ 
                 type: compSkillType + "_self", 
                 name: component.component_name,
@@ -713,7 +713,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               if (compTeamBonus > 0) {
                 const teamDailyYield = compTeamBonus * 4 * burstEffectiveProcs;
                 skillBerriesTeam += teamDailyYield;
-                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Berry_Icon_S.png" style="width:18px;height:18px;vertical-align:middle;" alt="Team Berries"/>+${teamDailyYield.toFixed(1)} Team Berries</span>`;
+                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="vd-skill-berry-icon" alt="Team Berries"/>+${teamDailyYield.toFixed(1)} Team Berries</span>`;
                 skillYields.push({ 
                   type: compSkillType + "_team", 
                   name: 'Team Berries',
@@ -729,7 +729,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const rawStr = compDailyYield * berryStrength * areaBonusMult;
              compRawStr = rawStr;
              dailySkillStrength += rawStr;
-             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" style="width:18px;height:18px;vertical-align:middle;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} (<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span>`;
            }
          } else if (compSkillType === "item_proc") {
               const cn = component.component_name;
