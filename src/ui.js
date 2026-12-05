@@ -62,22 +62,24 @@ import {
   setBenchmark,
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
-  isCurrentBenchmark
-} from './state.js?v=113';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=113';
+  isCurrentBenchmark,
+  getRecipeEffectivePower,
+  getRecipeLevel
+} from './state.js?v=126';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=126';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=113';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=113";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS } from "./pokemonData.js?v=113";
-import { renderIcon } from './icons.js?v=113';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=113';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=113';
-import { renderComparisonTab } from './comparison_ui.js?v=113';
-import { renderPokedexTab } from './pokedex_ui.js?v=113';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=113';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=113';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=113';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=113';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=126';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=126";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=126";
+import { renderIcon } from './icons.js?v=126';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=126';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=126';
+import { renderComparisonTab } from './comparison_ui.js?v=126';
+import { renderPokedexTab } from './pokedex_ui.js?v=126';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=126';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=126';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=126';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=126';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -87,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=113';
+} from './rosterFilters.js?v=126';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -224,7 +226,7 @@ export function getCompactControlsBarHTML(tabKey = 'dashboard') {
               <span class="pill-thumb"></span>
             </span>
             <span class="pill-label">
-              <img src="assets/energy.png" style="width:16px;height:16px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'"/>
+              <img src="assets/icons/Sleep_Energy_Icon_S.png" style="width:20px;height:20px;object-fit:contain;" alt="Energy" onerror="this.style.display='none'"/>
               Max Energy
             </span>
           </button>
@@ -1444,8 +1446,8 @@ function computeActiveMealIngredients() {
       Object.entries(recipe.ingredients || {}).forEach(([name, count]) => {
         totalIngStr += (Number(count) || 0) * (INGREDIENT_BASE_STRENGTH[name] || 90);
       });
-      const maxPower = Number(recipe.maxPower) || 0;
-      let multiplier = (totalIngStr > 0 && maxPower > 0) ? (maxPower / totalIngStr) : 1;
+      const effPower = Number(getRecipeEffectivePower(recipe)) || Number(recipe.basePower) || 0;
+      let multiplier = (totalIngStr > 0 && effPower > 0) ? (effPower / totalIngStr) : 1;
       if (isNaN(multiplier) || !isFinite(multiplier)) multiplier = 1;
 
       Object.entries(recipe.ingredients || {}).forEach(([ing, count]) => {
@@ -1462,9 +1464,7 @@ function computeActiveMealIngredients() {
 
 export function openMealModal() {
   document.getElementById('meal-picker-modal').style.display = 'flex';
-  if (!isMealGridBuilt) {
-    buildMealRecipeGrid();
-  }
+  buildMealRecipeGrid();
   updateMealRecipeVisibility();
 }
 
@@ -1487,15 +1487,15 @@ function buildMealRecipeGrid() {
 
   const sortedRecipes = [...window.RECIPES_DATA].sort((a, b) => {
     if (mealModalSortMode === 'strength') {
-      const pA = Number(a.maxPower || a.basePower || 0);
-      const pB = Number(b.maxPower || b.basePower || 0);
+      const pA = Number(getRecipeEffectivePower(a) || a.basePower || 0);
+      const pB = Number(getRecipeEffectivePower(b) || b.basePower || 0);
       if (pB !== pA) return pB - pA;
       return (Number(b.potSize) || 0) - (Number(a.potSize) || 0);
     } else {
       const potA = Number(a.potSize || 0);
       const potB = Number(b.potSize || 0);
       if (potB !== potA) return potB - potA;
-      return (Number(b.maxPower) || 0) - (Number(a.maxPower) || 0);
+      return Number(getRecipeEffectivePower(b) || 0) - Number(getRecipeEffectivePower(a) || 0);
     }
   });
 
@@ -1521,7 +1521,7 @@ function buildMealRecipeGrid() {
         <div class="recipe-details">
           <div class="recipe-top-line">
             <span class="recipe-name" title="${safeDishName}">${safeDishName}</span>
-            <span class="recipe-power"><span class="recipe-pot-badge">Pot: ${r.potSize || 0}</span> · ${Number(r.maxPower).toLocaleString()} Pwr <span class="recipe-power-sub">(Lv. 70)</span></span>
+            <span class="recipe-power"><span class="recipe-pot-badge">Pot: ${r.potSize || 0}</span> · ${Number(getRecipeEffectivePower(r)).toLocaleString()} Pwr <span class="recipe-power-sub">(Lv. ${getRecipeLevel(r.name)})</span></span>
           </div>
           <div class="recipe-ings-row">${ingsHtml}</div>
         </div>
@@ -2213,6 +2213,13 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
   const strComp = yields.find(y => y.type === 'strength' || y.type === 'strength_random');
   const zoneComp = yields.find(y => y.type === 'zone_multiplier');
 
+  const strIco = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />`;
+  const enIco = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="vd-skill-prod-icon" alt="Energy" />`;
+  const ingIco = `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />`;
+  const tastyIco = `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />`;
+  const zoneIco = `<img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="vd-skill-prod-icon" alt="Zone" />`;
+  const genBerryIco = `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="vd-skill-berry-icon" alt="Team Berries" />`;
+
   if ((skillLower.includes('psystrike') || zoneComp) && zoneComp) {
     const zoneStrNum = Number(zoneComp.zoneBonusStr) || 0;
     const directNum = (strComp && Number.isFinite(Number(strComp.rawStr)))
@@ -2221,13 +2228,13 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const directStr = Math.round(directNum).toLocaleString();
     const zoneStr = Math.round(zoneStrNum).toLocaleString();
     const zonePct = Number(zoneComp.bAvg || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${renderIcon('orbit', { size: 12, className: 'icon-purple' })}+${zoneStr} Berry Zone Str (${zonePct}%)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${strIco}+${directStr}</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${zoneIco}+${zoneStr} Berry Zone (${zonePct}%)</span>`;
   } else if (skillLower.includes('bad dreams')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const directNum = (strComp && Number.isFinite(Number(strComp.rawStr))) ? Number(strComp.rawStr) : (row.dailySkillStr || 0);
     const directStr = Math.floor(directNum).toLocaleString();
     const drainEn = Math.abs(Number(energyComp?.dailyYield) || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${renderIcon('zap', { size: 12, className: 'icon-blue' })}+${directStr} Str</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-red-700">${renderIcon('heartPulse', { size: 12, className: 'icon-rose' })}-${drainEn} Energy (Drain Non-Dark)</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-blue-700">${strIco}+${directStr}</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-red-700">${enIco}-${drainEn} Energy (Drain Non-Dark)</span>`;
   } else if (skillLower.includes('lunar blessing')) {
     const energyComp = yields.find(y => y.type === 'energy');
     const selfBerryComp = yields.find(y => y.type === 'berries_self');
@@ -2240,9 +2247,9 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const berryStr = Math.floor(berryStrNum).toLocaleString();
     const berryName = (row.stats?.berry || row.berry || 'Mago').toLowerCase();
     const teamPart = (teamBerryComp && Number(teamBerryComp.dailyYield) > 0)
-      ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
+      ? `<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700">${genBerryIco}+${Number(teamBerryComp.dailyYield).toFixed(1)} Team Berries</span>`
       : '';
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${renderIcon('heartPulse', { size: 12, className: 'icon-emerald' })}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="w-3.5 h-3.5 object-contain inline-block" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} Harvested Berries (+${berryStr} Str)</span>${teamPart}`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-green-700">${enIco}+${teamEn} Team Energy</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-pink-700"><img src="assets/berries/${berryName}.png" class="vd-skill-berry-icon" alt="${berryName}" onerror="this.src='assets/items/${berryName}berry.png'"/>+${berryCount} <span class="vd-str-paren">(${strIco}+${berryStr})</span></span>${teamPart}`;
   } else if (skillLower.includes('bulk up') || skillLower.includes('cooking assist')) {
     const ingComp = yields.find(y => y.type === 'ingredients');
     const tastyComp = yields.find(y => y.isTasty || y.type === 'tasty_chance' || (y.formatted && (y.formatted.includes('Crit Rate') || y.formatted.includes('Tasty Chance'))));
@@ -2250,7 +2257,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     const ingStrNum = (ingComp && Number.isFinite(Number(ingComp.rawStr))) ? Number(ingComp.rawStr) : (row.dailySkillStr || 0);
     const ingStr = Math.floor(ingStrNum).toLocaleString();
     const critPct = Number(tastyComp?.dailyYield || 0).toFixed(1);
-    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-amber-700"><img src="assets/skills/main_skill.png" class="w-3.5 h-3.5 object-contain inline-block" alt="Ingredients"/>+${ingCount} Ingredients (+${ingStr} Str)</span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${renderIcon('sparkle', { size: 12, className: 'icon-purple' })}+${critPct}% Crit Rate</span>`;
+    mainChips = `<span class="inline-flex items-center gap-1 font-bold text-amber-700">${ingIco}+${ingCount} Ing <span class="vd-str-paren">(${strIco}+${ingStr})</span></span>${deltaSkillOutputHtml}<span class="text-gray-300">&middot;</span><span class="inline-flex items-center gap-1 font-bold text-purple-700">${tastyIco}+${critPct}% Crit Rate</span>`;
   } else {
     mainChips = fallbackYieldsHtml;
   }
@@ -2339,6 +2346,7 @@ export function renderRosterTable(data) {
     let baseSim = null;
     const monMainSkill = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
     const monIngA = getVal(mon, 'Ingredient A') || null;
+    const monSleepHours = getMonSleepHours(mon);
     if (stats) {
       sim = calcProduction(
         species,
@@ -2356,7 +2364,8 @@ export function renderRosterTable(data) {
         dashCtx.expertSettings,
         dashCtx.eventCfg,
         monMainSkill,
-        monIngA
+        monIngA,
+        monSleepHours
       );
 
       const isBenchmarkOrSeedActive = !isBenchCurrent || maxSeedsActive;
@@ -2463,6 +2472,11 @@ export function renderRosterTable(data) {
       dishEvalMult: sim ? (sim.dishEvalMult || 1.0) : 1.0,
       isFavoriteBerry: sim ? !!sim.isFavorite : false,
       isMainFavBerry: sim ? !!sim.isMainFav : false,
+      ribbonTier: sim ? (sim.ribbonTier || 0) : 0,
+      ribbonHours: sim ? (sim.ribbonHours || 0) : 0,
+      ribbonCarryBonus: sim ? (sim.ribbonCarryBonus || 0) : 0,
+      ribbonFreqReduction: sim ? (sim.ribbonFreqReduction || 0) : 0,
+      ribbonAssetUrl: sim ? (sim.ribbonAssetUrl || null) : null,
       baseSim: baseSim,
       baseAggIngs: baseAggIngs,
       baseBerries: baseBerries,
@@ -2681,10 +2695,12 @@ export function renderRosterTable(data) {
     const rowHbAuraStr = (row.sim && row.sim.hasHB && getHBMode() === 'team') ? (row.sim.hbTeamAuraStrength || 0) : 0;
     const standardizedSkillRow2 = buildBoxSkillRow2Chips(row, cleanSkillName, mobSkillYieldStr, deltaSkillOutputHtml, rowHbAuraStr);
 
+    const dashSkillIconUrl = getMainSkillIconPath(cleanSkillName);
     const skillHTML = `
       <div style="display:flex; flex-direction:column; gap:2px; font-size:0.82rem; white-space:nowrap; overflow:hidden;">
-        <div style="font-size:0.72rem; color:#64748b; line-height:1.2; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(cleanSkillName)}">
-          ${escapeHtml(cleanSkillName)} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span>${deltaSkillLvlHtml}${skillBoostBadge}
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.74rem; color:#475569; line-height:1.2; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(cleanSkillName)}">
+          <img src="${dashSkillIconUrl}" class="vd-skill-hdr-icon" alt="" />
+          <span style="overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cleanSkillName)} <span style="color:#0ea5e9;">(Lv. ${skillLvl})</span>${deltaSkillLvlHtml}${skillBoostBadge}</span>
         </div>
         <div style="display:flex; align-items:center; gap:4px; white-space:nowrap;">
           <strong>${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '---'}</strong> procs ${deltaProcsHtml}${procBoostBadge}
@@ -2886,6 +2902,7 @@ export function renderRosterTable(data) {
               <!-- Row 1: Nickname and Level -->
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <strong style="font-size:0.92rem; color:#1e293b; line-height:1.1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px;">${row.nickname}</strong>
+                ${row.ribbonTier > 0 && row.ribbonAssetUrl ? `<span class="mon-ribbon-badge" title="Good-Night Ribbon Lv.${row.ribbonTier} (${row.ribbonHours}h): +${row.ribbonCarryBonus} Carry${row.ribbonFreqReduction > 0 ? `, -${Math.round(row.ribbonFreqReduction * 100)}% Freq` : ''}"><img src="${row.ribbonAssetUrl}" alt="Ribbon Lv.${row.ribbonTier}" /></span>` : ''}
                 <span style="font-size:0.75rem; color:#64748b; font-weight:bold; line-height:1.1; white-space:nowrap;">Lv. ${row.level}${row.simLvl > row.level ? ` <span style="color:#2563eb;">&rarr; ${row.simLvl}</span>` : ''}</span>
                 ${eventBadgesHTML}
               </div>
@@ -2945,6 +2962,7 @@ export function renderRosterTable(data) {
           <div class="mob-card-ident">
             <div class="mob-card-title-row">
               <strong class="mob-card-nick">${escapeHtml(row.nickname)}</strong>
+              ${row.ribbonTier > 0 && row.ribbonAssetUrl ? `<span class="mon-ribbon-badge" title="Good-Night Ribbon Lv.${row.ribbonTier} (${row.ribbonHours}h): +${row.ribbonCarryBonus} Carry${row.ribbonFreqReduction > 0 ? `, -${Math.round(row.ribbonFreqReduction * 100)}% Freq` : ''}"><img src="${row.ribbonAssetUrl}" alt="Ribbon Lv.${row.ribbonTier}" /></span>` : ''}
               ${row.nickname !== row.species ? `<span class="mob-card-species">${escapeHtml(row.species)}</span>` : ''}
             </div>
             <div class="mob-card-meta-row">
@@ -3029,7 +3047,7 @@ export function renderRosterTable(data) {
           <!-- Row 1: Skill Name & Daily Procs -->
           <div class="flex items-center justify-between text-xs font-bold text-gray-800 mb-1">
             <div class="flex items-center gap-1.5">
-              <img src="assets/skills/main_skill.png" class="w-5 h-5 object-contain inline" alt="${escapeHtml(cleanSkillName)}" />
+              <img src="${dashSkillIconUrl}" class="vd-skill-hdr-icon" alt="${escapeHtml(cleanSkillName)}" />
               <span>${escapeHtml(cleanSkillName)} (Lv.${skillLvl}${deltaSkillLvlHtml})${skillBoostBadge}</span>
             </div>
             <span class="text-blue-600" style="white-space:nowrap;">${row.calcSkills > 0 ? row.calcSkills.toFixed(2) : '0.00'} procs/d${mobDeltaProcsHtml}${procBoostBadge}</span>
@@ -3522,21 +3540,33 @@ function renderSubskillPool() {
   if (!pool) return;
   pool.innerHTML = '';
 
-  // Render 5 milestone slots (Lv. 10, 25, 50, 70, 80)
+  // Render 5 milestone slots (Lv. 10, 25, 50, 70, 80) using Team-Analysis-style short acronyms & Gold/Silver/White colors
+  const ADD_MON_SUB_SHORT = {
+    'Berry Finding S': 'BFS', 'Helping Bonus': 'HB', 'Helping Speed M': 'HSM', 'Helping Speed S': 'HSS',
+    'Ingredient Finder M': 'IFM', 'Ingredient Finder S': 'IFS', 'Skill Trigger M': 'STM', 'Skill Trigger S': 'STS',
+    'Skill Level Up M': 'SLUM', 'Skill Level Up S': 'SLUS', 'Inventory Up L': 'InvL', 'Inventory Up M': 'InvM',
+    'Inventory Up S': 'InvS', 'Energy Recovery Bonus': 'ERB', 'Sleep EXP Bonus': 'SEB',
+    'Research EXP Bonus': 'ResEXP', 'Dream Shard Bonus': 'DSB'
+  };
+  const ADD_MON_GOLD_SUBS = new Set(['Berry Finding S', 'Helping Bonus', 'Skill Level Up M', 'Sleep EXP Bonus', 'Research EXP Bonus', 'Dream Shard Bonus', 'Energy Recovery Bonus']);
+  const ADD_MON_SILVER_SUBS = new Set(['Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M', 'Skill Level Up S', 'Inventory Up L', 'Inventory Up M']);
+
   const slotsContainer = document.getElementById('add-mon-milestone-slots');
   if (slotsContainer) {
     slotsContainer.innerHTML = [10, 25, 50, 70, 80].map(lvl => {
       const assigned = selectedSubskills[lvl];
       if (assigned) {
-        return `<div class="sub-slot-pill assigned" data-lvl="${lvl}" title="Tap to remove ${assigned} from Lv. ${lvl}">
+        const shortCode = ADD_MON_SUB_SHORT[assigned] || assigned.slice(0, 4);
+        const tierCls = ADD_MON_GOLD_SUBS.has(assigned) ? 'sub-gold' : (ADD_MON_SILVER_SUBS.has(assigned) ? 'sub-silver' : 'sub-white');
+        return `<div class="sub-slot-pill assigned ta-addmon-sub-slot ${tierCls}" data-lvl="${lvl}" title="Lv.${lvl}: ${assigned} (Tap to remove)">
           <span class="sub-slot-lvl">Lv.${lvl}</span>
-          <span class="sub-slot-name">${assigned}</span>
+          <span class="sub-slot-code">${shortCode}</span>
           <span class="sub-slot-x">&times;</span>
         </div>`;
       }
-      return `<div class="sub-slot-pill empty" data-lvl="${lvl}">
+      return `<div class="sub-slot-pill empty ta-addmon-sub-slot" data-lvl="${lvl}" title="Lv.${lvl}: Empty">
         <span class="sub-slot-lvl">Lv.${lvl}</span>
-        <span class="sub-slot-name">Empty</span>
+        <span class="sub-slot-code">--</span>
       </div>`;
     }).join('');
 
@@ -3578,26 +3608,26 @@ function renderSubskillPool() {
 
   Object.entries(subskillGroups).forEach(([groupName, skills]) => {
     const groupDiv = document.createElement('div');
-    groupDiv.style.marginBottom = '10px';
-    groupDiv.innerHTML = `<div style="font-size:0.72rem; font-weight:800; color:#64748b; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.02em;">${groupName}</div>`;
+    groupDiv.style.marginBottom = '3px';
+    groupDiv.innerHTML = `<div style="font-size:0.62rem; font-weight:800; color:#64748b; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.03em;">${groupName}</div>`;
     const chipContainer = document.createElement('div');
     chipContainer.style.display = 'flex';
     chipContainer.style.flexWrap = 'wrap';
-    chipContainer.style.gap = '6px';
+    chipContainer.style.gap = '4px';
 
     skills.forEach(skill => {
       const chip = document.createElement('div');
       chip.className = 'subskill-pool-chip';
-      chip.style.padding = '6px 10px';
-      chip.style.borderRadius = '12px';
-      chip.style.fontSize = '0.78rem';
-      chip.style.fontWeight = 'bold';
+      chip.style.padding = '3px 7px';
+      chip.style.borderRadius = '7px';
+      chip.style.fontSize = '0.7rem';
+      chip.style.fontWeight = '700';
       chip.style.cursor = 'pointer';
       chip.style.touchAction = 'manipulation';
       chip.style.userSelect = 'none';
       chip.style.display = 'inline-flex';
       chip.style.alignItems = 'center';
-      chip.style.minHeight = '32px';
+      chip.style.minHeight = '23px';
 
       const rStyle = styles[rarityColors[skill]];
       const usedLvl = usedMap[skill];
@@ -3640,23 +3670,128 @@ function renderSubskillPool() {
   });
 }
 
+let selectedMewSkill = 'Metronome';
+let selectedMainSkillLevel = 1;
+
+function getSpeciesMaxSkillLevel(stats, customSkillName = null) {
+  const raw = String(customSkillName || stats?.main_skill || '').trim();
+  const versatileMatch = raw.match(/^Versatile\s*\((.*?)\)$/i);
+  const clean = versatileMatch ? versatileMatch[1].trim() : raw;
+  const skillData = MAIN_SKILLS_DB[clean]
+    || Object.values(MAIN_SKILLS_DB).find(v => v && v.name && v.name.toLowerCase() === clean.toLowerCase())
+    || (clean.includes('(') ? MAIN_SKILLS_DB[clean.split('(')[0].trim()] : null);
+  if (skillData && Array.isArray(skillData.components)) {
+    const lvls = skillData.components.flatMap(c => (c.levels || []).map(l => l.level)).filter(n => Number.isFinite(n) && n > 1);
+    if (lvls.length > 0) return Math.max(...lvls);
+  }
+  const low = clean.toLowerCase();
+  if (low.includes('dream shard') || low.includes('aura sphere')) return 8;
+  if (low.includes('charge strength') || low.includes('ingredient magnet') || low.includes('cooking power-up') || low.includes('extra helpful') || low.includes('stockpile') || low.includes('plus') || low.includes('minus') || low.includes('ingredient draw') || low.includes('bulk up') || low.includes('present') || low.includes('hyper cutter') || low.includes('super luck') || low.includes('bad dreams') || low.includes('metronome') || low.includes('skill copy') || low.includes('transform') || low.includes('mimic')) return 7;
+  return 6;
+}
+
+function getAddMonUnlockedSLUBonus(level) {
+  let bonus = 0;
+  Object.entries(selectedSubskills).forEach(([lvl, name]) => {
+    if (!name || Number(lvl) > level) return;
+    const low = String(name).toLowerCase().trim();
+    if (low === 'skill level up m') bonus += 2;
+    else if (low === 'skill level up s') bonus += 1;
+  });
+  return bonus;
+}
+
+function updateMewSkillBarUI() {
+  const iconEl = document.getElementById('add-mon-mew-skill-icon');
+  const lblEl = document.getElementById('add-mon-mew-skill-label');
+  const entry = MEW_VERSATILE_SKILLS.find(s => s.name === selectedMewSkill) || MEW_VERSATILE_SKILLS[0];
+  const disp = entry ? entry.label : selectedMewSkill;
+  if (iconEl) iconEl.src = getMainSkillIconPath(selectedMewSkill);
+  if (lblEl) lblEl.textContent = disp;
+}
+
+function openMewSkillPickerModal() {
+  const modal = document.getElementById('mew-skill-picker-modal');
+  const grid = document.getElementById('mew-skill-picker-grid');
+  if (!modal || !grid) return;
+  grid.innerHTML = MEW_VERSATILE_SKILLS.map(sk => {
+    const isAct = sk.name === selectedMewSkill;
+    const icon = getMainSkillIconPath(sk.name);
+    return `
+      <button type="button" class="mew-skill-card ${isAct ? 'active' : ''}" data-skill="${escapeHtml(sk.name)}">
+        <img src="${icon}" alt="" class="mew-skill-card-icon" />
+        <span class="mew-skill-card-name">${escapeHtml(sk.label)}</span>
+      </button>
+    `;
+  }).join('');
+  grid.querySelectorAll('.mew-skill-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedMewSkill = btn.dataset.skill || 'Metronome';
+      updateMewSkillBarUI();
+      closeMewSkillPickerModal();
+      updateAddMonPreview();
+    });
+  });
+  modal.style.display = 'flex';
+}
+
+function closeMewSkillPickerModal() {
+  const modal = document.getElementById('mew-skill-picker-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function syncAddMonMainSkillLevelUI(stats, desiredLevel = null) {
+  const level = parseInt(document.getElementById('add-mon-level')?.value) || 30;
+  const evoBtn = document.querySelector('#add-mon-evos-grid .evo-btn.active');
+  const evos = evoBtn ? (parseInt(evoBtn.dataset.val) || 0) : 0;
+  const customSkill = (stats && stats.name === 'Mew') ? `Versatile (${selectedMewSkill})` : null;
+  const dispSkill = customSkill || (stats ? stats.main_skill : 'Main Skill');
+  const maxLvl = stats ? getSpeciesMaxSkillLevel(stats, customSkill) : 6;
+  const freeFloor = Math.min(maxLvl, 1 + evos + getAddMonUnlockedSLUBonus(level));
+
+  if (desiredLevel !== null) {
+    selectedMainSkillLevel = Math.max(freeFloor, Math.min(maxLvl, desiredLevel));
+  } else {
+    selectedMainSkillLevel = Math.max(freeFloor, Math.min(maxLvl, selectedMainSkillLevel || freeFloor));
+  }
+
+  const iconPath = getMainSkillIconPath(dispSkill);
+  const lvlIcon = document.getElementById('add-mon-skill-level-icon');
+  if (lvlIcon) lvlIcon.src = iconPath;
+  const liveIcon = document.getElementById('live-skill-icon');
+  if (liveIcon) liveIcon.src = iconPath;
+
+  const seedsImplied = Math.max(0, selectedMainSkillLevel - freeFloor);
+  const impliedEl = document.getElementById('add-mon-seeds-implied');
+  if (impliedEl) {
+    impliedEl.textContent = seedsImplied > 0 ? `+${seedsImplied} Seed${seedsImplied > 1 ? 's' : ''}` : 'Base';
+  }
+
+  document.querySelectorAll('#add-mon-seeds-grid .seed-btn').forEach(btn => {
+    const lvlVal = parseInt(btn.dataset.lvl, 10) || 1;
+    if (lvlVal <= maxLvl) {
+      btn.style.display = 'inline-block';
+      btn.disabled = lvlVal < freeFloor;
+      btn.classList.toggle('disabled', lvlVal < freeFloor);
+      btn.classList.toggle('active', lvlVal === selectedMainSkillLevel);
+    } else {
+      btn.style.display = 'none';
+      btn.classList.remove('active');
+    }
+  });
+
+  return { maxLvl, freeFloor, seedsImplied, dispSkill };
+}
+
 export function handleSpeciesSelect(speciesName) {
   const stats = getPokemonStats(speciesName);
   if (!stats) return;
 
-  // Set Evolution Button bounds based on family
-  let maxEvos = 0;
-  let basePriorEvos = 0;
-  if (stats?.evolution_info) {
-    maxEvos = stats.evolution_info.max_stages ? stats.evolution_info.max_stages - 1 : 1;
-    basePriorEvos = stats.evolution_info.default_prior_evolutions !== undefined ? stats.evolution_info.default_prior_evolutions : 0;
-  } else {
-    const slug = (speciesName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const familyId = EVOLUTION_FAMILY_MAP[slug] || `${slug}_family`;
-    const familyMembers = Object.keys(EVOLUTION_FAMILY_MAP).filter(k => EVOLUTION_FAMILY_MAP[k] === familyId);
-    const familySize = familyMembers.length || 1;
-    maxEvos = Math.max(0, familySize - 1);
-    basePriorEvos = familyMembers.indexOf(slug) > 0 ? familyMembers.indexOf(slug) : 0;
+  // Adaptable Prior Evolutions based on canonical evolution stage (0, 1, or 2)
+  const maxEvos = getMaxPriorEvolutions(speciesName);
+  const evosWrap = document.getElementById('add-mon-evos-wrap');
+  if (evosWrap) {
+    evosWrap.style.display = maxEvos > 0 ? 'block' : 'none';
   }
 
   document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => {
@@ -3670,7 +3805,7 @@ export function handleSpeciesSelect(speciesName) {
   });
 
   document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => b.classList.remove('active'));
-  const targetEvoBtn = document.querySelector(`#add-mon-evos-grid .evo-btn[data-val="${basePriorEvos}"]`) || document.querySelector('#add-mon-evos-grid .evo-btn[data-val="0"]');
+  const targetEvoBtn = document.querySelector(`#add-mon-evos-grid .evo-btn[data-val="${maxEvos}"]`) || document.querySelector('#add-mon-evos-grid .evo-btn[data-val="0"]');
   if (targetEvoBtn) targetEvoBtn.classList.add('active');
 
 
@@ -3735,32 +3870,28 @@ export function handleSpeciesSelect(speciesName) {
   });
 
   const skillContainer = document.getElementById('add-mon-skill-container');
-  const skillSelect = document.getElementById('add-mon-skill-select');
-  if (skillContainer && skillSelect) {
+  if (skillContainer) {
     if (stats.name === 'Mew') {
-      skillContainer.style.display = 'block';
-      skillSelect.innerHTML = MEW_VERSATILE_SKILLS.map(sk => `
-        <option value="${sk.name}">Versatile (${sk.label}) [${(sk.rate * 100).toFixed(2)}%]</option>
-      `).join('');
+      skillContainer.style.display = 'flex';
+      updateMewSkillBarUI();
     } else {
       skillContainer.style.display = 'none';
     }
   }
+  syncAddMonMainSkillLevelUI(stats, 1 + maxEvos + getAddMonUnlockedSLUBonus(parseInt(document.getElementById('add-mon-level')?.value) || 30));
 }
 
 export function updateAddMonPreview() {
   try {
     const species = document.getElementById('add-mon-species').value.trim();
     const level = parseInt(document.getElementById('add-mon-level').value) || 30;
-
-    const evoBtn = document.querySelector('#add-mon-evos-grid .evo-btn.active');
-    const evos = evoBtn ? parseInt(evoBtn.dataset.val) : 0;
-
-    const seedBtn = document.querySelector('#add-mon-seeds-grid .seed-btn.active');
-    const seeds = seedBtn ? parseInt(seedBtn.dataset.val) : 0;
-
     const stats = getPokemonStats(species);
     if (!stats) return;
+
+    const evoBtn = document.querySelector('#add-mon-evos-grid .evo-btn.active');
+    const evos = evoBtn ? (parseInt(evoBtn.dataset.val) || 0) : 0;
+
+    const { seedsImplied: seeds, dispSkill: dispSkillName } = syncAddMonMainSkillLevelUI(stats);
 
     const subskills = [];
     Object.entries(selectedSubskills).forEach(([lvl, name]) => {
@@ -3768,29 +3899,28 @@ export function updateAddMonPreview() {
     });
 
     const dashCtx = getDashboardEffectiveContext();
-    const skillSelect = document.getElementById('add-mon-skill-select');
-    const customSkill = (stats.name === 'Mew' && skillSelect && skillSelect.value) ? `Versatile (${skillSelect.value})` : null;
+    const customSkill = (stats.name === 'Mew') ? `Versatile (${selectedMewSkill})` : null;
+    const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+    const sleepHours = sleepHoursEl ? Math.max(0, Math.floor(Number(sleepHoursEl.value) || 0)) : 0;
+    updateAddMonRibbonPreview(sleepHours, stats.name);
+
     const sim = calcProduction(
       stats.name, level, selectedNature, subskills,
       selectedIngs[30], selectedIngs[60], evos, seeds,
       dashCtx.favBerries, currentAreaBonus, isMaxSkillInvestment,
       activeMealIngredients, dashCtx.expertSettings, dashCtx.eventCfg,
-      customSkill, selectedIngs[1]
+      customSkill, selectedIngs[1], sleepHours
     );
 
-    // Update Berries
+    // Update Minimalistic Visual-Dashboard-Style Live Strip (No Skill Rate / Ing Rate)
     document.getElementById('live-berries').textContent = Number(sim.totalBerries).toFixed(1);
     document.getElementById('live-berry-icon').src = `assets/items/${slugify(stats.berry)}berry.png`;
     document.getElementById('live-berry-name').textContent = stats.berry;
     document.getElementById('live-berry-str').textContent = `+${Math.floor(sim.dailyBerryStrength).toLocaleString()} Str`;
 
-    // Update Skills
-    const dispSkillName = customSkill || stats.main_skill;
     document.getElementById('live-skills').textContent = Number(sim.expectedSkills).toFixed(2);
-    document.getElementById('live-skill-name').innerHTML = `${escapeHtml(dispSkillName)} <span style="color:#0ea5e9;font-size:0.8rem;">(Lv. ${sim.skillLevel})</span>`;
-    document.getElementById('live-skill-rate').textContent = `Rate: ${Number((sim.skillRate || 0) * 100).toFixed(1)}%`;
+    document.getElementById('live-skill-name').innerHTML = `${escapeHtml(dispSkillName)} <span style="color:#2563eb;font-weight:700;">(Lv.${sim.skillLevel})</span>`;
 
-    // Aggregate Ingredients
     const ingMap = {};
     sim.slotYields.forEach(sy => {
       if (!sy) return;
@@ -3800,16 +3930,14 @@ export function updateAddMonPreview() {
 
     let ingHTML = '';
     Object.entries(ingMap).forEach(([name, data]) => {
-      ingHTML += `<div style="display:flex;align-items:center;gap:4px;background:#475569;padding:2px 6px;border-radius:4px;"><img src="assets/ingredients/${slugify(name)}.png" style="width:16px;"><strong style="color:white;font-size:0.75rem;">${data.count.toFixed(1)}</strong></div>`;
+      ingHTML += `<span class="am-strip-ing-pill"><img src="assets/ingredients/${slugify(name)}.png" alt="${escapeHtml(name)}"><strong>${data.count.toFixed(1)}</strong></span>`;
     });
-    document.getElementById('live-ings').innerHTML = ingHTML || '<span style="color:#94a3b8;">--</span>';
+    document.getElementById('live-ings').innerHTML = ingHTML || '<span class="am-strip-muted">--</span>';
     document.getElementById('live-ing-str').textContent = `+${Math.floor(sim.dailyIngredientStrength).toLocaleString()} Str`;
-    document.getElementById('live-ing-rate').textContent = `Rate: ${Number(sim.ingRate || 0).toFixed(1)}%`;
 
-    // Update Total (includes HB Team Aura when active)
     document.getElementById('live-str').textContent = Math.floor(sim.totalStrength != null ? sim.totalStrength : (sim.dailyBerryStrength + sim.dailyIngredientStrength + sim.dailySkillStrength)).toLocaleString();
   } catch (err) {
-    console.error("Auto-populate error:", err);
+    console.error("Live preview error:", err);
   }
 }
 
@@ -4216,13 +4344,24 @@ export function setupAddMonModal() {
 
   document.querySelectorAll('#add-mon-seeds-grid .seed-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#add-mon-seeds-grid .seed-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn.disabled) return;
+      selectedMainSkillLevel = parseInt(btn.dataset.lvl, 10) || 1;
       updateAddMonPreview();
     });
   });
 
-  ['add-mon-level', 'add-mon-skill-select'].forEach(id => {
+  const speciesInputEl = document.getElementById('add-mon-species');
+  if (speciesInputEl) {
+    speciesInputEl.addEventListener('change', () => {
+      const val = speciesInputEl.value.trim();
+      if (val && getPokemonStats(val)) {
+        handleSpeciesSelect(val);
+        updateAddMonPreview();
+      }
+    });
+  }
+
+  ['add-mon-level', 'add-mon-sleep-hours'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', updateAddMonPreview);
@@ -4230,21 +4369,38 @@ export function setupAddMonModal() {
     }
   });
 
-  const autoPopBtn = document.getElementById('auto-populate-btn');
-  if (autoPopBtn) {
-    autoPopBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      console.log("Auto-Populate Button Clicked! Extracting modal values...");
-      try {
-        updateAddMonPreview(); // This function extracts all active modal values and updates DOM
-        console.log("Auto-Populate Production calculation complete and UI updated!");
-      } catch (err) {
-        console.error("Error during Auto-Populate calculation or element binding:", err);
-      }
+  const openMewBtn = document.getElementById('open-mew-skill-picker-btn');
+  if (openMewBtn) {
+    openMewBtn.addEventListener('click', openMewSkillPickerModal);
+  }
+  const closeMewBtn = document.getElementById('close-mew-skill-picker-btn');
+  if (closeMewBtn) {
+    closeMewBtn.addEventListener('click', closeMewSkillPickerModal);
+  }
+  const mewModal = document.getElementById('mew-skill-picker-modal');
+  if (mewModal) {
+    mewModal.addEventListener('click', (e) => {
+      if (e.target === mewModal) closeMewSkillPickerModal();
     });
   }
 }
 
+
+function updateAddMonRibbonPreview(sleepHours, speciesName) {
+  const el = document.getElementById('add-mon-ribbon-preview');
+  if (!el) return;
+  const r = getGoodNightRibbonBonus(sleepHours, speciesName);
+  if (r.tier === 0) {
+    el.innerHTML = `<span style="color:#64748b;">No Ribbon (&lt;200h)</span>`;
+    return;
+  }
+  const freqTxt = r.freqReduction > 0 ? `, -${Math.round(r.freqReduction * 100)}% Freq` : '';
+  el.innerHTML = `
+    <img src="${r.assetUrl}" alt="Ribbon Lv.${r.tier}" style="width:22px; height:22px; object-fit:contain;" />
+    <span style="color:#0f172a; font-weight:700;">Lv.${r.tier}</span>
+    <span style="color:#15803d; font-weight:700;">(+${r.carryBonus} Pack${freqTxt})</span>
+  `;
+}
 
 export let editingMonIndex = null;
 
@@ -4257,7 +4413,12 @@ export function openAddMonModal() {
   document.getElementById('add-mon-species').value = '';
   document.getElementById('add-mon-nick').value = '';
   document.getElementById('add-mon-level').value = 30;
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  if (sleepHoursEl) sleepHoursEl.value = 0;
+  updateAddMonRibbonPreview(0, '');
 
+  const evosWrap = document.getElementById('add-mon-evos-wrap');
+  if (evosWrap) evosWrap.style.display = 'none';
   document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => {
     b.classList.remove('active');
     b.style.display = 'none';
@@ -4268,9 +4429,9 @@ export function openAddMonModal() {
     evoZeroBtn.style.display = 'inline-block';
   }
 
-  document.querySelectorAll('#add-mon-seeds-grid .seed-btn').forEach(b => b.classList.remove('active'));
-  const seedZeroBtn = document.querySelector('#add-mon-seeds-grid .seed-btn[data-val="0"]');
-  if (seedZeroBtn) seedZeroBtn.classList.add('active');
+  selectedMewSkill = 'Metronome';
+  selectedMainSkillLevel = 1;
+  syncAddMonMainSkillLevelUI(null, 1);
 
   selectedNature = "Hardy";
   setAddMonNature("Hardy");
@@ -4326,10 +4487,14 @@ export function handleSaveNewMon() {
   const level = parseInt(document.getElementById('add-mon-level').value) || 30;
 
   const evoBtn = document.querySelector('#add-mon-evos-grid .evo-btn.active');
-  const evos = evoBtn ? parseInt(evoBtn.dataset.val) : 0;
+  const maxEvos = getMaxPriorEvolutions(species);
+  const evos = maxEvos > 0 && evoBtn ? Math.min(maxEvos, parseInt(evoBtn.dataset.val) || 0) : 0;
 
-  const seedBtn = document.querySelector('#add-mon-seeds-grid .seed-btn.active');
-  const seeds = seedBtn ? parseInt(seedBtn.dataset.val) : 0;
+  const freeFloor = 1 + evos + getAddMonUnlockedSLUBonus(level);
+  const seeds = Math.max(0, selectedMainSkillLevel - freeFloor);
+
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  const sleepHours = sleepHoursEl ? Math.max(0, Math.floor(Number(sleepHoursEl.value) || 0)) : 0;
 
   const subskills = [];
   [10, 25, 50, 70, 80].forEach(lvl => {
@@ -4343,6 +4508,7 @@ export function handleSaveNewMon() {
   mon["Nature"] = selectedNature;
   mon["Evolutions"] = evos;
   mon["Skill Seeds"] = seeds;
+  mon["Sleep Hours"] = sleepHours;
   mon["Ingredient A"] = selectedIngs[1];
   mon["Ingredient B"] = selectedIngs[30] || selectedIngs[1];
   mon["Ingredient C"] = selectedIngs[60] || selectedIngs[1];
@@ -4353,9 +4519,8 @@ export function handleSaveNewMon() {
   }
   mon["Status"] = mon["Status"] || "Current";
   mon["National Dex #"] = stats.dex;
-  const skillSelect = document.getElementById('add-mon-skill-select');
-  if (stats.name === 'Mew' && skillSelect && skillSelect.value) {
-    mon["Main Skill"] = `Versatile (${skillSelect.value})`;
+  if (stats.name === 'Mew') {
+    mon["Main Skill"] = `Versatile (${selectedMewSkill || 'Metronome'})`;
   } else {
     mon["Main Skill"] = stats.main_skill;
   }
@@ -4365,7 +4530,7 @@ export function handleSaveNewMon() {
 
   // Pre-calculate ingredient amounts immediately
   try {
-    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"]);
+    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"], sleepHours);
     if (sim && sim.slotYields) {
       mon["Amount A"] = sim.slotYields[0] ? parseFloat(sim.slotYields[0].amount.toFixed(2)) : 0;
       mon["Amount B"] = sim.slotYields[1] ? parseFloat(sim.slotYields[1].amount.toFixed(2)) : 0;
@@ -4382,6 +4547,12 @@ export function handleSaveNewMon() {
   setGlobalData(globalData);
   closeAddMonModal();
   renderApp();
+  if (typeof window.reloadTeamStateAndRender === 'function') {
+    const taTab = document.getElementById('team-analysis-tab');
+    if (taTab && taTab.classList.contains('active-tab')) {
+      window.reloadTeamStateAndRender();
+    }
+  }
 }
 
 export function handleClearRoster() {
@@ -4423,6 +4594,10 @@ export function openEditMonModal(idxOrId) {
 
   document.getElementById('add-mon-nick').value = mon.Nickname || '';
   document.getElementById('add-mon-level').value = mon.Level || 30;
+  const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+  const savedSleepHours = getMonSleepHours(mon);
+  if (sleepHoursEl) sleepHoursEl.value = savedSleepHours;
+  updateAddMonRibbonPreview(savedSleepHours, mon.Pokemon || '');
 
   selectedNature = mon.Nature || 'Hardy';
   setAddMonNature(selectedNature);
@@ -4446,23 +4621,24 @@ export function openEditMonModal(idxOrId) {
   renderSubskillPool();
 
   document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => b.classList.remove('active'));
-  const savedEvos = getInferedEvolutions(mon);
-  const evoNode = document.querySelector(`#add-mon-evos-grid .evo-btn[data-val="${savedEvos}"]`);
+  const maxEvos = getMaxPriorEvolutions(mon.Pokemon || '');
+  const savedEvos = Math.min(maxEvos, getInferedEvolutions(mon));
+  const evoNode = document.querySelector(`#add-mon-evos-grid .evo-btn[data-val="${savedEvos}"]`) || document.querySelector('#add-mon-evos-grid .evo-btn[data-val="0"]');
   if (evoNode) evoNode.classList.add('active');
 
-  document.querySelectorAll('#add-mon-seeds-grid .seed-btn').forEach(b => b.classList.remove('active'));
-  const savedSeeds = parseInt(getVal(mon, 'Skill Seeds')) || 0;
-  const seedNode = document.querySelector(`#add-mon-seeds-grid .seed-btn[data-val="${savedSeeds}"]`);
-  if (seedNode) seedNode.classList.add('active');
-
   if (mon.Pokemon === 'Mew' && mon['Main Skill']) {
-    const skillSelect = document.getElementById('add-mon-skill-select');
-    if (skillSelect) {
-      const match = mon['Main Skill'].match(/^Versatile\s*\((.*?)\)$/i);
-      const skillName = match ? match[1].trim() : mon['Main Skill'];
-      skillSelect.value = skillName;
-    }
+    const match = mon['Main Skill'].match(/^Versatile\s*\((.*?)\)$/i);
+    selectedMewSkill = match ? match[1].trim() : mon['Main Skill'];
+    updateMewSkillBarUI();
+  } else {
+    selectedMewSkill = 'Metronome';
   }
+
+  const savedSeeds = parseInt(getVal(mon, 'Skill Seeds')) || 0;
+  const monLvl = parseInt(mon.Level) || 30;
+  const freeFloor = 1 + savedEvos + getAddMonUnlockedSLUBonus(monLvl);
+  const editStats = getPokemonStats(mon.Pokemon || '');
+  syncAddMonMainSkillLevelUI(editStats, freeFloor + savedSeeds);
 
   setupAddMonModal();
   updateAddMonPreview();

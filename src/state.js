@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=113";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=113";
+import { calcProduction } from "./calculator.js?v=126";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=126";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -80,7 +80,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "shuppet": "shuppet_family", "banette": "shuppet_family",
   "absol": "absol_family",
   "spheal": "spheal_family", "sealeo": "spheal_family", "walrein": "spheal_family",
-  "spheal_holiday": "spheal_holiday_family", "sphealholiday": "spheal_holiday_family", "holidayspheal": "spheal_holiday_family",
+  "spheal_holiday": "spheal_family", "sphealholiday": "spheal_family", "holidayspheal": "spheal_family",
   "bagon": "bagon_family", "shelgon": "bagon_family", "salamence": "bagon_family",
   "latias": "latias_family", "latios": "latios_family",
 
@@ -146,6 +146,7 @@ export function setAccount(accountName) {
   hbMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('hb_mode')) || 'team') : 'team');
   teammateHBStacks = (typeof localStorage !== 'undefined' ? (parseInt(localStorage.getItem(getAccountKey('teammate_hb_stacks'))) || 0) : 0);
   soloEnergyMode = (typeof localStorage !== 'undefined' ? (localStorage.getItem(getAccountKey('solo_energy_mode')) || 'max') : 'max');
+  loadRecipeLevels();
   notifyGlobalBuffsChanged();
 }
 
@@ -1223,6 +1224,108 @@ export function setActiveMealIngredients(map) {
   activeMealIngredients = map;
 }
 
+// Per-Account Recipe Levels (Lv. 1-70, defaults to Lv. 1 per Serebii exact tables)
+export const DEFAULT_RECIPE_LEVEL = 1;
+export const MAX_RECIPE_LEVEL_VAL = 70;
+export let recipeLevelsMap = {};
+const recipeLevelListeners = new Set();
+let recipeLevelSyncTimer = null;
+
+export function loadRecipeLevels() {
+  if (typeof localStorage === 'undefined') {
+    recipeLevelsMap = {};
+    return recipeLevelsMap;
+  }
+  try {
+    const raw = localStorage.getItem(getAccountKey('recipe_levels'));
+    const parsed = raw ? JSON.parse(raw) : {};
+    recipeLevelsMap = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) {
+    recipeLevelsMap = {};
+  }
+  return recipeLevelsMap;
+}
+
+function saveRecipeLevels() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(getAccountKey('recipe_levels'), JSON.stringify(recipeLevelsMap));
+  } catch (e) {}
+  if (recipeLevelSyncTimer) clearTimeout(recipeLevelSyncTimer);
+  recipeLevelSyncTimer = setTimeout(() => {
+    pushStateToServer();
+  }, 450);
+}
+
+export function subscribeRecipeLevelChanges(fn) {
+  if (typeof fn === 'function') recipeLevelListeners.add(fn);
+  return () => recipeLevelListeners.delete(fn);
+}
+
+export function notifyRecipeLevelsChanged() {
+  recipeLevelListeners.forEach(fn => {
+    try { fn(recipeLevelsMap); } catch (e) {}
+  });
+}
+
+export function getRecipeLevel(recipeName) {
+  if (!recipeName) return DEFAULT_RECIPE_LEVEL;
+  const raw = recipeLevelsMap[recipeName];
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_RECIPE_LEVEL;
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return DEFAULT_RECIPE_LEVEL;
+  return Math.max(1, Math.min(MAX_RECIPE_LEVEL_VAL, n));
+}
+
+export function setRecipeLevel(recipeName, lvl, silent = false) {
+  if (!recipeName) return;
+  const clamped = Math.max(1, Math.min(MAX_RECIPE_LEVEL_VAL, Math.round(Number(lvl) || DEFAULT_RECIPE_LEVEL)));
+  if (clamped === DEFAULT_RECIPE_LEVEL) {
+    delete recipeLevelsMap[recipeName];
+  } else {
+    recipeLevelsMap[recipeName] = clamped;
+  }
+  saveRecipeLevels();
+  if (!silent) notifyRecipeLevelsChanged();
+}
+
+export function setAllRecipeLevels(lvl) {
+  const clamped = Math.max(1, Math.min(MAX_RECIPE_LEVEL_VAL, Math.round(Number(lvl) || DEFAULT_RECIPE_LEVEL)));
+  const list = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+  if (clamped === DEFAULT_RECIPE_LEVEL) {
+    recipeLevelsMap = {};
+  } else {
+    const next = {};
+    list.forEach(r => { if (r && r.name) next[r.name] = clamped; });
+    recipeLevelsMap = next;
+  }
+  saveRecipeLevels();
+  notifyRecipeLevelsChanged();
+}
+
+export function getRecipeEffectivePower(recipe) {
+  if (!recipe) return 0;
+  const lvl = getRecipeLevel(recipe.name);
+  if (typeof window !== 'undefined' && typeof window.getRecipePowerAtLevel === 'function') {
+    return window.getRecipePowerAtLevel(recipe, lvl);
+  }
+  if (Array.isArray(recipe.levelPowers) && recipe.levelPowers.length >= lvl) {
+    return recipe.levelPowers[lvl - 1];
+  }
+  return Number(recipe.basePower || recipe.baseStrength || 0);
+}
+
+export function getAllRecipeEffectivePowersMap() {
+  const list = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+  const out = {};
+  list.forEach(r => {
+    if (r && r.name) out[r.name] = getRecipeEffectivePower(r);
+  });
+  return out;
+}
+
+loadRecipeLevels();
+
 // ============================================================================
 // 3B. GLOBAL BUFFS & HELPING BONUS STATE (PERSISTENT ACROSS ALL TABS)
 // ============================================================================
@@ -1325,6 +1428,8 @@ export const SYNC_STORAGE_KEYS = [
   'solo_energy_mode_f2p',
   'planned_meals_main',
   'planned_meals_f2p',
+  'recipe_levels_main',
+  'recipe_levels_f2p',
   'pkmn_sleep_benchmark_level',
   'pkmn_sleep_show_level_deltas',
   'comp_picker_saved_filters',

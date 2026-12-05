@@ -19,11 +19,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=113';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=113';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=113';
-import { getPokemonStats } from './pokemonData.js?v=113';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=113';
+} from './teamOptimizer.js?v=126';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=126';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=126';
+import { getPokemonStats } from './pokemonData.js?v=126';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=126';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -251,6 +251,52 @@ export function simulateIntraDaySchedule(blockTeams, ctx, detailed = false) {
   let carriedPotBonus = 0.0;   // +0 .. +200
   let magoZonePct = 0.0;       // 0 .. 24.0%
   let randomFillerPool = 0.0;
+
+  // Steady-state repeatable morning carryover: when no custom initialBag is supplied,
+  // waking up from last night's sleep block (blockTeams[numBlocks - 1]) yields morning
+  // ingredients + banked pot/tasty procs BEFORE Breakfast is cooked.
+  const hasCustomInitialBag = initialBag && initialBag.length >= NUM_INGREDIENTS && Array.from(initialBag).some(v => v > 0);
+  if (!hasCustomInitialBag && dayMode === 'repeatable') {
+    const sleepBlk = blocks[numBlocks - 1];
+    const sleepFrac = (sleepBlk?.hours || 8) / 24.0;
+    const sleepHB = Math.min(5,
+      iData[sleepTeam[0] * INT_STRIDE + 1] + iData[sleepTeam[1] * INT_STRIDE + 1] + iData[sleepTeam[2] * INT_STRIDE + 1] + iData[sleepTeam[3] * INT_STRIDE + 1] + iData[sleepTeam[4] * INT_STRIDE + 1]
+    );
+    let sleepPlusMinus = 0;
+    for (let s = 0; s < 5; s++) {
+      const sc = iData[sleepTeam[s] * INT_STRIDE + 4];
+      if (sc === SKILL_CODE.PLUS || sc === SKILL_CODE.MINUS) sleepPlusMinus++;
+    }
+    const sleepHasPM = sleepPlusMinus >= 2;
+    for (let s = 0; s < 5; s++) {
+      const fOff = sleepTeam[s] * FLOAT_STRIDE;
+      const iOff = sleepTeam[s] * INT_STRIDE;
+      const helps = fData[fOff + sleepHB] * 1.9 * sleepFrac;
+      for (let k = 0; k < NUM_INGREDIENTS; k++) {
+        const drop = fData[fOff + 24 + k];
+        if (drop > 0) bag[k] += helps * drop * 0.55;
+      }
+      const procs = Math.min(1.5, helps * fData[fOff + 8]);
+      const sc = iData[iOff + 4];
+      const drawCnt = iData[iOff + 13];
+      for (let d = 0; d < drawCnt; d++) {
+        const dIdx = iData[iOff + 14 + d];
+        const dAmt = fData[fOff + 44 + d];
+        if (dIdx >= 0 && dIdx < NUM_INGREDIENTS && dAmt > 0) bag[dIdx] += procs * dAmt;
+      }
+      if (sc === SKILL_CODE.PLUS && sleepHasPM) {
+        const slotA = iData[iOff + 10];
+        if (slotA >= 0 && slotA < NUM_INGREDIENTS) bag[slotA] += procs * fData[fOff + 77];
+      }
+      if (fData[fOff + 48] > 0) randomFillerPool += procs * fData[fOff + 48];
+      if (fData[fOff + 11] > 0 && (sc !== SKILL_CODE.MINUS || sleepHasPM)) {
+        carriedPotBonus = Math.min(200, carriedPotBonus + procs * fData[fOff + 11]);
+      }
+      if (fData[fOff + 12] > 0) {
+        carriedTastyBonus = Math.min(0.70, carriedTastyBonus + procs * fData[fOff + 12]);
+      }
+    }
+  }
 
   let totalBerryStr = 0;
   let totalMealStr = 0;
@@ -951,34 +997,77 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
     const byPot = [...palette].filter(i => matrix.floatBuffer[i * FLOAT_STRIDE + 11] > 0).sort((a, b) => (matrix.floatBuffer[b * FLOAT_STRIDE + 1] * matrix.floatBuffer[b * FLOAT_STRIDE + 8] * matrix.floatBuffer[b * FLOAT_STRIDE + 11]) - (matrix.floatBuffer[a * FLOAT_STRIDE + 1] * matrix.floatBuffer[a * FLOAT_STRIDE + 8] * matrix.floatBuffer[a * FLOAT_STRIDE + 11]));
     const byHealer = [...palette].filter(i => matrix.intBuffer[i * INT_STRIDE + 9] > 0).sort((a, b) => (matrix.floatBuffer[b * FLOAT_STRIDE + 1] * matrix.floatBuffer[b * FLOAT_STRIDE + 8] * matrix.floatBuffer[b * FLOAT_STRIDE + 10]) - (matrix.floatBuffer[a * FLOAT_STRIDE + 1] * matrix.floatBuffer[a * FLOAT_STRIDE + 8] * matrix.floatBuffer[a * FLOAT_STRIDE + 10]));
 
-    let staticTeam = makeLegalTeam([...byHealer.slice(0, 1), ...palette]);
-    let staticEval = simulateIntraDaySchedule(Array.from({ length: numBlocks }, () => [...staticTeam]), simCtx, false);
-
-    // Coordinate ascent for Static Baseline
-    for (let pass = 0; pass < 3; pass++) {
-      let improved = false;
-      for (let s = 0; s < 5; s++) {
-        if (pinnedIndices.includes(staticTeam[s])) continue;
-        for (const cand of palette) {
-          if (staticTeam.includes(cand)) continue;
-          const next = [...staticTeam];
-          next[s] = cand;
-          const ev = simulateIntraDaySchedule(Array.from({ length: numBlocks }, () => [...next]), simCtx, false);
-          if (ev && (!staticEval || ev.score > staticEval.score)) {
-            staticTeam = next;
-            staticEval = ev;
-            improved = true;
-          }
+    // Build Recipe-Core + Tasty Chance cooking seeds for the top 3 highest-power recipes
+    const recipeCoreSeeds = [];
+    const topRecIndices = [];
+    for (let r = 0; r < recipeTable.count; r++) topRecIndices.push(r);
+    topRecIndices.sort((a, b) => recipeTable.maxPower[b] - recipeTable.maxPower[a]);
+    for (let ri = 0; ri < Math.min(4, topRecIndices.length); ri++) {
+      const rIdx = topRecIndices[ri];
+      const reqStart = recipeTable.reqOffsets[rIdx];
+      const reqLen = recipeTable.reqLengths[rIdx];
+      const reqList = [];
+      for (let j = 0; j < reqLen; j++) {
+        reqList.push({ ingIdx: recipeTable.reqIngIdx[reqStart + j], need: recipeTable.reqIngQty[reqStart + j] });
+      }
+      reqList.sort((a, b) => b.need - a.need);
+      const corePicks = [];
+      for (const req of reqList) {
+        if (corePicks.length >= 3) break;
+        const bestForIng = [...palette]
+          .filter(i => !corePicks.includes(i) && matrix.floatBuffer[i * FLOAT_STRIDE + 24 + req.ingIdx] > 0)
+          .sort((a, b) => (matrix.floatBuffer[b * FLOAT_STRIDE + 1] * matrix.floatBuffer[b * FLOAT_STRIDE + 24 + req.ingIdx]) - (matrix.floatBuffer[a * FLOAT_STRIDE + 1] * matrix.floatBuffer[a * FLOAT_STRIDE + 24 + req.ingIdx]))[0];
+        if (bestForIng !== undefined) corePicks.push(bestForIng);
+      }
+      if (corePicks.length >= 2) {
+        recipeCoreSeeds.push(makeLegalTeam([...corePicks, ...byTasty.slice(0, 1), ...byHealer.slice(0, 1), ...palette]));
+        if (byPot.length > 0) {
+          recipeCoreSeeds.push(makeLegalTeam([...corePicks.slice(0, 2), ...byTasty.slice(0, 1), ...byPot.slice(0, 1), ...byHealer.slice(0, 1), ...palette]));
         }
       }
-      if (!improved) break;
+    }
+
+    // Evaluate multi-archetype Static Baselines (Berry/Skill + Recipe-Core Cooking + Tasty Chance)
+    const staticInitCandidates = [
+      makeLegalTeam([...byHealer.slice(0, 1), ...palette]),
+      makeLegalTeam([...byTasty.slice(0, 1), ...byHealer.slice(0, 1), ...palette]),
+      ...recipeCoreSeeds.slice(0, 3)
+    ];
+
+    let staticTeam = staticInitCandidates[0];
+    let staticEval = null;
+    for (const initT of staticInitCandidates) {
+      let curT = [...initT];
+      let curE = simulateIntraDaySchedule(Array.from({ length: numBlocks }, () => [...curT]), simCtx, false);
+      for (let pass = 0; pass < 3; pass++) {
+        let improved = false;
+        for (let s = 0; s < 5; s++) {
+          if (pinnedIndices.includes(curT[s])) continue;
+          for (const cand of palette) {
+            if (curT.includes(cand)) continue;
+            const next = [...curT];
+            next[s] = cand;
+            const ev = simulateIntraDaySchedule(Array.from({ length: numBlocks }, () => [...next]), simCtx, false);
+            if (ev && (!curE || ev.score > curE.score)) {
+              curT = next;
+              curE = ev;
+              improved = true;
+            }
+          }
+        }
+        if (!improved) break;
+      }
+      if (curE && (!staticEval || curE.score > staticEval.score)) {
+        staticTeam = curT;
+        staticEval = curE;
+      }
     }
     const staticDetailed = simulateIntraDaySchedule(Array.from({ length: numBlocks }, () => [...staticTeam]), simCtx, true);
 
-    if (onProgress) onProgress({ phase: 'search', pct: 45, message: 'Exploring Tasty Chance, Pot Burst, Healer Bench & Overnight Berry rotations...' });
+    if (onProgress) onProgress({ phase: 'search', pct: 45, message: 'Exploring Recipe-Core Cooking, Tasty Chance, Pot Burst & Overnight Berry rotations...' });
     await new Promise(r => setTimeout(r, 0));
 
-    // 2. Build Multi-Strategy Seeds
+    // 2. Build Multi-Strategy Seeds (including Recipe-Core + Tasty Chance rotations)
     const overnightSeedTeam = makeLegalTeam(byBerry);
     const critSeedTeam = makeLegalTeam([...byTasty.slice(0, 1), ...byHealer.slice(0, 1), ...palette]);
     const potSeedTeam = makeLegalTeam([...byPot.slice(0, 1), ...byHealer.slice(0, 1), ...palette]);
@@ -994,7 +1083,11 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       // Seed D: Morning/Midday Pot Burst -> Afternoon/Night Berry
       Array.from({ length: numBlocks }, (_, b) => b === 0 ? [...potSeedTeam] : (b === numBlocks - 1 ? [...overnightSeedTeam] : [...staticTeam])),
       // Seed E: Tasty + Pot Hybrid Early -> Berry Late
-      Array.from({ length: numBlocks }, (_, b) => b === 0 ? [...critPotSeedTeam] : (b === numBlocks - 1 ? [...overnightSeedTeam] : [...staticTeam]))
+      Array.from({ length: numBlocks }, (_, b) => b === 0 ? [...critPotSeedTeam] : (b === numBlocks - 1 ? [...overnightSeedTeam] : [...staticTeam])),
+      // Seed F+: Top Recipe-Core Cooking + Tasty Chance Daytime -> Overnight Berry Swap
+      ...recipeCoreSeeds.slice(0, 2).map(rcTeam =>
+        Array.from({ length: numBlocks }, (_, b) => b === numBlocks - 1 ? [...overnightSeedTeam] : [...rcTeam])
+      )
     ];
 
     const isSwapBudgetLegal = (schedule) => {
@@ -1040,7 +1133,7 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       return simulateIntraDaySchedule(cur, simCtx, true);
     };
 
-    const candidatesOut = [];
+    const candidatesOut = staticDetailed ? [staticDetailed] : [];
     for (let si = 0; si < seeds.length; si++) {
       if (_intraDayCancelRequested) break;
       if (onProgress) {

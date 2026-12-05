@@ -72,17 +72,18 @@ import {
   POKEMON_BASE_STATS, 
   getPokemonStats,
   MAIN_SKILLS_DB,
-  getMewBaseSkillRate
-} from './pokemonData.js?v=113';
-import { renderIcon } from './icons.js?v=113';
-import { getBerryStrength } from './berryData.js?v=113';
+  getMewBaseSkillRate,
+  getGoodNightRibbonBonus
+} from './pokemonData.js?v=126';
+import { renderIcon } from './icons.js?v=126';
+import { getBerryStrength } from './berryData.js?v=126';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=113';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=113';
+} from './eventPlanner.js?v=126';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=126';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -248,7 +249,7 @@ export function calcIngRate(baseIngRate, nature, subskills=[], level=30) {
 
 export function formatTime(s) { return `${Math.floor(s/60)}m ${s%60}s`; }
 
-export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null) {
+export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null, sleepHours = 0) {
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
@@ -309,10 +310,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     ? eventConfig._hbMode
     : (typeof getHBMode === 'function' ? getHBMode() : 'team');
 
+  const ribbon = getGoodNightRibbonBonus(sleepHours, speciesName);
   const baseFrequency = calcFrequency(stats.base_freq_s, level, natureName, subskills, externalHBStacks, isGoodCamp);
-  // Apply expert speed modifier: baseFreq * (1 - expertSpeedBonus)
-  // If expertSpeedBonus is -0.35, frequency becomes baseFreq * 1.35 (slower)
-  const frequency = Math.floor(baseFrequency * (1 - expertSpeedBonus));
+  // Apply Good-Night Ribbon multiplicative frequency reduction (NFE only, outside 35% subskill cap) + Expert speed modifier
+  const frequency = Math.floor(baseFrequency * ribbon.freqMultiplier * (1 - expertSpeedBonus));
   const ingRate = calcIngRate(stats.base_ing_rate, natureName, subskills, level);
   
   // Calculate skill rate
@@ -557,14 +558,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
           const isTastyComp = (compSkillType === "tasty_chance" || cleanSkillName === "Tasty Chance S" || cleanSkillName.includes("Tasty Chance") || cleanSkillName.includes("Cooking Advance") || cleanSkillName.includes("Mystical Fire") || cn.includes("Tasty Chance") || cn.includes("Extra Tasty")) && compSkillType !== "berries";
 
           if (isPotComp) {
-            compFormatted = `${renderIcon('cookingPot', { className: 'icon-rose' })} +${compDailyYield.toFixed(1)} Pot`;
+            compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="vd-skill-prod-icon" alt="Pot" />+${compDailyYield.toFixed(1)} Pot</span>`;
           } else if (isTastyComp) {
             compIsTasty = true;
-            if (cleanSkillName.includes("Mystical Fire") || cleanSkillName.includes("Cooking Advance")) {
-              compFormatted = `${renderIcon('sparkle', { className: 'icon-purple' })} +${compDailyYield.toFixed(1)}% Tasty Chance`;
-            } else {
-              compFormatted = `${renderIcon('sparkle', { className: 'icon-purple' })} +${compDailyYield.toFixed(1)}% Crit Rate`;
-            }
+            compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="vd-skill-prod-icon" alt="Crit" />+${compDailyYield.toFixed(1)}% Crit Rate</span>`;
           } else if (cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Ingredient Draw") || cleanSkillName.includes("Plus") || compSkillType === "ingredients") {
            const sp = speciesName ? speciesName.toLowerCase() : '';
            const isSuperLuck = cleanSkillName.includes("Super Luck") || sp === 'honchkrow' || sp === 'murkrow';
@@ -617,22 +614,23 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  shardsPerProc = 1008;
                }
                const dailyShards = expectedSkills * shardsPerProc;
-               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:2px;"><img src="assets/items/dreamshard.png" style="width:16px;height:16px;vertical-align:middle;" onerror="this.src='assets/icons/gem.svg'"/>+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
+               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
                if (dailyShards > 0) {
                  skillYields.push({
                    type: 'dream_shards',
+                   name: 'Dream Shards',
                    value: shardsPerProc,
                    dailyYield: dailyShards,
-                   formatted: `<span class="inline-flex items-center gap-1"><img src="assets/items/dreamshard.png" style="width:16px;height:16px;vertical-align:middle;" onerror="this.src='assets/icons/gem.svg'"/>+${Math.round(dailyShards).toLocaleString()} Shards</span>`
+                   formatted: `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span>`
                  });
                }
              } else {
-               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</div>`;
+               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
              }
            } else if (cleanSkillName === "Present" || cleanSkillName === "Ingredient Magnet S" || cleanSkillName.includes("Plus")) {
-             compFormatted = `<div style="display:flex; align-items:center; gap:4px;">${renderIcon('utensilsCrossed', { className: 'icon-emerald' })}<span>+${compDailyYield.toFixed(1)} Ing</span></div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9;">(+${Math.floor(rawStr).toLocaleString()} Str)</div>`;
+             compFormatted = `<div style="display:flex; align-items:center; gap:4px;"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" /><span>+${compDailyYield.toFixed(1)} Ing</span></div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
            } else {
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('utensilsCrossed', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Ing (+${Math.floor(rawStr).toLocaleString()} Str)</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="vd-skill-prod-icon" alt="Ing" />+${compDailyYield.toFixed(1)} Ing <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
            }
          } else if (compSkillType === "strength" || compSkillType === "strength_random") {
             if (cleanSkillName === "Dream Shard Magnet S") return;
@@ -640,9 +638,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
             compRawStr = rawStr;
             dailySkillStrength += rawStr;
             if (cleanSkillName.includes("Psystrike")) {
-              compFormatted = `${renderIcon('sparkles', { className: 'icon-purple' })} +${Math.round(rawStr).toLocaleString()} Str`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.round(rawStr).toLocaleString()}</span>`;
             } else {
-              compFormatted = `${renderIcon('zap', { className: 'icon-amber' })} +${Math.floor(rawStr).toLocaleString()} Str`;
+              compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span>`;
             }
          } else if (compSkillType === "zone_multiplier") {
            const procBonusPercent = compSkillValue;
@@ -661,29 +659,30 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
            soloZoneBonusStr = soloBerryStr * (B_avg / 100);
 
            dailySkillStrength += soloZoneBonusStr;
-           compFormatted = `${renderIcon('orbit', { className: 'icon-purple' })} +${Math.round(soloZoneBonusStr).toLocaleString()} Berry Zone Str (${B_avg.toFixed(1)}% Ave Str)`;
+           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Berry_Zone.png" class="vd-skill-prod-icon" alt="Zone" />+${Math.round(soloZoneBonusStr).toLocaleString()} Berry Zone (${B_avg.toFixed(1)}%)</span>`;
          } else if (compSkillType === "energy") {
+           const enIcon = `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="vd-skill-prod-icon" alt="Energy" />`;
            if (cleanSkillName === "Bad Dreams" || rawSkill.includes("Bad Dreams") || compSkillValue < 0) {
-             compFormatted = `${renderIcon('heartPulse', { className: 'icon-emerald' })} ${compDailyYield.toFixed(1)} Energy (Drain Non-Dark)`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}${compDailyYield.toFixed(1)} Energy (Drain Non-Dark)</span>`;
            } else if (cleanSkillName === "Lunar Blessing") {
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy (Team)</span>`;
            } else if (cleanSkillName === "Energy for Everyone S" || cleanSkillName === "Berry Juice") {
-             const selfEnergy = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Self)</span>`;
-             const teamEnergy = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${(compDailyYield * 4).toFixed(1)} Energy (Team)</span>`;
+             const selfEnergy = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy (Self)</span>`;
+             const teamEnergy = `<span class="inline-flex items-center gap-1">${enIcon}+${(compDailyYield * 4).toFixed(1)} Energy (Team)</span>`;
              compFormatted = `${selfEnergy}<br>${teamEnergy}`;
            } else if (cleanSkillName === "Heal Pulse" || rawSkill.includes("Heal Pulse")) {
              targetLabel = "Target: Lowest Energy Teammates";
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (Team)</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy (Team)</span>`;
            } else if (cleanSkillName === "Energizing Cheer S" || rawSkill.includes("Energizing Cheer") || rawSkill.includes("Nuzzle")) {
              targetLabel = "Target: 1 Random Teammate";
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy</span>`;
            } else if (isMoonlightChance) {
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy (45% Ally)</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy (45% Ally)</span>`;
            } else {
-             compFormatted = `<span class="inline-flex items-center gap-1">${renderIcon('heartPulse', { className: 'icon-emerald' })} +${compDailyYield.toFixed(1)} Energy</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1">${enIcon}+${compDailyYield.toFixed(1)} Energy</span>`;
            }
          } else if (compSkillType === "dream_shards") {
-           compFormatted = `${renderIcon('gem', { className: 'icon-sky' })} +${Math.floor(compDailyYield).toLocaleString()} Shards`;
+           compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.floor(compDailyYield).toLocaleString()} Shards</span>`;
          } else if (compSkillType === "berries") {
            if (component.component_name.includes("Berry Burst") || cleanSkillName === "Draco Meteor" || cleanSkillName === "Lunar Blessing" || cleanSkillName.includes("Disguise")) {
               const isDisguiseSkill = cleanSkillName.includes("Disguise") || rawSkill.includes("Disguise");
@@ -695,9 +694,11 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               dailySkillStrength += rawStr;
               skillBerriesSelf += compDailyYield;
               skillBerryStrength += rawStr;
-              const selfBerriesFormatted = `<img src="assets/berries/${berryName.toLowerCase()}.png" style="width:20px;height:20px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
+              const selfBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
               skillYields.push({ 
                 type: compSkillType + "_self", 
+                name: component.component_name,
+                berryName,
                 value: compSkillValue, 
                 dailyYield: compDailyYield, 
                 formatted: selfBerriesFormatted, 
@@ -708,9 +709,10 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               if (compTeamBonus > 0) {
                 const teamDailyYield = compTeamBonus * 4 * burstEffectiveProcs;
                 skillBerriesTeam += teamDailyYield;
-                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" style="width:18px;height:18px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/> +${teamDailyYield.toFixed(1)} Team Berries (Strength varies)</span>`;
+                const teamBerriesFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="vd-skill-berry-icon" alt="Team Berries"/>+${teamDailyYield.toFixed(1)} Team Berries</span>`;
                 skillYields.push({ 
                   type: compSkillType + "_team", 
+                  name: 'Team Berries',
                   value: compTeamBonus * 4, 
                   dailyYield: teamDailyYield, 
                   formatted: teamBerriesFormatted, 
@@ -723,14 +725,14 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const rawStr = compDailyYield * berryStrength * areaBonusMult;
              compRawStr = rawStr;
              dailySkillStrength += rawStr;
-             compFormatted = `<img src="assets/berries/${berryName.toLowerCase()}.png" style="width:22px;height:22px;vertical-align:middle;margin-right:2px;" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} Berries (+${Math.floor(rawStr).toLocaleString()} Str)`;
+             compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/berries/${berryName.toLowerCase()}.png" class="vd-skill-berry-icon" onerror="this.src='assets/items/${berryName.toLowerCase()}berry.png'"/>+${compDailyYield.toFixed(1)} <span class="vd-str-paren">(<img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()})</span></span>`;
            }
          } else if (compSkillType === "item_proc") {
               const cn = component.component_name;
               if (cleanSkillName === "Berry Juice" || cn.includes("Berry Juice") || (levelData && levelData.value && levelData.value.item === "drink")) {
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
-                compFormatted = `<span class="inline-flex items-center gap-1"><img src="assets/items/berryjuice.png" style="width:18px;height:18px;vertical-align:middle;" onerror="this.style.display='none'"/> +${compDailyYield.toFixed(2)} Berry Juice</span>`;
+                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
               } else if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
                 const expectedHelps = cleanSkillName.includes("Helpful") ? compDailyYield * 0.20 : compDailyYield;
                 
@@ -761,12 +763,12 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                
                if (cleanSkillName === "Heal Pulse" && rawSkill.includes("Heal Pulse")) {
                  const helpsLine = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div>`;
-                 const strLine = `+${Math.floor(rawStr).toLocaleString()} Str`;
-                 skillYields.push({ type: compSkillType + "_items", value: compSkillValue, dailyYield: compDailyYield, formatted: helpsLine });
-                 skillYields.push({ type: compSkillType + "_str", value: compSkillValue, dailyYield: compDailyYield, formatted: strLine });
+                 const strLine = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span>`;
+                 skillYields.push({ type: compSkillType + "_items", name: component.component_name || 'Extra Helps', value: compSkillValue, dailyYield: compDailyYield, formatted: helpsLine });
+                 skillYields.push({ type: compSkillType + "_str", name: 'Extra Helps Strength', value: compSkillValue, dailyYield: compDailyYield, formatted: strLine });
                  return;
                } else {
-                 compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div><div style="font-weight:bold; color:#0ea5e9;">+${Math.floor(rawStr).toLocaleString()} Str</div>`;
+                 compFormatted = `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;"><img src="assets/items/${berryName.toLowerCase()}berry.png" style="width:26px;height:26px;vertical-align:middle;margin-right:1px;" onerror="this.style.display='none'"/>+${extraBerries.toFixed(1)} ${ingIconsHtml}</div><div style="font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
                }
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * (1 / 3); // 33.33% canonical Present candy chance
@@ -785,6 +787,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
 
          skillYields.push({
            type: compSkillType,
+           name: component.component_name || cleanSkillName,
            value: compSkillValue,
            dailyYield: compDailyYield,
            formatted: compFormatted,
@@ -851,7 +854,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const dailyBerryStrength = totalBerries * berryStrength * areaBonusMult;
 
   // v2.9.0: base_inventory already includes stage carry limit regardless of catch stage
-  let inventory = (stats.base_inventory || 15) + (monEvent.carryLimitBonus || 0);
+  let inventory = (stats.base_inventory || 15) + (ribbon.carryBonus || 0) + (monEvent.carryLimitBonus || 0);
   if (subskills.some(sk => sk.name === "Inventory Up L" && isSubskillUnlocked(sk, level))) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && isSubskillUnlocked(sk, level))) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && isSubskillUnlocked(sk, level))) inventory += 6;
@@ -941,6 +944,11 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     dailyIngredientStrength: Math.floor(dailyIngredientStrength),
     dailySkillStrength: Math.floor(dailySkillStrength),
     baseSelfStrength: Math.floor(baseSelfStrength),
-    totalStrength: Math.floor(baseSelfStrength + hbTeamAuraStrength)
+    totalStrength: Math.floor(baseSelfStrength + hbTeamAuraStrength),
+    ribbonTier: ribbon.tier,
+    ribbonHours: ribbon.hours,
+    ribbonCarryBonus: ribbon.carryBonus,
+    ribbonFreqReduction: ribbon.freqReduction,
+    ribbonAssetUrl: ribbon.assetUrl
   };
 }

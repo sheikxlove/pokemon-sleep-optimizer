@@ -5,9 +5,10 @@
 
 import { 
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
-  pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta
-} from './state.js?v=113';
-import { handleFileSelect } from './excelParser.js?v=113';
+  pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta,
+  subscribeRecipeLevelChanges, loadRecipeLevels
+} from './state.js?v=126';
+import { handleFileSelect } from './excelParser.js?v=126';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
@@ -15,16 +16,17 @@ import {
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
   initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
-} from './ui.js?v=113';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=113';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=113';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=113';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=113';
-import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=113';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=113';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=113';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=113';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=113';
+} from './ui.js?v=126';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=126';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=126';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=126';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=126';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=126';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=126';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=126';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=126';
+import { initRecipeLevelsModal } from './recipeLevels_ui.js?v=126';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=126';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -42,6 +44,18 @@ async function initApp() {
   setupMaxSkillToggle();
   setupLevelDeltasToggle();
   setupMealModal();
+  initRecipeLevelsModal();
+  subscribeRecipeLevelChanges(() => {
+    try { loadPlannedMealsFromStorage(); } catch (e) {}
+    const activeTabEl = document.querySelector('.tab-content.active-tab');
+    const activeTabId = activeTabEl ? activeTabEl.id : 'dashboard-tab';
+    try {
+      if (activeTabId === 'dashboard-tab') renderApp();
+      else if (activeTabId === 'team-analysis-tab') reloadTeamStateAndRender();
+      else if (activeTabId === 'team-optimizer-tab') renderTeamOptimizerTab();
+      else if (activeTabId === 'meal-recipe-tab') renderMealRecipePlannerTab();
+    } catch (e) {}
+  });
   setupAddMonModal();
   initTagModal();
   initGlobalBuffControls();
@@ -173,6 +187,52 @@ if (document.readyState === 'loading') {
   initApp().catch(err => console.error("INIT APP ERROR:", err));
 }
 
+const dirtyAccountTabs = new Set();
+
+function getActiveTabPanelId() {
+  const activePanel = document.querySelector('.tab-content.active, .tab-panel.active');
+  return activePanel ? activePanel.id : 'dashboard-tab';
+}
+
+function renderSingleTabForAccount(tabId) {
+  dirtyAccountTabs.delete(tabId);
+  try {
+    if (tabId === 'dashboard-tab') {
+      renderApp();
+    } else if (tabId === 'team-analysis-tab') {
+      reloadTeamStateAndRender();
+    } else if (tabId === 'comparison-tab') {
+      reloadComparisonStateAndRender();
+    } else if (tabId === 'team-optimizer-tab') {
+      renderTeamOptimizerTab();
+    } else if (tabId === 'evaluator-tab') {
+      renderEvaluatorTab();
+    } else if (tabId === 'investment-seed-tab') {
+      renderInvestmentSeedTab();
+    } else if (tabId === 'meal-recipe-tab') {
+      renderMealRecipePlannerTab();
+    } else if (tabId === 'bag-tab' || tabId === 'candy-bag-tab') {
+      renderCandyBagTab();
+    } else if (tabId === 'pokedex-tab') {
+      renderPokedexTab();
+    } else {
+      renderApp();
+    }
+  } catch (e) {
+    console.error(`[AccountSwitch] Error rendering tab ${tabId}:`, e);
+  }
+}
+
+function markAllOtherTabsDirty(activeTabId) {
+  const allTabs = [
+    'dashboard-tab', 'team-analysis-tab', 'comparison-tab', 'team-optimizer-tab',
+    'evaluator-tab', 'investment-seed-tab', 'meal-recipe-tab', 'bag-tab', 'candy-bag-tab'
+  ];
+  allTabs.forEach(t => {
+    if (t !== activeTabId) dirtyAccountTabs.add(t);
+  });
+}
+
 async function reloadAllTabsAfterStateSync() {
   const syncedAccount = localStorage.getItem('active_account') || 'main';
   setAccount(syncedAccount);
@@ -187,24 +247,18 @@ async function reloadAllTabsAfterStateSync() {
   renderAllEventStatusBanners();
   syncAllCompactControls();
 
-  renderApp();
-  renderCandyBagTab();
-  reloadTeamStateAndRender();
-  reloadComparisonStateAndRender();
-  renderEvaluatorTab();
-  try { renderTeamOptimizerTab(); } catch (e) {}
-  try { renderInvestmentSeedTab(); } catch (e) {}
-  try { renderMealRecipePlannerTab(); } catch (e) {}
+  const activeId = getActiveTabPanelId();
+  markAllOtherTabsDirty(activeId);
+  renderSingleTabForAccount(activeId);
 }
 
 // Expose required functions for inline HTML attributes
 window.switchAccount = async function(accountName) {
-  setAccount(accountName);
-  
-  // Update UI toggles
+  // Instant visual feedback on toggle pills before async roster load
   document.querySelectorAll('#account-switcher .toggle-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.account === accountName);
   });
+  setAccount(accountName);
 
   // Reload isolated data
   initInventoryState();
@@ -214,16 +268,11 @@ window.switchAccount = async function(accountName) {
   renderHeaderEventButton();
   renderAllEventStatusBanners();
   syncAllCompactControls();
-  
-  // Rerender all tabs cleanly
-  renderApp();
-  renderCandyBagTab();
-  reloadTeamStateAndRender();
-  reloadComparisonStateAndRender();
-  renderEvaluatorTab();
-  try { renderTeamOptimizerTab(); } catch (e) {}
-  try { renderInvestmentSeedTab(); } catch (e) {}
-  try { renderMealRecipePlannerTab(); } catch (e) {}
+
+  // Render ONLY the currently active visible tab immediately; lazily refresh hidden tabs on visit
+  const activeId = getActiveTabPanelId();
+  markAllOtherTabsDirty(activeId);
+  renderSingleTabForAccount(activeId);
 };
 
 function showSyncFeedback(text, isError = false) {
@@ -383,7 +432,21 @@ window.pasteSyncCodeFromClipboard = async function() {
   }
 };
 
-window.switchTab = switchTab;
+window.switchTab = function(tabId) {
+  const resolved = tabId === 'bag-tab' ? 'candy-bag-tab' : tabId;
+  switchTab(tabId);
+  if (dirtyAccountTabs.has(tabId) || dirtyAccountTabs.has(resolved)) {
+    dirtyAccountTabs.delete(tabId);
+    dirtyAccountTabs.delete(resolved);
+    if (resolved === 'team-analysis-tab') {
+      reloadTeamStateAndRender();
+    } else if (resolved === 'comparison-tab') {
+      reloadComparisonStateAndRender();
+    } else if (resolved === 'dashboard-tab') {
+      renderApp();
+    }
+  }
+};
 window.commitBagDraft = commitBagDraft;
 window.discardBagDraft = discardBagDraft;
 window.exportDataJSFile = exportDataJSFile;

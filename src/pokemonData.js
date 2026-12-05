@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=113';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=126';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -6151,4 +6151,135 @@ export function getMewBaseSkillRate(skillName) {
     return 0.0284;
   }
   return 0.0400;
+}
+
+
+// ============================================================================
+// GOOD-NIGHT RIBBON MECHANICS (Canonical Tiers 1-4: 200h / 500h / 1000h / 2000h)
+// ============================================================================
+const ONE_EVO_LEFT_SPECIES = new Set([
+  'chansey', 'onix', 'houndour', 'shuppet', 'vigoroth', 'pikachu', 'eevee',
+  'haunter', 'dragonair', 'pupitar', 'ivysaur', 'charmeleon', 'wartortle',
+  'sneasel', 'swablu', 'combusken', 'kirlia', 'sealeo', 'riolu', 'togetic',
+  'magneton', 'lairon', 'shelgon', 'vibrava', 'graveler', 'weepinbell',
+  'flaaffy', 'bayleef', 'quilava', 'croconaw', 'metapod', 'grotle',
+  'monferno', 'prinplup', 'luxio', 'floragato', 'crocalor', 'quaxwell',
+  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix',
+  'wooper', 'paldeanwooper', 'slowpoke', 'diglett', 'meowth', 'psyduck',
+  'growlithe', 'doduo', 'cubone', 'ekans', 'rattata', 'natu', 'bonsly',
+  'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
+  'foongus', 'pumpkaboo', 'noibat', 'grubbin', 'charjabug', 'cutiefly',
+  'stufful', 'cetoddle', 'toxel', 'croagunk', 'snover', 'drifloon',
+  'misdreavus', 'murkrow', 'munna'
+]);
+
+const TWO_EVOS_LEFT_SPECIES = new Set([
+  'pichu', 'bulbasaur', 'charmander', 'squirtle', 'caterpie', 'bellsprout',
+  'geodude', 'gastly', 'dratini', 'chikorita', 'cyndaquil', 'totodile',
+  'mareep', 'larvitar', 'treecko', 'torchic', 'mudkip', 'ralts', 'slakoth',
+  'aron', 'trapinch', 'bagon', 'spheal', 'turtwig', 'chimchar', 'piplup',
+  'shinx', 'sprigatito', 'fuecoco', 'quaxly', 'pawmi', 'happiny', 'cleffa',
+  'igglybuff', 'togepi', 'magnemite', 'tinkatink'
+]);
+
+export function getRemainingEvolutions(speciesName) {
+  if (!speciesName) return 0;
+  const raw = String(speciesName).toLowerCase();
+  if (raw.includes('holiday') || raw.includes('halloween')) return 0;
+  const clean = raw.replace(/[^a-z0-9]/g, '');
+  if (TWO_EVOS_LEFT_SPECIES.has(clean)) return 2;
+  if (ONE_EVO_LEFT_SPECIES.has(clean)) return 1;
+  return 0;
+}
+
+export function getMonSleepHours(mon) {
+  if (!mon || typeof mon !== 'object') return 0;
+  const raw = mon['Sleep Hours'] ?? mon['Ribbon Hours'] ?? mon.sleepHours ?? 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+}
+
+export function getGoodNightRibbonTierFromHours(sleepHours) {
+  const h = Math.max(0, Number(sleepHours) || 0);
+  if (h >= 2000) return 4;
+  if (h >= 1000) return 3;
+  if (h >= 500) return 2;
+  if (h >= 200) return 1;
+  return 0;
+}
+
+export function getGoodNightRibbonAsset(tier) {
+  const t = Math.max(0, Math.min(4, Math.floor(Number(tier) || 0)));
+  return t > 0 ? `assets/icons/120px-Good-Night_Ribbon_Level_${t}.png` : null;
+}
+
+/**
+ * Canonical Good-Night Ribbon bonuses:
+ * - Carry Limit (All Pokemon): T1 +1, T2 +3, T3 +6, T4 +8
+ * - Multiplicative Frequency Reduction (outside 35% subskill cap, NFE only):
+ *   1 Evo Left: T2/T3 -5% (0.95x), T4 -12% (0.88x)
+ *   2 Evos Left: T2/T3 -11% (0.89x), T4 -25% (0.75x)
+ */
+export function getGoodNightRibbonBonus(sleepHours, speciesName) {
+  const hours = Math.max(0, Math.floor(Number(sleepHours) || 0));
+  const tier = getGoodNightRibbonTierFromHours(hours);
+  const remainingEvos = getRemainingEvolutions(speciesName);
+  const carryTable = [0, 1, 3, 6, 8];
+  const carryBonus = carryTable[tier] || 0;
+
+  let freqReduction = 0;
+  if (remainingEvos === 1) {
+    if (tier >= 4) freqReduction = 0.12;
+    else if (tier >= 2) freqReduction = 0.05;
+  } else if (remainingEvos === 2) {
+    if (tier >= 4) freqReduction = 0.25;
+    else if (tier >= 2) freqReduction = 0.11;
+  }
+
+  return {
+    hours,
+    tier,
+    remainingEvos,
+    carryBonus,
+    freqReduction,
+    freqMultiplier: 1 - freqReduction,
+    assetUrl: getGoodNightRibbonAsset(tier)
+  };
+}
+
+
+// ============================================================================
+// CANONICAL PRIOR EVOLUTIONS & MAIN SKILL ICON HELPERS (All 126 Species)
+// ============================================================================
+const MAX_PRIOR_EVOS_BY_SPECIES = {"abomasnow": 1, "absol": 0, "aggron": 2, "alolanninetales": 1, "altaria": 1, "amoonguss": 1, "ampharos": 2, "arbok": 1, "arcanine": 1, "banette": 1, "bewear": 1, "blastoise": 2, "blaziken": 2, "blissey": 2, "braviary": 1, "butterfree": 2, "cetitan": 1, "chansey": 1, "charizard": 2, "clefable": 2, "clodsire": 1, "comfey": 0, "cramorant": 0, "cresselia": 0, "crustle": 1, "darkrai": 0, "dedenne": 0, "delibird": 0, "ditto": 0, "dodrio": 1, "dragonite": 2, "drampa": 0, "drifblim": 1, "dugtrio": 1, "empoleon": 2, "entei": 0, "espeon": 1, "farfetch'd": 0, "feraligatr": 2, "flareon": 1, "flygon": 2, "gallade": 2, "gardevoir": 2, "gengar": 2, "glaceon": 1, "golduck": 1, "golem": 2, "gourgeist": 1, "hawlucha": 0, "heracross": 0, "honchkrow": 1, "houndoom": 1, "houndour": 0, "infernape": 2, "jolteon": 1, "kangaskhan": 0, "latias": 0, "latios": 0, "leafeon": 1, "lucario": 1, "luxray": 2, "magnezone": 2, "marowak": 1, "mawile": 0, "meganium": 2, "meowscarada": 2, "mew": 0, "mewtwo": 0, "mimikyu": 0, "minun": 0, "mismagius": 1, "mrmime": 1, "musharna": 1, "ninetales": 1, "noivern": 1, "onix": 0, "pawmot": 2, "persian": 1, "pinsir": 0, "plusle": 0, "primeape": 1, "quagsire": 1, "quaquaval": 2, "raichu": 2, "raikou": 0, "raticate": 1, "ribombee": 1, "sableye": 0, "salamence": 2, "sandslash": 1, "sceptile": 2, "shuckle": 0, "shuppet": 0, "skeledirge": 2, "slaking": 2, "slowbro": 1, "slowking": 1, "sphealholiday": 0, "spiritomb": 0, "steelix": 1, "sudowoodo": 1, "suicune": 0, "swalot": 1, "swampert": 2, "sylveon": 1, "tinkaton": 2, "togedemaru": 0, "togekiss": 2, "torterra": 2, "toxicroak": 1, "toxtricityamped": 1, "toxtricitylowkey": 1, "typhlosion": 2, "tyranitar": 2, "tyrantrum": 1, "umbreon": 1, "vaporeon": 1, "venusaur": 2, "victreebel": 2, "vikavolt": 2, "walrein": 2, "weavile": 1, "whimsicott": 1, "wigglytuff": 2, "wobbuffet": 1, "xatu": 1};
+
+export function getMaxPriorEvolutions(speciesName) {
+  if (!speciesName) return 0;
+  const clean = String(speciesName).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (Object.prototype.hasOwnProperty.call(MAX_PRIOR_EVOS_BY_SPECIES, clean)) {
+    return MAX_PRIOR_EVOS_BY_SPECIES[clean];
+  }
+  return 0;
+}
+
+export function getMainSkillIconPath(skillName) {
+  const s = String(skillName || '').toLowerCase();
+  if (s.includes('berry zone') || s.includes('psystrike')) return 'assets/icons/120px-Sleep_Skill_Berry_Zone.png';
+  if (s.includes('berry burst') || s.includes('disguise') || s.includes('draco meteor')) return 'assets/icons/120px-Sleep_Skill_Berry_Burst.png';
+  if (s.includes('charge energy') || s.includes('moonlight')) return 'assets/icons/120px-Sleep_Skill_Energizing_Cheer_S.png';
+  if (s.includes('energy for everyone') || s.includes('energizing cheer') || s.includes('heal pulse') || s.includes('lunar blessing') || s.includes('berry juice') || s.includes('nuzzle')) return 'assets/icons/120px-Sleep_Icon_Energy.png';
+  if (s.includes('stockpile')) return 'assets/icons/120px-Sleep_Skill_Stockpile.png';
+  if (s.includes('charge strength') || s.includes('bad dreams')) return 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png';
+  if (s.includes('cooking advance') || s.includes('mystical fire')) return 'assets/icons/120px-Sleep_Skill_Cooking_Advance_S.png';
+  if (s.includes('cooking assist') || s.includes('bulk up')) return 'assets/icons/120px-Sleep_Skill_Cooking_Assist_S.png';
+  if (s.includes('cooking power-up') || s.includes('minus')) return 'assets/icons/120px-Sleep_Skill_Cooking_Power-Up_S.png';
+  if (s.includes('tasty chance')) return 'assets/icons/120px-Sleep_Skill_Tasty_Chance_S.png';
+  if (s.includes('ingredient draw') || s.includes('super luck') || s.includes('hyper cutter')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Draw_S.png';
+  if (s.includes('ingredient magnet') || s.includes('plus') || s.includes('present')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png';
+  if (s.includes('extra helpful') || s.includes('helper boost')) return 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png';
+  if (s.includes('dream shard') || s.includes('aura sphere')) return 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png';
+  if (s.includes('skill copy') || s.includes('transform') || s.includes('mimic')) return 'assets/icons/120px-Sleep_Skill_Skill_Copy.png';
+  if (s.includes('metronome') || s.includes('versatile')) return 'assets/icons/120px-Sleep_Skill_Metronome.png';
+  return 'assets/skills/main_skill.png';
 }

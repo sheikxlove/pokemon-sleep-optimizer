@@ -24,22 +24,24 @@ import {
   TEAM_COLORS,
   getIsGoodCampActive,
   setIsGoodCampActive,
-  subscribeGlobalBuffs
-} from './state.js?v=113';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=113';
-import { getPokemonStats } from './pokemonData.js?v=113';
-import { BERRY_DATA } from './berryData.js?v=113';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=113';
+  subscribeGlobalBuffs,
+  getRecipeEffectivePower,
+  getRecipeLevel
+} from './state.js?v=126';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=126';
+import { getPokemonStats } from './pokemonData.js?v=126';
+import { BERRY_DATA } from './berryData.js?v=126';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=126';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=113';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=113';
-import { recipeSlugify, escapeHtml } from './ui.js?v=113';
-import { renderIcon } from './icons.js?v=113';
+} from './eventPlanner.js?v=126';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=126';
+import { recipeSlugify, escapeHtml } from './ui.js?v=126';
+import { renderIcon } from './icons.js?v=126';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -69,15 +71,15 @@ export const ALL_INGREDIENTS_LIST = [
 
 export const ISLAND_FILTER_PILLS = [
   { label: 'All', value: 'ALL' },
-  { label: `<img src="assets/Islands/Greengrass_Isle.png" style="width:13px;height:13px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:2px;" alt=""/> Greengrass`, value: 'Greengrass Isle' },
-  { label: 'Cyan (Water/Fairy/Flying)', value: 'Cyan Beach' },
-  { label: 'Taupe (Fire/Ground/Rock)', value: 'Taupe Hollow' },
-  { label: 'Snowdrop (Ice/Normal/Dark)', value: 'Snowdrop Tundra' },
-  { label: 'Lapis (Grass/Psychic/Fighting)', value: 'Lapis Lakeside' },
-  { label: 'OGPP (Electric/Ghost/Steel)', value: 'Old Gold Power Plant' },
-  { label: 'Amber (Bug/Dragon/Poison)', value: 'Amber Canyon' },
-  { label: 'Greengrass Expert', value: 'Greengrass Expert' },
-  { label: 'Cyan Expert (Water/Fairy/Flying)', value: 'Cyan Expert' }
+  { label: `<img src="assets/Islands/Greengrass_Isle.png" class="meal-island-pill-art" alt=""/> Greengrass`, value: 'Greengrass Isle' },
+  { label: `<img src="assets/Islands/Cyan_Beach.png" class="meal-island-pill-art" alt=""/> Cyan`, value: 'Cyan Beach' },
+  { label: `<img src="assets/Islands/Taupe_Hollow.png" class="meal-island-pill-art" alt=""/> Taupe`, value: 'Taupe Hollow' },
+  { label: `<img src="assets/Islands/Snowdrop_Tundra.png" class="meal-island-pill-art" alt=""/> Snowdrop`, value: 'Snowdrop Tundra' },
+  { label: `<img src="assets/Islands/Lapis_Lakeside.png" class="meal-island-pill-art" alt=""/> Lapis`, value: 'Lapis Lakeside' },
+  { label: `<img src="assets/Islands/Old_Gold_Power_Plant.png" class="meal-island-pill-art" alt=""/> OGPP`, value: 'Old Gold Power Plant' },
+  { label: `<img src="assets/Islands/Amber_Canyon.png" class="meal-island-pill-art" alt=""/> Amber`, value: 'Amber Canyon' },
+  { label: `<img src="assets/Islands/greengrassexpert.png" class="meal-island-pill-art" alt=""/> GG Expert`, value: 'Greengrass Expert' },
+  { label: `<img src="assets/Islands/Cyan Beach Expert.jpeg" class="meal-island-pill-art" alt=""/> Cyan Expert`, value: 'Cyan Expert' }
 ];
 
 export const TYPE_FILTER_PILLS = [
@@ -94,8 +96,8 @@ const ISLAND_ART_MAP = {
   'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
   'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
   'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
-  'Greengrass Expert': 'assets/Islands/Greengrass_Expert.png',
-  'Cyan Expert': 'assets/Islands/Cyan_Expert.png'
+  'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
 };
 
 // Active Local State for the Meal & Recipe Planner
@@ -210,7 +212,7 @@ export function getDishPower(recipe, areaBonus = null) {
   const areaMult = 1.0 + (Number(areaB) / 100.0);
   const globalDishMult = Number(ctx.globalEvt?.cooking?.dishStrengthMult) || 1.0;
   const mult = Math.max(plannerState.bonusDishMultiplier || 1.0, globalDishMult);
-  const power = recipe.maxPower || Math.round((recipe.baseStrength || recipe.basePower || 0) * 3.58);
+  const power = getRecipeEffectivePower(recipe);
   return Math.floor(power * areaMult * mult);
 }
 
@@ -983,25 +985,25 @@ export function renderMealRecipePlannerTab() {
         <span class="meal-bonus-title">Event &amp; Expert Bonuses:</span>
         <div class="meal-bonus-chips">
           <button type="button" id="bonus-extra-ing-btn" class="meal-bonus-pill ${plannerState.bonusExtraIng ? 'active' : ''}">
-            <img src="assets/ingredients/fancyapple.png" style="width:14px;height:14px;vertical-align:middle;margin-right:2px;" alt=""/> +1 Bonus Ing (Event/Expert)
+            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> +1 Bonus Ing (Event/Expert)
           </button>
           <button type="button" id="bonus-skill-rate-btn" class="meal-bonus-pill ${plannerState.bonusSkillRate ? 'active' : ''}">
-            1.5x Skill Rate
+            <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt=""/> 1.5x Skill Rate
           </button>
           <button type="button" id="bonus-skill-level-btn" class="meal-bonus-pill ${plannerState.bonusSkillLevel > 0 ? 'active' : ''}">
             ${plannerState.bonusSkillLevel > 0 ? `+${plannerState.bonusSkillLevel} Skill Lv.` : '+Skill Lv. (Off)'}
           </button>
           <button type="button" id="bonus-speed-btn" class="meal-bonus-pill ${plannerState.bonusSpeedBoost > 0 ? 'active' : ''}">
-            ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
+            <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt=""/> ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
           </button>
           <button type="button" id="bonus-dish-power-btn" class="meal-bonus-pill ${plannerState.bonusDishMultiplier > 1.0 ? 'active' : ''}">
-            1.5x Event Dish Power
+            <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt=""/> 1.5x Event Dish Power
           </button>
           <button type="button" id="bonus-good-camp-btn" class="meal-bonus-pill ${(plannerState.bonusGoodCamp || getIsGoodCampActive()) ? 'active' : ''}">
-            <img src="assets/good_camp_ticket.png" alt="Good Camp Ticket" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:4px;" /> Good Camp (+20% Speed / +50% Pot)
+            <img src="assets/good_camp_ticket.png" alt="Good Camp Ticket" style="width:22px; height:22px; object-fit:contain; vertical-align:middle;" /> Good Camp (+20% Speed / +50% Pot)
           </button>
           <button type="button" id="toggle-magnet-btn" class="meal-bonus-pill ${plannerState.countIngredientMagnet ? 'active' : ''}">
-            Count Ingredient Magnet S
+            <img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="ta-dock-icon" alt=""/> Count Ingredient Magnet S
           </button>
         </div>
       </div>
@@ -1018,12 +1020,12 @@ export function renderMealRecipePlannerTab() {
           `).join('')}
         </div>
 
-        <!-- Single Type Pills -->
+        <!-- Single Type Pills (Icon-Only Official Type Icons) -->
         <div class="meal-pill-row types-row">
           <span class="meal-pill-row-label">Types:</span>
           ${TYPE_FILTER_PILLS.map(t => `
-            <button type="button" class="meal-filter-pill type-pill ${plannerState.filterTypeOrIsland === t ? 'active' : ''}" data-filter-type="type" data-val="${t}">
-              ${t}
+            <button type="button" class="meal-filter-pill meal-type-icon-pill ${plannerState.filterTypeOrIsland === t ? 'active' : ''}" data-filter-type="type" data-val="${t}" title="${t} Type">
+              <img src="assets/icons/120px-${t}_icon_Sleep.png" class="meal-type-icon-img" alt="${t}" onerror="this.style.display='none'" />
             </button>
           `).join('')}
         </div>
@@ -1086,8 +1088,9 @@ export function renderMealRecipePlannerTab() {
           <span class="meal-stage-number">Active Dish</span>
           <h3 class="meal-stage-title">${activeRecipe.name} &bull; Team Solver Breakdown</h3>
         </div>
-        <div class="meal-stage-active-badge">
-          Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span>
+        <div class="meal-stage-active-badge" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>Lv. <strong>${getRecipeLevel(activeRecipe.name)}</strong> &bull; Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span></span>
+          <button type="button" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" style="padding:3px 8px; border-radius:6px; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; cursor:pointer;">Recipe Levels</button>
         </div>
       </div>
 
