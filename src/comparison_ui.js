@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=132';
+} from './comparison.js?v=133';
 
 import {
     globalData,
@@ -41,11 +41,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=132';
+} from './state.js?v=133';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=132';
-import { renderIcon } from './icons.js?v=132';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=132';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=133';
+import { renderIcon } from './icons.js?v=133';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=133';
+import {
+    createUnifiedPickerState,
+    filterRosterByUnifiedState,
+    renderUnifiedRosterFilterBar,
+    attachUnifiedRosterFilterListeners
+} from './rosterFilters.js?v=133';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +61,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=132';
+} from './eventPlanner.js?v=133';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -199,6 +205,19 @@ function loadSavedPickerFilter() {
 }
 
 let compPickerFilter = loadSavedPickerFilter();
+let compUnifiedFilterState = createUnifiedPickerState();
+
+function renderCompUnifiedFilterBar() {
+    const wrap = document.getElementById('comp-picker-unified-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = renderUnifiedRosterFilterBar('comp-picker-upf', compUnifiedFilterState);
+    attachUnifiedRosterFilterListeners(wrap, 'comp-picker-upf', compUnifiedFilterState, (reason) => {
+        if (reason !== 'search') {
+            renderCompUnifiedFilterBar();
+        }
+        renderCompPickerGrid();
+    });
+}
 
 function savePickerFilter() {
     try {
@@ -2254,6 +2273,7 @@ export function openCompPickerModal(slotIndex) {
     }
 
     // Restore and visually sync persistent filter state
+    renderCompUnifiedFilterBar();
     syncCompPickerFilterVisuals();
 
     if (modal) modal.style.display = 'flex';
@@ -2265,7 +2285,7 @@ function renderCompPickerGrid() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    const roster = globalData || [];
+    const roster = filterRosterByUnifiedState(globalData || [], compUnifiedFilterState);
     const defaultFavBerries = resolveDefaultIslandBerries(compState.island);
     const islandInfo = ISLAND_DB[compState.island] || { type: 'custom', defaultBerries: [] };
     const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
@@ -2309,53 +2329,9 @@ function renderCompPickerGrid() {
         };
     }).filter(Boolean);
 
-    const q = (compPickerFilter.query || '').toLowerCase().trim();
-    const filtered = items.filter(it => {
-        // 1. Specialty / Role Filter
-        if (compPickerFilter.role !== 'all' && it.ev.stats.specialty !== compPickerFilter.role) {
-            return false;
-        }
-
-        // 2. Clickable Ingredient Icon Filter (Slots A, B, or C)
-        if (compPickerFilter.ingredient) {
-            const hasIng = it.slotObj.ingA === compPickerFilter.ingredient ||
-                it.slotObj.ingB === compPickerFilter.ingredient ||
-                it.slotObj.ingC === compPickerFilter.ingredient;
-            if (!hasIng) return false;
-        }
-
-        // 3. Clickable Berry Icon Filter
-        if (compPickerFilter.berry) {
-            if (it.ev.stats.berry !== compPickerFilter.berry) return false;
-        }
-
-        // 3B. Clickable Type Icon Filter
-        if (compPickerFilter.type) {
-            if (!it.berryType || it.berryType.toLowerCase() !== compPickerFilter.type.toLowerCase()) return false;
-        }
-
-        // 3C. Quick Subskill Filter
-        if (compPickerFilter.subskill && compPickerFilter.subskill !== 'all') {
-            const subNames = (it.slotObj.subskills || []).map(s => (typeof s === 'string' ? s : (s?.name || '')).toLowerCase().trim());
-            if (!subNames.includes(compPickerFilter.subskill.toLowerCase())) return false;
-        }
-
-        // 4. Main Skill Effect Category Filter
-        if (compPickerFilter.skillCategory && compPickerFilter.skillCategory !== 'all') {
-            const skillName = (it.ev.stats.main_skill || '').toLowerCase().trim();
-            const validSkills = MAIN_SKILL_CATEGORY_MAP[compPickerFilter.skillCategory] || [];
-            const matchesSkill = validSkills.some(sk => skillName.includes(sk) || sk.includes(skillName));
-            if (!matchesSkill) return false;
-        }
-
-        // 5. Text Search Query
-        if (q) {
-            const hay = `${it.slotObj.nickname} ${it.slotObj.species} ${it.berryType} ${it.ev.stats.berry} ${it.slotObj.nature} ${it.slotObj.ingA} ${it.slotObj.ingB} ${it.slotObj.ingC} ${it.ev.stats.main_skill || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-        }
-
-        return true;
-    });
+    const filtered = items;
+    const countLbl = document.getElementById('comp-picker-count-label');
+    if (countLbl) countLbl.textContent = `${filtered.length} / ${(globalData || []).length} Pokémon`;
 
     filtered.sort((a, b) => {
         switch (compPickerFilter.sortKey) {

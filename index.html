@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=132" />
+  <link rel="stylesheet" href="styles.css?v=133" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=132"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=132"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=132"></script>
+  <script type="module" src="src/icons.js?v=133"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=133"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=133"></script>
 </head>
 
 <body>
@@ -1303,79 +1303,20 @@
           <button id="comp-picker-close-btn" class="modal-close-btn">&times;</button>
         </div>
 
-        <div style="padding: 10px 14px 4px 14px; display:flex; flex-direction:column; gap:6px;">
-          <!-- Top Row: Search + Sort + Reset Button -->
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="comp-picker-search" placeholder="Search nickname, species, nature, or ingredients..."
-              class="modal-search-input" style="flex:1; min-width:180px; margin-bottom:0;" />
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:0.72rem; font-weight:800; color:#64748b; text-transform:uppercase;">Sort:</span>
-              <div id="comp-picker-sort-pills" class="team-picker-pills-bar">
-                <button type="button" class="team-picker-pill active" data-sort="focus">Focus </button>
-                <button type="button" class="team-picker-pill" data-sort="totalStr">Total </button>
-                <button type="button" class="team-picker-pill" data-sort="berryStr">Berry </button>
-                <button type="button" class="team-picker-pill" data-sort="ingYield">Ing </button>
-                <button type="button" class="team-picker-pill" data-sort="skillProcs">Skill </button>
-              </div>
-              <button type="button" id="comp-picker-reset-btn" class="secondary-btn"
-                style="padding:4px 9px; font-size:0.74rem;" title="Reset all filters to default">Reset</button>
-            </div>
-          </div>
+        <!-- Unified Zero-Dropdown Icon-First Filter Bar (identical across all pickers) -->
+        <div id="comp-picker-unified-wrap"></div>
 
-          <!-- Filter Bar 1: Clickable Ingredient Icons -->
-          <div class="comp-modal-icon-filter-row">
-            <span class="comp-modal-icon-label"><img src="assets/ingredients/fancyapple.png"
-                style="width:14px;height:14px;vertical-align:middle;margin-right:2px;" alt="" /> Ingredients:</span>
-            <div id="comp-picker-ing-icons" class="comp-modal-icon-strip"></div>
-          </div>
-
-          <!-- Filter Bar 2: Clickable Berry Icons -->
-          <div class="comp-modal-icon-filter-row">
-            <span class="comp-modal-icon-label">Berries:</span>
-            <div id="comp-picker-berry-icons" class="comp-modal-icon-strip"></div>
-          </div>
-
-          <!-- Filter Bar 2B: Clickable Type Icons -->
-          <div class="comp-modal-icon-filter-row">
-            <span class="comp-modal-icon-label">Type:</span>
-            <div id="comp-picker-type-icons" class="comp-modal-icon-strip"></div>
-          </div>
-
-          <!-- Filter Bar 3: Specialty, Quick Subskills & Common Main Skill Effect Pills -->
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="comp-modal-icon-label">Specialty:</span>
-              <div id="comp-picker-role-pills" class="team-picker-pills-bar">
-                <button type="button" class="team-picker-pill active" data-role="all">All</button>
-                <button type="button" class="team-picker-pill" data-role="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries</button>
-                <button type="button" class="team-picker-pill" data-role="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
-                <button type="button" class="team-picker-pill" data-role="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills</button>
-                <button type="button" class="team-picker-pill" data-role="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /> All</button>
-              </div>
-            </div>
-
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="comp-modal-icon-label">Subskill:</span>
-              <div id="comp-picker-sub-pills" class="team-picker-pills-bar">
-                <button type="button" class="team-picker-pill active" data-sub="all">Any</button>
-                <button type="button" class="team-picker-pill" data-sub="Berry Finding S" title="Berry Finding S">BFS</button>
-                <button type="button" class="team-picker-pill" data-sub="Helping Bonus" title="Helping Bonus">HB</button>
-                <button type="button" class="team-picker-pill" data-sub="Helping Speed M" title="Helping Speed M">HSM</button>
-                <button type="button" class="team-picker-pill" data-sub="Ingredient Finder M" title="Ingredient Finder M">IFM</button>
-                <button type="button" class="team-picker-pill" data-sub="Skill Trigger M" title="Skill Trigger M">STM</button>
-              </div>
-            </div>
-
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="comp-modal-icon-label">Skill Effect:</span>
-              <div id="comp-picker-skill-pills" class="team-picker-pills-bar">
-                <button type="button" class="team-picker-pill active" data-skill="all">All</button>
-                <button type="button" class="team-picker-pill" data-skill="healer"><img src="assets/icons/120px-Sleep_Skill_Energy_for_Everyone_S.png" class="ta-dock-icon" alt="" /> Healers</button>
-                <button type="button" class="team-picker-pill" data-skill="berryBurst"><img src="assets/icons/120px-Sleep_Skill_Berry_Burst.png" class="ta-dock-icon" alt="" /> Burst</button>
-                <button type="button" class="team-picker-pill" data-skill="chargeStr"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Strength</button>
-                <button type="button" class="team-picker-pill" data-skill="potCooking"><img src="assets/icons/120px-Sleep_Skill_Cooking_Power-Up_S.png" class="ta-dock-icon" alt="" /> Pot</button>
-                <button type="button" class="team-picker-pill" data-skill="ingMagnet"><img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="ta-dock-icon" alt="" /> Magnet</button>
-              </div>
+        <!-- Compact Sort Bar -->
+        <div style="padding: 6px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #e2e8f0; background:#ffffff;">
+          <span id="comp-picker-count-label" class="picker-count-label" style="font-size:0.78rem; font-weight:700; color:#475569;">0 Pok&eacute;mon</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:0.72rem; font-weight:800; color:#64748b; text-transform:uppercase;">Sort:</span>
+            <div id="comp-picker-sort-pills" class="team-picker-pills-bar">
+              <button type="button" class="team-picker-pill active" data-sort="focus">Focus</button>
+              <button type="button" class="team-picker-pill" data-sort="totalStr">Total</button>
+              <button type="button" class="team-picker-pill" data-sort="berryStr">Berry</button>
+              <button type="button" class="team-picker-pill" data-sort="ingYield">Ing</button>
+              <button type="button" class="team-picker-pill" data-sort="skillProcs">Skill</button>
             </div>
           </div>
         </div>
@@ -2486,9 +2427,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=132"></script>
-  <script src="candies.js?v=132"></script>
-  <script type="module" src="src/main.js?v=132"></script>
+  <script src="recipes.js?v=133"></script>
+  <script src="candies.js?v=133"></script>
+  <script type="module" src="src/main.js?v=133"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

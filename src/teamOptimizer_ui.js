@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=132';
+} from './teamOptimizer.js?v=133';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=132';
+} from './weeklyOptimizer.js?v=133';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=132';
+} from './intraDayOptimizer.js?v=133';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=132';
+} from './excelParser.js?v=133';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=132';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=132';
-import { renderIcon } from './icons.js?v=132';
-import { escapeHtml, recipeSlugify } from './ui.js?v=132';
+} from './state.js?v=133';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
+import { renderIcon } from './icons.js?v=133';
+import { escapeHtml, recipeSlugify } from './ui.js?v=133';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=132';
-import { simulateTeam } from './teamAnalysis.js?v=132';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=132';
+} from './teamAnalysis_ui.js?v=133';
+import { simulateTeam } from './teamAnalysis.js?v=133';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=133';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=132';
+} from './rosterFilters.js?v=133';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=132';
+} from './eventPlanner.js?v=133';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -645,40 +645,24 @@ export function renderTeamOptimizer() {
 
   container.innerHTML = `
     <div class="team-opt-card">
-      <!-- COMPACT MODE SWITCHER BAR (No bulky intro clutter) -->
-      <div class="opt-compact-topbar">
-        <div class="opt-mode-switcher" role="tablist" aria-label="Optimizer Mode">
-          <button type="button" class="opt-mode-tab ${!isWeeklyMode && !isIntraDayMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode && !isIntraDayMode}">
-            ${renderIcon('users', { size: 15 })} Static 5-Mon
-          </button>
-          <button type="button" class="opt-mode-tab ${isIntraDayMode ? 'active' : ''}" id="opt-switch-intraday" role="tab" aria-selected="${isIntraDayMode}">
-            ${renderIcon('repeat', { size: 15 })} Intra-Day Switch
-          </button>
-          <button type="button" class="opt-mode-tab ${isWeeklyMode ? 'active' : ''}" id="opt-switch-weekly" role="tab" aria-selected="${isWeeklyMode}">
-            ${renderIcon('calendar', { size: 15 })} Weekly 7-Day
-          </button>
-        </div>
-        <div class="opt-topbar-pills">
-          <button type="button" class="opt-pill opt-pin-action-btn ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn">
-            ${renderIcon('pin', { size: 13 })} ${isWeeklyMode ? 'Pin All Week' : 'Pin Pok&eacute;mon'} (${optState.pinnedMonIds.length}/4)
-          </button>
-          <button type="button" class="opt-pill opt-exclude-action-btn ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn">
-            ${renderIcon('ban', { size: 13 })} Exclude (${optState.excludedMonIds.length})
-          </button>
-          ${(optState.pinnedMonIds.length > 0 || optState.excludedMonIds.length > 0 || (isWeeklyMode && totalDayPins > 0)) ? `
-            <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:5px 10px; font-size:0.74rem;">
-              Clear All
-            </button>
-          ` : ''}
-        </div>
-      </div>
-
-      <!-- CONTROLS BAR -->
-      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 14px;">
-        <!-- ROW 1: Benchmark + Global & Energy Toggles -->
+      <!-- UNIFIED COMPACT CONTROLS BAR -->
+      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 12px;">
+        <!-- ROW 1: Mode Switcher + Benchmark + Global & Energy Toggles -->
         <div class="dashboard-ctrl-row-1">
+          <div class="opt-mode-switcher" role="tablist" aria-label="Optimizer Mode">
+            <button type="button" class="opt-mode-tab ${!isWeeklyMode && !isIntraDayMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode && !isIntraDayMode}">
+              ${renderIcon('users', { size: 14 })} Static 5-Mon
+            </button>
+            <button type="button" class="opt-mode-tab ${isIntraDayMode ? 'active' : ''}" id="opt-switch-intraday" role="tab" aria-selected="${isIntraDayMode}">
+              ${renderIcon('repeat', { size: 14 })} Intra-Day Switch
+            </button>
+            <button type="button" class="opt-mode-tab ${isWeeklyMode ? 'active' : ''}" id="opt-switch-weekly" role="tab" aria-selected="${isWeeklyMode}">
+              ${renderIcon('calendar', { size: 14 })} Weekly 7-Day
+            </button>
+          </div>
+
           <div class="ctrl-subgroup benchmark-subgroup">
-            <span class="ctrl-row-label">Level Benchmark:</span>
+            <span class="ctrl-row-label">Benchmark:</span>
             <div id="opt-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
               ${(() => {
                 const curB = getBenchmarkLevel();
@@ -789,6 +773,22 @@ export function renderTeamOptimizer() {
                 </button>
               </div>
             </div>
+          </div>
+
+          <div class="ctrl-subgroup" style="gap:6px; margin-left:auto;">
+            <button type="button" class="opt-pill opt-pin-action-btn ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+              ${isWeeklyMode ? 'Pin All Week' : 'Pin Pok&eacute;mon'} (${optState.pinnedMonIds.length}/4)
+            </button>
+            <button type="button" class="opt-pill opt-exclude-action-btn ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+              Exclude (${optState.excludedMonIds.length})
+            </button>
+            ${(optState.pinnedMonIds.length > 0 || optState.excludedMonIds.length > 0 || (isWeeklyMode && totalDayPins > 0)) ? `
+              <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:5px 10px; font-size:0.74rem;">
+                Clear All
+              </button>
+            ` : ''}
           </div>
         </div>
 

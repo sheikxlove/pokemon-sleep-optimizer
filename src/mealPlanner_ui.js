@@ -27,28 +27,28 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=132';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=132';
-import { getPokemonStats } from './pokemonData.js?v=132';
-import { BERRY_DATA } from './berryData.js?v=132';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=132';
+} from './state.js?v=133';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=133';
+import { getPokemonStats } from './pokemonData.js?v=133';
+import { BERRY_DATA } from './berryData.js?v=133';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=133';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=132';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=132';
-import { recipeSlugify, escapeHtml } from './ui.js?v=132';
-import { renderIcon } from './icons.js?v=132';
+} from './eventPlanner.js?v=133';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=133';
+import { recipeSlugify, escapeHtml } from './ui.js?v=133';
+import { renderIcon } from './icons.js?v=133';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=132';
+} from './rosterFilters.js?v=133';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -566,10 +566,38 @@ export function solveMealTeam({
     };
   }
 
-  // Evaluate candidate teams of size minSize to 5
-  const nonPinnedCandidates = candidatePool.filter(m => !pinnedMons.includes(m));
+  // Evaluate candidate teams of size minSize to 5 (cap pool to top 10 highest-impact specialists for instant <40ms filter switching)
+  const onFilterSet = new Set(onFilterRoster);
+  const nonPinnedCandidates = candidatePool.filter(m => !pinnedMons.includes(m)).slice(0, 10);
   const maxTeamSlots = 5;
   const neededSlots = Math.max(0, maxTeamSlots - pinnedMons.length);
+  const targetIngKeys = Object.keys(targetIngs);
+  const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
+  const windowRatio = windowHours / 24;
+
+  // Precompute per-candidate metadata ONCE (zero JSON.parse or cache-key building inside combo loop!)
+  const candMeta = new Map();
+  const allPoolMons = [...pinnedMons, ...nonPinnedCandidates];
+  for (let i = 0; i < allPoolMons.length; i++) {
+    const m = allPoolMons[i];
+    if (candMeta.has(m)) continue;
+    let subs = [];
+    try { subs = typeof m.Subskills === 'string' ? JSON.parse(m.Subskills) : (m.Subskills || []); } catch (e) {}
+    const lvl = getEffectiveMonLevel(m);
+    const hasHB = subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl));
+    candMeta.set(m, {
+      sFlag: getSpecialFlag(m.Pokemon || m.name || m.species),
+      hasHB,
+      isOff: !onFilterSet.has(m),
+      yieldsByHB: [null, null, null, null, null]
+    });
+  }
+  const getCachedCandYield = (m, extHB) => {
+    const meta = candMeta.get(m);
+    const idx = Math.max(0, Math.min(4, extHB));
+    if (!meta.yieldsByHB[idx]) meta.yieldsByHB[idx] = getMonDailyIngredients(m, idx);
+    return meta.yieldsByHB[idx];
+  };
 
   let bestTeam = null;
   let bestScore = -Infinity;
@@ -607,75 +635,67 @@ export function solveMealTeam({
 
     const combos = getCombinations(nonPinnedCandidates, extraCount);
 
-    for (const combo of combos) {
-      const fullTeam = [...pinnedMons, ...combo];
-      if (fullTeam.length === 0) continue;
+    for (let ci = 0; ci < combos.length; ci++) {
+      const combo = combos[ci];
+      const fullTeam = pinnedMons.length > 0 ? [...pinnedMons, ...combo] : combo;
+      const tLen = fullTeam.length;
+      if (tLen === 0) continue;
 
       // Enforce 1-Special-Pokemon-per-team rule (with Latios + Latias Eon Duo exception)
-      const sFlags = fullTeam.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
-      if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, sFlags[2] || 0, sFlags[3] || 0, sFlags[4] || 0)) {
-        continue;
+      const f0 = tLen > 0 ? candMeta.get(fullTeam[0]).sFlag : 0;
+      const f1 = tLen > 1 ? candMeta.get(fullTeam[1]).sFlag : 0;
+      const f2 = tLen > 2 ? candMeta.get(fullTeam[2]).sFlag : 0;
+      const f3 = tLen > 3 ? candMeta.get(fullTeam[3]).sFlag : 0;
+      const f4 = tLen > 4 ? candMeta.get(fullTeam[4]).sFlag : 0;
+      if (!isLegalSpecialTeam(f0, f1, f2, f3, f4)) continue;
+
+      // Count total Helping Bonus on this fullTeam using precomputed hasHB
+      let countHB = 0;
+      for (let i = 0; i < tLen; i++) {
+        if (candMeta.get(fullTeam[i]).hasHB) countHB++;
       }
 
-      // Count total Helping Bonus on this fullTeam using active benchmark level
-      let countHB = 0;
-      fullTeam.forEach(m => {
-        let subs = [];
-        try { subs = typeof m.Subskills === 'string' ? JSON.parse(m.Subskills) : (m.Subskills || []); } catch(e){}
-        const lvl = getEffectiveMonLevel(m);
-        if (subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl))) {
-          countHB++;
-        }
-      });
-
       const dailyProduced = {};
-      Object.keys(targetIngs).forEach(ing => dailyProduced[ing] = 0);
+      for (let k = 0; k < targetIngKeys.length; k++) dailyProduced[targetIngKeys[k]] = 0;
 
       let offFilterCount = 0;
       let teamMagnetSurplus = 0;
       let teamPotExpansion = 0;
-      fullTeam.forEach(mon => {
-        let subs = [];
-        try { subs = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []); } catch(e){}
-        const lvl = getEffectiveMonLevel(mon);
-        const hasOwnHB = subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl));
-        const extHB = countHB - (hasOwnHB ? 1 : 0);
-        const yields = getMonDailyIngredients(mon, extHB);
-        Object.keys(targetIngs).forEach(ing => {
+      for (let i = 0; i < tLen; i++) {
+        const mon = fullTeam[i];
+        const meta = candMeta.get(mon);
+        const extHB = countHB - (meta.hasHB ? 1 : 0);
+        const yields = getCachedCandYield(mon, extHB);
+        for (let k = 0; k < targetIngKeys.length; k++) {
+          const ing = targetIngKeys[k];
           dailyProduced[ing] += (yields[ing] || 0);
-        });
+        }
         if (yields._magnetYield) teamMagnetSurplus += yields._magnetYield;
         if (yields._potExpansion) teamPotExpansion += yields._potExpansion;
-        if (!onFilterRoster.includes(mon)) {
-          offFilterCount++;
-        }
-      });
+        if (meta.isOff) offFilterCount++;
+      }
 
       // Pure ingredient deficit and farming time (never distorted by pot deficit)
       let totalDeficit = 0;
       let maxHours = 0;
       const deficitDetails = {};
-      const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
 
-      Object.keys(targetIngs).forEach(ing => {
+      for (let k = 0; k < targetIngKeys.length; k++) {
+        const ing = targetIngKeys[k];
         const req = targetIngs[ing];
-        const windowProduced = dailyProduced[ing] * (windowHours / 24);
-
-        const def = Math.max(0, req - windowProduced);
-        deficitDetails[ing] = {
-          req,
-          produced: windowProduced,
-          deficit: def
-        };
+        const prodDaily = dailyProduced[ing];
+        const windowProduced = prodDaily * windowRatio;
+        const def = req > windowProduced ? (req - windowProduced) : 0;
+        deficitDetails[ing] = { req, produced: windowProduced, deficit: def };
         totalDeficit += def;
 
-        if (dailyProduced[ing] <= 0) {
+        if (prodDaily <= 0) {
           maxHours = Infinity;
         } else {
-          const hoursNeeded = (req / (dailyProduced[ing] / 24));
+          const hoursNeeded = (req / (prodDaily / 24));
           if (hoursNeeded > maxHours) maxHours = hoursNeeded;
         }
-      });
+      }
 
       // Track pot expansion requirement separately as informational metadata
       const totalPotNeeded = potNeededPerCook * batchMultiplier;
@@ -1675,12 +1695,11 @@ function bindEvents(container, currentRoster) {
     });
   }
 
-  // Island & Type Filter Pills
+  // Island & Type Filter Pills (keep cachedMonYields warm; solverSig auto-refreshes team combos)
   container.querySelectorAll('.meal-filter-pill[data-filter-type="island"], .meal-filter-pill[data-filter-type="type"]').forEach(pill => {
     pill.addEventListener('click', (e) => {
       const val = e.currentTarget.dataset.val;
       plannerState.filterTypeOrIsland = (plannerState.filterTypeOrIsland === val && val !== 'ALL') ? 'ALL' : val;
-      invalidateYieldCache();
       renderMealRecipePlannerTab();
     });
   });

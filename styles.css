@@ -22880,3 +22880,40 @@ padding: 1px 5px;
   justify-content: space-between;
   margin-bottom: 6px;
 }
+
+/* v133: Compact 2-Column Team Analysis Swap Grid & Tighter Auto Team Config Bar */
+#team-picker-grid.team-picker-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  align-content: start !important;
+  padding: 10px 14px !important;
+}
+
+@media (max-width: 720px) {
+  #team-picker-grid.team-picker-list {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+#team-picker-grid .team-picker-row {
+  padding: 8px 10px !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+
+.team-opt-ctrl-bar {
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+
+.team-opt-ctrl-bar .dashboard-ctrl-row-1,
+.team-opt-ctrl-bar .dashboard-ctrl-row-2 {
+  gap: 8px 12px !important;
+}
+
+.opt-strategy-row {
+  margin-top: 2px !important;
+  padding: 6px 10px !important;
+  gap: 10px !important;
+}

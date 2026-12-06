@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=132';
-import { getPokemonStats } from './pokemonData.js?v=132';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=133';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -322,6 +322,13 @@ function escapeUnifiedHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+const UNIFIED_INGREDIENTS_LIST = [
+  'Fancy Apple', 'Moomoo Milk', 'Greengrass Soybeans', 'Honey', 'Bean Sausage',
+  'Warming Ginger', 'Snoozy Tomato', 'Fancy Egg', 'Pure Oil', 'Soft Potato',
+  'Fiery Herb', 'Greengrass Corn', 'Soothing Cacao', 'Tasty Mushroom', 'Large Leek',
+  'Plump Pumpkin', 'Rousing Coffee', 'Glossy Avocado', 'Snackable Nuts', 'Slowpoke Tail'
+];
+
 export function createUnifiedPickerState() {
   return {
     search: '',
@@ -329,7 +336,9 @@ export function createUnifiedPickerState() {
     type: 'ALL',
     sleepType: 'ALL',
     subskill: 'ALL',
-    ingredient: 'ALL'
+    ingredient: 'ALL',
+    skill: 'ALL',
+    activeDrawer: null // 'ingredients' | 'skills' | null
   };
 }
 
@@ -340,12 +349,16 @@ export function filterRosterByUnifiedState(roster, state) {
     if (!mon) return false;
     const species = (getVal(mon, 'Pokemon') || mon.Pokemon || '').toString();
     const nick = (getVal(mon, 'Nickname') || mon.Nickname || species).toString();
+    const nature = (getVal(mon, 'Nature') || mon.Nature || '').toString();
     const stats = getPokemonStats(species);
+    let monSkill = getVal(mon, 'Main Skill') || stats?.main_skill || '';
+    if (typeof monSkill === 'object') monSkill = monSkill.name || '';
     if (q) {
       const ingA = (getVal(mon, 'Ingredient A') || '').toLowerCase();
       const ingB = (getVal(mon, 'Ingredient B') || '').toLowerCase();
       const ingC = (getVal(mon, 'Ingredient C') || '').toLowerCase();
-      const hay = `${nick} ${species} ${ingA} ${ingB} ${ingC}`.toLowerCase();
+      const subNames = parseMonSubskillNames(mon).join(' ');
+      const hay = `${nick} ${species} ${nature} ${monSkill} ${ingA} ${ingB} ${ingC} ${subNames}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (state?.specialty && state.specialty !== 'ALL') {
@@ -369,13 +382,16 @@ export function filterRosterByUnifiedState(roster, state) {
       const c = getVal(mon, 'Ingredient C') || '';
       if (a !== state.ingredient && b !== state.ingredient && c !== state.ingredient) return false;
     }
+    if (state?.skill && state.skill !== 'ALL') {
+      if (!isSkillMatch(state.skill, String(monSkill))) return false;
+    }
     return true;
   });
 }
 
 export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
   const st = state || createUnifiedPickerState();
-  const hasActive = st.search || st.specialty !== 'ALL' || st.type !== 'ALL' || st.sleepType !== 'ALL' || st.subskill !== 'ALL' || st.ingredient !== 'ALL';
+  const hasActive = st.search || st.specialty !== 'ALL' || st.type !== 'ALL' || st.sleepType !== 'ALL' || st.subskill !== 'ALL' || st.ingredient !== 'ALL' || (st.skill && st.skill !== 'ALL');
   const specBtns = [
     { val: 'ALL', label: 'All', icon: '' },
     { val: 'Berries', label: 'Berries', icon: 'assets/icons/Sleep_Berry_Icon_S.png' },
@@ -383,10 +399,56 @@ export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
     { val: 'Skills', label: 'Skills', icon: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png' },
     { val: 'All', label: 'All Spec', icon: 'assets/icons/120px-Sleep_Skill_Metronome.png' }
   ];
+
+  let drawerHtml = '';
+  if (st.activeDrawer === 'ingredients') {
+    drawerHtml = `
+      <div class="upf-inline-drawer">
+        <div class="upf-drawer-head">
+          <span class="picker-popover-title">Ingredients</span>
+          <div class="picker-popover-actions">
+            ${st.ingredient !== 'ALL' ? `<button type="button" class="picker-popover-clear-btn" data-upf-ing="ALL">Clear</button>` : ''}
+            <button type="button" class="picker-popover-close-btn" data-upf-drawer="CLOSE" title="Close">&times;</button>
+          </div>
+        </div>
+        <div class="picker-filter-icon-grid">
+          ${UNIFIED_INGREDIENTS_LIST.map(ing => `
+            <button type="button" class="picker-icon-filter-btn ${st.ingredient === ing ? 'active' : ''}" data-upf-ing="${escapeUnifiedHtml(ing)}" title="${escapeUnifiedHtml(ing)}">
+              <img src="assets/ingredients/${slugify(ing)}.png" alt="${escapeUnifiedHtml(ing)}" draggable="false" />
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (st.activeDrawer === 'skills') {
+    drawerHtml = `
+      <div class="upf-inline-drawer">
+        <div class="upf-drawer-head">
+          <span class="picker-popover-title">Main Skills</span>
+          <div class="picker-popover-actions">
+            ${st.skill && st.skill !== 'ALL' ? `<button type="button" class="picker-popover-clear-btn" data-upf-skill="ALL">Clear</button>` : ''}
+            <button type="button" class="picker-popover-close-btn" data-upf-drawer="CLOSE" title="Close">&times;</button>
+          </div>
+        </div>
+        ${SKILL_FILTER_CATEGORIES.map(cat => `
+          <div class="picker-filter-subcat">
+            <div class="picker-filter-sublabel">${cat.category}</div>
+            <div class="picker-filter-chip-row">
+              ${cat.skills.map(sk => {
+                const icon = getMainSkillIconPath(sk);
+                return `<button type="button" class="picker-text-filter-chip skill ${st.skill === sk ? 'active' : ''}" data-upf-skill="${escapeUnifiedHtml(sk)}" style="display:inline-flex;align-items:center;gap:4px;">${icon ? `<img src="${icon}" style="width:15px;height:15px;object-fit:contain;" alt="" onerror="this.style.display='none'" />` : ''}${escapeUnifiedHtml(sk)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   return `
     <div class="unified-picker-filters" data-upf-prefix="${prefix}">
       <div class="upf-row-top">
-        <input type="search" id="${prefix}-search" class="modal-search-input upf-search-input" value="${escapeUnifiedHtml(st.search || '')}" placeholder="Search Pok&eacute;mon, nickname, or ingredient..." autocomplete="off" />
+        <input type="search" id="${prefix}-search" class="modal-search-input upf-search-input" value="${escapeUnifiedHtml(st.search || '')}" placeholder="Search Pok&eacute;mon, nickname, nature, BFS, skill, or ingredient..." autocomplete="off" />
         <div class="toggle-group mini-toggles upf-spec-group">
           ${specBtns.map(b => `
             <button type="button" class="toggle-btn ${st.specialty === b.val ? 'active' : ''}" data-upf-spec="${b.val}">
@@ -410,6 +472,23 @@ export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
           </button>
         `).join('')}
       </div>
+      <div class="upf-extra-row">
+        <button type="button" class="upf-drawer-toggle-btn ${st.activeDrawer === 'ingredients' || st.ingredient !== 'ALL' ? 'active' : ''}" data-upf-drawer="ingredients">
+          <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
+          <span>${st.ingredient !== 'ALL' ? escapeUnifiedHtml(st.ingredient) : 'Ingredients'}</span>
+        </button>
+        <button type="button" class="upf-drawer-toggle-btn ${st.activeDrawer === 'skills' || (st.skill && st.skill !== 'ALL') ? 'active' : ''}" data-upf-drawer="skills">
+          <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />
+          <span>${st.skill && st.skill !== 'ALL' ? escapeUnifiedHtml(st.skill) : 'Main Skills'}</span>
+        </button>
+        <div class="toggle-group mini-toggles">
+          ${SLEEP_TYPES_LIST.map(slp => `
+            <button type="button" class="toggle-btn ${st.sleepType === slp ? 'active' : ''}" data-upf-sleep="${slp}">${slp}</button>
+          `).join('')}
+        </div>
+        ${options.extraRightHtml || ''}
+      </div>
+      ${drawerHtml}
     </div>
   `;
 }
@@ -441,6 +520,34 @@ export function attachUnifiedRosterFilterListeners(root, prefix, state, onChange
       if (typeof onChange === 'function') onChange('filter');
     });
   });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-sleep]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfSleep || 'ALL';
+      state.sleepType = (state.sleepType === val) ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-drawer]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset.upfDrawer;
+      state.activeDrawer = (d === 'CLOSE' || state.activeDrawer === d) ? null : d;
+      if (typeof onChange === 'function') onChange('drawer');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-ing]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfIng || 'ALL';
+      state.ingredient = (state.ingredient === val && val !== 'ALL') ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-skill]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfSkill || 'ALL';
+      state.skill = (state.skill === val && val !== 'ALL') ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
   const clearBtn = root.querySelector(`[data-upf-prefix="${prefix}"] [data-upf-clear]`);
   if (clearBtn) {
     clearBtn.addEventListener('click', () => {
@@ -450,6 +557,8 @@ export function attachUnifiedRosterFilterListeners(root, prefix, state, onChange
       state.sleepType = 'ALL';
       state.subskill = 'ALL';
       state.ingredient = 'ALL';
+      state.skill = 'ALL';
+      state.activeDrawer = null;
       if (typeof onChange === 'function') onChange('reset');
     });
   }
