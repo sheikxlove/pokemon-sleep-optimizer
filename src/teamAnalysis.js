@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=129';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=129';
-import { getBerryStrength } from './berryData.js?v=129';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=129';
-import { renderIcon } from './icons.js?v=129';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=129';
+} from './calculator.js?v=130';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=130';
+import { getBerryStrength } from './berryData.js?v=130';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=130';
+import { renderIcon } from './icons.js?v=130';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=130';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=129';
+} from './eventPlanner.js?v=130';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -502,6 +502,7 @@ export function simulateTeam(teamSlots, options = {}) {
   let darkraiNonDarkDrain = 0;
   const slotSelfEnergy = [0, 0, 0, 0, 0];
   const slotSelfMorningBank = [0, 0, 0, 0, 0];
+  const pass1TeamEnergyPerProc = [0, 0, 0, 0, 0];
 
   memberConfigs.forEach((cfg, idx) => {
     if (!cfg) return;
@@ -591,11 +592,14 @@ export function simulateTeam(teamSlots, options = {}) {
         darkraiDebuff += (procs * drainAmt * (nonDarkCount / 5));
       } else {
         totalTeamEnergyInjected += (procs * energyVal);
+        pass1TeamEnergyPerProc[idx] = energyVal;
       }
     } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
       totalTeamEnergyInjected += (procs * energyVal * (2 / 5));
+      pass1TeamEnergyPerProc[idx] = energyVal * (2 / 5);
     } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) {
       totalTeamEnergyInjected += (procs * energyVal * 0.20);
+      pass1TeamEnergyPerProc[idx] = energyVal * 0.20;
     } else if (energyComp.target === 'self' || cleanName.includes('Charge Energy')) {
       slotSelfEnergy[idx] += (procs * energyVal);
       if (morningTriggerBank) {
@@ -606,6 +610,41 @@ export function simulateTeam(teamSlots, options = {}) {
         const moonAllyTbl = [0, 6.3, 7.7, 10.1, 13, 17.2, 22.8];
         const allyHeal = (moonAllyTbl[Math.min(6, Math.max(1, effSkillLvl))] || 22.8) * energyEffMult;
         totalTeamEnergyInjected += (procs * allyHeal * 0.45 * 0.20);
+      }
+    }
+  });
+
+  // Pass 1B: Mimic/Transform (Skill Copy) copying teammate Energy skills (E4E, Heal Pulse, Nuzzle, Cheer, Minus)
+  memberConfigs.forEach((cfg, idx) => {
+    if (!cfg) return;
+    const { cleanName } = resolveSkillMetadata(cfg.mainSkill || cfg.stats.main_skill, cfg.stats.skill_variant);
+    if (!cleanName || !(cleanName.includes('Transform') || cleanName.includes('Mimic') || cleanName.includes('Skill Copy'))) return;
+    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species);
+    let skillSubMult = 1.0;
+    let speedSubReduction = 0;
+    cfg.subskills.forEach(sk => {
+      const l = (sk.name || '').toLowerCase().trim();
+      if (l === 'skill trigger m') skillSubMult += 0.36;
+      if (l === 'skill trigger s') skillSubMult += 0.18;
+      if (l === 'helping speed m') speedSubReduction += 0.14;
+      if (l === 'helping speed s') speedSubReduction += 0.07;
+    });
+    const totalSpeedRed = Math.min(0.35, speedSubReduction + (totalHelpingBonusCount * 0.05));
+    const natSpeed = NATURE_FREQ_MULT[cfg.nature] ?? 1.0;
+    const natSkill = NATURE_SKILL_MULT[cfg.nature] ?? 1.0;
+    const baseFreq = (cfg.stats.base_freq_s || 3000) * (1 - (cfg.level - 1) * 0.002) * natSpeed * (1 - totalSpeedRed);
+    const sRate = Math.min(0.95, (cfg.stats.base_skill_rate || 0.03) * skillSubMult * natSkill * (monEvent.skillTriggerMult || 1.0));
+    const estProcs = ((86400 / Math.max(60, baseFreq)) * 2.0) * sRate;
+    const activeOthers = memberConfigs.filter((m, oIdx) => m && oIdx !== idx).length;
+    if (activeOthers > 0 && estProcs > 0) {
+      let allyEnergySum = 0;
+      memberConfigs.forEach((other, oIdx) => {
+        if (other && oIdx !== idx && pass1TeamEnergyPerProc[oIdx] > 0) {
+          allyEnergySum += pass1TeamEnergyPerProc[oIdx];
+        }
+      });
+      if (allyEnergySum > 0) {
+        totalTeamEnergyInjected += (estProcs / activeOthers) * allyEnergySum;
       }
     }
   });
@@ -1540,6 +1579,7 @@ export function simulateTeam(teamSlots, options = {}) {
       let copyTastyDaily = 0;
       let copyShardsDaily = 0;
       let copyIngDaily = 0;
+      let copyTeamEnergyDaily = 0;
       let otherActiveCount = 0;
       const otherList = activeMembersBase.filter((other, oIdx) => oIdx !== idx && other);
       otherActiveCount = otherList.length;
@@ -1556,6 +1596,32 @@ export function simulateTeam(teamSlots, options = {}) {
             return;
           }
           const clampedCopyLvl = Math.min(other.maxSkillLvl || 6, finalSkillLvl);
+          // Check if copied teammate skill restores team/ally energy (E4E, Lunar Blessing, Berry Juice, Heal Pulse, Cheer, Nuzzle, Minus)
+          const oEnComp = (other.skillData?.components || []).find(c => c.metric_type === 'energy' && !c.component_name.includes('Weighting'));
+          if (oEnComp && !oSkillClean.includes('Bad Dreams') && !oSkillClean.includes('Charge Energy') && (!(oSkillClean.includes('Minus')) || hasPlusMinusSynergy)) {
+            const cheerTbl = [0, 12, 15, 20, 25, 33, 44];
+            const nuzzleTbl = [0, 9, 12, 16, 20, 27, 35];
+            const hpTbl = [0, 6, 8, 10, 13, 17, 22];
+            const minusTbl = [0, 8, 10, 13, 17, 23, 30, 35];
+            const isTeamE = oEnComp.target === 'team' || oEnComp.target === 'all' || oSkillClean.includes('Energy for Everyone') || oSkillClean.includes('Lunar Blessing') || oSkillClean.includes('Berry Juice');
+            const isHpE = oSkillClean.includes('Heal Pulse');
+            const isNuzE = oSkillClean.includes('Nuzzle');
+            const isChrE = oSkillClean.includes('Energizing Cheer') || oEnComp.target === 'random_ally';
+            const isMinE = oSkillClean.includes('Minus');
+            if (isTeamE || isHpE || isNuzE || isChrE || isMinE) {
+              let ePerProc = isHpE
+                ? (hpTbl[Math.min(6, clampedCopyLvl)] || 22) * 2
+                : (isNuzE
+                  ? (nuzzleTbl[Math.min(6, clampedCopyLvl)] || 35)
+                  : (isChrE
+                    ? (cheerTbl[Math.min(6, clampedCopyLvl)] || 44)
+                    : (isMinE
+                      ? (minusTbl[Math.min(7, clampedCopyLvl)] || 30)
+                      : (getComponentValue(oEnComp, clampedCopyLvl) || 18) * 5)));
+              ePerProc *= getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
+              copyTeamEnergyDaily += weightPerAlly * ePerProc;
+            }
+          }
           const otherSim = calcProduction(
             other.cfg.species,
             other.cfg.level,
@@ -1617,6 +1683,30 @@ export function simulateTeam(teamSlots, options = {}) {
       dailySkillStrength = copyDirectStrDaily;
       personalDailySkillStr = dailySkillStrength;
       skillBreakdown = [];
+      if (copyTeamEnergyDaily > 0.5) {
+        const totalCopiedEn = Math.round(copyTeamEnergyDaily * periodMultiplier);
+        const perMemberCopiedEn = (copyTeamEnergyDaily / 5) * periodMultiplier;
+        skillBreakdown.push({
+          type: 'energy_copied',
+          dailyYield: totalCopiedEn,
+          formatted: `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En"/> +${totalCopiedEn.toLocaleString()} En/${periodMultiplier === 7 ? 'wk' : 'd'} (Copied)`
+        });
+        activeMembersBase.forEach((tMon, tIdx) => {
+          if (!tMon) return;
+          const tNat = NATURE_ENERGY_MULT[tMon.cfg.nature] ?? 1.0;
+          const incE = Math.round(perMemberCopiedEn * tNat);
+          if (incE > 0) {
+            synergyIncomingMap[tIdx].push({
+              type: 'energy_in',
+              sourceNickname: cfg.nickname,
+              sourceSpecies: cfg.species,
+              sourceSprite: spriteUrl,
+              valText: `+${incE} En`,
+              badgeHtml: `<span class="synergy-chip" title="Mimic Copied Energy: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-support-sprite rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
+            });
+          }
+        });
+      }
       if (copyDirectStrDaily > 0) {
         skillBreakdown.push({
           type: 'strength',
@@ -1771,6 +1861,9 @@ export function simulateTeam(teamSlots, options = {}) {
               other.cfg.ingA
             );
             let procDirectStr = otherOneProcSim.dailySkillStrength || 0;
+            let allyShardsDaily = 0;
+            let allyPotDaily = 0;
+            let allyTastyDaily = 0;
             if (Array.isArray(otherOneProcSim.skillYields)) {
               otherOneProcSim.skillYields.forEach(y => {
                 if (!y) return;
@@ -1791,19 +1884,47 @@ export function simulateTeam(teamSlots, options = {}) {
                     nuzzleIngDaily += addFill;
                   }
                 } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
+                  allyShardsDaily += wAlly * y.dailyYield;
                   nuzzleShardsDaily += wAlly * y.dailyYield;
                 }
                 if (txt.includes('Pot Size') || txt.includes('Pot/') || /\+[\d.]+\s*Pot\b/i.test(txt)) {
                   const mPot = txt.match(/\+([\d.]+)\s*Pot/i);
-                  if (mPot) nuzzlePotDaily += wAlly * (parseFloat(mPot[1]) || 0);
+                  if (mPot) {
+                    const addP = wAlly * (parseFloat(mPot[1]) || 0);
+                    allyPotDaily += addP;
+                    nuzzlePotDaily += addP;
+                  }
                 }
                 if (txt.includes('Tasty Chance') || txt.includes('Crit Rate')) {
                   const mTasty = txt.match(/\+([\d.]+)%\s*(Tasty|Crit)/i);
-                  if (mTasty) nuzzleTastyDaily += wAlly * (parseFloat(mTasty[1]) || 0);
+                  if (mTasty) {
+                    const addT = wAlly * (parseFloat(mTasty[1]) || 0);
+                    allyTastyDaily += addT;
+                    nuzzleTastyDaily += addT;
+                  }
                 }
               });
             }
-            nuzzleDirectStrDaily += wAlly * procDirectStr;
+            const allyStrDaily = wAlly * procDirectStr;
+            nuzzleDirectStrDaily += allyStrDaily;
+
+            // Surface Nuzzle's Lucky Main Skill Activation Bonus in TEAM SUPPORT on each teammate!
+            const triggeredProcsPeriod = wAlly * periodMultiplier;
+            if (triggeredProcsPeriod >= 0.05) {
+              const tipParts = [`+${triggeredProcsPeriod.toFixed(2)} Extra Skill Procs from ${cfg.nickname} (Nuzzle)`];
+              if (allyShardsDaily > 0) tipParts.push(`+${Math.round(allyShardsDaily * periodMultiplier).toLocaleString()} Shards`);
+              if (allyStrDaily > 0) tipParts.push(`+${Math.round(allyStrDaily * periodMultiplier).toLocaleString()} Str`);
+              if (allyTastyDaily > 0.05) tipParts.push(`+${(allyTastyDaily * periodMultiplier).toFixed(1)}% Crit`);
+              if (allyPotDaily > 0.05) tipParts.push(`+${(allyPotDaily * periodMultiplier).toFixed(1)} Pot`);
+              synergyIncomingMap[other.idx].push({
+                type: 'nuzzle_proc_in',
+                sourceNickname: cfg.nickname,
+                sourceSpecies: cfg.species,
+                sourceSprite: spriteUrl,
+                valText: `+${triggeredProcsPeriod.toFixed(1)} Procs`,
+                badgeHtml: `<span class="synergy-chip" title="${tipParts.join(' • ')}"><img src="${spriteUrl}" class="ta-support-sprite rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Proc" /> +${triggeredProcsPeriod.toFixed(1)} Procs</span>`
+              });
+            }
           });
         }
 
@@ -1837,7 +1958,7 @@ export function simulateTeam(teamSlots, options = {}) {
         if (nuzzleShardsDaily > 1 && sim.skillYields) {
           sim.skillYields.push({
             type: 'dream_shards',
-            dailyYield: nuzzleShardsDaily * periodMultiplier,
+            dailyYield: nuzzleShardsDaily,
             formatted: `<img src="assets/dream_shard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(nuzzleShardsDaily * periodMultiplier).toLocaleString()} Shards (Nuzzle)`
           });
         }
@@ -2205,12 +2326,37 @@ export function simulateTeam(teamSlots, options = {}) {
     } else if (detail && detail.kind === 'cheer') {
       const cheerTotal = detail.totalCheerE ?? detail.perProcE;
       baseSkillChips.push(`<span class="rx-val-chip en" title="+${detail.perProcE} En/proc (+${cheerTotal.toLocaleString()} total En/${pUnit})">${enTeamIcon}+${cheerTotal.toLocaleString()} En/${pUnit}</span>`);
-      baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}0</span>`);
+      (m.skillBreakdown || []).forEach(sb => {
+        if (sb.type === 'dream_shards' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip helps"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />+${Math.round(sb.dailyYield).toLocaleString()}</span>`);
+          return;
+        }
+        const rawText = (sb.formatted || sb.text || '').replace(/<[^>]+>/g, '').trim();
+        const potMatch = rawText.match(/\+([\d.]+)\s*Pot/i);
+        const tastyMatch = rawText.match(/\+([\d.]+)%\s*(?:Tasty|Crit)/i);
+        const ingMatch = rawText.match(/\+([\d.]+)\s*Ing/i);
+        if (potMatch) baseSkillChips.push(`<span class="rx-val-chip pot">${potIcon}+${potMatch[1]} Pot</span>`);
+        else if (tastyMatch) baseSkillChips.push(`<span class="rx-val-chip crit">${tastyIcon}+${tastyMatch[1]}% Crit</span>`);
+        else if (ingMatch) baseSkillChips.push(`<span class="rx-val-chip ing">${ingSkillIcon}+${ingMatch[1]} Ing</span>`);
+      });
+      if (m.skillStrength > 0) {
+        baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${m.skillStrength.toLocaleString()}</span>`);
+      } else if (baseSkillChips.length === 1) {
+        baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}0</span>`);
+      }
     } else {
       if (personalHealVal > 0) {
         baseSkillChips.push(`<span class="rx-val-chip en">${enSelfIcon}+${personalHealVal} En</span>`);
       }
       (m.skillBreakdown || []).forEach(sb => {
+        if (sb.type === 'energy_copied' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip en" title="Copied team/ally Energy (+${Math.round(sb.dailyYield).toLocaleString()} total En/${pUnit})">${enTeamIcon}+${Math.round(sb.dailyYield).toLocaleString()} En/${pUnit}</span>`);
+          return;
+        }
+        if (sb.type === 'dream_shards' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip helps"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />+${Math.round(sb.dailyYield).toLocaleString()}</span>`);
+          return;
+        }
         if (sb.isDrawSkill && Array.isArray(sb.drawPool) && sb.drawPool.length > 0 && sb.drawShare > 0) {
           sb.drawPool.forEach(pName => {
             const pSlug = slugify(pName);
