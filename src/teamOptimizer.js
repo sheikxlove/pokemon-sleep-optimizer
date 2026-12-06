@@ -20,8 +20,8 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=131';
-import { getBerryStrength } from './berryData.js?v=131';
+} from './calculator.js?v=132';
+import { getBerryStrength } from './berryData.js?v=132';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +30,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=131';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=131';
+} from './pokemonData.js?v=132';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=132';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=131';
-import { getVal } from './excelParser.js?v=131';
+} from './eventPlanner.js?v=132';
+import { getVal } from './excelParser.js?v=132';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -2138,9 +2138,9 @@ self.onmessage = function(e) {
     skillStrSlots[3] = p3 * fData[fIdx3 + 9];
     skillStrSlots[4] = p4 * fData[fIdx4 + 9];
 
-    const totalPotExp = (p0 * fData[fIdx0 + 11]) + (p1 * fData[fIdx1 + 11]) + (p2 * fData[fIdx2 + 11]) + (p3 * fData[fIdx3 + 11]) + (p4 * fData[fIdx4 + 11]);
-    const totalTastyCrit = (p0 * fData[fIdx0 + 12]) + (p1 * fData[fIdx1 + 12]) + (p2 * fData[fIdx2 + 12]) + (p3 * fData[fIdx3 + 12]) + (p4 * fData[fIdx4 + 12]);
-    const totalDreamShards = (p0 * fData[fIdx0 + 49]) + (p1 * fData[fIdx1 + 49]) + (p2 * fData[fIdx2 + 49]) + (p3 * fData[fIdx3 + 49]) + (p4 * fData[fIdx4 + 49]);
+    let totalPotExp = (p0 * fData[fIdx0 + 11]) + (p1 * fData[fIdx1 + 11]) + (p2 * fData[fIdx2 + 11]) + (p3 * fData[fIdx3 + 11]) + (p4 * fData[fIdx4 + 11]);
+    let totalTastyCrit = (p0 * fData[fIdx0 + 12]) + (p1 * fData[fIdx1 + 12]) + (p2 * fData[fIdx2 + 12]) + (p3 * fData[fIdx3 + 12]) + (p4 * fData[fIdx4 + 12]);
+    let totalDreamShards = (p0 * fData[fIdx0 + 49]) + (p1 * fData[fIdx1 + 49]) + (p2 * fData[fIdx2 + 49]) + (p3 * fData[fIdx3 + 49]) + (p4 * fData[fIdx4 + 49]);
     const teamHelpSkillBaseSum = fData[fIdx0 + 13] + fData[fIdx1 + 13] + fData[fIdx2 + 13] + fData[fIdx3 + 13] + fData[fIdx4 + 13];
     const teamAvgSkillHelpVal = teamHelpSkillBaseSum * 0.2;
 

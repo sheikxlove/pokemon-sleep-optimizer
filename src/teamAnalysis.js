@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=131';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=131';
-import { getBerryStrength } from './berryData.js?v=131';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=131';
-import { renderIcon } from './icons.js?v=131';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=131';
+} from './calculator.js?v=132';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=132';
+import { getBerryStrength } from './berryData.js?v=132';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=132';
+import { renderIcon } from './icons.js?v=132';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=132';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=131';
+} from './eventPlanner.js?v=132';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1351,7 +1351,7 @@ export function simulateTeam(teamSlots, options = {}) {
       synergyOutgoingMap[idx].push({
         type: 'helper_boost',
         label: 'Helper Boost',
-        text: `Boost: +${baseHelpTbl + bonusHelpTbl} Helps ${typeLabel}`
+        text: `Boost: +${Math.round(extraHelpsPerMember)} Helps ${typeLabel}`
       });
 
       const bClean = berryName.toLowerCase().replace(/\s*berry$/, '').trim();

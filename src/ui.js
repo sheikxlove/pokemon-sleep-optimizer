@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=131';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=131';
+} from './state.js?v=132';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=132';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=131';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=131";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=131";
-import { renderIcon } from './icons.js?v=131';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=131';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=131';
-import { renderComparisonTab } from './comparison_ui.js?v=131';
-import { renderPokedexTab } from './pokedex_ui.js?v=131';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=131';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=131';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=131';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=131';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=132';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=132";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=132";
+import { renderIcon } from './icons.js?v=132';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=132';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=132';
+import { renderComparisonTab } from './comparison_ui.js?v=132';
+import { renderPokedexTab } from './pokedex_ui.js?v=132';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=132';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=132';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=132';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=132';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=131';
+} from './rosterFilters.js?v=132';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1209,8 +1209,8 @@ export function setupMealModal() {
   document.querySelectorAll('#meal-modal-categories .toggle-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       document.querySelectorAll('#meal-modal-categories .toggle-btn').forEach(b => b.classList.remove('active'));
-      e.target.classList.add('active');
-      mealModalActiveCat = e.target.dataset.cat;
+      e.currentTarget.classList.add('active');
+      mealModalActiveCat = e.currentTarget.dataset.cat;
       if (isMealGridBuilt) updateMealRecipeVisibility();
     });
   });

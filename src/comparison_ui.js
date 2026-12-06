@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=131';
+} from './comparison.js?v=132';
 
 import {
     globalData,
@@ -41,11 +41,11 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=131';
+} from './state.js?v=132';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=131';
-import { renderIcon } from './icons.js?v=131';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=131';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=132';
+import { renderIcon } from './icons.js?v=132';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=132';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +55,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=131';
+} from './eventPlanner.js?v=132';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -2402,7 +2402,7 @@ function renderCompPickerGrid() {
       <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px solid #f1f5f9;">
         <span title="Daily Berries"><img src="assets/berries/${slugify(it.ev.stats.berry || 'oran')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.dailyBerries.toFixed(1)}</strong></span>
         <span title="Daily Ingredients"><img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.totalCombinedIngPerDay.toFixed(1)}</strong></span>
-        <span title="Daily Skill Procs">${renderIcon('zap', { size: 12, className: 'w-3 h-3 inline-block icon-amber' })} <strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
+        <span title="Daily Skill Procs"><img src="${getMainSkillIconPath(it.ev.stats.main_skill) || 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png'}" style="width:14px;height:14px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'"/> <strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
         <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">${it.ev.stats.specialty}</span>

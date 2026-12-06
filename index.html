@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=131" />
+  <link rel="stylesheet" href="styles.css?v=132" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=131"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=131"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=131"></script>
+  <script type="module" src="src/icons.js?v=132"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=132"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=132"></script>
 </head>
 
 <body>
@@ -999,71 +999,62 @@
           </div>
         </div>
 
-        <!-- Two-Column Picker Body: Left Filter Panel + Right Pokemon Selection List -->
-        <div class="team-picker-two-col">
-          <!-- Left Panel: Name Search + Popover Filter Dropdown Pills + Tags + Fav Only -->
-          <div class="team-picker-left-col">
-            <div class="picker-name-row">
-              <label for="team-picker-search" class="picker-name-lbl">Name</label>
-              <input type="text" id="team-picker-search"
-                placeholder="Search name, species, nature, BFS, skill, or tag..."
-                class="modal-search-input picker-name-input" />
-            </div>
-
-            <div class="picker-pills-anchor-wrap" id="team-picker-filter-anchor">
-              <div class="picker-filter-pills-wrap" id="team-picker-filter-pills">
-                <button type="button" class="picker-dropdown-pill" data-pop="types">
-                  <span>Type</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="specialties">
-                  <span>Specialty</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="sleepTypes">
-                  <span>Sleep Type</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="ingredients">
-                  <span>Ingredient</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="berries">
-                  <span>Berry</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="skills">
-                  <span>Main Skill</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
-                <button type="button" class="picker-dropdown-pill" data-pop="subskills">
-                  <span>Subskill</span><span class="pill-badge" style="display:none;">0</span><span class="pill-caret">&#9662;</span>
-                </button>
+        <!-- Unified Zero-Dropdown Icon-First Filter Bar + Full-Width Pokemon List -->
+        <div class="team-picker-unified-body" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;">
+          <div id="team-picker-unified-bar" class="unified-picker-filters">
+            <div class="upf-row-top">
+              <input type="search" id="team-picker-search"
+                placeholder="Search Pok&eacute;mon, nickname, nature, BFS, skill, or tag..."
+                class="modal-search-input upf-search-input" autocomplete="off" />
+              <div id="team-picker-spec-pills" class="toggle-group mini-toggles upf-spec-group">
+                <button type="button" class="toggle-btn active" data-spec="ALL">All</button>
+                <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /><span>Berries</span></button>
+                <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /><span>Ing</span></button>
+                <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /><span>Skills</span></button>
+                <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /><span>All Spec</span></button>
               </div>
-
-              <!-- Floating Popover Drop-List Menu (shown directly below pills when a category is opened) -->
-              <div id="team-picker-popover" class="team-picker-popover" style="display:none;"></div>
-            </div>
-
-            <!-- Tags Row -->
-            <div class="picker-tags-footer-box">
-              <div class="picker-tags-row-head">
-                <span class="picker-tags-label">Tags:</span>
-                <button type="button" id="team-picker-filter-reset-btn" class="picker-filter-reset-btn" style="display:none;">Reset All</button>
+              <div id="team-picker-sub-pills" class="toggle-group mini-toggles upf-sub-group">
+                <button type="button" class="toggle-btn active" data-sub="ALL">Any Sub</button>
+                <button type="button" class="toggle-btn" data-sub="Berry Finding S" title="Berry Finding S">BFS</button>
+                <button type="button" class="toggle-btn" data-sub="Helping Bonus" title="Helping Bonus">HB</button>
+                <button type="button" class="toggle-btn" data-sub="Helping Speed M" title="Helping Speed M">HSM</button>
+                <button type="button" class="toggle-btn" data-sub="Ingredient Finder M" title="Ingredient Finder M">IFM</button>
+                <button type="button" class="toggle-btn" data-sub="Skill Trigger M" title="Skill Trigger M">STM</button>
               </div>
-              <div id="picker-filter-tag-grid" class="picker-filter-chip-row"></div>
-            </div>
-
-            <!-- Bottom Actions: Favorite Berry Only -->
-            <div class="picker-left-bottom-row">
-              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle">
-                <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-emerald"
-                  xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-                <span>Favorite Berry Only</span>
+              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle" style="display:inline-flex;align-items:center;gap:4px;">
+                <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
+                <span>Fav Berry</span>
               </button>
+              <button type="button" id="team-picker-filter-reset-btn" class="secondary-btn upf-clear-btn" style="display:none;">Reset</button>
             </div>
+
+            <!-- Inline 18 Official Type Icons (26px) -->
+            <div id="team-picker-type-icons" class="upf-type-row"></div>
+
+            <!-- Compact Extra Filters Row: Ingredients, Main Skills, Sleep Type & Tags -->
+            <div class="upf-extra-row" id="team-picker-extra-row">
+              <button type="button" class="upf-drawer-toggle-btn" data-drawer="ingredients">
+                <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
+                <span>Ingredients</span><span class="pill-badge" style="display:none;">0</span>
+              </button>
+              <button type="button" class="upf-drawer-toggle-btn" data-drawer="skills">
+                <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />
+                <span>Main Skills</span><span class="pill-badge" style="display:none;">0</span>
+              </button>
+              <div id="team-picker-sleep-pills" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn" data-sleep="Dozing">Dozing</button>
+                <button type="button" class="toggle-btn" data-sleep="Snoozing">Snoozing</button>
+                <button type="button" class="toggle-btn" data-sleep="Slumbering">Slumbering</button>
+              </div>
+              <div id="picker-filter-tag-grid" class="picker-filter-chip-row" style="margin-left:auto;"></div>
+            </div>
+
+            <!-- Expandable Inline Drawer for Ingredients / Main Skills (no floating dropdowns) -->
+            <div id="team-picker-inline-drawer" class="upf-inline-drawer" style="display:none;"></div>
           </div>
 
-          <!-- Right Panel: Sort / Display Header + Scrollable Compact Pokemon List -->
-          <div class="team-picker-right-col">
+          <!-- Sort / Display Header + Scrollable Full-Width Pokemon List -->
+          <div class="team-picker-right-col" style="flex:1; min-height:0; border-left:none;">
             <div class="picker-right-controls">
               <div class="picker-right-ctrl-row">
                 <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
@@ -2495,9 +2486,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=131"></script>
-  <script src="candies.js?v=131"></script>
-  <script type="module" src="src/main.js?v=131"></script>
+  <script src="recipes.js?v=132"></script>
+  <script src="candies.js?v=132"></script>
+  <script type="module" src="src/main.js?v=132"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

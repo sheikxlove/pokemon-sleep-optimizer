@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=131';
+} from './teamOptimizer.js?v=132';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=131';
+} from './weeklyOptimizer.js?v=132';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=131';
+} from './intraDayOptimizer.js?v=132';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=131';
+} from './excelParser.js?v=132';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=131';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=131';
-import { renderIcon } from './icons.js?v=131';
-import { escapeHtml, recipeSlugify } from './ui.js?v=131';
+} from './state.js?v=132';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=132';
+import { renderIcon } from './icons.js?v=132';
+import { escapeHtml, recipeSlugify } from './ui.js?v=132';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=131';
-import { simulateTeam } from './teamAnalysis.js?v=131';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=131';
+} from './teamAnalysis_ui.js?v=132';
+import { simulateTeam } from './teamAnalysis.js?v=132';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=132';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=131';
+} from './rosterFilters.js?v=132';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=131';
+} from './eventPlanner.js?v=132';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -659,14 +659,14 @@ export function renderTeamOptimizer() {
           </button>
         </div>
         <div class="opt-topbar-pills">
-          <button type="button" class="opt-pill ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn" style="padding:4px 10px; font-size:0.75rem;">
-            ${isWeeklyMode ? 'Pin All Week' : 'Pin Pok&eacute;mon'} (${optState.pinnedMonIds.length}/4)
+          <button type="button" class="opt-pill opt-pin-action-btn ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn">
+            ${renderIcon('pin', { size: 13 })} ${isWeeklyMode ? 'Pin All Week' : 'Pin Pok&eacute;mon'} (${optState.pinnedMonIds.length}/4)
           </button>
-          <button type="button" class="opt-pill ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn" style="padding:4px 10px; font-size:0.75rem;">
-            Exclude (${optState.excludedMonIds.length})
+          <button type="button" class="opt-pill opt-exclude-action-btn ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn">
+            ${renderIcon('ban', { size: 13 })} Exclude (${optState.excludedMonIds.length})
           </button>
           ${(optState.pinnedMonIds.length > 0 || optState.excludedMonIds.length > 0 || (isWeeklyMode && totalDayPins > 0)) ? `
-            <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:4px 8px; font-size:0.72rem;">
+            <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:5px 10px; font-size:0.74rem;">
               Clear All
             </button>
           ` : ''}
@@ -767,18 +767,28 @@ export function renderTeamOptimizer() {
               title="Base Pot Capacity (21 to 87)" />
           </div>
 
-          <div class="ctrl-subgroup" style="gap:6px;">
+          <div class="ctrl-subgroup meal-subgroup">
             <span class="ctrl-row-label">Meal Plan:</span>
-            <button type="button" id="opt-meal-plan-trigger" class="trigger-card compact-meal-card meal-trigger-card opt-meal-trigger" onclick="window.openMealModal && window.openMealModal()" title="Select Breakfast, Lunch &amp; Dinner target dishes">
-              ${[1, 2, 3].map(slot => {
-                const dish = plannedSlots[slot];
-                const slotLbl = slot === 1 ? 'B' : (slot === 2 ? 'L' : 'D');
-                return dish
-                  ? `<span class="opt-meal-slot-chip filled" title="${slotLbl}: ${escapeHtml(dish.name)}"><img src="assets/dishes/${dish.image || (recipeSlugify(dish.name) + '.png')}" alt="${escapeHtml(dish.name)}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(dish.name)}.png'"/></span>`
-                  : `<span class="opt-meal-slot-chip empty" title="${slotLbl}: Any Best Dish">${slotLbl}</span>`;
-              }).join('')}
-              <span class="opt-meal-slot-summary">${plannedList.length > 0 ? `${plannedList.length}/3 Set` : 'Any Best'}</span>
-            </button>
+            <div id="opt-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+              onclick="window.openMealModal && window.openMealModal()" title="Click to plan Breakfast, Lunch &amp; Dinner">
+              <div class="meal-info">
+                <div id="opt-active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
+                  <div class="meal-slot-icon-box preview-slot-1" id="opt-preview-slot-1" data-slot="1"></div>
+                  <div class="meal-slot-icon-box preview-slot-2" id="opt-preview-slot-2" data-slot="2"></div>
+                  <div class="meal-slot-icon-box preview-slot-3" id="opt-preview-slot-3" data-slot="3"></div>
+                </div>
+                <button type="button" class="meal-card-clear-btn" id="opt-meal-card-clear-btn"
+                  onclick="event.stopPropagation(); window.clearAllPlannedMeals && window.clearAllPlannedMeals();"
+                  title="Clear all planned meals" aria-label="Clear all planned meals">
+                  <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1008,6 +1018,9 @@ export function renderTeamOptimizer() {
   `;
 
   attachOptimizerListeners(container, currentRoster);
+  if (typeof window !== 'undefined' && typeof window.updateMealTriggerCard === 'function') {
+    window.updateMealTriggerCard();
+  }
 }
 
 function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView) {
@@ -1553,15 +1566,19 @@ function attachOptimizerListeners(container, currentRoster) {
       const blk = plan?.blocks?.[bIdx];
       if (!blk || !blk.members) return;
       loadTeamIntoSandbox(blk.members.map(m => m.monRef), {
+        sessionName: `Intra-Day Block ${bIdx + 1}: ${optState.selectedIsland}`,
         island: optState.selectedIsland,
         areaBonus: getOptimizerAreaBonus(optState.selectedIsland),
         dishCategory: optState.selectedCategory || 'ALL',
         basePotSize: optState.basePotSize || 87,
-        expertBonus: optState.expertBonus || 'none'
+        expertBonus: optState.expertBonus || 'none',
+        benchmarkLevel: getBenchmarkLevel(),
+        isGoodCamp: getIsGoodCampActive(),
+        isMaxSkillInvestment: !!isMaxSkillInvestment,
+        enforceBedtimeEnergy: !!optState.enforceBedtimeEnergy,
+        morningTriggerBank: !!optState.morningTriggerBank,
+        forceMaxEnergy: !!optState.forceMaxEnergy
       });
-      if (typeof window !== 'undefined' && typeof window.switchTab === 'function') {
-        window.switchTab('team-analysis-tab');
-      }
     });
   });
 
@@ -1899,7 +1916,7 @@ function attachOptimizerListeners(container, currentRoster) {
     });
   }
 
-  // Load Static Team into Team Analysis
+  // Load Static Team into Team Analysis (creates a new saved Team Session with exact settings)
   container.querySelectorAll('.opt-load-team-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1910,7 +1927,16 @@ function attachOptimizerListeners(container, currentRoster) {
         : optState.lastResults?.topTeams;
       const team = arr && arr[idx];
       if (!team) return;
-      loadTeamIntoSandbox(team);
+      const rankLabel = view === 'archetypes'
+        ? (team.archetypeLabel || `Archetype #${idx + 1}`)
+        : `#${idx + 1}`;
+      loadTeamIntoSandbox(team, {
+        ...(team.settings || {}),
+        rankLabel,
+        benchmarkLevel: team.settings?.benchmarkLevel ?? getBenchmarkLevel(),
+        isGoodCamp: team.settings?.isGoodCamp ?? getIsGoodCampActive(),
+        isMaxSkillInvestment: team.settings?.isMaxSkillInvestment ?? !!isMaxSkillInvestment
+      });
     });
   });
 
@@ -1921,7 +1947,15 @@ function attachOptimizerListeners(container, currentRoster) {
       const dIdx = parseInt(btn.dataset.weeklyDay, 10);
       const day = optState.lastWeeklyResult?.days?.[dIdx];
       if (!day || !day.members) return;
-      loadTeamIntoSandbox({ members: day.members, settings: day.settings || optState.lastWeeklyResult.settings });
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const baseSt = day.settings || optState.lastWeeklyResult.settings || {};
+      loadTeamIntoSandbox({ members: day.members }, {
+        ...baseSt,
+        rankLabel: `Weekly ${dayNames[dIdx] || ('Day ' + (dIdx + 1))}`,
+        benchmarkLevel: baseSt.benchmarkLevel ?? getBenchmarkLevel(),
+        isGoodCamp: baseSt.isGoodCamp ?? getIsGoodCampActive(),
+        isMaxSkillInvestment: baseSt.isMaxSkillInvestment ?? !!isMaxSkillInvestment
+      });
     });
   });
 
@@ -2027,7 +2061,10 @@ function startOptimization(passedRoster) {
     expertBonus: optState.expertBonus || 'none',
     enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
     morningTriggerBank: optState.morningTriggerBank,
-    forceMaxEnergy: optState.forceMaxEnergy
+    forceMaxEnergy: optState.forceMaxEnergy,
+    benchmarkLevel: getBenchmarkLevel(),
+    isGoodCamp: getIsGoodCampActive(),
+    isMaxSkillInvestment: !!isMaxSkillInvestment
   };
   optState._activeRunCtx = { simCtx, settings, startTime: performance.now() };
 
