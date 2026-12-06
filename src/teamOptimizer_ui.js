@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=128';
+} from './teamOptimizer.js?v=129';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=128';
+} from './weeklyOptimizer.js?v=129';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=128';
+} from './intraDayOptimizer.js?v=129';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=128';
+} from './excelParser.js?v=129';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,22 +43,22 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=128';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=128';
-import { renderIcon } from './icons.js?v=128';
-import { escapeHtml, recipeSlugify } from './ui.js?v=128';
+} from './state.js?v=129';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=129';
+import { renderIcon } from './icons.js?v=129';
+import { escapeHtml, recipeSlugify } from './ui.js?v=129';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=128';
-import { simulateTeam } from './teamAnalysis.js?v=128';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=128';
+} from './teamAnalysis_ui.js?v=129';
+import { simulateTeam } from './teamAnalysis.js?v=129';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=129';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=128';
+} from './eventPlanner.js?v=129';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {

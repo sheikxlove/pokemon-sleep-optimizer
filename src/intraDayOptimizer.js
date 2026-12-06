@@ -19,11 +19,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=128';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=128';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=128';
-import { getPokemonStats } from './pokemonData.js?v=128';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=128';
+} from './teamOptimizer.js?v=129';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=129';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=129';
+import { getPokemonStats } from './pokemonData.js?v=129';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=129';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -592,8 +592,70 @@ export function simulateIntraDaySchedule(blockTeams, ctx, detailed = false) {
         const hTbl = hasEonDuo ? eonHealPulseBoostTable : eonHealPulseBaseTable;
         const extraH = (hTbl[sLvl] || 2) * 2; // 2 targets
         blockSkillStr += procs * extraH * teamSingleHelpAvg;
-      } else if (sc === SKILL_CODE.SKILL_COPY) {
-        blockSkillStr += procs * (fData[fOff + 68] || 1500);
+      }
+    }
+
+    // Third pass: Mimic/Transform (SKILL_COPY, Lv.1-7) & Nuzzle (ENERGY_NUZZLE, Lv.1-6)
+    // Propagates ALL 6 channels from the 4 teammates: Strength, Tasty Chance %, Pot Expansion, Dream Shards, Ingredients.
+    for (let s = 0; s < 5; s++) {
+      const iOff = pSlots[s];
+      const sc = iData[iOff + 4];
+      if (sc !== SKILL_CODE.SKILL_COPY && sc !== SKILL_CODE.ENERGY_NUZZLE) continue;
+      const procs = blockProcs[s];
+      if (procs <= 0) continue;
+      const cLvl = Math.min(sc === SKILL_CODE.SKILL_COPY ? 7 : 6, Math.max(1, iData[iOff + 5] || (sc === SKILL_CODE.SKILL_COPY ? 7 : 6)));
+      for (let m = 0; m < 5; m++) {
+        if (m === s) continue;
+        const mIOff = pSlots[m];
+        const mFOff = fSlots[m];
+        const mSc = iData[mIOff + 4];
+        let w = 0;
+        if (sc === SKILL_CODE.SKILL_COPY) {
+          if (mSc === SKILL_CODE.SKILL_COPY) {
+            blockSkillStr += procs * 0.25 * 2066;
+            continue;
+          }
+          const tLvl = Math.max(1, iData[mIOff + 5] || 6);
+          const tMaxCap = (mSc === SKILL_CODE.ENERGY_TEAM || mSc === SKILL_CODE.ENERGY_HEAL_PULSE || mSc === SKILL_CODE.ENERGY_NUZZLE || fData[mFOff + 12] > 0) ? 6 : 7;
+          const effCopyLvl = Math.min(tMaxCap, cLvl);
+          w = procs * 0.25 * (effCopyLvl / tLvl);
+        } else {
+          const pTarget = Math.min(0.99, fData[mFOff + 8] || 0.04);
+          w = procs * 0.25 * (1 - Math.pow(1 - pTarget, cLvl));
+        }
+        // Propagate Direct Strength, Tasty Chance %, Pot Expansion, Dream Shards, Deterministic Draw & Random Magnet Ingredients
+        blockSkillStr += w * (fData[mFOff + 9] || fData[mFOff + 68] || 0);
+        if (fData[mFOff + 12] > 0) {
+          blockTastyProcsVal += w * fData[mFOff + 12];
+          if (!isSleep) blockRolesUsed.tastyChance = true;
+        }
+        if (fData[mFOff + 11] > 0 && (mSc !== SKILL_CODE.MINUS || hasPlusMinus)) {
+          blockPotProcsVal += w * fData[mFOff + 11];
+          if (!isSleep) blockRolesUsed.potExpansion = true;
+        }
+        if (fData[mFOff + 49] > 0) {
+          blockDreamShards += w * fData[mFOff + 49];
+        }
+        const dCount = iData[mIOff + 13];
+        if (dCount > 0) {
+          for (let d = 0; d < dCount; d++) {
+            const ingIdx = iData[mIOff + 14 + d];
+            const dQty = fData[mFOff + 44 + d];
+            if (ingIdx >= 0 && ingIdx < NUM_INGREDIENTS && dQty > 0) {
+              bag[ingIdx] += w * dQty;
+            }
+          }
+        }
+        if (fData[mFOff + 48] > 0) {
+          randomFillerPool += w * fData[mFOff + 48];
+        }
+        if (mSc === SKILL_CODE.PLUS && hasPlusMinus) {
+          const slotA = iData[mIOff + 10];
+          const plusQty = fData[mFOff + 77];
+          if (slotA >= 0 && slotA < NUM_INGREDIENTS && plusQty > 0) {
+            bag[slotA] += w * plusQty;
+          }
+        }
       }
     }
 

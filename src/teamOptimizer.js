@@ -20,8 +20,8 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=128';
-import { getBerryStrength } from './berryData.js?v=128';
+} from './calculator.js?v=129';
+import { getBerryStrength } from './berryData.js?v=129';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +30,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=128';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=128';
+} from './pokemonData.js?v=129';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=129';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=128';
-import { getVal } from './excelParser.js?v=128';
+} from './eventPlanner.js?v=129';
+import { getVal } from './excelParser.js?v=129';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -552,7 +552,8 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const components = skillData?.components || [];
 
     const availLvls = components.flatMap(c => (c.levels || []).map(l => l.level)).filter(n => Number.isFinite(n) && n > 1);
-    const maxSkillLvl = availLvls.length > 0 ? Math.max(...availLvls) : 6;
+    const isSkillCopyMeta = cleanName && (cleanName.includes('Transform') || cleanName.includes('Mimic') || cleanName.includes('Skill Copy'));
+    const maxSkillLvl = availLvls.length > 0 ? Math.max(...availLvls) : (isSkillCopyMeta ? 7 : 6);
 
     const evos = parseInt(getVal(mon, 'Evolutions') || mon.evolutions) || 0;
     const seeds = parseInt(getVal(mon, 'Skill Seeds') || mon.skillSeeds) || 0;
@@ -1378,25 +1379,12 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const isDisg = iData[pIdx + 11] === 1;
       const effBurstProcs = isDisg ? (procs + 2.0 * (1.0 - Math.pow(0.815, Math.max(0.0, procs)))) : procs;
       skillStrSlots[slot] += effBurstProcs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
-    } else if (sCode === 17) {
-      const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
-      let actSum = 0.0;
-      for (let t = 0; t < 5; t++) {
-        if (t === slot) continue;
-        const pTarget = Math.min(0.99, fData[fSlots[t] + 8]);
-        actSum += (1.0 - Math.pow(1.0 - pTarget, sLvl)) * fData[fSlots[t] + 68];
-      }
-      skillStrSlots[slot] += procs * (actSum * 0.25);
     } else if (sCode === 14) {
       const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
       const perTargetHelps = hasLatios ? eonHealPulseBoostTable[sLvl] : eonHealPulseBaseTable[sLvl];
       skillStrSlots[slot] += procs * (perTargetHelps * 2.0) * fData[fIdx + 66] * teamAvgSkillHelpVal;
     } else if (sCode === 8) {
       skillStrSlots[slot] += procs * (fData[fIdx + 65] || 10.0) * teamAvgSkillHelpVal;
-    } else if (sCode === 16) {
-      let copySum = 0.0;
-      for (let t = 0; t < 5; t++) if (t !== slot) copySum += fData[fSlots[t] + 68];
-      skillStrSlots[slot] += procs * (copySum * 0.25);
     } else if (sCode === 11) {
       const directStr = procs * fData[fIdx + 62];
       const bonusPct = fData[fIdx + 63];
@@ -1406,6 +1394,44 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const T_cap = rate > 0.0 ? Math.min(7.0, 24.0 / rate) : 7.0;
       const B_avg = (((Math.min(24.0, rate * T_cap) * 0.5) * T_cap) + (24.0 * (7.0 - T_cap))) / 7.0;
       skillStrSlots[slot] += directStr + (teamMagoBerryStr * (B_avg * 0.01));
+    }
+  }
+
+  // Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6):
+  // Propagates teammate Team-Aware Strength, Tasty Chance %, Pot Expansion, Dream Shards, and Ingredients.
+  const extraIngProcs = [0.0, 0.0, 0.0, 0.0, 0.0];
+  for (let slot = 0; slot < 5; slot++) {
+    const pIdx = pSlots[slot];
+    const sCode = iData[pIdx + 4];
+    if (sCode !== 16 && sCode !== 17) continue;
+    const procs = procsSlots[slot];
+    if (procs <= 0.0) continue;
+    const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+    for (let t = 0; t < 5; t++) {
+      if (t === slot) continue;
+      const tpIdx = pSlots[t];
+      const tfIdx = fSlots[t];
+      const tCode = iData[tpIdx + 4];
+      let w = 0.0;
+      if (sCode === 16) {
+        if (tCode === 16) {
+          skillStrSlots[slot] += procs * 0.25 * 2066.0;
+          continue;
+        }
+        const tLvl = Math.max(1, iData[tpIdx + 5] || 6);
+        const tMaxCap = (tCode === 12 || tCode === 14 || tCode === 17 || fData[tfIdx + 12] > 0.0) ? 6 : 7;
+        const effCopyLvl = Math.min(tMaxCap, cLvl);
+        w = procs * 0.25 * (effCopyLvl / tLvl);
+      } else {
+        const pTarget = Math.min(0.99, fData[tfIdx + 8]);
+        w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, cLvl));
+      }
+      const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
+      skillStrSlots[slot] += w * tPerProcStr;
+      totalTastyCrit += w * fData[tfIdx + 12];
+      totalPotExp += w * fData[tfIdx + 11];
+      totalDreamShards += w * fData[tfIdx + 49];
+      extraIngProcs[t] += w;
     }
   }
 
@@ -1423,7 +1449,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
   for (let slot = 0; slot < 5; slot++) {
     const pIdx = pSlots[slot];
     const fIdx = fSlots[slot];
-    const procs = procsSlots[slot];
+    const procs = procsSlots[slot] + extraIngProcs[slot];
     const dCount = iData[pIdx + 13];
     for (let d = 0; d < dCount; d++) {
       const dIng = iData[pIdx + 14 + d];
@@ -2118,17 +2144,6 @@ self.onmessage = function(e) {
         const isDisguise = iData[pIdx + 11] === 1;
         const effBurstProcs = isDisguise ? (procs + 2.0 * (1.0 - Math.pow(0.815, procs > 0.0 ? procs : 0.0))) : procs;
         skillStrSlots[slot] += effBurstProcs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
-      } else if (sCode === 17) {
-        const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
-        let actSum = 0.0;
-        for (let t = 0; t < 5; t++) {
-          if (t === slot) continue;
-          const tfIdx = fSlots[t];
-          const pTarget = fData[tfIdx + 8];
-          const pAct = 1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), sLvl);
-          actSum += pAct * fData[tfIdx + 68];
-        }
-        skillStrSlots[slot] += procs * (actSum * 0.25);
       } else if (sCode === 14) {
         const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
         const perTargetHelps = hasLatios ? hpBoostedPerTargetTbl[sLvl] : hpBasePerTargetTbl[sLvl];
@@ -2137,13 +2152,6 @@ self.onmessage = function(e) {
       } else if (sCode === 8) {
         const ehCount = fData[fIdx + 65] || 10.0;
         skillStrSlots[slot] += procs * ehCount * teamAvgSkillHelpVal;
-      } else if (sCode === 16) {
-        let copySum = 0.0;
-        for (let t = 0; t < 5; t++) {
-          if (t === slot) continue;
-          copySum += fData[fSlots[t] + 68];
-        }
-        skillStrSlots[slot] += procs * (copySum * 0.25);
       } else if (sCode === 11) {
         const directStr = procs * fData[fIdx + 62];
         const bonusPct = fData[fIdx + 63];
@@ -2162,6 +2170,53 @@ self.onmessage = function(e) {
       }
     }
 
+    // 3B. Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6)
+    let exIng0 = 0.0, exIng1 = 0.0, exIng2 = 0.0, exIng3 = 0.0, exIng4 = 0.0;
+    if (
+      iData[pIdx0 + 4] === 16 || iData[pIdx0 + 4] === 17 ||
+      iData[pIdx1 + 4] === 16 || iData[pIdx1 + 4] === 17 ||
+      iData[pIdx2 + 4] === 16 || iData[pIdx2 + 4] === 17 ||
+      iData[pIdx3 + 4] === 16 || iData[pIdx3 + 4] === 17 ||
+      iData[pIdx4 + 4] === 16 || iData[pIdx4 + 4] === 17
+    ) {
+      const exArr = [0.0, 0.0, 0.0, 0.0, 0.0];
+      for (let slot = 0; slot < 5; slot++) {
+        const pIdx = pSlots[slot];
+        const sCode = iData[pIdx + 4];
+        if (sCode !== 16 && sCode !== 17) continue;
+        const procs = procsSlots[slot];
+        if (procs <= 0.0) continue;
+        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+        for (let t = 0; t < 5; t++) {
+          if (t === slot) continue;
+          const tpIdx = pSlots[t];
+          const tfIdx = fSlots[t];
+          const tCode = iData[tpIdx + 4];
+          let w = 0.0;
+          if (sCode === 16) {
+            if (tCode === 16) {
+              skillStrSlots[slot] += procs * 0.25 * 2066.0;
+              continue;
+            }
+            const tLvl = Math.max(1, iData[tpIdx + 5] || 6);
+            const tMaxCap = (tCode === 12 || tCode === 14 || tCode === 17 || fData[tfIdx + 12] > 0.0) ? 6 : 7;
+            const effCopyLvl = cLvl < tMaxCap ? cLvl : tMaxCap;
+            w = procs * 0.25 * (effCopyLvl / tLvl);
+          } else {
+            const pTarget = fData[tfIdx + 8];
+            w = procs * 0.25 * (1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), cLvl));
+          }
+          const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
+          skillStrSlots[slot] += w * tPerProcStr;
+          totalTastyCrit += w * fData[tfIdx + 12];
+          totalPotExp += w * fData[tfIdx + 11];
+          totalDreamShards += w * fData[tfIdx + 49];
+          exArr[t] += w;
+        }
+      }
+      exIng0 = exArr[0]; exIng1 = exArr[1]; exIng2 = exArr[2]; exIng3 = exArr[3]; exIng4 = exArr[4];
+    }
+
     // 4. Sum Ingredients Vector (Direct + Deterministic Draw + Paired Plus Slot A)
     // Random 20-ingredient skills (Magnet/Present/Bulk Up) stay STRICTLY pot filler!
     let randomFillerQty = 0.0;
@@ -2172,10 +2227,11 @@ self.onmessage = function(e) {
                      (h3 * fData[fIdx3 + 24 + k]) +
                      (h4 * fData[fIdx4 + 24 + k]);
     }
+    const extraIngSlotArr = [exIng0, exIng1, exIng2, exIng3, exIng4];
     for (let slot = 0; slot < 5; slot++) {
       const pIdx = pSlots[slot];
       const fIdx = fSlots[slot];
-      const procs = procsSlots[slot];
+      const procs = procsSlots[slot] + extraIngSlotArr[slot];
       const dCount = iData[pIdx + 13];
       for (let d = 0; d < dCount; d++) {
         const dIng = iData[pIdx + 14 + d];

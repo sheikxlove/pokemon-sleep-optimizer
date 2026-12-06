@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=128';
-import { renderIcon } from './icons.js?v=128';
-import { getBerryStrength } from './berryData.js?v=128';
+} from './pokemonData.js?v=129';
+import { renderIcon } from './icons.js?v=129';
+import { getBerryStrength } from './berryData.js?v=129';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=128';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=128';
+} from './eventPlanner.js?v=129';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=129';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -382,12 +382,13 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
 
   let finalSkillLevel = 1;
   let unboostedSkillLevel = 1;
-  let maxSkillLevel = 6;
+  const isSkillCopyName = cleanSkillName && (cleanSkillName.includes('Transform') || cleanSkillName.includes('Mimic') || cleanSkillName.includes('Skill Copy'));
+  let maxSkillLevel = isSkillCopyName ? 7 : 6;
   if (skillData && skillData.components && skillData.components.length > 0) {
     const availMaxLevels = skillData.components
       .flatMap(c => (c.levels || []).map(l => l.level))
       .filter(n => Number.isFinite(n) && n > 1);
-    const maxLevel = availMaxLevels.length > 0 ? Math.max(...availMaxLevels) : 6;
+    const maxLevel = availMaxLevels.length > 0 ? Math.max(...availMaxLevels) : (isSkillCopyName ? 7 : 6);
     maxSkillLevel = maxLevel;
     if (isMaxSkillInvestment) {
       unboostedSkillLevel = maxLevel;
