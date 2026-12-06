@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=127';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=127';
+} from './state.js?v=128';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=128';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=127';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=127";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=127";
-import { renderIcon } from './icons.js?v=127';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=127';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=127';
-import { renderComparisonTab } from './comparison_ui.js?v=127';
-import { renderPokedexTab } from './pokedex_ui.js?v=127';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=127';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=127';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=127';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=127';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=128';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=128";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=128";
+import { renderIcon } from './icons.js?v=128';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=128';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=128';
+import { renderComparisonTab } from './comparison_ui.js?v=128';
+import { renderPokedexTab } from './pokedex_ui.js?v=128';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=128';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=128';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=128';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=128';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=127';
+} from './rosterFilters.js?v=128';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -716,7 +716,7 @@ const ISLAND_ART_MAP = {
   "Old Gold Power Plant": "assets/Islands/Old_Gold_Power_Plant.png",
   "Amber Canyon": "assets/Islands/Amber_Canyon.png",
   "Greengrass Expert": "assets/Islands/greengrassexpert.png",
-  "Cyan Expert": "assets/Islands/Cyan Beach Expert.jpeg"
+  "Cyan Expert": "assets/Islands/Cyan Beach Expert.png"
 };
 
 function getActiveModalIsland() {
@@ -3810,13 +3810,22 @@ export function handleSpeciesSelect(speciesName) {
 
 
 
-  // 1. Sprite
-  const dex = String(stats.dex || '').padStart(3, '0');
-  const spriteUrl = (dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(speciesName)}.png`) + `?v=${SPRITE_CACHE_V}`;
+  // 1. Sprite & Visual Species Trigger Label
+  const dexRaw = String(stats.dex || '');
+  const dexFile = dexRaw.includes('-') ? dexRaw : dexRaw.padStart(3, '0');
+  const spriteUrl = (dexRaw ? `assets/pokemon/${dexFile}.png` : `assets/pokemon/${slugify(speciesName)}.png`) + `?v=${SPRITE_CACHE_V}`;
   const spriteEl = document.getElementById('add-mon-sprite');
   if (spriteEl) {
     spriteEl.src = spriteUrl;
     spriteEl.style.display = 'block';
+  }
+  const spHidden = document.getElementById('add-mon-species');
+  if (spHidden) spHidden.value = stats.name || speciesName;
+  const spLbl = document.getElementById('add-mon-species-trigger-name');
+  if (spLbl) {
+    const dexDisp = dexRaw.split('-')[0].padStart(3, '0');
+    spLbl.className = 'am-species-trigger-selected';
+    spLbl.innerHTML = `<img src="assets/berries/${slugify(stats.berry || 'grepa')}.png" class="am-trigger-berry-icon" alt="" onerror="this.style.display='none'"/> <span>${escapeHtml(stats.name || speciesName)}</span> <small>#${dexDisp}</small>`;
   }
 
   // 2. Ingredients
@@ -4277,60 +4286,125 @@ export function setupAddMonModal() {
     });
   }
 
-  // Species autocomplete binding
-  const spInput = document.getElementById('add-mon-species');
-  if (spInput) {
-    spInput.addEventListener('input', () => {
-      const val = spInput.value.toLowerCase().trim();
-      const dropdown = document.getElementById('add-mon-autocomplete');
-      dropdown.innerHTML = '';
-      if (!val) { dropdown.style.display = 'none'; return; }
+  // Visual Species Picker Modal bindings
+  const AM_BERRY_TO_TYPE = {
+    Belue: 'Steel', Bluk: 'Ghost', Cheri: 'Fighting', Chesto: 'Poison', Durin: 'Grass',
+    Figy: 'Ground', Grepa: 'Electric', Leppa: 'Fire', Lum: 'Bug', Mago: 'Psychic',
+    Oran: 'Water', Pamtre: 'Flying', Pecha: 'Fairy', Persim: 'Normal', Rawst: 'Ice',
+    Sitrus: 'Rock', Wiki: 'Dark', Yache: 'Dragon'
+  };
+  const AM_TYPES = ['Normal','Fire','Water','Electric','Grass','Ice','Fighting','Poison','Ground','Flying','Psychic','Bug','Rock','Ghost','Dragon','Dark','Steel','Fairy'];
+  let amPickerState = { search: '', spec: 'ALL', type: 'ALL' };
 
-      const valNorm = val.replace(/[^a-z0-9]/g, '');
-      const exactMatch = Object.keys(POKEMON_BASE_STATS).find(k => {
-        const disp = (POKEMON_BASE_STATS[k]?.name || k).toLowerCase();
-        return k.toLowerCase() === val || disp === val || disp.replace(/[^a-z0-9]/g, '') === valNorm;
-      });
-      if (exactMatch) {
-        handleSpeciesSelect(POKEMON_BASE_STATS[exactMatch]?.name || exactMatch);
-        updateAddMonPreview();
-      } else {
-        updateAddMonPreview(); // Will naturally clear preview if invalid
+  const renderAmSpeciesPickerGrid = () => {
+    const grid = document.getElementById('am-picker-grid');
+    if (!grid) return;
+    const q = amPickerState.search.trim().toLowerCase();
+    const cleanQ = q.replace(/^#/, '');
+    const entries = Object.entries(POKEMON_BASE_STATS).filter(([k, st]) => {
+      if (!st) return false;
+      if (amPickerState.spec !== 'ALL' && st.specialty !== amPickerState.spec) return false;
+      if (amPickerState.type !== 'ALL') {
+        const tp = AM_BERRY_TO_TYPE[st.berry] || '';
+        if (tp !== amPickerState.type) return false;
       }
-
-      const matches = Object.keys(POKEMON_BASE_STATS).filter(k => {
-        const entry = POKEMON_BASE_STATS[k];
-        const disp = (entry?.name || k).toLowerCase();
-        const dexStr = String(entry?.dex || '');
-        return k.toLowerCase().includes(val) || disp.includes(val) || (valNorm && disp.replace(/[^a-z0-9]/g, '').includes(valNorm)) || (dexStr && dexStr === val.replace(/^#/, ''));
-      });
-      if (matches.length > 0) {
-        dropdown.style.display = 'block';
-        matches.forEach(m => {
-          const div = document.createElement('div');
-          div.style.padding = '8px'; div.style.cursor = 'pointer';
-          const displayName = POKEMON_BASE_STATS[m]?.name || m;
-          div.textContent = displayName;
-          div.addEventListener('click', () => {
-            spInput.value = displayName;
-            dropdown.style.display = 'none';
-            handleSpeciesSelect(displayName);
-            updateAddMonPreview();
-          });
-          div.addEventListener('mouseover', () => div.style.background = '#f1f5f9');
-          div.addEventListener('mouseout', () => div.style.background = 'white');
-          dropdown.appendChild(div);
-        });
-      } else {
-        dropdown.style.display = 'none';
+      if (q) {
+        const nm = (st.name || k).toLowerCase();
+        const dx = String(st.dex || st.id || '');
+        if (!nm.includes(q) && !k.toLowerCase().includes(q) && !dx.includes(cleanQ) && !dx.padStart(3, '0').includes(cleanQ)) return false;
       }
+      return true;
     });
 
-    document.addEventListener('click', (e) => {
-      if (e.target !== spInput) {
-        const dropdown = document.getElementById('add-mon-autocomplete');
-        if (dropdown) dropdown.style.display = 'none';
-      }
+    if (entries.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">No Pok&eacute;mon match your filter.</div>`;
+      return;
+    }
+
+    const currentVal = (document.getElementById('add-mon-species')?.value || '').trim().toLowerCase();
+    grid.innerHTML = entries.map(([k, st]) => {
+      const dexRaw = String(st.dex || st.id || '0');
+      const dexFile = dexRaw.includes('-') ? dexRaw : dexRaw.padStart(3, '0');
+      const dexDisp = dexRaw.split('-')[0].padStart(3, '0');
+      const sprite = `assets/pokemon/${dexFile}.png?v=${SPRITE_CACHE_V}`;
+      const bSlug = slugify(st.berry || 'grepa');
+      const isSelected = currentVal && (st.name || '').toLowerCase() === currentVal;
+      return `
+        <button type="button" class="am-picker-tile ${isSelected ? 'selected' : ''}" data-pick-species="${escapeHtml(st.name || k)}" title="${escapeHtml(st.name || k)} (#${dexDisp}) - ${escapeHtml(st.specialty || '')}">
+          <img src="${sprite}" alt="${escapeHtml(st.name || k)}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
+          <span class="am-picker-tile-name">${escapeHtml(st.name || k)}</span>
+          <span class="am-picker-tile-meta"><img src="assets/berries/${bSlug}.png" alt="" onerror="this.style.display='none'"/>#${dexDisp}</span>
+        </button>
+      `;
+    }).join('');
+  };
+
+  const openAmSpeciesPicker = () => {
+    const modal = document.getElementById('add-mon-species-picker-modal');
+    if (!modal) return;
+    const typeWrap = document.getElementById('am-picker-type-pills');
+    if (typeWrap && !typeWrap.dataset.built) {
+      typeWrap.dataset.built = '1';
+      typeWrap.innerHTML = `<button type="button" class="am-type-pill active" data-type="ALL">All Types</button>` +
+        AM_TYPES.map(t => `<button type="button" class="am-type-pill" data-type="${t}" title="${t} Type"><img src="assets/icons/120px-${t}_icon_Sleep.png" alt="${t}" onerror="this.style.display='none'"/></button>`).join('');
+      typeWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-type]');
+        if (!b) return;
+        amPickerState.type = b.dataset.type || 'ALL';
+        typeWrap.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.type === amPickerState.type));
+        renderAmSpeciesPickerGrid();
+      });
+    }
+    modal.style.display = 'flex';
+    renderAmSpeciesPickerGrid();
+    const sInp = document.getElementById('am-picker-search');
+    if (sInp) { sInp.focus(); sInp.select(); }
+  };
+
+  const closeAmSpeciesPicker = () => {
+    const modal = document.getElementById('add-mon-species-picker-modal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  const spTrigger = document.getElementById('add-mon-species-trigger');
+  const spSpriteTrigger = document.getElementById('add-mon-sprite-trigger');
+  if (spTrigger) spTrigger.addEventListener('click', openAmSpeciesPicker);
+  if (spSpriteTrigger) spSpriteTrigger.addEventListener('click', openAmSpeciesPicker);
+
+  const closePickerBtn = document.getElementById('close-am-species-picker-btn');
+  if (closePickerBtn) closePickerBtn.addEventListener('click', closeAmSpeciesPicker);
+  const pickerModal = document.getElementById('add-mon-species-picker-modal');
+  if (pickerModal) {
+    pickerModal.addEventListener('click', (e) => { if (e.target === pickerModal) closeAmSpeciesPicker(); });
+  }
+  const pickerSearch = document.getElementById('am-picker-search');
+  if (pickerSearch) {
+    pickerSearch.addEventListener('input', (e) => {
+      amPickerState.search = e.target.value || '';
+      renderAmSpeciesPickerGrid();
+    });
+  }
+  const pickerSpecGroup = document.getElementById('am-picker-spec-pills');
+  if (pickerSpecGroup) {
+    pickerSpecGroup.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-spec]');
+      if (!b) return;
+      amPickerState.spec = b.dataset.spec || 'ALL';
+      pickerSpecGroup.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.spec === amPickerState.spec));
+      renderAmSpeciesPickerGrid();
+    });
+  }
+  const pickerGrid = document.getElementById('am-picker-grid');
+  if (pickerGrid) {
+    pickerGrid.addEventListener('click', (e) => {
+      const tile = e.target.closest('button[data-pick-species]');
+      if (!tile) return;
+      const chosen = tile.dataset.pickSpecies;
+      const spInput = document.getElementById('add-mon-species');
+      if (spInput) spInput.value = chosen;
+      handleSpeciesSelect(chosen);
+      updateAddMonPreview();
+      closeAmSpeciesPicker();
     });
   }
 
@@ -4411,6 +4485,11 @@ export function openAddMonModal() {
   document.getElementById('add-mon-title').textContent = 'Add New Pokémon';
   // Reset fields
   document.getElementById('add-mon-species').value = '';
+  const spLblReset = document.getElementById('add-mon-species-trigger-name');
+  if (spLblReset) {
+    spLblReset.className = 'am-species-trigger-placeholder';
+    spLblReset.textContent = 'Select Pokémon...';
+  }
   document.getElementById('add-mon-nick').value = '';
   document.getElementById('add-mon-level').value = 30;
   const sleepHoursEl = document.getElementById('add-mon-sleep-hours');

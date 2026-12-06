@@ -9364,6 +9364,14 @@ export function getSnorlaxRankForStrength(islandName, weeklyStrength) {
   };
 }
 
+export function getSnorlaxRankIconPath(rankName) {
+  const r = String(rankName || '').toLowerCase();
+  if (r.startsWith('master')) return 'assets/icons/master.webp';
+  if (r.startsWith('ultra')) return 'assets/icons/ultra.webp';
+  if (r.startsWith('great')) return 'assets/icons/great.webp';
+  return 'assets/icons/basic.webp';
+}
+
 export function getPokemonIslands(speciesKeyOrName) {
   if (!speciesKeyOrName) return [];
   const k = String(speciesKeyOrName).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

@@ -22040,3 +22040,346 @@ padding: 1px 5px;
   font-weight: 700;
   color: #64748b;
 }
+
+/* ============================================================================
+   v128: Visual Species Picker, Official Snorlax Rank Icons, Auto Team APPLIED
+   Strip Polish, Separate Non-Scrolling Pokedex Type/Berry & Full Island Pills
+   ============================================================================ */
+.snorlax-rank-pill {
+  gap: 4px;
+}
+
+.snorlax-rank-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ra-rank-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ra-rank-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Auto Team Generator APPLIED strip official icons & gold HB */
+.opt-audit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.opt-audit-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-audit-hb-gold {
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+}
+
+/* Add/Edit Pokemon Visual Species Picker */
+.am-species-picker-trigger {
+  width: 100%;
+  height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.am-species-picker-trigger:hover {
+  border-color: #3b82f6;
+  background: #f8fafc;
+}
+
+.am-species-trigger-placeholder {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.am-species-trigger-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-species-trigger-selected small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.am-trigger-berry-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.am-species-trigger-cta {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.am-species-picker-content {
+  max-width: 780px;
+  width: 95%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.am-picker-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.am-picker-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.am-type-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 6px;
+  min-width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+.am-type-pill img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.am-type-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.am-picker-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 7px;
+  padding-top: 10px;
+}
+
+.am-picker-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 5px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, transform 0.1s;
+}
+
+.am-picker-tile:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.am-picker-tile.selected {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.am-picker-tile img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.am-picker-tile-name {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #0f172a;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-picker-tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.am-picker-tile-meta img {
+  width: 13px;
+  height: 13px;
+}
+
+/* Pokedex Non-Scrolling Wrapping Filter Rows, Separate Badges & Full Island Pills */
+.pokedex-wrap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.pokedex-island-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.pokedex-island-filter-pill img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pokedex-island-filter-pill:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.pokedex-island-filter-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.pokedex-berry-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+.pokedex-berry-filter-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.pokedex-single-icon-pill {
+  padding: 4px 6px !important;
+  min-width: 34px;
+  height: 32px;
+  justify-content: center;
+}
+
+.pokedex-single-icon-pill img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.pokedex-type-badge-sep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.pokedex-berry-badge-sep {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+}
+
+.pokedex-island-full-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.pokedex-island-full-pill img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}

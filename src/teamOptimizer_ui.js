@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=127';
+} from './teamOptimizer.js?v=128';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=127';
+} from './weeklyOptimizer.js?v=128';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=127';
+} from './intraDayOptimizer.js?v=128';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=127';
+} from './excelParser.js?v=128';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,22 +43,22 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=127';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=127';
-import { renderIcon } from './icons.js?v=127';
-import { escapeHtml, recipeSlugify } from './ui.js?v=127';
+} from './state.js?v=128';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=128';
+import { renderIcon } from './icons.js?v=128';
+import { escapeHtml, recipeSlugify } from './ui.js?v=128';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=127';
-import { simulateTeam } from './teamAnalysis.js?v=127';
-import { getSnorlaxRankForStrength } from './researchAreasData.js?v=127';
+} from './teamAnalysis_ui.js?v=128';
+import { simulateTeam } from './teamAnalysis.js?v=128';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=128';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=127';
+} from './eventPlanner.js?v=128';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -116,7 +116,7 @@ const OPT_ISLAND_ART_MAP = {
   'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
   'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
   'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
-  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png'
 };
 
 export const OPTIMIZER_ISLANDS = [
@@ -532,19 +532,21 @@ function renderCardAuditStrip(team) {
       ? 'Expert Ing +1/+1.5'
       : (a.expertBonus === 'skill' ? 'Expert Skill 1.25x' : ''));
   const critAddStr = (a.totalTastyChance > 0 && team.mealStr > 0)
-    ? `+${Math.round(team.mealStr * ((a.totalTastyChance / 100) * Math.max(0, a.critMultiplier - 1))).toLocaleString()} Crit Str`
+    ? `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="opt-inline-str-icon" alt=""/>+${Math.round(team.mealStr * ((a.totalTastyChance / 100) * Math.max(0, a.critMultiplier - 1))).toLocaleString()}`
     : '';
 
   const chips = [
-    `<span class="opt-audit-chip berry">Fav Berry: ${a.favoredMatchCount}/5 (+${a.areaBonus}% Area)</span>`,
+    `<span class="opt-audit-chip berry"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="opt-audit-icon" alt=""/> Fav Berry: ${a.favoredMatchCount}/5 (+${a.areaBonus}% Area)</span>`,
     expertLabel ? `<span class="opt-audit-chip expert">${expertLabel}</span>` : '',
-    `<span class="opt-audit-chip hb">HB: +${a.hbBoostPct}% Spd (${a.hbCount} stacks)</span>`,
-    `<span class="opt-audit-chip energy">Energy: Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Wake ${a.erbCount > 0 ? `105% ERB / 100% Team` : '100%'} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
-    `<span class="opt-audit-chip cook">Pot: ${Math.round(a.potUsed)}/${Math.round(a.dailyMaxPotSlots)} (${a.cookedRecipesCount}/3 Meals)</span>`,
-    a.totalTastyChance > 0 ? `<span class="opt-audit-chip tasty">Tasty: +${a.totalTastyChance.toFixed(1)}% @ ${a.critMultiplier.toFixed(1)}x${critAddStr ? ` (${critAddStr})` : ''}</span>` : '',
-    a.isGoodCamp ? `<span class="opt-audit-chip camp"><img src="assets/good_camp_ticket.png" alt="" class="w-3.5 h-3.5 inline object-contain" onerror="this.style.display='none'"/> Good Camp Active</span>` : '',
-    a.hasEonDuo ? `<span class="opt-audit-chip synergy">Eon Duo DB Resonance</span>` : '',
-    a.helperBoostActive ? `<span class="opt-audit-chip synergy">Helper Boost Type-Matched</span>` : '',
+    a.hbCount > 0
+      ? `<span class="opt-audit-chip sub-gold opt-audit-hb-gold" title="Helping Bonus (${a.hbCount} active): +${a.hbBoostPct}% team helping speed">${a.hbCount}&times; HB (+${a.hbBoostPct}% Spd)</span>`
+      : `<span class="opt-audit-chip hb">0&times; HB</span>`,
+    `<span class="opt-audit-chip energy"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="opt-audit-icon" alt=""/> Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Wake ${a.erbCount > 0 ? `105% ERB / 100%` : '100%'} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
+    `<span class="opt-audit-chip cook"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="opt-audit-icon" alt=""/> Pot: ${Math.round(a.potUsed)}/${Math.round(a.dailyMaxPotSlots)} (${a.cookedRecipesCount}/3 Meals)</span>`,
+    a.totalTastyChance > 0 ? `<span class="opt-audit-chip tasty"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="opt-audit-icon" alt=""/> +${a.totalTastyChance.toFixed(1)}% @ ${a.critMultiplier.toFixed(1)}x${critAddStr ? ` (${critAddStr})` : ''}</span>` : '',
+    a.isGoodCamp ? `<span class="opt-audit-chip camp"><img src="assets/good_camp_ticket.png" alt="" class="opt-audit-icon" onerror="this.style.display='none'"/> Good Camp</span>` : '',
+    a.hasEonDuo ? `<span class="opt-audit-chip synergy">Eon Duo Resonance</span>` : '',
+    a.helperBoostActive ? `<span class="opt-audit-chip synergy">Helper Boost</span>` : '',
     a.psystrikeActive ? `<span class="opt-audit-chip synergy">Psystrike Mago Zone</span>` : ''
   ].filter(Boolean);
 
@@ -1221,7 +1223,8 @@ function renderWeeklyResults(res) {
   const isFrontLoad = res.objective === 'drowsy_frontload';
   const wkIsland = res.settings?.island || optState.selectedIsland || currentIsland || 'Greengrass Isle';
   const wkRank = getSnorlaxRankForStrength(wkIsland, res.totalWeeklyStr);
-  const wkRankPill = `<span class="snorlax-rank-pill hero-rank" title="Projected Final Snorlax Rank on ${escapeHtml(wkIsland)} (${wkRank.nextRank ? 'Next: ' + wkRank.nextRank + ' @ ' + fmt(wkRank.nextStrength) : 'Max Rank'})">${escapeHtml(wkRank.rank)}</span>`;
+  const wkRankIcon = getSnorlaxRankIconPath(wkRank.rank);
+  const wkRankPill = `<span class="snorlax-rank-pill hero-rank" title="Projected Final Snorlax Rank on ${escapeHtml(wkIsland)} (${wkRank.nextRank ? 'Next: ' + wkRank.nextRank + ' @ ' + fmt(wkRank.nextStrength) : 'Max Rank'})"><img src="${wkRankIcon}" class="snorlax-rank-icon" alt="" onerror="this.style.display='none'"/><span>${escapeHtml(wkRank.rank)}</span></span>`;
   const gainPositive = isFrontLoad ? ((res.gainVsStaticDrowsyStr || 0) > 0) : (res.gainVsStaticStr > 0);
   const gainText = isFrontLoad
     ? (gainPositive

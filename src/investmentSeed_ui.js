@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=127';
-import { calcProduction } from './calculator.js?v=127';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=127';
-import { BERRY_DATA } from './berryData.js?v=127';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=127';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=127';
-import { renderIcon } from './icons.js?v=127';
+} from './state.js?v=128';
+import { calcProduction } from './calculator.js?v=128';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=128';
+import { BERRY_DATA } from './berryData.js?v=128';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=128';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=128';
+import { renderIcon } from './icons.js?v=128';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1174,7 +1174,7 @@ const INV_ISLAND_ART_MAP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
   'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
   'Cyan Beach': 'assets/Islands/Cyan_Beach.png',
-  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg',
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png',
   'Taupe Hollow': 'assets/Islands/Taupe_Hollow.png',
   'Snowdrop Tundra': 'assets/Islands/Snowdrop_Tundra.png',
   'Lapis Lakeside': 'assets/Islands/Lapis_Lakeside.png',
@@ -1598,13 +1598,13 @@ export function renderInvestmentSeedTab() {
         </div>
         <div class="inv-sort-wrap">
           <label class="inv-label">Sort:</label>
-          <select id="inv-sort-select" class="inv-select">
-            <option value="roi" ${optSortBy === 'roi' ? 'selected' : ''}>ROI Efficiency (Gain / Candy)</option>
-            <option value="delta" ${optSortBy === 'delta' ? 'selected' : ''}>Daily Gain (+&Delta; Output)</option>
-            <option value="output" ${optSortBy === 'output' ? 'selected' : ''}>Target Output (Highest)</option>
-            <option value="shortfall" ${optSortBy === 'shortfall' ? 'selected' : ''}>Candies Needed (Least First)</option>
-            <option value="level" ${optSortBy === 'level' ? 'selected' : ''}>Current Level (Highest)</option>
-          </select>
+          <div id="inv-sort-pills" class="toggle-group mini-toggles">
+            <button type="button" class="toggle-btn ${optSortBy === 'roi' ? 'active' : ''}" data-sort="roi" title="ROI Efficiency (Gain / Candy)">ROI</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'delta' ? 'active' : ''}" data-sort="delta" title="Daily Gain (+Delta Output)">Gain</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'output' ? 'active' : ''}" data-sort="output" title="Target Output (Highest)">Output</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'shortfall' ? 'active' : ''}" data-sort="shortfall" title="Candies Needed (Least First)">Cheapest</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'level' ? 'active' : ''}" data-sort="level" title="Current Level (Highest)">Level</button>
+          </div>
         </div>
         <div class="inv-cap-wrap" title="Maximum target level used for investment projections (current in-game max is Lv. 70)">
           <label class="inv-label">Max Cap:</label>
@@ -2161,14 +2161,13 @@ function bindEvents(container) {
     });
   }
 
-  // Sort select
-  const sortSel = container.querySelector('#inv-sort-select');
-  if (sortSel) {
-    sortSel.addEventListener('change', (e) => {
-      optSortBy = e.target.value;
+  // Sort pills
+  container.querySelectorAll('#inv-sort-pills button[data-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      optSortBy = btn.dataset.sort || 'roi';
       renderInvestmentSeedTab();
     });
-  }
+  });
 
   // Max Target Level Cap pills (Lv. 50 / 60 / 70 / 80)
   container.querySelectorAll('.inv-cap-pill').forEach(btn => {

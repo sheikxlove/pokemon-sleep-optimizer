@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=127';
+import { simulateTeam } from './teamAnalysis.js?v=128';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=127';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=127';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=127';
-import { renderIcon } from './icons.js?v=127';
-import { calcProduction } from './calculator.js?v=127';
+} from './state.js?v=128';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=128';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=128';
+import { renderIcon } from './icons.js?v=128';
+import { calcProduction } from './calculator.js?v=128';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,10 +47,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=127';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=127';
-import { getSnorlaxRankForStrength } from './researchAreasData.js?v=127';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=127';
+} from './eventPlanner.js?v=128';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=128';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=128';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=128';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -64,7 +64,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=127';
+} from './rosterFilters.js?v=128';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -143,7 +143,7 @@ const TEAM_ISLAND_ART_MAP = {
   "Old Gold Power Plant": "assets/Islands/Old_Gold_Power_Plant.png",
   "Amber Canyon": "assets/Islands/Amber_Canyon.png",
   "Greengrass Expert": "assets/Islands/greengrassexpert.png",
-  "Cyan Expert": "assets/Islands/Cyan Beach Expert.jpeg"
+  "Cyan Expert": "assets/Islands/Cyan Beach Expert.png"
 };
 
 const TEAM_ISLAND_SHORT_MAP = {
@@ -3391,7 +3391,8 @@ function updateTeamAggregateDock(sim) {
   const rankTip = projRank.nextRank
     ? `Projected ${projRank.rank} on ${teamState.island || currentIsland} (Next: ${projRank.nextRank} at ${projRank.nextStrength.toLocaleString()} Str)`
     : `Projected ${projRank.rank} (Max Rank!) on ${teamState.island || currentIsland}`;
-  const rankBadgeHtml = `<span class="snorlax-rank-pill" title="${rankTip}">${projRank.rank}</span>`;
+  const rankIcon = getSnorlaxRankIconPath(projRank.rank);
+  const rankBadgeHtml = `<span class="snorlax-rank-pill" title="${rankTip}"><img src="${rankIcon}" class="snorlax-rank-icon" alt="" onerror="this.style.display='none'"/><span>${projRank.rank}</span></span>`;
 
   if (dailyEl) dailyEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon-lg" alt="Str" /> Daily: ${sim.dailyEquivalentStrength.toLocaleString()}</span>`;
   if (weeklyEl) weeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()} ${rankBadgeHtml}</span>`;

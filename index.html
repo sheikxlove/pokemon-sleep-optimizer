@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=127" />
+  <link rel="stylesheet" href="styles.css?v=128" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=127"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=127"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=127"></script>
+  <script type="module" src="src/icons.js?v=128"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=128"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=128"></script>
 </head>
 
 <body>
@@ -1833,57 +1833,40 @@
           </div>
         </div>
 
-        <!-- SEARCH, FILTERS & SORTING CONTROLS -->
+        <!-- SEARCH, FILTERS & SORTING CONTROLS (ZERO DROPDOWNS) -->
         <div class="pokedex-controls-panel card">
-          <!-- Top Row: Search, Island, Stage & Sort -->
+          <!-- Row 1: Search + Stage Pills + Sort Pills + Reset -->
           <div class="pokedex-controls-top-row">
             <div class="pokedex-search-wrap">
               <input type="text" id="pokedex-search-input"
-                placeholder="Search species name or Dex # (e.g. Bulbasaur, #001, Amoonguss)..." autocomplete="off" />
+                placeholder="Search species name or Dex # (e.g. Bulbasaur, #001, Wartortle)..." autocomplete="off" />
               <button type="button" id="pokedex-search-clear" class="pokedex-search-clear-btn" style="display:none;"
                 title="Clear Search">&times;</button>
             </div>
 
-            <div class="pokedex-sort-wrap">
-              <label for="pokedex-island-select">Island:</label>
-              <select id="pokedex-island-select">
-                <option value="ALL">All Research Areas</option>
-                <option value="Greengrass Isle">Greengrass Isle</option>
-                <option value="Cyan Beach">Cyan Beach</option>
-                <option value="Taupe Hollow">Taupe Hollow</option>
-                <option value="Snowdrop Tundra">Snowdrop Tundra</option>
-                <option value="Lapis Lakeside">Lapis Lakeside</option>
-                <option value="Old Gold Power Plant">Old Gold Power Plant</option>
-                <option value="Amber Canyon">Amber Canyon</option>
-              </select>
+            <div class="pokedex-filter-group">
+              <span class="pokedex-group-label">Stage:</span>
+              <div class="pokedex-pill-buttons" id="pokedex-stage-pills">
+                <button type="button" class="pokedex-filter-pill active" data-stage="ALL">All</button>
+                <button type="button" class="pokedex-filter-pill" data-stage="final">Final Stage</button>
+                <button type="button" class="pokedex-filter-pill" data-stage="pre">Pre-Evos</button>
+              </div>
             </div>
 
-            <div class="pokedex-sort-wrap">
-              <label for="pokedex-stage-select">Stage:</label>
-              <select id="pokedex-stage-select">
-                <option value="ALL">All Stages</option>
-                <option value="final">Final Stage Only</option>
-                <option value="pre">Pre-Evolutions</option>
-              </select>
-            </div>
-
-            <div class="pokedex-sort-wrap">
-              <label for="pokedex-sort-select">Sort By:</label>
-              <select id="pokedex-sort-select">
-                <option value="dex-asc">Dex # (1 to 999)</option>
-                <option value="dex-desc">Dex # (999 to 1)</option>
-                <option value="name-asc">Species Name (A to Z)</option>
-                <option value="name-desc">Species Name (Z to A)</option>
-                <option value="freq-asc">Base Frequency (Fastest First)</option>
-                <option value="freq-desc">Base Frequency (Slowest First)</option>
-                <option value="inventory-desc">Carry Limit (Highest First)</option>
-                <option value="ingrate-desc">Ingredient Rate % (Highest First)</option>
-                <option value="skillrate-desc">Skill Trigger Rate % (Highest First)</option>
-              </select>
+            <div class="pokedex-filter-group">
+              <span class="pokedex-group-label">Sort:</span>
+              <div class="pokedex-pill-buttons" id="pokedex-sort-pills">
+                <button type="button" class="pokedex-filter-pill active" data-sort="dex-asc">Dex #</button>
+                <button type="button" class="pokedex-filter-pill" data-sort="name-asc">A&ndash;Z</button>
+                <button type="button" class="pokedex-filter-pill" data-sort="freq-asc">Fastest</button>
+                <button type="button" class="pokedex-filter-pill" data-sort="inventory-desc">Carry</button>
+                <button type="button" class="pokedex-filter-pill" data-sort="ingrate-desc">Ing %</button>
+                <button type="button" class="pokedex-filter-pill" data-sort="skillrate-desc">Skill %</button>
+              </div>
             </div>
           </div>
 
-          <!-- Middle Row: Specialty & Sleep Type Filter Pills -->
+          <!-- Row 2: Specialty & Sleep Type Filter Pills -->
           <div class="pokedex-pills-row">
             <div class="pokedex-filter-group">
               <span class="pokedex-group-label">Specialty:</span>
@@ -1912,11 +1895,26 @@
             </div>
           </div>
 
-          <!-- Bottom Row: Native Berry / Elemental Type Pill Bar -->
+          <!-- Row 3: Research Area Pills (Full Names + Island Artwork) -->
           <div class="pokedex-type-bar-wrap">
-            <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Native Berry /
-              Type:</span>
-            <div class="pokedex-type-pills-scroll" id="pokedex-type-pills">
+            <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Research Area:</span>
+            <div class="pokedex-wrap-pills" id="pokedex-island-pills">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Row 4: Separate Non-Scrolling Elemental Type Filter -->
+          <div class="pokedex-type-bar-wrap">
+            <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Elemental Type:</span>
+            <div class="pokedex-wrap-pills" id="pokedex-type-pills">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Row 5: Separate Non-Scrolling Native Berry Filter -->
+          <div class="pokedex-type-bar-wrap">
+            <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Native Berry:</span>
+            <div class="pokedex-wrap-pills" id="pokedex-berry-pills">
               <!-- Dynamically populated -->
             </div>
           </div>
@@ -1972,17 +1970,18 @@
         <div class="add-mon-form-columns add-mon-compact-cols">
           <!-- Left Column: Compact Pokemon Config -->
           <div class="add-mon-left-col">
-            <!-- Row 1: Sprite + Species + Level -->
+            <!-- Row 1: Sprite + Visual Species Picker Trigger + Level -->
             <div style="display: flex; gap: 8px; align-items:flex-end;">
-              <div class="am-sprite-box">
+              <div class="am-sprite-box" id="add-mon-sprite-trigger" title="Click to choose Pokémon" style="cursor:pointer;">
                 <img id="add-mon-sprite" src="assets/pokemon/default.png" style="max-width:100%; max-height:100%;">
               </div>
               <div style="flex: 2.2; position: relative;">
                 <label class="am-field-label">Species</label>
-                <input type="text" id="add-mon-species" placeholder="e.g. Charizard" class="am-input" autocomplete="off">
-                <div id="add-mon-autocomplete" class="autocomplete-dropdown"
-                  style="display:none; position:absolute; top:100%; left:0; right:0; background:white; border:1px solid #cbd5e1; border-radius:6px; max-height:200px; overflow-y:auto; z-index:20;">
-                </div>
+                <input type="hidden" id="add-mon-species" value="">
+                <button type="button" id="add-mon-species-trigger" class="am-species-picker-trigger" title="Open visual Pokémon picker">
+                  <span id="add-mon-species-trigger-name" class="am-species-trigger-placeholder">Select Pok&eacute;mon...</span>
+                  <span class="am-species-trigger-cta">Browse</span>
+                </button>
               </div>
               <div style="flex: 0.85; min-width: 64px;">
                 <label class="am-field-label">Level</label>
@@ -2138,6 +2137,31 @@
         <button id="save-new-mon-btn" class="primary-btn" style="flex:1; padding:10px; font-size:1rem;">Save
           Pokémon</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Visual Pokemon Species Picker Modal (Add / Edit Pokemon) -->
+  <div id="add-mon-species-picker-modal" class="modal-overlay" style="display:none; z-index:10070;">
+    <div class="modal-content am-species-picker-content">
+      <div class="modal-header" style="padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid #e2e8f0;">
+        <div>
+          <h3 style="margin:0; font-size:1.05rem; color:#0f172a;">Choose Pok&eacute;mon Species</h3>
+          <div style="font-size:0.74rem; color:#64748b;">Browse by Specialty, Type, or quick search across all 255 Pok&eacute;mon</div>
+        </div>
+        <button type="button" id="close-am-species-picker-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="am-picker-controls">
+        <input type="search" id="am-picker-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Quick filter by name or Dex # (e.g. Wartortle, 008)..." autocomplete="off" />
+        <div class="toggle-group mini-toggles" id="am-picker-spec-pills">
+          <button type="button" class="toggle-btn active" data-spec="ALL">All</button>
+          <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt=""/> Berries</button>
+          <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> Ingredients</button>
+          <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt=""/> Skills</button>
+          <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt=""/> All</button>
+        </div>
+        <div id="am-picker-type-pills" class="am-picker-type-pills"></div>
+      </div>
+      <div id="am-picker-grid" class="am-picker-grid"></div>
     </div>
   </div>
 
@@ -2517,9 +2541,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=127"></script>
-  <script src="candies.js?v=127"></script>
-  <script type="module" src="src/main.js?v=127"></script>
+  <script src="recipes.js?v=128"></script>
+  <script src="candies.js?v=128"></script>
+  <script type="module" src="src/main.js?v=128"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
@@ -2688,12 +2712,12 @@
 
         <input type="text" id="rl-search-input" class="rl-search-input" placeholder="Search dish or ingredient..." autocomplete="off" />
 
-        <select id="rl-sort-select" class="rl-sort-select" aria-label="Sort recipes">
-          <option value="power-desc">Strength (High to Low)</option>
-          <option value="level-desc">Level (High to Low)</option>
-          <option value="pot-desc">Pot Size (High to Low)</option>
-          <option value="name-asc">Name (A to Z)</option>
-        </select>
+        <div id="rl-sort-pills" class="toggle-group mini-toggles" role="group" aria-label="Sort recipes">
+          <button type="button" class="toggle-btn active" data-sort="power-desc">Strength</button>
+          <button type="button" class="toggle-btn" data-sort="level-desc">Level</button>
+          <button type="button" class="toggle-btn" data-sort="pot-desc">Pot</button>
+          <button type="button" class="toggle-btn" data-sort="name-asc">A&ndash;Z</button>
+        </div>
       </div>
 
       <div class="rl-bulk-bar">

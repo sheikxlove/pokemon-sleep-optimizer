@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=127';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=128';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -12358,6 +12358,10 @@ const MAX_PRIOR_EVOS_BY_SPECIES = {"abomasnow": 1, "absol": 0, "aggron": 2, "alo
 
 export function getMaxPriorEvolutions(speciesName) {
   if (!speciesName) return 0;
+  const stats = getPokemonStats(speciesName);
+  if (stats && typeof stats.evo_stage === 'number' && stats.evo_stage >= 1) {
+    return Math.max(0, stats.evo_stage - 1);
+  }
   const clean = String(speciesName).toLowerCase().replace(/[^a-z0-9]/g, '');
   if (Object.prototype.hasOwnProperty.call(MAX_PRIOR_EVOS_BY_SPECIES, clean)) {
     return MAX_PRIOR_EVOS_BY_SPECIES[clean];

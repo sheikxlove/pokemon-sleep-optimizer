@@ -27,21 +27,21 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=127';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=127';
-import { getPokemonStats } from './pokemonData.js?v=127';
-import { BERRY_DATA } from './berryData.js?v=127';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=127';
+} from './state.js?v=128';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=128';
+import { getPokemonStats } from './pokemonData.js?v=128';
+import { BERRY_DATA } from './berryData.js?v=128';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=128';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=127';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=127';
-import { recipeSlugify, escapeHtml } from './ui.js?v=127';
-import { renderIcon } from './icons.js?v=127';
+} from './eventPlanner.js?v=128';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=128';
+import { recipeSlugify, escapeHtml } from './ui.js?v=128';
+import { renderIcon } from './icons.js?v=128';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -79,7 +79,7 @@ export const ISLAND_FILTER_PILLS = [
   { label: `<img src="assets/Islands/Old_Gold_Power_Plant.png" class="meal-island-pill-art" alt=""/> OGPP`, value: 'Old Gold Power Plant' },
   { label: `<img src="assets/Islands/Amber_Canyon.png" class="meal-island-pill-art" alt=""/> Amber`, value: 'Amber Canyon' },
   { label: `<img src="assets/Islands/greengrassexpert.png" class="meal-island-pill-art" alt=""/> GG Expert`, value: 'Greengrass Expert' },
-  { label: `<img src="assets/Islands/Cyan Beach Expert.jpeg" class="meal-island-pill-art" alt=""/> Cyan Expert`, value: 'Cyan Expert' }
+  { label: `<img src="assets/Islands/Cyan Beach Expert.png" class="meal-island-pill-art" alt=""/> Cyan Expert`, value: 'Cyan Expert' }
 ];
 
 export const TYPE_FILTER_PILLS = [
@@ -97,7 +97,7 @@ const ISLAND_ART_MAP = {
   'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
   'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
   'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
-  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png'
 };
 
 // Active Local State for the Meal & Recipe Planner

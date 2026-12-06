@@ -29,9 +29,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=127';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=127';
-import { renderIcon } from './icons.js?v=127';
+} from './state.js?v=128';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=128';
+import { renderIcon } from './icons.js?v=128';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -328,15 +328,13 @@ export function renderCandyBagTab() {
           </div>
 
           <div class="bag-sort-density-wrap">
-            <select id="bag-sort-select" class="bag-sort-select">
-              <option value="count-desc" ${activeSort === 'count-desc' ? 'selected' : ''}>Candies (High to Low)</option>
-              <option value="count-asc" ${activeSort === 'count-asc' ? 'selected' : ''}>Candies (Low to High)</option>
-              <option value="delta-desc" ${activeSort === 'delta-desc' ? 'selected' : ''}>Largest Change (+/-)</option>
-              <option value="dex-asc" ${activeSort === 'dex-asc' ? 'selected' : ''}>Dex # (1 to 999)</option>
-              <option value="dex-desc" ${activeSort === 'dex-desc' ? 'selected' : ''}>Dex # (999 to 1)</option>
-              <option value="name-asc" ${activeSort === 'name-asc' ? 'selected' : ''}>Name (A to Z)</option>
-              <option value="name-desc" ${activeSort === 'name-desc' ? 'selected' : ''}>Name (Z to A)</option>
-            </select>
+            <div id="bag-sort-pills" class="toggle-group mini-toggles">
+              <button type="button" class="toggle-btn ${activeSort === 'count-desc' ? 'active' : ''}" data-sort="count-desc" title="Candies (High to Low)">Candies &darr;</button>
+              <button type="button" class="toggle-btn ${activeSort === 'count-asc' ? 'active' : ''}" data-sort="count-asc" title="Candies (Low to High)">Candies &uarr;</button>
+              <button type="button" class="toggle-btn ${activeSort === 'delta-desc' ? 'active' : ''}" data-sort="delta-desc" title="Largest Change (+/-)">Delta</button>
+              <button type="button" class="toggle-btn ${activeSort === 'dex-asc' ? 'active' : ''}" data-sort="dex-asc" title="Dex # (1 to 999)">Dex #</button>
+              <button type="button" class="toggle-btn ${activeSort === 'name-asc' ? 'active' : ''}" data-sort="name-asc" title="Name (A to Z)">A&ndash;Z</button>
+            </div>
 
             <div class="bag-density-toggle">
               <button class="bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View" style="display:inline-flex;align-items:center;gap:4px;">${renderIcon('package', { size: 13 })} Cards</button>
@@ -953,14 +951,13 @@ function attachBagEventListeners(container) {
     });
   });
 
-  // Toolbar: Sort
-  const sortSelect = container.querySelector('#bag-sort-select');
-  if (sortSelect) {
-    sortSelect.addEventListener('change', (e) => {
-      activeSort = e.target.value;
+  // Toolbar: Sort pills
+  container.querySelectorAll('#bag-sort-pills button[data-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeSort = btn.dataset.sort || 'count-desc';
       renderCandyBagTab();
     });
-  }
+  });
 
   // Toolbar: Density
   container.querySelectorAll('.bag-density-btn').forEach(btn => {
