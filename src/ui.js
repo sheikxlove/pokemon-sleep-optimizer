@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=130';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=130';
+} from './state.js?v=131';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=131';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=130';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=130";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=130";
-import { renderIcon } from './icons.js?v=130';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=130';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=130';
-import { renderComparisonTab } from './comparison_ui.js?v=130';
-import { renderPokedexTab } from './pokedex_ui.js?v=130';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=130';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=130';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=130';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=130';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=131';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=131";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=131";
+import { renderIcon } from './icons.js?v=131';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=131';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=131';
+import { renderComparisonTab } from './comparison_ui.js?v=131';
+import { renderPokedexTab } from './pokedex_ui.js?v=131';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=131';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=131';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=131';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=131';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=130';
+} from './rosterFilters.js?v=131';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1521,7 +1521,7 @@ function buildMealRecipeGrid() {
         <div class="recipe-details">
           <div class="recipe-top-line">
             <span class="recipe-name" title="${safeDishName}">${safeDishName}</span>
-            <span class="recipe-power"><span class="recipe-pot-badge">Pot: ${r.potSize || 0}</span> · ${Number(getRecipeEffectivePower(r)).toLocaleString()} Pwr <span class="recipe-power-sub">(Lv. ${getRecipeLevel(r.name)})</span></span>
+            <span class="recipe-power"><span class="recipe-pot-badge"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt=""/> ${r.potSize || 0}</span> &bull; <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt=""/> ${Number(getRecipeEffectivePower(r)).toLocaleString()} <span class="recipe-power-sub">(Lv. ${getRecipeLevel(r.name)})</span></span>
           </div>
           <div class="recipe-ings-row">${ingsHtml}</div>
         </div>
@@ -3201,7 +3201,8 @@ function populateFilterModal() {
     skillGrid.innerHTML = SKILL_FILTER_CATEGORIES.map(cat => {
       const pillsHtml = cat.skills.map(skill => {
         const active = activeFilters.skills.has(skill);
-        return `<div onclick="toggleFilter('skills','${skill.replace(/'/g, "\'")}',this)" style="padding:5px 12px;border-radius:20px;border:2px solid ${active ? '#0ea5e9' : '#e2e8f0'};background:${active ? '#f0f9ff' : '#f8fafc'};color:${active ? '#0369a1' : '#475569'};cursor:pointer;font-size:0.78rem;font-weight:${active ? '700' : '600'};transition:all 0.15s;white-space:nowrap;">${skill}</div>`;
+        const sIcon = getMainSkillIconPath(skill);
+        return `<div onclick="toggleFilter('skills','${skill.replace(/'/g, "\\'")}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:2px solid ${active ? '#0ea5e9' : '#e2e8f0'};background:${active ? '#f0f9ff' : '#f8fafc'};color:${active ? '#0369a1' : '#475569'};cursor:pointer;font-size:0.78rem;font-weight:${active ? '700' : '600'};transition:all 0.15s;white-space:nowrap;"><img src="${sIcon}" style="width:18px;height:18px;object-fit:contain;" alt="" onerror="this.style.display='none'"/><span>${skill}</span></div>`;
       }).join('');
       return `
         <div>
@@ -3214,24 +3215,31 @@ function populateFilterModal() {
     }).join('');
   }
 
-  // Type badges using berry-based Sleep types
+  // Type badges using official scaled Sleep Type icons
   const typeGrid = document.getElementById('filter-type-grid');
   if (typeGrid) {
     typeGrid.innerHTML = [...allTypes].sort().map(type => {
       const active = activeFilters.types.has(type);
       const bg = TYPE_COLORS[type] || '#94a3b8';
-      return `<div onclick="toggleFilter('types','${type}',this)" style="padding:5px 14px;border-radius:20px;background:${active ? bg : bg + '33'};color:${active ? 'white' : '#334155'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${type}</div>`;
+      return `<div onclick="toggleFilter('types','${type}',this)" title="${type} Type" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;"><img src="assets/icons/120px-${type}_icon_Sleep.png" style="width:26px;height:26px;object-fit:contain;" alt="${type}" onerror="this.style.display='none'"/><span>${type}</span></div>`;
     }).join('');
   }
 
-  // Specialty chips
+  // Specialty chips with official Sleep specialty icons
   const specGrid = document.getElementById('filter-specialty-grid');
   if (specGrid) {
     const specColors = { Berries: '#16a34a', Ingredients: '#d97706', Skills: '#0ea5e9', All: '#8b5cf6' };
+    const specIcons = {
+      Berries: 'assets/icons/Sleep_Berry_Icon_S.png',
+      Ingredients: 'assets/icons/Sleep_Ingredient_Icon_S.png',
+      Skills: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png',
+      All: 'assets/icons/120px-Sleep_Skill_Metronome.png'
+    };
     specGrid.innerHTML = [...allSpecialties].sort().map(spec => {
       const active = activeFilters.specialties.has(spec);
       const bg = specColors[spec] || '#64748b';
-      return `<div onclick="toggleFilter('specialties','${spec}',this)" style="padding:5px 14px;border-radius:20px;background:${active ? bg : bg + '22'};color:${active ? 'white' : '#334155'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${spec}</div>`;
+      const ic = specIcons[spec] || '';
+      return `<div onclick="toggleFilter('specialties','${spec}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 8px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${ic ? `<img src="${ic}" style="width:18px;height:18px;object-fit:contain;" alt=""/>` : ''}<span>${spec}</span></div>`;
     }).join('');
   }
 

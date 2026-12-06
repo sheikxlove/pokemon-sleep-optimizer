@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=130";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=130";
+import { calcProduction } from "./calculator.js?v=131";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=131";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1169,6 +1169,13 @@ export function normalizeBenchmarkLevel(val) {
 
 export function isCurrentBenchmark(val) {
   return normalizeBenchmarkLevel(val) === 'C';
+}
+
+export function resolveBenchmarkLevel(actualLevel, benchmarkLevel = getBenchmarkLevel()) {
+  const act = Math.max(1, parseInt(actualLevel, 10) || 1);
+  if (!benchmarkLevel || isCurrentBenchmark(benchmarkLevel)) return act;
+  const target = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel, 10) || act);
+  return Math.max(act, target);
 }
 
 export let activeBenchmark = (typeof localStorage !== 'undefined' && localStorage.getItem('pkmn_sleep_benchmark_level'))

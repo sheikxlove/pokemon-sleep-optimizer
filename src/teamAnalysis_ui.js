@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=130';
+import { simulateTeam } from './teamAnalysis.js?v=131';
 import {
   globalData,
   getAccountKey,
@@ -21,11 +21,11 @@ import {
   getBenchmarkLevel,
   normalizeBenchmarkLevel,
   isCurrentBenchmark
-} from './state.js?v=130';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=130';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=130';
-import { renderIcon } from './icons.js?v=130';
-import { calcProduction } from './calculator.js?v=130';
+} from './state.js?v=131';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=131';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=131';
+import { renderIcon } from './icons.js?v=131';
+import { calcProduction } from './calculator.js?v=131';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -47,10 +47,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=130';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=130';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=130';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=130';
+} from './eventPlanner.js?v=131';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=131';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=131';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=131';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -64,7 +64,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=130';
+} from './rosterFilters.js?v=131';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -1804,6 +1804,7 @@ const pickerFilterState = {
 
 function countActivePickerFilters() {
   return (
+    pickerFilterState.types.size +
     pickerFilterState.specialties.size +
     pickerFilterState.sleepTypes.size +
     pickerFilterState.ingredients.size +
@@ -1854,6 +1855,7 @@ function clearPickerCategory(cat) {
 }
 
 const POPOVER_TITLES = {
+  types: 'Type (Icons)',
   specialties: 'Specialty',
   sleepTypes: 'Sleep Type',
   ingredients: 'Ingredient (Icons Only)',
@@ -1904,16 +1906,25 @@ function renderPickerPopoverContent() {
     }).join('');
     bodyHtml = `<div class="picker-filter-icon-grid">${listHtml}</div>`;
   } else if (activeCat === 'types') {
-    const pills = POKEMON_TYPES_LIST.map(tp => {
+    const listHtml = POKEMON_TYPES_LIST.map(tp => {
       const active = pickerFilterState.types.has(tp);
-      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="types" data-val="${escapeSafeText(tp)}">${escapeSafeText(tp)}</button>`;
+      return `
+        <button type="button" class="picker-icon-filter-btn picker-type-icon-btn ${active ? 'active' : ''}" data-cat="types" data-val="${escapeSafeText(tp)}" title="${escapeSafeText(tp)} Type">
+          <img src="assets/icons/120px-${tp}_icon_Sleep.png" alt="${escapeSafeText(tp)}" style="width:26px;height:26px;object-fit:contain;" draggable="false" />
+        </button>
+      `;
     }).join('');
-    bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
+    bodyHtml = `<div class="picker-filter-icon-grid">${listHtml}</div>`;
   } else if (activeCat === 'specialties') {
-    const specs = ['Berries', 'Ingredients', 'Skills', 'All'];
+    const specs = [
+      { val: 'Berries', icon: 'assets/icons/Sleep_Berry_Icon_S.png' },
+      { val: 'Ingredients', icon: 'assets/icons/Sleep_Ingredient_Icon_S.png' },
+      { val: 'Skills', icon: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png' },
+      { val: 'All', icon: 'assets/icons/120px-Sleep_Skill_Metronome.png' }
+    ];
     const pills = specs.map(sp => {
-      const active = pickerFilterState.specialties.has(sp);
-      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="specialties" data-val="${escapeSafeText(sp)}">${escapeSafeText(sp)}</button>`;
+      const active = pickerFilterState.specialties.has(sp.val);
+      return `<button type="button" class="picker-text-filter-chip ${active ? 'active' : ''}" data-cat="specialties" data-val="${escapeSafeText(sp.val)}" style="display:inline-flex;align-items:center;gap:5px;"><img src="${sp.icon}" class="ta-dock-icon" alt="" />${escapeSafeText(sp.val)}</button>`;
     }).join('');
     bodyHtml = `<div class="picker-filter-chip-row">${pills}</div>`;
   } else if (activeCat === 'sleepTypes') {
@@ -1932,7 +1943,8 @@ function renderPickerPopoverContent() {
     bodyHtml = SKILL_FILTER_CATEGORIES.map(cat => {
       const pills = cat.skills.map(sk => {
         const active = pickerFilterState.skills.has(sk);
-        return `<button type="button" class="picker-text-filter-chip skill ${active ? 'active' : ''}" data-cat="skills" data-val="${escapeSafeText(sk)}">${escapeSafeText(sk)}</button>`;
+        const skIcon = getMainSkillIconPath(sk);
+        return `<button type="button" class="picker-text-filter-chip skill ${active ? 'active' : ''}" data-cat="skills" data-val="${escapeSafeText(sk)}" style="display:inline-flex;align-items:center;gap:4px;">${skIcon ? `<img src="${skIcon}" style="width:15px;height:15px;object-fit:contain;" alt="" onerror="this.style.display='none'" />` : ''}${escapeSafeText(sk)}</button>`;
       }).join('');
       return `
         <div class="picker-filter-subcat">
@@ -2255,7 +2267,8 @@ function renderPickerMonGrid() {
     const activeBench = getBenchmarkLevel();
     let effLevel = actualLevel;
     if (!isCurrentBenchmark(activeBench)) {
-      effLevel = activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLevel);
+      const benchTarget = activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLevel);
+      effLevel = Math.max(actualLevel, benchTarget);
     }
 
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';

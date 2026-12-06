@@ -20,8 +20,8 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=130';
-import { getBerryStrength } from './berryData.js?v=130';
+} from './calculator.js?v=131';
+import { getBerryStrength } from './berryData.js?v=131';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +30,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=130';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=130';
+} from './pokemonData.js?v=131';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=131';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=130';
-import { getVal } from './excelParser.js?v=130';
+} from './eventPlanner.js?v=131';
+import { getVal } from './excelParser.js?v=131';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -384,7 +384,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const stats = getPokemonStats(species);
     const actualLevel = Math.max(1, parseInt(getVal(mon, 'Level') || mon.level) || 30);
     const lvl = !isCurrentBenchmark(benchmarkLevel)
-      ? (benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel))
+      ? Math.max(actualLevel, benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel))
       : actualLevel;
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
 
@@ -1272,22 +1272,45 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
   let healerCount = 0;
   let healerSum = 0.0;
 
+  const p1TeamE = [0.0, 0.0, 0.0, 0.0, 0.0];
+  let hasCopyOrNuzzle = false;
   for (let s = 0; s < 5; s++) {
     const pIdx = pSlots[s];
     const fIdx = fSlots[s];
     const sCode = iData[pIdx + 4];
     const p1Procs = fData[fIdx + 69 + hbClamped];
     const eVal = fData[fIdx + 10];
+    if (sCode === 16 || sCode === 17) hasCopyOrNuzzle = true;
     if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
-    else if (sCode === 12 && eVal > 0) totalTeamEnergyInjected += (p1Procs * eVal);
-    else if (sCode === 14) totalTeamEnergyInjected += (p1Procs * eVal * 0.4);
-    else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) totalTeamEnergyInjected += (p1Procs * eVal * 0.2);
-    else if (fData[fIdx + 79] > 0) totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]);
+    else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); p1TeamE[s] = eVal; }
+    else if (sCode === 14) { totalTeamEnergyInjected += (p1Procs * eVal * 0.4); p1TeamE[s] = eVal * 0.4; }
+    else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) { totalTeamEnergyInjected += (p1Procs * eVal * 0.2); p1TeamE[s] = eVal * 0.2; }
+    else if (fData[fIdx + 79] > 0) { totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]); p1TeamE[s] = fData[fIdx + 79]; }
 
     const hFlag = iData[pIdx + 9];
     if (hFlag === 1 || (hFlag === 2 && hasPlusMinusSynergy)) {
       healerCount++;
       healerSum += fData[fIdx + 75];
+    }
+  }
+  if (hasCopyOrNuzzle) {
+    for (let s = 0; s < 5; s++) {
+      const pIdx = pSlots[s];
+      const fIdx = fSlots[s];
+      const sCode = iData[pIdx + 4];
+      if (sCode !== 16 && sCode !== 17) continue;
+      const p1Procs = fData[fIdx + 69 + hbClamped];
+      const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+      for (let t = 0; t < 5; t++) {
+        if (t === s || p1TeamE[t] <= 0.0) continue;
+        if (sCode === 16) {
+          const tLvl = Math.max(1, iData[pSlots[t] + 5] || 6);
+          totalTeamEnergyInjected += (p1Procs * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
+        } else {
+          const pT = Math.min(0.99, fData[fSlots[t] + 8]);
+          totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, cLvl)) * p1TeamE[t];
+        }
+      }
     }
   }
 
@@ -2007,22 +2030,48 @@ self.onmessage = function(e) {
     let healerCount = 0;
     let healerSum = 0.0;
 
+    let p1E0 = 0.0, p1E1 = 0.0, p1E2 = 0.0, p1E3 = 0.0, p1E4 = 0.0;
+    let hasCopyOrNuzW = false;
     for (let s = 0; s < 5; s++) {
       const pIdx = pSlots[s];
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
       const p1Procs = fData[fIdx + 69 + hbClamped];
       const eVal = fData[fIdx + 10];
+      if (sCode === 16 || sCode === 17) hasCopyOrNuzW = true;
+      let slotTeamE = 0.0;
       if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
-      else if (sCode === 12 && eVal > 0) totalTeamEnergyInjected += (p1Procs * eVal);
-      else if (sCode === 14) totalTeamEnergyInjected += (p1Procs * eVal * 0.4);
-      else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) totalTeamEnergyInjected += (p1Procs * eVal * 0.2);
-      else if (fData[fIdx + 79] > 0) totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]);
+      else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); slotTeamE = eVal; }
+      else if (sCode === 14) { totalTeamEnergyInjected += (p1Procs * eVal * 0.4); slotTeamE = eVal * 0.4; }
+      else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) { totalTeamEnergyInjected += (p1Procs * eVal * 0.2); slotTeamE = eVal * 0.2; }
+      else if (fData[fIdx + 79] > 0) { totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]); slotTeamE = fData[fIdx + 79]; }
+      if (s === 0) p1E0 = slotTeamE; else if (s === 1) p1E1 = slotTeamE; else if (s === 2) p1E2 = slotTeamE; else if (s === 3) p1E3 = slotTeamE; else p1E4 = slotTeamE;
 
       const hFlag = iData[pIdx + 9];
       if (hFlag === 1 || (hFlag === 2 && hasPlusMinusSynergy)) {
         healerCount++;
         healerSum += fData[fIdx + 75];
+      }
+    }
+    if (hasCopyOrNuzW) {
+      const p1EArr = [p1E0, p1E1, p1E2, p1E3, p1E4];
+      for (let s = 0; s < 5; s++) {
+        const pIdx = pSlots[s];
+        const fIdx = fSlots[s];
+        const sCode = iData[pIdx + 4];
+        if (sCode !== 16 && sCode !== 17) continue;
+        const p1Procs = fData[fIdx + 69 + hbClamped];
+        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        for (let t = 0; t < 5; t++) {
+          if (t === s || p1EArr[t] <= 0.0) continue;
+          if (sCode === 16) {
+            const tLvl = Math.max(1, iData[pSlots[t] + 5] || 6);
+            totalTeamEnergyInjected += (p1Procs * 0.25) * ((cLvl < 6 ? cLvl : 6) / tLvl) * p1EArr[t];
+          } else {
+            const pT = fData[fSlots[t] + 8];
+            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - (pT < 0.99 ? pT : 0.99), cLvl)) * p1EArr[t];
+          }
+        }
       }
     }
 
@@ -3365,7 +3414,7 @@ export function formatWorkerTeam(rawTeam, pool, benchmarkLevel = getBenchmarkLev
         const stats = getPokemonStats(spec);
         const actualLvl = parseInt(getVal(m, 'Level') || m.level) || 30;
         const lvl = !isCurrentBenchmark(benchmarkLevel)
-          ? (benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLvl))
+          ? Math.max(actualLvl, benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLvl))
           : actualLvl;
         const ingA = m['Ingredient A'] || stats?.ingredients?.lvl1?.[0]?.name;
         if (ingA) teamProducedIngs.add(ingA);

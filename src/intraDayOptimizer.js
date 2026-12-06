@@ -19,11 +19,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=130';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=130';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=130';
-import { getPokemonStats } from './pokemonData.js?v=130';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=130';
+} from './teamOptimizer.js?v=131';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=131';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=131';
+import { getPokemonStats } from './pokemonData.js?v=131';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=131';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -372,23 +372,49 @@ export function simulateIntraDaySchedule(blockTeams, ctx, detailed = false) {
     let darkraiDrainDay = 0;
     const selfHealDay = [0, 0, 0, 0, 0];
     let morningBankTotal = 0;
+    const p1TeamE = [0, 0, 0, 0, 0];
+    let hasCopyOrNuz = false;
     for (let s = 0; s < 5; s++) {
       const sc = iData[pSlots[s] + 4];
       const fOff = fSlots[s];
-      const procsDay = fData[fOff + 69 + hbCount] * 2.0; // ~average speed estimate
+      const procsDay = fData[fOff + 69 + hbCount]; // already 2.0x-speed Pass 1 daily procs
       const ePerProc = fData[fOff + 10];
+      if (sc === SKILL_CODE.SKILL_COPY || sc === SKILL_CODE.ENERGY_NUZZLE) hasCopyOrNuz = true;
       if (b === 0 && morningTriggerBank) {
         morningBankTotal += fData[fOff + 75];
       }
-      if (sc === SKILL_CODE.ENERGY_TEAM || sc === SKILL_CODE.ENERGY_CHEER || sc === SKILL_CODE.ENERGY_HEAL_PULSE || sc === SKILL_CODE.ENERGY_NUZZLE) {
+      if (sc === SKILL_CODE.ENERGY_TEAM && ePerProc > 0) {
         teamHealDay += procsDay * ePerProc;
-      } else if (sc === SKILL_CODE.MINUS && hasPlusMinus) {
-        teamHealDay += procsDay * ePerProc;
+        p1TeamE[s] = ePerProc;
+      } else if (sc === SKILL_CODE.ENERGY_HEAL_PULSE) {
+        teamHealDay += procsDay * ePerProc * 0.4;
+        p1TeamE[s] = ePerProc * 0.4;
+      } else if (sc === SKILL_CODE.ENERGY_CHEER || sc === SKILL_CODE.ENERGY_NUZZLE || (sc === SKILL_CODE.MINUS && hasPlusMinus)) {
+        teamHealDay += procsDay * ePerProc * 0.2;
+        p1TeamE[s] = ePerProc * 0.2;
       } else if (sc === SKILL_CODE.ENERGY_SELF) {
         selfHealDay[s] += procsDay * ePerProc;
-        if (fData[fOff + 79] > 0) teamHealDay += procsDay * fData[fOff + 79];
+        if (fData[fOff + 79] > 0) { teamHealDay += procsDay * fData[fOff + 79]; p1TeamE[s] = fData[fOff + 79]; }
       } else if (ePerProc < 0) {
         darkraiDrainDay += procsDay * (-ePerProc);
+      }
+    }
+    if (hasCopyOrNuz) {
+      for (let s = 0; s < 5; s++) {
+        const sc = iData[pSlots[s] + 4];
+        if (sc !== SKILL_CODE.SKILL_COPY && sc !== SKILL_CODE.ENERGY_NUZZLE) continue;
+        const procsDay = fData[fSlots[s] + 69 + hbCount];
+        const cLvl = Math.min(sc === SKILL_CODE.SKILL_COPY ? 7 : 6, Math.max(1, iData[pSlots[s] + 5] || 6));
+        for (let t = 0; t < 5; t++) {
+          if (t === s || p1TeamE[t] <= 0) continue;
+          if (sc === SKILL_CODE.SKILL_COPY) {
+            const tLvl = Math.max(1, iData[pSlots[t] + 5] || 6);
+            teamHealDay += (procsDay * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
+          } else {
+            const pT = Math.min(0.99, fData[fSlots[t] + 8] || 0.04);
+            teamHealDay += (procsDay * 0.25) * (1 - Math.pow(1 - pT, cLvl)) * p1TeamE[t];
+          }
+        }
       }
     }
 
@@ -1241,7 +1267,9 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
           const species = mon.Pokemon || mon.Species || 'Unknown';
           const stats = getPokemonStats(species);
           const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
-          const effLvl = (!benchmarkLevel || isCurrentBenchmark(benchmarkLevel)) ? actualLvl : (parseInt(benchmarkLevel, 10) || actualLvl);
+          const effLvl = (!benchmarkLevel || isCurrentBenchmark(benchmarkLevel))
+            ? actualLvl
+            : Math.max(actualLvl, parseInt(benchmarkLevel, 10) || actualLvl);
           return {
             poolIdx: idx,
             id: mon._id || mon.id || mon.Nickname || species,

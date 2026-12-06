@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=130';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=130';
-import { getBerryStrength } from './berryData.js?v=130';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=130';
-import { renderIcon } from './icons.js?v=130';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=130';
+} from './calculator.js?v=131';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=131';
+import { getBerryStrength } from './berryData.js?v=131';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=131';
+import { renderIcon } from './icons.js?v=131';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=131';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=130';
+} from './eventPlanner.js?v=131';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -352,12 +352,13 @@ export function simulateTeam(teamSlots, options = {}) {
     const nickname = getVal(mon, 'Nickname') || mon.nickname || species;
     const actualLevel = parseInt(getVal(mon, 'Level') || mon.level) || 30;
 
-    // Resolve effective level based on benchmark
+    // Resolve effective level based on benchmark (floor semantics: never de-level below actualLevel)
     let effLevel = actualLevel;
     if (slot.overrideLevel) {
       effLevel = slot.overrideLevel === 'MAX' ? 100 : (parseInt(slot.overrideLevel) || actualLevel);
     } else if (!isCurrentBenchmark(benchmarkLevel)) {
-      effLevel = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
+      const benchTarget = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
+      effLevel = Math.max(actualLevel, benchTarget);
     }
 
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
