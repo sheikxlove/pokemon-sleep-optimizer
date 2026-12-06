@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=126';
+} from './teamOptimizer.js?v=127';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=126';
+} from './weeklyOptimizer.js?v=127';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=126';
+} from './intraDayOptimizer.js?v=127';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=126';
+} from './excelParser.js?v=127';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,21 +43,22 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=126';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=126';
-import { renderIcon } from './icons.js?v=126';
-import { escapeHtml, recipeSlugify } from './ui.js?v=126';
+} from './state.js?v=127';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=127';
+import { renderIcon } from './icons.js?v=127';
+import { escapeHtml, recipeSlugify } from './ui.js?v=127';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=126';
-import { simulateTeam } from './teamAnalysis.js?v=126';
+} from './teamAnalysis_ui.js?v=127';
+import { simulateTeam } from './teamAnalysis.js?v=127';
+import { getSnorlaxRankForStrength } from './researchAreasData.js?v=127';
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=126';
+} from './eventPlanner.js?v=127';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -1218,6 +1219,9 @@ function renderWeeklyResults(res) {
   const fmt = n => Math.round(n || 0).toLocaleString();
   const presetLabel = (SWAP_BUDGET_PRESETS[res.swapBudgetMode] || SWAP_BUDGET_PRESETS.max_2).label;
   const isFrontLoad = res.objective === 'drowsy_frontload';
+  const wkIsland = res.settings?.island || optState.selectedIsland || currentIsland || 'Greengrass Isle';
+  const wkRank = getSnorlaxRankForStrength(wkIsland, res.totalWeeklyStr);
+  const wkRankPill = `<span class="snorlax-rank-pill hero-rank" title="Projected Final Snorlax Rank on ${escapeHtml(wkIsland)} (${wkRank.nextRank ? 'Next: ' + wkRank.nextRank + ' @ ' + fmt(wkRank.nextStrength) : 'Max Rank'})">${escapeHtml(wkRank.rank)}</span>`;
   const gainPositive = isFrontLoad ? ((res.gainVsStaticDrowsyStr || 0) > 0) : (res.gainVsStaticStr > 0);
   const gainText = isFrontLoad
     ? (gainPositive
@@ -1239,8 +1243,10 @@ function renderWeeklyResults(res) {
             ${isFrontLoad ? `
               <span class="weekly-hero-total-val">${fmt(res.cumulativeDrowsyStr)} <small>7-Night Cumulative (7x&rarr;1x)</small></span>
               <span class="weekly-hero-secondary-val" title="Final Sunday Snorlax Strength">Sunday Final: <strong>${fmt(res.totalWeeklyStr)} Str</strong></span>
+              ${wkRankPill}
             ` : `
               <span class="weekly-hero-total-val">${fmt(res.totalWeeklyStr)} <small>7-Day Total Str</small></span>
+              ${wkRankPill}
               ${res.cumulativeDrowsyStr > 0 ? `<span class="weekly-hero-secondary-val" title="7-Night Compounding Strength (Mon 7x .. Sun 1x)">7-Night Cumulative: <strong>${fmt(res.cumulativeDrowsyStr)}</strong></span>` : ''}
             `}
             <span class="weekly-gain-pill ${gainPositive ? 'positive' : 'neutral'}">${gainText}</span>

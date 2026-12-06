@@ -21667,3 +21667,376 @@ padding: 1px 5px;
   color: #1d4ed8;
   vertical-align: middle;
 }
+
+/* ============================================================================
+   v127: Pokedex Island Pills, Research Areas View & Projected Snorlax Rank
+   ============================================================================ */
+.snorlax-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.snorlax-rank-pill.hero-rank {
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.pokedex-island-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.pokedex-island-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.ra-view-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ra-island-selector-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.ra-island-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.ra-island-tab-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.ra-island-tab-btn.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.ra-island-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ra-island-tab-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ra-island-tab-meta strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ra-island-tab-meta span {
+  font-size: 0.67rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ra-hero-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  flex-wrap: wrap;
+}
+
+.ra-hero-art {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.ra-hero-info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ra-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ra-hero-title-row h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ra-unlock-pill,
+.ra-m20-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ra-unlock-pill {
+  background: rgba(59, 130, 246, 0.25);
+  color: #bfdbfe;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+}
+
+.ra-m20-pill {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fde68a;
+  border: 1px solid rgba(252, 211, 77, 0.4);
+}
+
+.ra-hero-berries {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ra-meta-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.ra-berry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ra-berry-chip img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.ra-random-berry-note {
+  font-size: 0.74rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.ra-total-spawns-chip {
+  margin-left: auto;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.ra-content-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.35fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .ra-content-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ra-ranks-card,
+.ra-spawns-card {
+  padding: 14px;
+}
+
+.ra-card-hdr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.ra-card-hdr h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ra-card-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ra-ranks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 6px;
+}
+
+.ra-rank-cell {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ra-rank-cell.tier-basic { border-left: 3px solid #94a3b8; }
+.ra-rank-cell.tier-great { border-left: 3px solid #3b82f6; background: #f8fbff; }
+.ra-rank-cell.tier-ultra { border-left: 3px solid #f59e0b; background: #fffdf5; }
+.ra-rank-cell.tier-master { border-left: 3px solid #9333ea; background: #fcfaff; }
+
+.ra-rank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ra-rank-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.ra-rank-styles {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ra-rank-str {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ra-sleep-group {
+  margin-bottom: 14px;
+}
+
+.ra-sleep-group:last-child {
+  margin-bottom: 0;
+}
+
+.ra-sleep-group-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ra-sleep-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ra-spawns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.ra-spawn-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.ra-spawn-tile:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.ra-spawn-tile img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.ra-spawn-name {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-spawn-stars {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #64748b;
+}

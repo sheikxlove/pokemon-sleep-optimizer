@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=126" />
+  <link rel="stylesheet" href="styles.css?v=127" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=126"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=126"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=126"></script>
+  <script type="module" src="src/icons.js?v=127"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=127"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=127"></script>
 </head>
 
 <body>
@@ -1804,13 +1804,18 @@
             </p>
           </div>
 
-          <div class="pokedex-header-actions">
+          <div class="pokedex-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="toggle-group mini-toggles" id="pokedex-subview-toggle">
+              <button type="button" class="toggle-btn active" data-pdx-view="pokedex">Pokédex Species</button>
+              <button type="button" class="toggle-btn" data-pdx-view="areas">Research Areas (7)</button>
+            </div>
             <button type="button" id="pokedex-export-json-btn" class="secondary-btn pokedex-export-btn">
               Export Species JSON
             </button>
           </div>
         </div>
 
+        <div id="pokedex-species-view">
         <!-- AUDIT COVERAGE STATUS BAR -->
         <div class="pokedex-audit-stats-grid">
           <div class="pokedex-audit-stat-card">
@@ -1830,13 +1835,36 @@
 
         <!-- SEARCH, FILTERS & SORTING CONTROLS -->
         <div class="pokedex-controls-panel card">
-          <!-- Top Row: Search & Sort -->
+          <!-- Top Row: Search, Island, Stage & Sort -->
           <div class="pokedex-controls-top-row">
             <div class="pokedex-search-wrap">
               <input type="text" id="pokedex-search-input"
-                placeholder="Search species name or Dex # (e.g. Amoonguss, #591, 006)..." autocomplete="off" />
+                placeholder="Search species name or Dex # (e.g. Bulbasaur, #001, Amoonguss)..." autocomplete="off" />
               <button type="button" id="pokedex-search-clear" class="pokedex-search-clear-btn" style="display:none;"
                 title="Clear Search">&times;</button>
+            </div>
+
+            <div class="pokedex-sort-wrap">
+              <label for="pokedex-island-select">Island:</label>
+              <select id="pokedex-island-select">
+                <option value="ALL">All Research Areas</option>
+                <option value="Greengrass Isle">Greengrass Isle</option>
+                <option value="Cyan Beach">Cyan Beach</option>
+                <option value="Taupe Hollow">Taupe Hollow</option>
+                <option value="Snowdrop Tundra">Snowdrop Tundra</option>
+                <option value="Lapis Lakeside">Lapis Lakeside</option>
+                <option value="Old Gold Power Plant">Old Gold Power Plant</option>
+                <option value="Amber Canyon">Amber Canyon</option>
+              </select>
+            </div>
+
+            <div class="pokedex-sort-wrap">
+              <label for="pokedex-stage-select">Stage:</label>
+              <select id="pokedex-stage-select">
+                <option value="ALL">All Stages</option>
+                <option value="final">Final Stage Only</option>
+                <option value="pre">Pre-Evolutions</option>
+              </select>
             </div>
 
             <div class="pokedex-sort-wrap">
@@ -1903,6 +1931,10 @@
         <div id="pokedex-species-grid" class="pokedex-species-grid">
           <!-- Populated dynamically by pokedex_ui.js -->
         </div>
+        </div>
+
+        <!-- RESEARCH AREAS SUB-VIEW (ALL 7 ISLANDS, SNORLAX RANKS & SPAWNS) -->
+        <div id="pokedex-research-areas-view" class="ra-view-container" style="display:none;"></div>
       </section>
     </div>
 
@@ -2485,9 +2517,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=126"></script>
-  <script src="candies.js?v=126"></script>
-  <script type="module" src="src/main.js?v=126"></script>
+  <script src="recipes.js?v=127"></script>
+  <script src="candies.js?v=127"></script>
+  <script type="module" src="src/main.js?v=127"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

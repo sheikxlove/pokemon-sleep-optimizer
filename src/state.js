@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=126";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=126";
+import { calcProduction } from "./calculator.js?v=127";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=127";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -13,7 +13,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "caterpie": "caterpie_family", "metapod": "caterpie_family", "butterfree": "caterpie_family",
   "rattata": "rattata_family", "raticate": "rattata_family",
   "ekans": "ekans_family", "arbok": "ekans_family",
-  "pichu": "pikachu_family", "pikachu": "pikachu_family", "raichu": "pikachu_family",
+  "pichu": "pikachu_family", "pikachu": "pikachu_family", "raichu": "pikachu_family", "pikachu_halloween": "pikachu_family", "pikachu_holiday": "pikachu_family", "pikachu_captain": "pikachu_family",
   "sandshrew": "sandshrew_family", "sandslash": "sandshrew_family",
   "cleffa": "clefairy_family", "clefairy": "clefairy_family", "clefable": "clefairy_family",
   "vulpix": "vulpix_family", "ninetales": "vulpix_family",
@@ -23,7 +23,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "meowth": "meowth_family", "persian": "meowth_family",
   "psyduck": "psyduck_family", "golduck": "psyduck_family",
   "mankey": "mankey_family", "primeape": "mankey_family",
-  "growlithe": "growlithe_family", "arcanine": "growlithe_family",
+  "growlithe": "growlithe_family", "arcanine": "growlithe_family", "hisuian_growlithe": "growlithe_family", "hisuian_arcanine": "growlithe_family",
   "bellsprout": "bellsprout_family", "weepinbell": "bellsprout_family", "victreebel": "bellsprout_family",
   "geodude": "geodude_family", "graveler": "geodude_family", "golem": "geodude_family",
   "slowpoke": "slowpoke_family", "slowbro": "slowpoke_family", "slowking": "slowpoke_family",
@@ -38,7 +38,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "mimejr": "mr_mime_family", "mrmime": "mr_mime_family",
   "pinsir": "pinsir_family",
   "ditto": "ditto_family",
-  "eevee": "eevee_family", "vaporeon": "eevee_family", "jolteon": "eevee_family", "flareon": "eevee_family",
+  "eevee": "eevee_family", "eevee_holiday": "eevee_family", "eevee_halloween": "eevee_family", "vaporeon": "eevee_family", "jolteon": "eevee_family", "flareon": "eevee_family",
   "espeon": "eevee_family", "umbreon": "eevee_family", "leafeon": "eevee_family", "glaceon": "eevee_family", "sylveon": "eevee_family",
   "dratini": "dratini_family", "dragonair": "dratini_family", "dragonite": "dratini_family",
   "mew": "mew_family",
@@ -105,7 +105,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "tyrunt": "tyrunt_family", "tyrantrum": "tyrunt_family",
   "hawlucha": "hawlucha_family",
   "dedenne": "dedenne_family",
-  "pumpkaboo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family",
+  "pumpkaboo": "pumpkaboo_family", "pumpkaboo_small": "pumpkaboo_family", "pumpkaboo_large": "pumpkaboo_family", "pumpkaboo_jumbo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family", "gourgeist_small": "pumpkaboo_family", "gourgeist_large": "pumpkaboo_family", "gourgeist_jumbo": "pumpkaboo_family",
   "noibat": "noibat_family", "noivern": "noibat_family",
   "grubbin": "grubbin_family", "charjabug": "grubbin_family", "vikavolt": "grubbin_family",
   "cutiefly": "cutiefly_family", "ribombee": "cutiefly_family",

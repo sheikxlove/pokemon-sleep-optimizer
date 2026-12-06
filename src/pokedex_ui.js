@@ -3,11 +3,22 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=126';
-import { renderIcon } from './icons.js?v=126';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=126';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=126';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=126';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=127';
+import { renderIcon } from './icons.js?v=127';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=127';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=127';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=127';
+import { RESEARCH_AREAS_DATA, getPokemonIslands } from './researchAreasData.js?v=127';
+
+const ISLAND_SHORT_CODES = {
+  'Greengrass Isle': 'GG',
+  'Cyan Beach': 'CB',
+  'Taupe Hollow': 'TH',
+  'Snowdrop Tundra': 'ST',
+  'Lapis Lakeside': 'LL',
+  'Old Gold Power Plant': 'OGPP',
+  'Amber Canyon': 'AC'
+};
 
 export const POKEMON_TYPES = {
   Normal: '#a8a878',
@@ -79,7 +90,11 @@ export const TYPE_LIST = [
 ];
 
 let pokedexFilterState = {
+  view: 'pokedex', // 'pokedex' | 'areas'
+  selectedArea: 'Greengrass Isle',
   search: '',
+  island: 'ALL',
+  stage: 'ALL',
   specialty: 'ALL',
   type: 'ALL',
   sleepType: 'ALL',
@@ -432,8 +447,10 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
   const skill = resolveSkillDetails(stats.main_skill);
 
   const dexNum = stats.dex || stats.id || 0;
-  const dexStr = String(dexNum).padStart(3, '0');
-  const spriteSrc = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+  const dexFileStem = String(dexNum).includes('-') ? String(dexNum) : String(dexNum).padStart(3, '0');
+  const dexDisplay = String(dexNum).split('-')[0].padStart(3, '0');
+  const spriteSrc = `assets/pokemon/${dexFileStem}.png?v=${SPRITE_CACHE_V}`;
+  const availableIslands = getPokemonIslands(speciesKey) || getPokemonIslands(stats.name);
 
   const berryName = stats.berry || 'Sitrus';
   const berrySlug = slugify(berryName);
@@ -539,7 +556,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
         <div class="pokedex-card-title-block">
           <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
             <h3 class="pokedex-card-name">${stats.name}</h3>
-            <span class="pokedex-dex-tag">#${dexStr}</span>
+            <span class="pokedex-dex-tag">#${dexDisplay}</span>
             ${stats.classification ? `<span class="pokedex-class-badge">${stats.classification}</span>` : ''}
           </div>
 
@@ -558,6 +575,11 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
               <strong>&times;${berryCountPerHelp}</strong>
             </span>
           </div>
+          ${availableIslands.length > 0 ? `
+            <div class="pokedex-island-pills-row" title="Available Research Areas">
+              ${availableIslands.map(isl => `<span class="pokedex-island-mini-pill" title="Available on ${isl}">${ISLAND_SHORT_CODES[isl] || isl}</span>`).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div class="pokedex-card-header-status">
@@ -690,7 +712,129 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
 // MAIN POKÉDEX TAB CONTROLLER
 // ============================================================================
 
+export function renderResearchAreasView() {
+  const wrap = document.getElementById('pokedex-research-areas-view');
+  if (!wrap) return;
+  const areas = Object.values(RESEARCH_AREAS_DATA);
+  const activeArea = RESEARCH_AREAS_DATA[pokedexFilterState.selectedArea] || areas[0];
+  if (!activeArea) return;
+
+  const fmt = n => Number(n || 0).toLocaleString();
+  const m20 = activeArea.snorlaxRanks?.[activeArea.snorlaxRanks.length - 1];
+
+  const sleepSections = ['Dozing', 'Snoozing', 'Slumbering'].map(st => {
+    const list = activeArea.spawnsBySleepType?.[st] || [];
+    const cls = st === 'Dozing' ? 'sleep-dozing' : (st === 'Snoozing' ? 'sleep-snoozing' : 'sleep-slumbering');
+    return `
+      <div class="ra-sleep-group">
+        <div class="ra-sleep-group-hdr">
+          <span class="pokedex-sleep-pill ${cls}">${st}</span>
+          <span class="ra-sleep-count">${list.length} Pok&eacute;mon</span>
+        </div>
+        <div class="ra-spawns-grid">
+          ${list.map(sp => `
+            <button type="button" class="ra-spawn-tile" onclick="window.filterPokedexBySpecies('${sp.name.replace(/'/g, "\\'")}')" title="Inspect ${sp.name} in Pokédex (${(sp.stars || []).join(', ')} Star)">
+              <img src="${sp.sprite}?v=${SPRITE_CACHE_V}" alt="${sp.name}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
+              <span class="ra-spawn-name">${sp.name}</span>
+              ${sp.stars && sp.stars.length > 0 ? `<span class="ra-spawn-stars">${sp.stars.length} styles</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="ra-island-selector-strip">
+      ${areas.map(a => `
+        <button type="button" class="ra-island-tab-btn ${a.name === activeArea.name ? 'active' : ''}" data-ra-island="${a.name}">
+          <img src="${a.art}" alt="${a.name}" class="ra-island-thumb" onerror="this.style.display='none'"/>
+          <div class="ra-island-tab-meta">
+            <strong>${a.name}</strong>
+            <span>${a.unlockGoal === 0 ? 'Starter Island' : `${a.unlockGoal} Sleep Styles`} &bull; ${a.totalAvailablePokemon} mons</span>
+          </div>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="ra-hero-card">
+      <img src="${activeArea.art}" alt="${activeArea.name}" class="ra-hero-art" onerror="this.style.display='none'"/>
+      <div class="ra-hero-info">
+        <div class="ra-hero-title-row">
+          <h3>${activeArea.name}</h3>
+          <span class="ra-unlock-pill">${activeArea.unlockGoal === 0 ? 'Unlocked at Start' : `Unlock: ${activeArea.unlockGoal} Sleep Styles`}</span>
+          ${m20 ? `<span class="ra-m20-pill">Master 20: ${fmt(m20.strength)} Str</span>` : ''}
+        </div>
+        <div class="ra-hero-berries">
+          <span class="ra-meta-label">Favored Berries:</span>
+          ${activeArea.isRandomBerries
+            ? `<span class="ra-random-berry-note">3 Random Berries rolled weekly</span>`
+            : (activeArea.favoriteBerries || []).map(b => `
+                <span class="ra-berry-chip">
+                  <img src="assets/berries/${slugify(b)}.png" alt="${b}" onerror="this.style.display='none'"/>
+                  <span>${b}</span>
+                </span>
+              `).join('')
+          }
+          <span class="ra-total-spawns-chip">${activeArea.totalAvailablePokemon} Available Pok&eacute;mon</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ra-content-layout">
+      <div class="ra-ranks-card card">
+        <div class="ra-card-hdr">
+          <h4>Snorlax Rank Strength Thresholds (Basic 1 &ndash; Master 20)</h4>
+          <span class="ra-card-sub">35 Ranks &bull; Weekly Strength targets</span>
+        </div>
+        <div class="ra-ranks-grid">
+          ${(activeArea.snorlaxRanks || []).map(r => {
+            const tier = r.rank.split(' ')[0].toLowerCase();
+            return `
+              <div class="ra-rank-cell tier-${tier}" title="${r.rank}: ${fmt(r.strength)} Strength (${r.newStylesCount} styles unlocked${r.sampleMons?.length ? ': ' + r.sampleMons.join(', ') : ''})">
+                <div class="ra-rank-top">
+                  <strong class="ra-rank-name">${r.rank}</strong>
+                  ${r.newStylesCount > 0 ? `<span class="ra-rank-styles">+${r.newStylesCount}</span>` : ''}
+                </div>
+                <div class="ra-rank-str"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="opt-inline-str-icon" alt=""/>${fmt(r.strength)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="ra-spawns-card card">
+        <div class="ra-card-hdr">
+          <h4>Available Pok&eacute;mon on ${activeArea.name}</h4>
+          <span class="ra-card-sub">Click any Pok&eacute;mon to view full stats in Pok&eacute;dex</span>
+        </div>
+        ${sleepSections}
+      </div>
+    </div>
+  `;
+
+  wrap.querySelectorAll('[data-ra-island]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pokedexFilterState.selectedArea = btn.dataset.raIsland;
+      renderResearchAreasView();
+    });
+  });
+}
+
 export function renderPokedexTab() {
+  const speciesView = document.getElementById('pokedex-species-view');
+  const areasView = document.getElementById('pokedex-research-areas-view');
+  const isAreas = pokedexFilterState.view === 'areas';
+  if (speciesView) speciesView.style.display = isAreas ? 'none' : '';
+  if (areasView) areasView.style.display = isAreas ? '' : 'none';
+  document.querySelectorAll('#pokedex-subview-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.pdxView === pokedexFilterState.view);
+  });
+  if (isAreas) {
+    renderResearchAreasView();
+    return;
+  }
+
   const container = document.getElementById('pokedex-species-grid');
   if (!container) return;
 
@@ -748,6 +892,19 @@ export function renderPokedexTab() {
     if (pokedexFilterState.type !== 'ALL') {
       const bType = BERRY_TO_TYPE[stats.berry] || '';
       if (bType.toLowerCase() !== pokedexFilterState.type.toLowerCase()) return false;
+    }
+
+    // Island / Research Area filter
+    if (pokedexFilterState.island && pokedexFilterState.island !== 'ALL') {
+      const islands = getPokemonIslands(k) || getPokemonIslands(stats.name);
+      if (!islands.includes(pokedexFilterState.island)) return false;
+    }
+
+    // Evolution Stage filter (final vs pre-evolutions)
+    if (pokedexFilterState.stage && pokedexFilterState.stage !== 'ALL') {
+      const isPreEvo = (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0);
+      if (pokedexFilterState.stage === 'final' && isPreEvo) return false;
+      if (pokedexFilterState.stage === 'pre' && !isPreEvo) return false;
     }
 
     // Audit Incomplete Only filter
@@ -820,6 +977,7 @@ export function renderPokedexTab() {
 // ============================================================================
 
 export function filterPokedexBySpecies(speciesName) {
+  pokedexFilterState.view = 'pokedex';
   const searchInput = document.getElementById('pokedex-search-input');
   const clearBtn = document.getElementById('pokedex-search-clear');
   if (searchInput) {
@@ -827,10 +985,16 @@ export function filterPokedexBySpecies(speciesName) {
     if (clearBtn) clearBtn.style.display = 'block';
   }
   pokedexFilterState.search = speciesName;
+  pokedexFilterState.island = 'ALL';
+  pokedexFilterState.stage = 'ALL';
   pokedexFilterState.specialty = 'ALL';
   pokedexFilterState.type = 'ALL';
   pokedexFilterState.sleepType = 'ALL';
   pokedexFilterState.auditOnly = false;
+  const islSel = document.getElementById('pokedex-island-select');
+  const stgSel = document.getElementById('pokedex-stage-select');
+  if (islSel) islSel.value = 'ALL';
+  if (stgSel) stgSel.value = 'ALL';
 
   // Sync UI pill states
   syncPillStates();
@@ -845,7 +1009,11 @@ export function filterPokedexBySpecies(speciesName) {
 
 export function resetPokedexFilters() {
   pokedexFilterState = {
+    view: pokedexFilterState.view || 'pokedex',
+    selectedArea: pokedexFilterState.selectedArea || 'Greengrass Isle',
     search: '',
+    island: 'ALL',
+    stage: 'ALL',
     specialty: 'ALL',
     type: 'ALL',
     sleepType: 'ALL',
@@ -856,10 +1024,14 @@ export function resetPokedexFilters() {
   const searchInput = document.getElementById('pokedex-search-input');
   const clearBtn = document.getElementById('pokedex-search-clear');
   const sortSelect = document.getElementById('pokedex-sort-select');
+  const islandSelect = document.getElementById('pokedex-island-select');
+  const stageSelect = document.getElementById('pokedex-stage-select');
 
   if (searchInput) searchInput.value = '';
   if (clearBtn) clearBtn.style.display = 'none';
   if (sortSelect) sortSelect.value = 'dex-asc';
+  if (islandSelect) islandSelect.value = 'ALL';
+  if (stageSelect) stageSelect.value = 'ALL';
 
   syncPillStates();
   renderPokedexTab();
@@ -964,7 +1136,33 @@ export function initPokedexTab() {
     });
   }
 
-  // 3. Sort Select Listener
+  // 3. Sort, Island, Stage & Subview Listeners
+  const subviewToggle = document.getElementById('pokedex-subview-toggle');
+  if (subviewToggle) {
+    subviewToggle.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pdx-view]');
+      if (!btn) return;
+      pokedexFilterState.view = btn.dataset.pdxView || 'pokedex';
+      renderPokedexTab();
+    });
+  }
+
+  const islandSelect = document.getElementById('pokedex-island-select');
+  if (islandSelect) {
+    islandSelect.addEventListener('change', (e) => {
+      pokedexFilterState.island = e.target.value || 'ALL';
+      renderPokedexTab();
+    });
+  }
+
+  const stageSelect = document.getElementById('pokedex-stage-select');
+  if (stageSelect) {
+    stageSelect.addEventListener('change', (e) => {
+      pokedexFilterState.stage = e.target.value || 'ALL';
+      renderPokedexTab();
+    });
+  }
+
   const sortSelect = document.getElementById('pokedex-sort-select');
   if (sortSelect) {
     sortSelect.addEventListener('change', (e) => {
