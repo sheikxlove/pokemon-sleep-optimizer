@@ -10,8 +10,8 @@ import {
   activeAccount,
   loadRecipeLevels,
   notifyRecipeLevelsChanged
-} from './state.js?v=126';
-import { slugify } from './excelParser.js?v=126';
+} from './state.js?v=133';
+import { slugify } from './excelParser.js?v=133';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';
@@ -189,7 +189,7 @@ export function initRecipeLevelsModal() {
   const openBtn = document.getElementById('open-recipe-levels-btn');
   const closeBtn = document.getElementById('close-recipe-levels-modal');
   const searchInp = document.getElementById('rl-search-input');
-  const sortSel = document.getElementById('rl-sort-select');
+  const sortPills = document.getElementById('rl-sort-pills');
   const listEl = document.getElementById('rl-modal-list');
 
   if (openBtn) {
@@ -219,9 +219,12 @@ export function initRecipeLevelsModal() {
     });
   }
 
-  if (sortSel) {
-    sortSel.addEventListener('change', (e) => {
-      rlSortBy = e.target.value || 'power-desc';
+  if (sortPills) {
+    sortPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-sort]');
+      if (!btn) return;
+      rlSortBy = btn.dataset.sort || 'power-desc';
+      sortPills.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
       renderRecipeLevelsModal();
     });
   }

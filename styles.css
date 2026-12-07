@@ -3332,22 +3332,29 @@ main {
 .meal-filter-search-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .meal-cat-toggle-group {
-  display: flex;
-  flex: 1;
-  min-width: 240px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}
+
+.meal-cat-toggle-group .toggle-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 5px 11px;
 }
 
 .meal-search-box {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 220px;
+  min-width: 200px;
 }
 
 .meal-search-icon {
@@ -14011,9 +14018,11 @@ padding: 1px 5px;
 }
 
 .meal-sort-toggle-group .toggle-btn {
-  padding: 4px 10px;
+  padding: 5px 10px;
   font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .recipe-pot-badge {
@@ -21166,8 +21175,8 @@ padding: 1px 5px;
 }
 
 .pokedex-type-icon {
-  width: 18px !important;
-  height: 18px !important;
+  width: 23px !important;
+  height: 23px !important;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -21180,8 +21189,8 @@ padding: 1px 5px;
 }
 
 .pokedex-icon-only-berry img {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 
@@ -21193,8 +21202,8 @@ padding: 1px 5px;
 }
 
 .pokedex-type-icon-pill img {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
@@ -21264,13 +21273,14 @@ padding: 1px 5px;
 
 .meal-type-icon-pill {
   padding: 4px 6px !important;
-  min-width: 32px;
+  min-width: 36px;
+  height: 34px;
   justify-content: center;
 }
 
 .meal-type-icon-img {
-  width: 21px;
-  height: 21px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   display: block;
 }
@@ -21666,4 +21676,1244 @@ padding: 1px 5px;
   background: #dbeafe;
   color: #1d4ed8;
   vertical-align: middle;
+}
+
+/* ============================================================================
+   v127: Pokedex Island Pills, Research Areas View & Projected Snorlax Rank
+   ============================================================================ */
+.snorlax-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.snorlax-rank-pill.hero-rank {
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.pokedex-island-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.pokedex-island-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.ra-view-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ra-island-selector-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.ra-island-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.ra-island-tab-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.ra-island-tab-btn.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.ra-island-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ra-island-tab-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ra-island-tab-meta strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ra-island-tab-meta span {
+  font-size: 0.67rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ra-hero-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  flex-wrap: wrap;
+}
+
+.ra-hero-art {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.ra-hero-info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ra-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ra-hero-title-row h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ra-unlock-pill,
+.ra-m20-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ra-unlock-pill {
+  background: rgba(59, 130, 246, 0.25);
+  color: #bfdbfe;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+}
+
+.ra-m20-pill {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fde68a;
+  border: 1px solid rgba(252, 211, 77, 0.4);
+}
+
+.ra-hero-berries {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ra-meta-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.ra-berry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ra-berry-chip img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.ra-random-berry-note {
+  font-size: 0.74rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.ra-total-spawns-chip {
+  margin-left: auto;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.ra-content-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.35fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .ra-content-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ra-ranks-card,
+.ra-spawns-card {
+  padding: 14px;
+}
+
+.ra-card-hdr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.ra-card-hdr h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ra-card-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ra-ranks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 6px;
+}
+
+.ra-rank-cell {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ra-rank-cell.tier-basic { border-left: 3px solid #94a3b8; }
+.ra-rank-cell.tier-great { border-left: 3px solid #3b82f6; background: #f8fbff; }
+.ra-rank-cell.tier-ultra { border-left: 3px solid #f59e0b; background: #fffdf5; }
+.ra-rank-cell.tier-master { border-left: 3px solid #9333ea; background: #fcfaff; }
+
+.ra-rank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ra-rank-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.ra-rank-styles {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ra-rank-str {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ra-sleep-group {
+  margin-bottom: 14px;
+}
+
+.ra-sleep-group:last-child {
+  margin-bottom: 0;
+}
+
+.ra-sleep-group-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ra-sleep-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ra-spawns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.ra-spawn-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.ra-spawn-tile:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.ra-spawn-tile img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.ra-spawn-name {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-spawn-stars {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+/* ============================================================================
+   v128: Visual Species Picker, Official Snorlax Rank Icons, Auto Team APPLIED
+   Strip Polish, Separate Non-Scrolling Pokedex Type/Berry & Full Island Pills
+   ============================================================================ */
+.snorlax-rank-pill {
+  gap: 4px;
+}
+
+.snorlax-rank-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ra-rank-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ra-rank-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Auto Team Generator APPLIED strip official icons & gold HB */
+.opt-audit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.opt-audit-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-audit-hb-gold {
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+}
+
+/* Add/Edit Pokemon Visual Species Picker */
+.am-species-picker-trigger {
+  width: 100%;
+  height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.am-species-picker-trigger:hover {
+  border-color: #3b82f6;
+  background: #f8fafc;
+}
+
+.am-species-trigger-placeholder {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.am-species-trigger-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-species-trigger-selected small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.am-trigger-berry-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.am-species-trigger-cta {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.am-species-picker-content {
+  max-width: 780px;
+  width: 95%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.am-picker-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.am-picker-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.am-type-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 6px;
+  min-width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+.am-type-pill img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.am-type-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.am-picker-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 7px;
+  padding-top: 10px;
+}
+
+.am-picker-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 5px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, transform 0.1s;
+}
+
+.am-picker-tile:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.am-picker-tile.selected {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.am-picker-tile img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.am-picker-tile-name {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #0f172a;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-picker-tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.am-picker-tile-meta img {
+  width: 13px;
+  height: 13px;
+}
+
+/* Pokedex Non-Scrolling Wrapping Filter Rows, Separate Badges & Full Island Pills */
+.pokedex-wrap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.pokedex-island-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.pokedex-island-filter-pill img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pokedex-island-filter-pill:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.pokedex-island-filter-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.pokedex-berry-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+.pokedex-berry-filter-pill.active {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
+}
+
+.pokedex-single-icon-pill {
+  padding: 4px 6px !important;
+  min-width: 38px;
+  height: 36px;
+  justify-content: center;
+}
+
+.pokedex-single-icon-pill img,
+.pokedex-single-icon-pill img.pokedex-type-icon {
+  width: 28px !important;
+  height: 28px !important;
+  object-fit: contain;
+}
+
+.pokedex-type-badge-sep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.pokedex-berry-badge-sep {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+}
+
+.pokedex-island-full-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.pokedex-island-full-pill img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* ============================================================================
+   v131: Unified Roster Picker Modals, Compact Auto Team Header & Meal Trigger
+   ============================================================================ */
+.upf-modal-shell {
+  width: min(920px, 95vw) !important;
+  max-width: 920px !important;
+  max-height: 88vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.unified-picker-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.upf-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.unified-picker-filters .toggle-group {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.upf-search-input {
+  flex: 1 1 200px;
+  min-width: 170px;
+  margin: 0 !important;
+  height: 32px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+
+.upf-spec-group .toggle-btn,
+.upf-sub-group .toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.upf-clear-btn {
+  padding: 4px 10px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  height: 30px;
+}
+
+.upf-type-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.upf-type-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.upf-type-pill:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.upf-type-pill.active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.upf-type-icon-btn {
+  width: 36px;
+  height: 34px;
+  padding: 3px;
+}
+
+.upf-type-icon-btn img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.upf-modal-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)) !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  align-content: start !important;
+}
+
+.upf-mon-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-align: left;
+}
+
+.upf-mon-card:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.upf-mon-card.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.upf-mon-card.excluded {
+  border-color: #dc2626;
+  background: #fef2f2;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+}
+
+.upf-mon-card.blocked,
+.upf-mon-card.is-special-blocked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.upf-mon-top,
+.upf-mon-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.upf-mon-sprite {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.upf-mon-id,
+.upf-mon-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.upf-mon-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.upf-mon-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upf-mon-lvl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.upf-mon-sub,
+.upf-mon-subline {
+  display: block;
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upf-mon-drops {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.upf-berry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.upf-berry-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.upf-ing-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upf-ing-chain img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.upf-mon-badge {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  background: #2563eb;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.upf-mon-card.excluded .upf-mon-badge {
+  background: #dc2626;
+}
+
+.upf-mon-card.blocked .upf-mon-badge {
+  background: #64748b;
+}
+
+.upf-mon-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.upf-mon-icons img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.upf-mon-subs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.upf-sub-chip {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+
+.upf-sub-chip.sub-gold {
+  background: #fef08a;
+  border-color: #eab308;
+  color: #854d0e;
+}
+
+.upf-sub-chip.sub-silver {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+
+.upf-sub-chip.sub-white {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+/* Auto Team Generator Compact Top Bar & Meal Plan 3-Slot Trigger */
+.opt-compact-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.opt-compact-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.opt-compact-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.opt-meal-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 32px;
+  transition: all 0.14s ease;
+}
+
+.opt-meal-trigger:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.opt-meal-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.opt-meal-slot-chip.filled {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.opt-meal-slot-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.filter-type-icon-pill {
+  padding: 4px 6px !important;
+  min-width: 38px;
+  height: 36px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.filter-type-icon-pill img {
+  width: 26px !important;
+  height: 26px !important;
+  object-fit: contain;
+}
+
+/* v132: Prominent Auto Team Pin/Exclude Action Pills & Unified Swap Modal Inline Drawer */
+.opt-pin-action-btn,
+.opt-exclude-action-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  border-radius: 8px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.opt-pin-action-btn:hover {
+  border-color: #d97706 !important;
+  background: #fffbeb !important;
+  color: #b45309 !important;
+}
+
+.opt-pin-action-btn.active-gold {
+  border-color: #d97706 !important;
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.opt-exclude-action-btn:hover {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+}
+
+.opt-exclude-action-btn.active-red {
+  border-color: #dc2626 !important;
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+.upf-extra-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upf-drawer-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.upf-drawer-toggle-btn:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.upf-drawer-toggle-btn.active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.upf-inline-drawer {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+.upf-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+/* v133: Compact 2-Column Team Analysis Swap Grid & Tighter Auto Team Config Bar */
+#team-picker-grid.team-picker-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  align-content: start !important;
+  padding: 10px 14px !important;
+}
+
+@media (max-width: 720px) {
+  #team-picker-grid.team-picker-list {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+#team-picker-grid .team-picker-row {
+  padding: 8px 10px !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+
+.team-opt-ctrl-bar {
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+
+.team-opt-ctrl-bar .dashboard-ctrl-row-1,
+.team-opt-ctrl-bar .dashboard-ctrl-row-2 {
+  gap: 8px 12px !important;
+}
+
+.opt-strategy-row {
+  margin-top: 2px !important;
+  padding: 6px 10px !important;
+  gap: 10px !important;
 }

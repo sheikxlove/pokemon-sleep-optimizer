@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=126';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=126';
-import { getBerryStrength } from './berryData.js?v=126';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=126';
-import { renderIcon } from './icons.js?v=126';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=126';
+} from './calculator.js?v=133';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=133';
+import { getBerryStrength } from './berryData.js?v=133';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=133';
+import { renderIcon } from './icons.js?v=133';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=133';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=126';
+} from './eventPlanner.js?v=133';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -352,12 +352,13 @@ export function simulateTeam(teamSlots, options = {}) {
     const nickname = getVal(mon, 'Nickname') || mon.nickname || species;
     const actualLevel = parseInt(getVal(mon, 'Level') || mon.level) || 30;
 
-    // Resolve effective level based on benchmark
+    // Resolve effective level based on benchmark (floor semantics: never de-level below actualLevel)
     let effLevel = actualLevel;
     if (slot.overrideLevel) {
       effLevel = slot.overrideLevel === 'MAX' ? 100 : (parseInt(slot.overrideLevel) || actualLevel);
     } else if (!isCurrentBenchmark(benchmarkLevel)) {
-      effLevel = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
+      const benchTarget = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
+      effLevel = Math.max(actualLevel, benchTarget);
     }
 
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
@@ -502,6 +503,7 @@ export function simulateTeam(teamSlots, options = {}) {
   let darkraiNonDarkDrain = 0;
   const slotSelfEnergy = [0, 0, 0, 0, 0];
   const slotSelfMorningBank = [0, 0, 0, 0, 0];
+  const pass1TeamEnergyPerProc = [0, 0, 0, 0, 0];
 
   memberConfigs.forEach((cfg, idx) => {
     if (!cfg) return;
@@ -591,11 +593,14 @@ export function simulateTeam(teamSlots, options = {}) {
         darkraiDebuff += (procs * drainAmt * (nonDarkCount / 5));
       } else {
         totalTeamEnergyInjected += (procs * energyVal);
+        pass1TeamEnergyPerProc[idx] = energyVal;
       }
     } else if (cleanName === 'Heal Pulse' || cleanName.includes('Heal Pulse')) {
       totalTeamEnergyInjected += (procs * energyVal * (2 / 5));
+      pass1TeamEnergyPerProc[idx] = energyVal * (2 / 5);
     } else if (energyComp.target === 'random_ally' || cleanName.includes('Energizing Cheer') || cleanName.includes('Nuzzle') || cleanName.includes('Minus')) {
       totalTeamEnergyInjected += (procs * energyVal * 0.20);
+      pass1TeamEnergyPerProc[idx] = energyVal * 0.20;
     } else if (energyComp.target === 'self' || cleanName.includes('Charge Energy')) {
       slotSelfEnergy[idx] += (procs * energyVal);
       if (morningTriggerBank) {
@@ -606,6 +611,41 @@ export function simulateTeam(teamSlots, options = {}) {
         const moonAllyTbl = [0, 6.3, 7.7, 10.1, 13, 17.2, 22.8];
         const allyHeal = (moonAllyTbl[Math.min(6, Math.max(1, effSkillLvl))] || 22.8) * energyEffMult;
         totalTeamEnergyInjected += (procs * allyHeal * 0.45 * 0.20);
+      }
+    }
+  });
+
+  // Pass 1B: Mimic/Transform (Skill Copy) copying teammate Energy skills (E4E, Heal Pulse, Nuzzle, Cheer, Minus)
+  memberConfigs.forEach((cfg, idx) => {
+    if (!cfg) return;
+    const { cleanName } = resolveSkillMetadata(cfg.mainSkill || cfg.stats.main_skill, cfg.stats.skill_variant);
+    if (!cleanName || !(cleanName.includes('Transform') || cleanName.includes('Mimic') || cleanName.includes('Skill Copy'))) return;
+    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species);
+    let skillSubMult = 1.0;
+    let speedSubReduction = 0;
+    cfg.subskills.forEach(sk => {
+      const l = (sk.name || '').toLowerCase().trim();
+      if (l === 'skill trigger m') skillSubMult += 0.36;
+      if (l === 'skill trigger s') skillSubMult += 0.18;
+      if (l === 'helping speed m') speedSubReduction += 0.14;
+      if (l === 'helping speed s') speedSubReduction += 0.07;
+    });
+    const totalSpeedRed = Math.min(0.35, speedSubReduction + (totalHelpingBonusCount * 0.05));
+    const natSpeed = NATURE_FREQ_MULT[cfg.nature] ?? 1.0;
+    const natSkill = NATURE_SKILL_MULT[cfg.nature] ?? 1.0;
+    const baseFreq = (cfg.stats.base_freq_s || 3000) * (1 - (cfg.level - 1) * 0.002) * natSpeed * (1 - totalSpeedRed);
+    const sRate = Math.min(0.95, (cfg.stats.base_skill_rate || 0.03) * skillSubMult * natSkill * (monEvent.skillTriggerMult || 1.0));
+    const estProcs = ((86400 / Math.max(60, baseFreq)) * 2.0) * sRate;
+    const activeOthers = memberConfigs.filter((m, oIdx) => m && oIdx !== idx).length;
+    if (activeOthers > 0 && estProcs > 0) {
+      let allyEnergySum = 0;
+      memberConfigs.forEach((other, oIdx) => {
+        if (other && oIdx !== idx && pass1TeamEnergyPerProc[oIdx] > 0) {
+          allyEnergySum += pass1TeamEnergyPerProc[oIdx];
+        }
+      });
+      if (allyEnergySum > 0) {
+        totalTeamEnergyInjected += (estProcs / activeOthers) * allyEnergySum;
       }
     }
   });
@@ -874,7 +914,8 @@ export function simulateTeam(teamSlots, options = {}) {
 
     // Skill Data & effective skill level (strictly capped at natural max level; honors Mew custom mainSkill)
     const { cleanName, skillData } = resolveSkillMetadata(cfg.mainSkill || stats.main_skill, stats.skill_variant);
-    let maxLvl = 6;
+    const isSkillCopyMeta = cleanName && (cleanName.includes('Transform') || cleanName.includes('Mimic') || cleanName.includes('Skill Copy'));
+    let maxLvl = isSkillCopyMeta ? 7 : 6;
     if (skillData && skillData.components) {
       const availLvls = skillData.components
         .flatMap(c => (c.levels || []).map(l => l.level))
@@ -1310,7 +1351,7 @@ export function simulateTeam(teamSlots, options = {}) {
       synergyOutgoingMap[idx].push({
         type: 'helper_boost',
         label: 'Helper Boost',
-        text: `Boost: +${baseHelpTbl + bonusHelpTbl} Helps ${typeLabel}`
+        text: `Boost: +${Math.round(extraHelpsPerMember)} Helps ${typeLabel}`
       });
 
       const bClean = berryName.toLowerCase().replace(/\s*berry$/, '').trim();
@@ -1530,14 +1571,58 @@ export function simulateTeam(teamSlots, options = {}) {
           formatted: `${renderIcon('orbit', { className: 'icon-purple' })} +${Math.round(teamZoneBonusDailyStr * periodMultiplier).toLocaleString()} Berry Zone Str (${B_avg.toFixed(1)}% Ave Str)`
         }
       ];
-    } else if (cleanSkillName.includes('Transform') || cleanSkillName.includes('Mimic')) {
-      // SKILL_COPY (Transform / Mimic: Ditto, Mr. Mime): Average of copying the other 4 active teammates' main skills
-      let copySumDaily = 0;
+    } else if (cleanSkillName.includes('Transform') || cleanSkillName.includes('Mimic') || cleanSkillName.includes('Skill Copy')) {
+      // SKILL_COPY (Transform / Mimic: Ditto, Mr. Mime, Lv. 1-7):
+      // Average of copying the other 4 active teammates' main skills at Math.min(targetMaxLvl, copierSkillLvl),
+      // propagating ALL 6 channels: Direct Strength, Tasty Chance %, Pot Expansion, Ingredients, Dream Shards, Energy.
+      let copyDirectStrDaily = 0;
+      let copyPotDaily = 0;
+      let copyTastyDaily = 0;
+      let copyShardsDaily = 0;
+      let copyIngDaily = 0;
+      let copyTeamEnergyDaily = 0;
       let otherActiveCount = 0;
-      activeMembersBase.forEach((other, oIdx) => {
-        if (oIdx !== idx && other) {
-          otherActiveCount++;
-          // Skill Copy executes the copied teammate's Main Skill at the COPIER's Main Skill Level
+      const otherList = activeMembersBase.filter((other, oIdx) => oIdx !== idx && other);
+      otherActiveCount = otherList.length;
+
+      if (otherActiveCount > 0) {
+        const weightPerAlly = expectedSkills / otherActiveCount;
+        otherList.forEach(other => {
+          const oSkillClean = other.cleanSkillName || '';
+          const isOtherCopy = oSkillClean.includes('Transform') || oSkillClean.includes('Mimic') || oSkillClean.includes('Skill Copy');
+          if (isOtherCopy) {
+            // Canonical in-game fallback: copying Skill Copy executes Charge Strength S at copier's level
+            const csFallbackTbl = [0, 400, 569, 785, 1083, 1496, 2066, 3002];
+            copyDirectStrDaily += weightPerAlly * (csFallbackTbl[Math.min(7, Math.max(1, finalSkillLvl))] || 2066) * areaBonusMult;
+            return;
+          }
+          const clampedCopyLvl = Math.min(other.maxSkillLvl || 6, finalSkillLvl);
+          // Check if copied teammate skill restores team/ally energy (E4E, Lunar Blessing, Berry Juice, Heal Pulse, Cheer, Nuzzle, Minus)
+          const oEnComp = (other.skillData?.components || []).find(c => c.metric_type === 'energy' && !c.component_name.includes('Weighting'));
+          if (oEnComp && !oSkillClean.includes('Bad Dreams') && !oSkillClean.includes('Charge Energy') && (!(oSkillClean.includes('Minus')) || hasPlusMinusSynergy)) {
+            const cheerTbl = [0, 12, 15, 20, 25, 33, 44];
+            const nuzzleTbl = [0, 9, 12, 16, 20, 27, 35];
+            const hpTbl = [0, 6, 8, 10, 13, 17, 22];
+            const minusTbl = [0, 8, 10, 13, 17, 23, 30, 35];
+            const isTeamE = oEnComp.target === 'team' || oEnComp.target === 'all' || oSkillClean.includes('Energy for Everyone') || oSkillClean.includes('Lunar Blessing') || oSkillClean.includes('Berry Juice');
+            const isHpE = oSkillClean.includes('Heal Pulse');
+            const isNuzE = oSkillClean.includes('Nuzzle');
+            const isChrE = oSkillClean.includes('Energizing Cheer') || oEnComp.target === 'random_ally';
+            const isMinE = oSkillClean.includes('Minus');
+            if (isTeamE || isHpE || isNuzE || isChrE || isMinE) {
+              let ePerProc = isHpE
+                ? (hpTbl[Math.min(6, clampedCopyLvl)] || 22) * 2
+                : (isNuzE
+                  ? (nuzzleTbl[Math.min(6, clampedCopyLvl)] || 35)
+                  : (isChrE
+                    ? (cheerTbl[Math.min(6, clampedCopyLvl)] || 44)
+                    : (isMinE
+                      ? (minusTbl[Math.min(7, clampedCopyLvl)] || 30)
+                      : (getComponentValue(oEnComp, clampedCopyLvl) || 18) * 5)));
+              ePerProc *= getComponentEffectMultiplier(monEvent?.skillEffectMults, 'energy');
+              copyTeamEnergyDaily += weightPerAlly * ePerProc;
+            }
+          }
           const otherSim = calcProduction(
             other.cfg.species,
             other.cfg.level,
@@ -1549,7 +1634,7 @@ export function simulateTeam(teamSlots, options = {}) {
             other.cfg.ingB,
             other.cfg.ingC,
             0,
-            Math.max(0, finalSkillLvl - 1),
+            Math.max(0, clampedCopyLvl - 1),
             favoriteBerries,
             areaBonus,
             false,
@@ -1559,19 +1644,108 @@ export function simulateTeam(teamSlots, options = {}) {
             other.cfg.mainSkill,
             other.cfg.ingA
           );
-          copySumDaily += (otherSim.dailySkillStrength || 1800);
-        }
-      });
-      const avgCopyProcVal = otherActiveCount > 0 ? (copySumDaily / otherActiveCount) : 1800;
-      dailySkillStrength = expectedSkills * avgCopyProcVal;
+          let procDirectStr = otherSim.dailySkillStrength || 0;
+          if (Array.isArray(otherSim.skillYields)) {
+            otherSim.skillYields.forEach(y => {
+              if (!y) return;
+              const txt = y.formatted || '';
+              if (y.type === 'ingredients') {
+                procDirectStr = Math.max(0, procDirectStr - (y.rawStr || 0));
+                if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawShare > 0) {
+                  y.drawPool.forEach(ingName => {
+                    const addQty = weightPerAlly * y.drawShare;
+                    teamIngredientBasket[ingName] = (teamIngredientBasket[ingName] || 0) + (addQty * periodMultiplier);
+                    memberIngYields[ingName] = (memberIngYields[ingName] || 0) + addQty;
+                    copyIngDaily += addQty;
+                  });
+                } else if (!y.isDrawSkill && y.dailyYield > 0) {
+                  const addFill = weightPerAlly * y.dailyYield;
+                  memberRandomFillerDaily[idx] += addFill;
+                  teamRandomFillerDaily += addFill;
+                  copyIngDaily += addFill;
+                }
+              } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
+                copyShardsDaily += weightPerAlly * y.dailyYield;
+              }
+              if (txt.includes('Pot Size') || txt.includes('Pot/') || /\+[\d.]+\s*Pot\b/i.test(txt)) {
+                const mPot = txt.match(/\+([\d.]+)\s*Pot/i);
+                if (mPot) copyPotDaily += weightPerAlly * (parseFloat(mPot[1]) || 0);
+              }
+              if (txt.includes('Tasty Chance') || txt.includes('Crit Rate')) {
+                const mTasty = txt.match(/\+([\d.]+)%\s*(Tasty|Crit)/i);
+                if (mTasty) copyTastyDaily += weightPerAlly * (parseFloat(mTasty[1]) || 0);
+              }
+            });
+          }
+          copyDirectStrDaily += weightPerAlly * procDirectStr;
+        });
+      }
+
+      dailySkillStrength = copyDirectStrDaily;
       personalDailySkillStr = dailySkillStrength;
-      skillDescription = `Skill Copy: +${Math.round(dailySkillStrength * periodMultiplier).toLocaleString()} Str`;
-      skillBreakdown = [
-        {
+      skillBreakdown = [];
+      if (copyTeamEnergyDaily > 0.5) {
+        const totalCopiedEn = Math.round(copyTeamEnergyDaily * periodMultiplier);
+        const perMemberCopiedEn = (copyTeamEnergyDaily / 5) * periodMultiplier;
+        skillBreakdown.push({
+          type: 'energy_copied',
+          dailyYield: totalCopiedEn,
+          formatted: `<img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En"/> +${totalCopiedEn.toLocaleString()} En/${periodMultiplier === 7 ? 'wk' : 'd'} (Copied)`
+        });
+        activeMembersBase.forEach((tMon, tIdx) => {
+          if (!tMon) return;
+          const tNat = NATURE_ENERGY_MULT[tMon.cfg.nature] ?? 1.0;
+          const incE = Math.round(perMemberCopiedEn * tNat);
+          if (incE > 0) {
+            synergyIncomingMap[tIdx].push({
+              type: 'energy_in',
+              sourceNickname: cfg.nickname,
+              sourceSpecies: cfg.species,
+              sourceSprite: spriteUrl,
+              valText: `+${incE} En`,
+              badgeHtml: `<span class="synergy-chip" title="Mimic Copied Energy: +${incE} En from ${cfg.nickname}"><img src="${spriteUrl}" class="ta-support-sprite rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="En" /> +${incE} En</span>`
+            });
+          }
+        });
+      }
+      if (copyDirectStrDaily > 0) {
+        skillBreakdown.push({
           type: 'strength',
-          formatted: `${renderIcon('sparkles', { className: 'icon-purple' })} +${Math.round(dailySkillStrength * periodMultiplier).toLocaleString()} Str (Copied Avg)`
-        }
-      ];
+          formatted: `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str"/> +${Math.round(copyDirectStrDaily * periodMultiplier).toLocaleString()} Str (Copied)`
+        });
+      }
+      if (copyTastyDaily > 0.05) {
+        skillBreakdown.push({
+          type: 'tasty_chance',
+          formatted: `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Crit"/> +${(copyTastyDaily * periodMultiplier).toFixed(1)}% Crit Rate (Copied)`
+        });
+      }
+      if (copyPotDaily > 0.05) {
+        skillBreakdown.push({
+          type: 'pot_size',
+          formatted: `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot"/> +${(copyPotDaily * periodMultiplier).toFixed(1)} Pot (Copied)`
+        });
+      }
+      if (copyIngDaily > 0.05) {
+        skillBreakdown.push({
+          type: 'ingredients_copied',
+          formatted: `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-chip-icon" alt="Ing"/> +${(copyIngDaily * periodMultiplier).toFixed(1)} Ing (Copied)`
+        });
+      }
+      if (copyShardsDaily > 1) {
+        skillBreakdown.push({
+          type: 'dream_shards',
+          dailyYield: copyShardsDaily * periodMultiplier,
+          formatted: `<img src="assets/dream_shard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(copyShardsDaily * periodMultiplier).toLocaleString()} Shards (Copied)`
+        });
+      }
+      if (skillBreakdown.length === 0) {
+        skillBreakdown.push({
+          type: 'strength',
+          formatted: `${renderIcon('sparkles', { className: 'icon-purple' })} Skill Copy (Lv.${finalSkillLvl})`
+        });
+      }
+      skillDescription = skillBreakdown[0].formatted;
     } else {
       // Standard Solo/Shared Production Fallback for all other skills (Magnet, Charge Strength, Shards, Pot, etc.)
       const simEventCfg = eventConfig
@@ -1654,15 +1828,21 @@ export function simulateTeam(teamSlots, options = {}) {
         }
       }
 
-      // Nuzzle (Energizing Cheer S): Lucky Teammate Main Skill Activation Bonus
+      // Nuzzle (Energizing Cheer S): Lucky Teammate Main Skill Activation Bonus (all 6 channels)
       if (cleanSkillName === 'Nuzzle' || cleanSkillName.includes('Nuzzle')) {
-        let activatedSumDaily = 0;
-        let otherActiveCount = 0;
-        activeMembersBase.forEach((other, oIdx) => {
-          if (oIdx !== idx && other) {
-            otherActiveCount++;
+        let nuzzleDirectStrDaily = 0;
+        let nuzzlePotDaily = 0;
+        let nuzzleTastyDaily = 0;
+        let nuzzleIngDaily = 0;
+        let nuzzleShardsDaily = 0;
+        const otherList = activeMembersBase.filter((other, oIdx) => oIdx !== idx && other);
+        const otherActiveCount = otherList.length;
+
+        if (otherActiveCount > 0) {
+          otherList.forEach(other => {
             const pTarget = Math.min(0.99, Math.max(0.01, other.actualSkillRate || 0.04));
             const pActivate = 1 - Math.pow(1 - pTarget, Math.max(1, finalSkillLvl));
+            const wAlly = (expectedSkills / otherActiveCount) * pActivate;
             const otherOneProcSim = calcProduction(
               other.cfg.species,
               other.cfg.level,
@@ -1681,19 +1861,107 @@ export function simulateTeam(teamSlots, options = {}) {
               other.cfg.mainSkill,
               other.cfg.ingA
             );
-            activatedSumDaily += pActivate * (otherOneProcSim.dailySkillStrength || 1800);
-          }
-        });
-        const avgActivatedValPerProc = otherActiveCount > 0 ? (activatedSumDaily / otherActiveCount) : 0;
-        const nuzzleBonusDailyStr = expectedSkills * avgActivatedValPerProc;
-        if (nuzzleBonusDailyStr > 0) {
-          dailySkillStrength += nuzzleBonusDailyStr;
+            let procDirectStr = otherOneProcSim.dailySkillStrength || 0;
+            let allyShardsDaily = 0;
+            let allyPotDaily = 0;
+            let allyTastyDaily = 0;
+            if (Array.isArray(otherOneProcSim.skillYields)) {
+              otherOneProcSim.skillYields.forEach(y => {
+                if (!y) return;
+                const txt = y.formatted || '';
+                if (y.type === 'ingredients') {
+                  procDirectStr = Math.max(0, procDirectStr - (y.rawStr || 0));
+                  if (y.isDrawSkill && Array.isArray(y.drawPool) && y.drawShare > 0) {
+                    y.drawPool.forEach(ingName => {
+                      const addQty = wAlly * y.drawShare;
+                      teamIngredientBasket[ingName] = (teamIngredientBasket[ingName] || 0) + (addQty * periodMultiplier);
+                      memberIngYields[ingName] = (memberIngYields[ingName] || 0) + addQty;
+                      nuzzleIngDaily += addQty;
+                    });
+                  } else if (!y.isDrawSkill && y.dailyYield > 0) {
+                    const addFill = wAlly * y.dailyYield;
+                    memberRandomFillerDaily[idx] += addFill;
+                    teamRandomFillerDaily += addFill;
+                    nuzzleIngDaily += addFill;
+                  }
+                } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
+                  allyShardsDaily += wAlly * y.dailyYield;
+                  nuzzleShardsDaily += wAlly * y.dailyYield;
+                }
+                if (txt.includes('Pot Size') || txt.includes('Pot/') || /\+[\d.]+\s*Pot\b/i.test(txt)) {
+                  const mPot = txt.match(/\+([\d.]+)\s*Pot/i);
+                  if (mPot) {
+                    const addP = wAlly * (parseFloat(mPot[1]) || 0);
+                    allyPotDaily += addP;
+                    nuzzlePotDaily += addP;
+                  }
+                }
+                if (txt.includes('Tasty Chance') || txt.includes('Crit Rate')) {
+                  const mTasty = txt.match(/\+([\d.]+)%\s*(Tasty|Crit)/i);
+                  if (mTasty) {
+                    const addT = wAlly * (parseFloat(mTasty[1]) || 0);
+                    allyTastyDaily += addT;
+                    nuzzleTastyDaily += addT;
+                  }
+                }
+              });
+            }
+            const allyStrDaily = wAlly * procDirectStr;
+            nuzzleDirectStrDaily += allyStrDaily;
+
+            // Surface Nuzzle's Lucky Main Skill Activation Bonus in TEAM SUPPORT on each teammate!
+            const triggeredProcsPeriod = wAlly * periodMultiplier;
+            if (triggeredProcsPeriod >= 0.05) {
+              const tipParts = [`+${triggeredProcsPeriod.toFixed(2)} Extra Skill Procs from ${cfg.nickname} (Nuzzle)`];
+              if (allyShardsDaily > 0) tipParts.push(`+${Math.round(allyShardsDaily * periodMultiplier).toLocaleString()} Shards`);
+              if (allyStrDaily > 0) tipParts.push(`+${Math.round(allyStrDaily * periodMultiplier).toLocaleString()} Str`);
+              if (allyTastyDaily > 0.05) tipParts.push(`+${(allyTastyDaily * periodMultiplier).toFixed(1)}% Crit`);
+              if (allyPotDaily > 0.05) tipParts.push(`+${(allyPotDaily * periodMultiplier).toFixed(1)} Pot`);
+              synergyIncomingMap[other.idx].push({
+                type: 'nuzzle_proc_in',
+                sourceNickname: cfg.nickname,
+                sourceSpecies: cfg.species,
+                sourceSprite: spriteUrl,
+                valText: `+${triggeredProcsPeriod.toFixed(1)} Procs`,
+                badgeHtml: `<span class="synergy-chip" title="${tipParts.join(' • ')}"><img src="${spriteUrl}" class="ta-support-sprite rounded-full" alt="${cfg.nickname}" onerror="this.src='assets/pokemon/default.png'"/> <img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Proc" /> +${triggeredProcsPeriod.toFixed(1)} Procs</span>`
+              });
+            }
+          });
+        }
+
+        if (nuzzleDirectStrDaily > 0) {
+          dailySkillStrength += nuzzleDirectStrDaily;
           if (sim.skillYields) {
             sim.skillYields.push({
               type: 'nuzzle_skill_activation',
-              formatted: `${renderIcon('zap', { className: 'icon-amber' })} +${Math.round(nuzzleBonusDailyStr * periodMultiplier).toLocaleString()} Str (Ally Skill Trigger)`
+              formatted: `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-chip-icon" alt="Str"/> +${Math.round(nuzzleDirectStrDaily * periodMultiplier).toLocaleString()} Str (Nuzzle Trigger)`
             });
           }
+        }
+        if (nuzzleTastyDaily > 0.05 && sim.skillYields) {
+          sim.skillYields.push({
+            type: 'tasty_chance',
+            formatted: `<img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-chip-icon" alt="Crit"/> +${(nuzzleTastyDaily * periodMultiplier).toFixed(1)}% Crit Rate (Nuzzle)`
+          });
+        }
+        if (nuzzlePotDaily > 0.05 && sim.skillYields) {
+          sim.skillYields.push({
+            type: 'pot_size',
+            formatted: `<img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-chip-icon" alt="Pot"/> +${(nuzzlePotDaily * periodMultiplier).toFixed(1)} Pot (Nuzzle)`
+          });
+        }
+        if (nuzzleIngDaily > 0.05 && sim.skillYields) {
+          sim.skillYields.push({
+            type: 'ingredients_nuzzle',
+            formatted: `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-chip-icon" alt="Ing"/> +${(nuzzleIngDaily * periodMultiplier).toFixed(1)} Ing (Nuzzle)`
+          });
+        }
+        if (nuzzleShardsDaily > 1 && sim.skillYields) {
+          sim.skillYields.push({
+            type: 'dream_shards',
+            dailyYield: nuzzleShardsDaily,
+            formatted: `<img src="assets/dream_shard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(nuzzleShardsDaily * periodMultiplier).toLocaleString()} Shards (Nuzzle)`
+          });
         }
       }
 
@@ -2059,12 +2327,37 @@ export function simulateTeam(teamSlots, options = {}) {
     } else if (detail && detail.kind === 'cheer') {
       const cheerTotal = detail.totalCheerE ?? detail.perProcE;
       baseSkillChips.push(`<span class="rx-val-chip en" title="+${detail.perProcE} En/proc (+${cheerTotal.toLocaleString()} total En/${pUnit})">${enTeamIcon}+${cheerTotal.toLocaleString()} En/${pUnit}</span>`);
-      baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}0</span>`);
+      (m.skillBreakdown || []).forEach(sb => {
+        if (sb.type === 'dream_shards' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip helps"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />+${Math.round(sb.dailyYield).toLocaleString()}</span>`);
+          return;
+        }
+        const rawText = (sb.formatted || sb.text || '').replace(/<[^>]+>/g, '').trim();
+        const potMatch = rawText.match(/\+([\d.]+)\s*Pot/i);
+        const tastyMatch = rawText.match(/\+([\d.]+)%\s*(?:Tasty|Crit)/i);
+        const ingMatch = rawText.match(/\+([\d.]+)\s*Ing/i);
+        if (potMatch) baseSkillChips.push(`<span class="rx-val-chip pot">${potIcon}+${potMatch[1]} Pot</span>`);
+        else if (tastyMatch) baseSkillChips.push(`<span class="rx-val-chip crit">${tastyIcon}+${tastyMatch[1]}% Crit</span>`);
+        else if (ingMatch) baseSkillChips.push(`<span class="rx-val-chip ing">${ingSkillIcon}+${ingMatch[1]} Ing</span>`);
+      });
+      if (m.skillStrength > 0) {
+        baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${m.skillStrength.toLocaleString()}</span>`);
+      } else if (baseSkillChips.length === 1) {
+        baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}0</span>`);
+      }
     } else {
       if (personalHealVal > 0) {
         baseSkillChips.push(`<span class="rx-val-chip en">${enSelfIcon}+${personalHealVal} En</span>`);
       }
       (m.skillBreakdown || []).forEach(sb => {
+        if (sb.type === 'energy_copied' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip en" title="Copied team/ally Energy (+${Math.round(sb.dailyYield).toLocaleString()} total En/${pUnit})">${enTeamIcon}+${Math.round(sb.dailyYield).toLocaleString()} En/${pUnit}</span>`);
+          return;
+        }
+        if (sb.type === 'dream_shards' && sb.dailyYield > 0) {
+          baseSkillChips.push(`<span class="rx-val-chip helps"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-chip-icon" alt="Shards" />+${Math.round(sb.dailyYield).toLocaleString()}</span>`);
+          return;
+        }
         if (sb.isDrawSkill && Array.isArray(sb.drawPool) && sb.drawPool.length > 0 && sb.drawShare > 0) {
           sb.drawPool.forEach(pName => {
             const pSlug = slugify(pName);

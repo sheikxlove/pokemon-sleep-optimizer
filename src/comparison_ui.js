@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=126';
+} from './comparison.js?v=133';
 
 import {
     globalData,
@@ -41,11 +41,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=126';
+} from './state.js?v=133';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=126';
-import { renderIcon } from './icons.js?v=126';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=126';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=133';
+import { renderIcon } from './icons.js?v=133';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=133';
+import {
+    createUnifiedPickerState,
+    filterRosterByUnifiedState,
+    renderUnifiedRosterFilterBar,
+    attachUnifiedRosterFilterListeners
+} from './rosterFilters.js?v=133';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -55,7 +61,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=126';
+} from './eventPlanner.js?v=133';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -179,6 +185,8 @@ function loadSavedPickerFilter() {
                 role: parsed.role || 'all',
                 ingredient: parsed.ingredient || null,
                 berry: parsed.berry || null,
+                type: parsed.type || null,
+                subskill: parsed.subskill || 'all',
                 skillCategory: parsed.skillCategory || 'all',
                 query: ''
             };
@@ -189,12 +197,27 @@ function loadSavedPickerFilter() {
         role: 'all',
         ingredient: null,
         berry: null,
+        type: null,
+        subskill: 'all',
         skillCategory: 'all',
         query: ''
     };
 }
 
 let compPickerFilter = loadSavedPickerFilter();
+let compUnifiedFilterState = createUnifiedPickerState();
+
+function renderCompUnifiedFilterBar() {
+    const wrap = document.getElementById('comp-picker-unified-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = renderUnifiedRosterFilterBar('comp-picker-upf', compUnifiedFilterState);
+    attachUnifiedRosterFilterListeners(wrap, 'comp-picker-upf', compUnifiedFilterState, (reason) => {
+        if (reason !== 'search') {
+            renderCompUnifiedFilterBar();
+        }
+        renderCompPickerGrid();
+    });
+}
 
 function savePickerFilter() {
     try {
@@ -203,6 +226,8 @@ function savePickerFilter() {
             role: compPickerFilter.role || 'all',
             ingredient: compPickerFilter.ingredient || null,
             berry: compPickerFilter.berry || null,
+            type: compPickerFilter.type || null,
+            subskill: compPickerFilter.subskill || 'all',
             skillCategory: compPickerFilter.skillCategory || 'all'
         };
         localStorage.setItem(COMP_PICKER_STORAGE_KEY, JSON.stringify(toSave));
@@ -2077,6 +2102,12 @@ function syncCompPickerFilterVisuals() {
     document.querySelectorAll('#comp-picker-berry-icons .comp-picker-icon-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.berry === compPickerFilter.berry);
     });
+    document.querySelectorAll('#comp-picker-type-icons .upf-type-icon-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.type === compPickerFilter.type);
+    });
+    document.querySelectorAll('#comp-picker-sub-pills .team-picker-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.sub === (compPickerFilter.subskill || 'all'));
+    });
 }
 
 function setupCompPickerModal() {
@@ -2125,7 +2156,7 @@ function setupCompPickerModal() {
     if (berryStrip && berryStrip.children.length === 0) {
         berryStrip.innerHTML = ALL_BERRIES.map(berry => `
       <button type="button" class="comp-picker-icon-btn" data-berry="${berry}" title="${berry} Berry">
-        <img src="assets/items/${slugify(berry)}berry.png" style="width:22px;height:22px;object-fit:contain;" alt="${berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
+        <img src="assets/berries/${slugify(berry)}.png" style="width:22px;height:22px;object-fit:contain;" alt="${berry}" onerror="this.onerror=null; this.src='assets/items/${slugify(berry)}berry.png'">
       </button>
     `).join('');
 
@@ -2139,6 +2170,38 @@ function setupCompPickerModal() {
             });
         });
     }
+
+    // Populate Clickable Type Icons (26px official icons)
+    const typeStrip = document.getElementById('comp-picker-type-icons');
+    if (typeStrip && typeStrip.children.length === 0) {
+        const ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+        typeStrip.innerHTML = ALL_TYPES.map(tp => `
+      <button type="button" class="upf-type-pill upf-type-icon-btn" data-type="${tp}" title="${tp} Type">
+        <img src="assets/icons/120px-${tp}_icon_Sleep.png" alt="${tp}" onerror="this.style.display='none'">
+      </button>
+    `).join('');
+
+        typeStrip.querySelectorAll('.upf-type-icon-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const clickedType = btn.dataset.type;
+                compPickerFilter.type = (compPickerFilter.type === clickedType ? null : clickedType);
+                savePickerFilter();
+                syncCompPickerFilterVisuals();
+                renderCompPickerGrid();
+            });
+        });
+    }
+
+    // Quick Subskill Pills
+    document.querySelectorAll('#comp-picker-sub-pills .team-picker-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const clickedSub = btn.dataset.sub;
+            compPickerFilter.subskill = (compPickerFilter.subskill === clickedSub && clickedSub !== 'all' ? 'all' : clickedSub);
+            savePickerFilter();
+            syncCompPickerFilterVisuals();
+            renderCompPickerGrid();
+        });
+    });
 
     // Sort Pills
     document.querySelectorAll('#comp-picker-sort-pills .team-picker-pill').forEach(btn => {
@@ -2177,6 +2240,8 @@ function setupCompPickerModal() {
             compPickerFilter.role = 'all';
             compPickerFilter.ingredient = null;
             compPickerFilter.berry = null;
+            compPickerFilter.type = null;
+            compPickerFilter.subskill = 'all';
             compPickerFilter.skillCategory = 'all';
             compPickerFilter.query = '';
             if (searchInput) searchInput.value = '';
@@ -2208,6 +2273,7 @@ export function openCompPickerModal(slotIndex) {
     }
 
     // Restore and visually sync persistent filter state
+    renderCompUnifiedFilterBar();
     syncCompPickerFilterVisuals();
 
     if (modal) modal.style.display = 'flex';
@@ -2219,7 +2285,7 @@ function renderCompPickerGrid() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    const roster = globalData || [];
+    const roster = filterRosterByUnifiedState(globalData || [], compUnifiedFilterState);
     const defaultFavBerries = resolveDefaultIslandBerries(compState.island);
     const islandInfo = ISLAND_DB[compState.island] || { type: 'custom', defaultBerries: [] };
     const effectiveEventConfig = getEffectiveEventConfigForTab('comparison');
@@ -2248,7 +2314,7 @@ function renderCompPickerGrid() {
         const slotObj = importMonToComparisonSlot(mon);
         if (slotObj.isEmpty) return null;
         const evalLvl = compState.benchmarkLevel !== 'Actual'
-            ? (parseInt(compState.benchmarkLevel) || slotObj.actualLevel)
+            ? Math.max(slotObj.actualLevel, parseInt(compState.benchmarkLevel) || slotObj.actualLevel)
             : slotObj.actualLevel;
         const ev = evaluateSlotAtLevel(slotObj, evalLvl, baselineEnv);
         if (!ev) return null;
@@ -2263,42 +2329,9 @@ function renderCompPickerGrid() {
         };
     }).filter(Boolean);
 
-    const q = (compPickerFilter.query || '').toLowerCase().trim();
-    const filtered = items.filter(it => {
-        // 1. Specialty / Role Filter
-        if (compPickerFilter.role !== 'all' && it.ev.stats.specialty !== compPickerFilter.role) {
-            return false;
-        }
-
-        // 2. Clickable Ingredient Icon Filter (Slots A, B, or C)
-        if (compPickerFilter.ingredient) {
-            const hasIng = it.slotObj.ingA === compPickerFilter.ingredient ||
-                it.slotObj.ingB === compPickerFilter.ingredient ||
-                it.slotObj.ingC === compPickerFilter.ingredient;
-            if (!hasIng) return false;
-        }
-
-        // 3. Clickable Berry Icon Filter
-        if (compPickerFilter.berry) {
-            if (it.ev.stats.berry !== compPickerFilter.berry) return false;
-        }
-
-        // 4. Main Skill Effect Category Filter
-        if (compPickerFilter.skillCategory && compPickerFilter.skillCategory !== 'all') {
-            const skillName = (it.ev.stats.main_skill || '').toLowerCase().trim();
-            const validSkills = MAIN_SKILL_CATEGORY_MAP[compPickerFilter.skillCategory] || [];
-            const matchesSkill = validSkills.some(sk => skillName.includes(sk) || sk.includes(skillName));
-            if (!matchesSkill) return false;
-        }
-
-        // 5. Text Search Query
-        if (q) {
-            const hay = `${it.slotObj.nickname} ${it.slotObj.species} ${it.berryType} ${it.ev.stats.berry} ${it.slotObj.nature} ${it.slotObj.ingA} ${it.slotObj.ingB} ${it.slotObj.ingC} ${it.ev.stats.main_skill || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-        }
-
-        return true;
-    });
+    const filtered = items;
+    const countLbl = document.getElementById('comp-picker-count-label');
+    if (countLbl) countLbl.textContent = `${filtered.length} / ${(globalData || []).length} Pokémon`;
 
     filtered.sort((a, b) => {
         switch (compPickerFilter.sortKey) {
@@ -2345,7 +2378,7 @@ function renderCompPickerGrid() {
       <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px solid #f1f5f9;">
         <span title="Daily Berries"><img src="assets/berries/${slugify(it.ev.stats.berry || 'oran')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.dailyBerries.toFixed(1)}</strong></span>
         <span title="Daily Ingredients"><img src="assets/ingredients/fancyapple.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> <strong>${it.ev.totalCombinedIngPerDay.toFixed(1)}</strong></span>
-        <span title="Daily Skill Procs">${renderIcon('zap', { size: 12, className: 'w-3 h-3 inline-block icon-amber' })} <strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
+        <span title="Daily Skill Procs"><img src="${getMainSkillIconPath(it.ev.stats.main_skill) || 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png'}" style="width:14px;height:14px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'"/> <strong>${it.ev.expectedSkills.toFixed(1)}</strong></span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
         <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">${it.ev.stats.specialty}</span>

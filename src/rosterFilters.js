@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal } from './excelParser.js?v=126';
-import { getPokemonStats } from './pokemonData.js?v=126';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=133';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -288,4 +288,341 @@ export function matchesMultiFactorFilters(mon, filters) {
     if (!matchFound) return false;
   }
   return true;
+}
+
+// ============================================================================
+// UNIFIED ROSTER PICKER FILTER BAR & COMPACT POKEMON CARD (v131)
+// Shared identically across Team Analysis Swap, Comparison Picker,
+// Auto Team Generator (Pin/Exclude), and Meal & Recipe Planner (Pin/Exclude)
+// ============================================================================
+const UNIFIED_SUB_ACRONYMS = {
+  "Berry Finding S": "BFS", "Helping Bonus": "HB", "Helping Speed M": "HSM", "Helping Speed S": "HSS",
+  "Ingredient Finder M": "IFM", "Ingredient Finder S": "IFS", "Skill Trigger M": "STM", "Skill Trigger S": "STS",
+  "Skill Level Up M": "SLUM", "Skill Level Up S": "SLUS", "Inventory Up L": "InvL", "Inventory Up M": "InvM",
+  "Inventory Up S": "InvS", "Sleep EXP Bonus": "SEB", "Research EXP Bonus": "REB", "Dream Shard Bonus": "DSB",
+  "Energy Recovery Bonus": "ERB"
+};
+
+const QUICK_SUBSKILL_FILTERS = [
+  { name: 'Berry Finding S', abbr: 'BFS', cls: 'sub-gold' },
+  { name: 'Helping Bonus', abbr: 'HB', cls: 'sub-gold' },
+  { name: 'Helping Speed M', abbr: 'HSM', cls: 'sub-silver' },
+  { name: 'Ingredient Finder M', abbr: 'IFM', cls: 'sub-silver' },
+  { name: 'Skill Trigger M', abbr: 'STM', cls: 'sub-silver' }
+];
+
+function getUnifiedSubCls(name) {
+  const lower = String(name || '').toLowerCase().trim();
+  if (['berry finding s', 'helping bonus', 'skill level up m', 'sleep exp bonus', 'energy recovery bonus', 'dream shard bonus', 'research exp bonus'].includes(lower)) return 'sub-gold';
+  if (['helping speed m', 'ingredient finder m', 'skill trigger m', 'skill level up s', 'inventory up l', 'inventory up m'].includes(lower)) return 'sub-silver';
+  return 'sub-white';
+}
+
+function escapeUnifiedHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+const UNIFIED_INGREDIENTS_LIST = [
+  'Fancy Apple', 'Moomoo Milk', 'Greengrass Soybeans', 'Honey', 'Bean Sausage',
+  'Warming Ginger', 'Snoozy Tomato', 'Fancy Egg', 'Pure Oil', 'Soft Potato',
+  'Fiery Herb', 'Greengrass Corn', 'Soothing Cacao', 'Tasty Mushroom', 'Large Leek',
+  'Plump Pumpkin', 'Rousing Coffee', 'Glossy Avocado', 'Snackable Nuts', 'Slowpoke Tail'
+];
+
+export function createUnifiedPickerState() {
+  return {
+    search: '',
+    specialty: 'ALL',
+    type: 'ALL',
+    sleepType: 'ALL',
+    subskill: 'ALL',
+    ingredient: 'ALL',
+    skill: 'ALL',
+    activeDrawer: null // 'ingredients' | 'skills' | null
+  };
+}
+
+export function filterRosterByUnifiedState(roster, state) {
+  if (!Array.isArray(roster)) return [];
+  const q = (state?.search || '').trim().toLowerCase();
+  return roster.filter(mon => {
+    if (!mon) return false;
+    const species = (getVal(mon, 'Pokemon') || mon.Pokemon || '').toString();
+    const nick = (getVal(mon, 'Nickname') || mon.Nickname || species).toString();
+    const nature = (getVal(mon, 'Nature') || mon.Nature || '').toString();
+    const stats = getPokemonStats(species);
+    let monSkill = getVal(mon, 'Main Skill') || stats?.main_skill || '';
+    if (typeof monSkill === 'object') monSkill = monSkill.name || '';
+    if (q) {
+      const ingA = (getVal(mon, 'Ingredient A') || '').toLowerCase();
+      const ingB = (getVal(mon, 'Ingredient B') || '').toLowerCase();
+      const ingC = (getVal(mon, 'Ingredient C') || '').toLowerCase();
+      const subNames = parseMonSubskillNames(mon).join(' ');
+      const hay = `${nick} ${species} ${nature} ${monSkill} ${ingA} ${ingB} ${ingC} ${subNames}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (state?.specialty && state.specialty !== 'ALL') {
+      const spec = getVal(mon, 'Specialty') || stats?.specialty || '';
+      if (spec !== state.specialty) return false;
+    }
+    if (state?.type && state.type !== 'ALL') {
+      const tp = stats?.berry ? BERRY_SLEEP_TYPE_MAP[stats.berry] : '';
+      if (!tp || tp.toLowerCase() !== state.type.toLowerCase()) return false;
+    }
+    if (state?.sleepType && state.sleepType !== 'ALL') {
+      if ((stats?.sleep_type || '').toLowerCase() !== state.sleepType.toLowerCase()) return false;
+    }
+    if (state?.subskill && state.subskill !== 'ALL') {
+      const names = parseMonSubskillNames(mon);
+      if (!names.includes(state.subskill.toLowerCase())) return false;
+    }
+    if (state?.ingredient && state.ingredient !== 'ALL') {
+      const a = getVal(mon, 'Ingredient A') || '';
+      const b = getVal(mon, 'Ingredient B') || '';
+      const c = getVal(mon, 'Ingredient C') || '';
+      if (a !== state.ingredient && b !== state.ingredient && c !== state.ingredient) return false;
+    }
+    if (state?.skill && state.skill !== 'ALL') {
+      if (!isSkillMatch(state.skill, String(monSkill))) return false;
+    }
+    return true;
+  });
+}
+
+export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
+  const st = state || createUnifiedPickerState();
+  const hasActive = st.search || st.specialty !== 'ALL' || st.type !== 'ALL' || st.sleepType !== 'ALL' || st.subskill !== 'ALL' || st.ingredient !== 'ALL' || (st.skill && st.skill !== 'ALL');
+  const specBtns = [
+    { val: 'ALL', label: 'All', icon: '' },
+    { val: 'Berries', label: 'Berries', icon: 'assets/icons/Sleep_Berry_Icon_S.png' },
+    { val: 'Ingredients', label: 'Ing', icon: 'assets/icons/Sleep_Ingredient_Icon_S.png' },
+    { val: 'Skills', label: 'Skills', icon: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png' },
+    { val: 'All', label: 'All Spec', icon: 'assets/icons/120px-Sleep_Skill_Metronome.png' }
+  ];
+
+  let drawerHtml = '';
+  if (st.activeDrawer === 'ingredients') {
+    drawerHtml = `
+      <div class="upf-inline-drawer">
+        <div class="upf-drawer-head">
+          <span class="picker-popover-title">Ingredients</span>
+          <div class="picker-popover-actions">
+            ${st.ingredient !== 'ALL' ? `<button type="button" class="picker-popover-clear-btn" data-upf-ing="ALL">Clear</button>` : ''}
+            <button type="button" class="picker-popover-close-btn" data-upf-drawer="CLOSE" title="Close">&times;</button>
+          </div>
+        </div>
+        <div class="picker-filter-icon-grid">
+          ${UNIFIED_INGREDIENTS_LIST.map(ing => `
+            <button type="button" class="picker-icon-filter-btn ${st.ingredient === ing ? 'active' : ''}" data-upf-ing="${escapeUnifiedHtml(ing)}" title="${escapeUnifiedHtml(ing)}">
+              <img src="assets/ingredients/${slugify(ing)}.png" alt="${escapeUnifiedHtml(ing)}" draggable="false" />
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (st.activeDrawer === 'skills') {
+    drawerHtml = `
+      <div class="upf-inline-drawer">
+        <div class="upf-drawer-head">
+          <span class="picker-popover-title">Main Skills</span>
+          <div class="picker-popover-actions">
+            ${st.skill && st.skill !== 'ALL' ? `<button type="button" class="picker-popover-clear-btn" data-upf-skill="ALL">Clear</button>` : ''}
+            <button type="button" class="picker-popover-close-btn" data-upf-drawer="CLOSE" title="Close">&times;</button>
+          </div>
+        </div>
+        ${SKILL_FILTER_CATEGORIES.map(cat => `
+          <div class="picker-filter-subcat">
+            <div class="picker-filter-sublabel">${cat.category}</div>
+            <div class="picker-filter-chip-row">
+              ${cat.skills.map(sk => {
+                const icon = getMainSkillIconPath(sk);
+                return `<button type="button" class="picker-text-filter-chip skill ${st.skill === sk ? 'active' : ''}" data-upf-skill="${escapeUnifiedHtml(sk)}" style="display:inline-flex;align-items:center;gap:4px;">${icon ? `<img src="${icon}" style="width:15px;height:15px;object-fit:contain;" alt="" onerror="this.style.display='none'" />` : ''}${escapeUnifiedHtml(sk)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="unified-picker-filters" data-upf-prefix="${prefix}">
+      <div class="upf-row-top">
+        <input type="search" id="${prefix}-search" class="modal-search-input upf-search-input" value="${escapeUnifiedHtml(st.search || '')}" placeholder="Search Pok&eacute;mon, nickname, nature, BFS, skill, or ingredient..." autocomplete="off" />
+        <div class="toggle-group mini-toggles upf-spec-group">
+          ${specBtns.map(b => `
+            <button type="button" class="toggle-btn ${st.specialty === b.val ? 'active' : ''}" data-upf-spec="${b.val}">
+              ${b.icon ? `<img src="${b.icon}" class="ta-dock-icon" alt=""/>` : ''}<span>${b.label}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="toggle-group mini-toggles upf-sub-group">
+          <button type="button" class="toggle-btn ${st.subskill === 'ALL' ? 'active' : ''}" data-upf-sub="ALL">Any Sub</button>
+          ${QUICK_SUBSKILL_FILTERS.map(sf => `
+            <button type="button" class="toggle-btn ${st.subskill === sf.name ? 'active' : ''}" data-upf-sub="${sf.name}" title="${sf.name}">${sf.abbr}</button>
+          `).join('')}
+        </div>
+        ${hasActive ? `<button type="button" class="secondary-btn upf-clear-btn" data-upf-clear="1">Reset</button>` : ''}
+      </div>
+      <div class="upf-type-row">
+        <button type="button" class="upf-type-pill ${st.type === 'ALL' ? 'active' : ''}" data-upf-type="ALL">All Types</button>
+        ${POKEMON_TYPES_LIST.map(tp => `
+          <button type="button" class="upf-type-pill upf-type-icon-btn ${st.type === tp ? 'active' : ''}" data-upf-type="${tp}" title="${tp} Type">
+            <img src="assets/icons/120px-${tp}_icon_Sleep.png" alt="${tp}" onerror="this.style.display='none'"/>
+          </button>
+        `).join('')}
+      </div>
+      <div class="upf-extra-row">
+        <button type="button" class="upf-drawer-toggle-btn ${st.activeDrawer === 'ingredients' || st.ingredient !== 'ALL' ? 'active' : ''}" data-upf-drawer="ingredients">
+          <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
+          <span>${st.ingredient !== 'ALL' ? escapeUnifiedHtml(st.ingredient) : 'Ingredients'}</span>
+        </button>
+        <button type="button" class="upf-drawer-toggle-btn ${st.activeDrawer === 'skills' || (st.skill && st.skill !== 'ALL') ? 'active' : ''}" data-upf-drawer="skills">
+          <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />
+          <span>${st.skill && st.skill !== 'ALL' ? escapeUnifiedHtml(st.skill) : 'Main Skills'}</span>
+        </button>
+        <div class="toggle-group mini-toggles">
+          ${SLEEP_TYPES_LIST.map(slp => `
+            <button type="button" class="toggle-btn ${st.sleepType === slp ? 'active' : ''}" data-upf-sleep="${slp}">${slp}</button>
+          `).join('')}
+        </div>
+        ${options.extraRightHtml || ''}
+      </div>
+      ${drawerHtml}
+    </div>
+  `;
+}
+
+export function attachUnifiedRosterFilterListeners(root, prefix, state, onChange) {
+  if (!root || !state) return;
+  const searchEl = root.querySelector(`#${prefix}-search`);
+  if (searchEl) {
+    searchEl.addEventListener('input', (e) => {
+      state.search = e.target.value || '';
+      if (typeof onChange === 'function') onChange('search');
+    });
+  }
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-spec]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.specialty = btn.dataset.upfSpec || 'ALL';
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-sub]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.subskill = btn.dataset.upfSub || 'ALL';
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-type]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.type = btn.dataset.upfType || 'ALL';
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-sleep]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfSleep || 'ALL';
+      state.sleepType = (state.sleepType === val) ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-drawer]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset.upfDrawer;
+      state.activeDrawer = (d === 'CLOSE' || state.activeDrawer === d) ? null : d;
+      if (typeof onChange === 'function') onChange('drawer');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-ing]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfIng || 'ALL';
+      state.ingredient = (state.ingredient === val && val !== 'ALL') ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  root.querySelectorAll(`[data-upf-prefix="${prefix}"] [data-upf-skill]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.upfSkill || 'ALL';
+      state.skill = (state.skill === val && val !== 'ALL') ? 'ALL' : val;
+      if (typeof onChange === 'function') onChange('filter');
+    });
+  });
+  const clearBtn = root.querySelector(`[data-upf-prefix="${prefix}"] [data-upf-clear]`);
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      state.search = '';
+      state.specialty = 'ALL';
+      state.type = 'ALL';
+      state.sleepType = 'ALL';
+      state.subskill = 'ALL';
+      state.ingredient = 'ALL';
+      state.skill = 'ALL';
+      state.activeDrawer = null;
+      if (typeof onChange === 'function') onChange('reset');
+    });
+  }
+}
+
+export function renderUnifiedPickerCard(mon, options = {}) {
+  const {
+    isSelected = false,
+    selectedCls = 'selected',
+    isBlocked = false,
+    blockedReason = '',
+    dataAttr = '',
+    badgeText = ''
+  } = options;
+  const species = getVal(mon, 'Pokemon') || mon.Pokemon || '';
+  const nick = getVal(mon, 'Nickname') || mon.Nickname || species;
+  const lvl = parseInt(getVal(mon, 'Level') || mon.Level) || 30;
+  const nature = getVal(mon, 'Nature') || mon.Nature || 'Hardy';
+  const stats = getPokemonStats(species);
+  const sprite = getSpriteFromMonData(mon);
+  const berry = stats?.berry || 'Grepa';
+
+  let subs = [];
+  try { subs = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []); } catch (e) { subs = []; }
+  const ingA = getVal(mon, 'Ingredient A') || stats?.ingredients?.lvl1?.[0]?.name || '';
+  const ingB = getVal(mon, 'Ingredient B') || stats?.ingredients?.lvl30?.[0]?.name || ingA;
+  const ingC = getVal(mon, 'Ingredient C') || stats?.ingredients?.lvl60?.[0]?.name || ingA;
+  const getCnt = (lk, nm) => {
+    const p = stats?.ingredients?.[lk];
+    if (Array.isArray(p)) { const h = p.find(x => x.name === nm); return h?.count || p[0]?.count || ''; }
+    return '';
+  };
+
+  const subsHtml = [10, 25, 50, 70, 80].map((sl, i) => {
+    const sObj = Array.isArray(subs) ? subs[i] : null;
+    const nm = sObj?.name || '';
+    if (!nm) return `<span class="ta-dash-sub-badge sub-locked">&mdash;</span>`;
+    const abbr = UNIFIED_SUB_ACRONYMS[nm] || nm.slice(0, 3).toUpperCase();
+    const cls = lvl >= sl ? getUnifiedSubCls(nm) : 'sub-locked';
+    return `<span class="ta-dash-sub-badge ${cls}" title="Lv.${sl}: ${escapeUnifiedHtml(nm)}">${escapeUnifiedHtml(abbr)}</span>`;
+  }).join('');
+
+  return `
+    <div class="upf-mon-card ${isSelected ? selectedCls : ''} ${isBlocked ? 'is-special-blocked' : ''}" ${dataAttr} ${isBlocked ? `data-blocked="true" title="${escapeUnifiedHtml(blockedReason)}"` : ''}>
+      <div class="upf-mon-top">
+        <img src="${sprite}" class="upf-mon-sprite" alt="${escapeUnifiedHtml(nick)}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
+        <div class="upf-mon-id">
+          <div class="upf-mon-name-row">
+            <strong class="upf-mon-name" title="${escapeUnifiedHtml(nick)} (${escapeUnifiedHtml(species)})">${escapeUnifiedHtml(nick)}</strong>
+            <span class="upf-mon-lvl">Lv.${lvl}</span>
+          </div>
+          <span class="upf-mon-sub">${escapeUnifiedHtml(species)} &bull; ${escapeUnifiedHtml(nature)}</span>
+        </div>
+        ${badgeText ? `<span class="upf-mon-badge">${escapeUnifiedHtml(badgeText)}</span>` : ''}
+      </div>
+      <div class="upf-mon-drops">
+        <span class="upf-berry-chip"><img src="assets/berries/${slugify(berry)}.png" alt="${escapeUnifiedHtml(berry)}" onerror="this.style.display='none'"/></span>
+        <span class="upf-ing-chain">
+          ${ingA ? `<span class="ta-ing-sub-item"><img src="assets/ingredients/${slugify(ingA)}.png" alt="" onerror="this.style.display='none'"/><sub>${getCnt('lvl1', ingA)}</sub></span>` : ''}
+          ${ingB ? `<span class="ta-ing-sub-item ${lvl < 30 ? 'locked' : ''}"><img src="assets/ingredients/${slugify(ingB)}.png" alt="" onerror="this.style.display='none'"/><sub>${getCnt('lvl30', ingB)}</sub></span>` : ''}
+          ${ingC ? `<span class="ta-ing-sub-item ${lvl < 60 ? 'locked' : ''}"><img src="assets/ingredients/${slugify(ingC)}.png" alt="" onerror="this.style.display='none'"/><sub>${getCnt('lvl60', ingC)}</sub></span>` : ''}
+        </span>
+      </div>
+      <div class="ta-dash-subskills-row upf-mon-subs">${subsHtml}</div>
+    </div>
+  `;
 }

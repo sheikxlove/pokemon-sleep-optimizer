@@ -25,10 +25,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=126';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=126';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=126';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=126';
+} from './teamOptimizer.js?v=133';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=133';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=133';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=133';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -750,22 +750,45 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
     let healerCount = 0;
     let healerSum = 0.0;
 
+    const p1TeamE = [0.0, 0.0, 0.0, 0.0, 0.0];
+    let hasCopyOrNuzzle = false;
     for (let s = 0; s < 5; s++) {
       const pIdx = pSlots[s];
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
       const p1Procs = fData[fIdx + 69 + hbClamped];
       const eVal = fData[fIdx + 10];
+      if (sCode === 16 || sCode === 17) hasCopyOrNuzzle = true;
       if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
-      else if (sCode === 12 && eVal > 0) totalTeamEnergyInjected += (p1Procs * eVal);
-      else if (sCode === 14) totalTeamEnergyInjected += (p1Procs * eVal * 0.4);
-      else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) totalTeamEnergyInjected += (p1Procs * eVal * 0.2);
-      else if (fData[fIdx + 79] > 0) totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]);
+      else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); p1TeamE[s] = eVal; }
+      else if (sCode === 14) { totalTeamEnergyInjected += (p1Procs * eVal * 0.4); p1TeamE[s] = eVal * 0.4; }
+      else if (sCode === 13 || sCode === 17 || (sCode === 7 && hasPlusMinusSynergy)) { totalTeamEnergyInjected += (p1Procs * eVal * 0.2); p1TeamE[s] = eVal * 0.2; }
+      else if (fData[fIdx + 79] > 0) { totalTeamEnergyInjected += (p1Procs * fData[fIdx + 79]); p1TeamE[s] = fData[fIdx + 79]; }
 
       const hFlag = iData[pIdx + 9];
       if (hFlag === 1 || (hFlag === 2 && hasPlusMinusSynergy)) {
         healerCount++;
         healerSum += fData[fIdx + 75];
+      }
+    }
+    if (hasCopyOrNuzzle) {
+      for (let s = 0; s < 5; s++) {
+        const pIdx = pSlots[s];
+        const fIdx = fSlots[s];
+        const sCode = iData[pIdx + 4];
+        if (sCode !== 16 && sCode !== 17) continue;
+        const p1Procs = fData[fIdx + 69 + hbClamped];
+        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        for (let t = 0; t < 5; t++) {
+          if (t === s || p1TeamE[t] <= 0.0) continue;
+          if (sCode === 16) {
+            const tLvl = Math.max(1, iData[pSlots[t] + 5] || 6);
+            totalTeamEnergyInjected += (p1Procs * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
+          } else {
+            const pT = Math.min(0.99, fData[fSlots[t] + 8]);
+            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, cLvl)) * p1TeamE[t];
+          }
+        }
       }
     }
 
@@ -872,29 +895,53 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
         const isDisg = iData[pIdx + 11] === 1;
         const effBurstProcs = isDisg ? (procs + 2.0 * (1.0 - Math.pow(0.815, Math.max(0.0, procs)))) : procs;
         skillStrSlots[slot] += effBurstProcs * ((selfCount * selfBerryStr) + (memCount * memBerrySum));
-      } else if (sCode === 17) {
-        const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
-        let actSum = 0.0;
-        for (let t = 0; t < 5; t++) {
-          if (t === slot) continue;
-          const pTarget = Math.min(0.99, fData[fSlots[t] + 8]);
-          actSum += (1.0 - Math.pow(1.0 - pTarget, sLvl)) * fData[fSlots[t] + 68];
-        }
-        skillStrSlots[slot] += procs * (actSum * 0.25);
       } else if (sCode === 14) {
         const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
         const perTargetHelps = hasLatios ? eonHealPulseBoostTable[sLvl] : eonHealPulseBaseTable[sLvl];
         skillStrSlots[slot] += procs * (perTargetHelps * 2.0) * fData[fIdx + 66] * teamAvgSkillHelpVal;
       } else if (sCode === 8) {
         skillStrSlots[slot] += procs * (fData[fIdx + 65] || 10.0) * teamAvgSkillHelpVal;
-      } else if (sCode === 16) {
-        let copySum = 0.0;
-        for (let t = 0; t < 5; t++) if (t !== slot) copySum += fData[fSlots[t] + 68];
-        skillStrSlots[slot] += procs * (copySum * 0.25);
       } else if (sCode === 11) {
         // Mewtwo direct strength; Mago Berry Zone ramp applied team-wide right below
         skillStrSlots[slot] += procs * fData[fIdx + 62];
         dayMagoZoneGain += procs * fData[fIdx + 63];
+      }
+    }
+
+    // Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6)
+    const extraIngProcs = [0.0, 0.0, 0.0, 0.0, 0.0];
+    for (let slot = 0; slot < 5; slot++) {
+      const pIdx = pSlots[slot];
+      const sCode = iData[pIdx + 4];
+      if (sCode !== 16 && sCode !== 17) continue;
+      const procs = procsSlots[slot];
+      if (procs <= 0.0) continue;
+      const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+      for (let t = 0; t < 5; t++) {
+        if (t === slot) continue;
+        const tpIdx = pSlots[t];
+        const tfIdx = fSlots[t];
+        const tCode = iData[tpIdx + 4];
+        let w = 0.0;
+        if (sCode === 16) {
+          if (tCode === 16) {
+            skillStrSlots[slot] += procs * 0.25 * 2066.0;
+            continue;
+          }
+          const tLvl = Math.max(1, iData[tpIdx + 5] || 6);
+          const tMaxCap = (tCode === 12 || tCode === 14 || tCode === 17 || fData[tfIdx + 12] > 0.0) ? 6 : 7;
+          const effCopyLvl = Math.min(tMaxCap, cLvl);
+          w = procs * 0.25 * (effCopyLvl / tLvl);
+        } else {
+          const pTarget = Math.min(0.99, fData[tfIdx + 8]);
+          w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, cLvl));
+        }
+        const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
+        skillStrSlots[slot] += w * tPerProcStr;
+        dayTastyCrit += w * fData[tfIdx + 12];
+        totalPotExp += w * fData[tfIdx + 11];
+        dayDreamShards += w * fData[tfIdx + 49];
+        extraIngProcs[t] += w;
       }
     }
 
@@ -926,7 +973,7 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
     for (let slot = 0; slot < 5; slot++) {
       const pIdx = pSlots[slot];
       const fIdx = fSlots[slot];
-      const procs = procsSlots[slot];
+      const procs = procsSlots[slot] + extraIngProcs[slot];
       const dCount = iData[pIdx + 13];
       for (let di = 0; di < dCount; di++) {
         const dIng = iData[pIdx + 14 + di];

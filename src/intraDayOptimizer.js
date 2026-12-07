@@ -19,11 +19,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=126';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=126';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=126';
-import { getPokemonStats } from './pokemonData.js?v=126';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=126';
+} from './teamOptimizer.js?v=133';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=133';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=133';
+import { getPokemonStats } from './pokemonData.js?v=133';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=133';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -372,23 +372,49 @@ export function simulateIntraDaySchedule(blockTeams, ctx, detailed = false) {
     let darkraiDrainDay = 0;
     const selfHealDay = [0, 0, 0, 0, 0];
     let morningBankTotal = 0;
+    const p1TeamE = [0, 0, 0, 0, 0];
+    let hasCopyOrNuz = false;
     for (let s = 0; s < 5; s++) {
       const sc = iData[pSlots[s] + 4];
       const fOff = fSlots[s];
-      const procsDay = fData[fOff + 69 + hbCount] * 2.0; // ~average speed estimate
+      const procsDay = fData[fOff + 69 + hbCount]; // already 2.0x-speed Pass 1 daily procs
       const ePerProc = fData[fOff + 10];
+      if (sc === SKILL_CODE.SKILL_COPY || sc === SKILL_CODE.ENERGY_NUZZLE) hasCopyOrNuz = true;
       if (b === 0 && morningTriggerBank) {
         morningBankTotal += fData[fOff + 75];
       }
-      if (sc === SKILL_CODE.ENERGY_TEAM || sc === SKILL_CODE.ENERGY_CHEER || sc === SKILL_CODE.ENERGY_HEAL_PULSE || sc === SKILL_CODE.ENERGY_NUZZLE) {
+      if (sc === SKILL_CODE.ENERGY_TEAM && ePerProc > 0) {
         teamHealDay += procsDay * ePerProc;
-      } else if (sc === SKILL_CODE.MINUS && hasPlusMinus) {
-        teamHealDay += procsDay * ePerProc;
+        p1TeamE[s] = ePerProc;
+      } else if (sc === SKILL_CODE.ENERGY_HEAL_PULSE) {
+        teamHealDay += procsDay * ePerProc * 0.4;
+        p1TeamE[s] = ePerProc * 0.4;
+      } else if (sc === SKILL_CODE.ENERGY_CHEER || sc === SKILL_CODE.ENERGY_NUZZLE || (sc === SKILL_CODE.MINUS && hasPlusMinus)) {
+        teamHealDay += procsDay * ePerProc * 0.2;
+        p1TeamE[s] = ePerProc * 0.2;
       } else if (sc === SKILL_CODE.ENERGY_SELF) {
         selfHealDay[s] += procsDay * ePerProc;
-        if (fData[fOff + 79] > 0) teamHealDay += procsDay * fData[fOff + 79];
+        if (fData[fOff + 79] > 0) { teamHealDay += procsDay * fData[fOff + 79]; p1TeamE[s] = fData[fOff + 79]; }
       } else if (ePerProc < 0) {
         darkraiDrainDay += procsDay * (-ePerProc);
+      }
+    }
+    if (hasCopyOrNuz) {
+      for (let s = 0; s < 5; s++) {
+        const sc = iData[pSlots[s] + 4];
+        if (sc !== SKILL_CODE.SKILL_COPY && sc !== SKILL_CODE.ENERGY_NUZZLE) continue;
+        const procsDay = fData[fSlots[s] + 69 + hbCount];
+        const cLvl = Math.min(sc === SKILL_CODE.SKILL_COPY ? 7 : 6, Math.max(1, iData[pSlots[s] + 5] || 6));
+        for (let t = 0; t < 5; t++) {
+          if (t === s || p1TeamE[t] <= 0) continue;
+          if (sc === SKILL_CODE.SKILL_COPY) {
+            const tLvl = Math.max(1, iData[pSlots[t] + 5] || 6);
+            teamHealDay += (procsDay * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
+          } else {
+            const pT = Math.min(0.99, fData[fSlots[t] + 8] || 0.04);
+            teamHealDay += (procsDay * 0.25) * (1 - Math.pow(1 - pT, cLvl)) * p1TeamE[t];
+          }
+        }
       }
     }
 
@@ -592,8 +618,70 @@ export function simulateIntraDaySchedule(blockTeams, ctx, detailed = false) {
         const hTbl = hasEonDuo ? eonHealPulseBoostTable : eonHealPulseBaseTable;
         const extraH = (hTbl[sLvl] || 2) * 2; // 2 targets
         blockSkillStr += procs * extraH * teamSingleHelpAvg;
-      } else if (sc === SKILL_CODE.SKILL_COPY) {
-        blockSkillStr += procs * (fData[fOff + 68] || 1500);
+      }
+    }
+
+    // Third pass: Mimic/Transform (SKILL_COPY, Lv.1-7) & Nuzzle (ENERGY_NUZZLE, Lv.1-6)
+    // Propagates ALL 6 channels from the 4 teammates: Strength, Tasty Chance %, Pot Expansion, Dream Shards, Ingredients.
+    for (let s = 0; s < 5; s++) {
+      const iOff = pSlots[s];
+      const sc = iData[iOff + 4];
+      if (sc !== SKILL_CODE.SKILL_COPY && sc !== SKILL_CODE.ENERGY_NUZZLE) continue;
+      const procs = blockProcs[s];
+      if (procs <= 0) continue;
+      const cLvl = Math.min(sc === SKILL_CODE.SKILL_COPY ? 7 : 6, Math.max(1, iData[iOff + 5] || (sc === SKILL_CODE.SKILL_COPY ? 7 : 6)));
+      for (let m = 0; m < 5; m++) {
+        if (m === s) continue;
+        const mIOff = pSlots[m];
+        const mFOff = fSlots[m];
+        const mSc = iData[mIOff + 4];
+        let w = 0;
+        if (sc === SKILL_CODE.SKILL_COPY) {
+          if (mSc === SKILL_CODE.SKILL_COPY) {
+            blockSkillStr += procs * 0.25 * 2066;
+            continue;
+          }
+          const tLvl = Math.max(1, iData[mIOff + 5] || 6);
+          const tMaxCap = (mSc === SKILL_CODE.ENERGY_TEAM || mSc === SKILL_CODE.ENERGY_HEAL_PULSE || mSc === SKILL_CODE.ENERGY_NUZZLE || fData[mFOff + 12] > 0) ? 6 : 7;
+          const effCopyLvl = Math.min(tMaxCap, cLvl);
+          w = procs * 0.25 * (effCopyLvl / tLvl);
+        } else {
+          const pTarget = Math.min(0.99, fData[mFOff + 8] || 0.04);
+          w = procs * 0.25 * (1 - Math.pow(1 - pTarget, cLvl));
+        }
+        // Propagate Direct Strength, Tasty Chance %, Pot Expansion, Dream Shards, Deterministic Draw & Random Magnet Ingredients
+        blockSkillStr += w * (fData[mFOff + 9] || fData[mFOff + 68] || 0);
+        if (fData[mFOff + 12] > 0) {
+          blockTastyProcsVal += w * fData[mFOff + 12];
+          if (!isSleep) blockRolesUsed.tastyChance = true;
+        }
+        if (fData[mFOff + 11] > 0 && (mSc !== SKILL_CODE.MINUS || hasPlusMinus)) {
+          blockPotProcsVal += w * fData[mFOff + 11];
+          if (!isSleep) blockRolesUsed.potExpansion = true;
+        }
+        if (fData[mFOff + 49] > 0) {
+          blockDreamShards += w * fData[mFOff + 49];
+        }
+        const dCount = iData[mIOff + 13];
+        if (dCount > 0) {
+          for (let d = 0; d < dCount; d++) {
+            const ingIdx = iData[mIOff + 14 + d];
+            const dQty = fData[mFOff + 44 + d];
+            if (ingIdx >= 0 && ingIdx < NUM_INGREDIENTS && dQty > 0) {
+              bag[ingIdx] += w * dQty;
+            }
+          }
+        }
+        if (fData[mFOff + 48] > 0) {
+          randomFillerPool += w * fData[mFOff + 48];
+        }
+        if (mSc === SKILL_CODE.PLUS && hasPlusMinus) {
+          const slotA = iData[mIOff + 10];
+          const plusQty = fData[mFOff + 77];
+          if (slotA >= 0 && slotA < NUM_INGREDIENTS && plusQty > 0) {
+            bag[slotA] += w * plusQty;
+          }
+        }
       }
     }
 
@@ -1179,7 +1267,9 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
           const species = mon.Pokemon || mon.Species || 'Unknown';
           const stats = getPokemonStats(species);
           const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
-          const effLvl = (!benchmarkLevel || isCurrentBenchmark(benchmarkLevel)) ? actualLvl : (parseInt(benchmarkLevel, 10) || actualLvl);
+          const effLvl = (!benchmarkLevel || isCurrentBenchmark(benchmarkLevel))
+            ? actualLvl
+            : Math.max(actualLvl, parseInt(benchmarkLevel, 10) || actualLvl);
           return {
             poolIdx: idx,
             id: mon._id || mon.id || mon.Nickname || species,

@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=126';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=126';
-import { getVal } from './excelParser.js?v=126';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=126';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=133';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=133';
+import { getVal } from './excelParser.js?v=133';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=133';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=126';
+} from './eventPlanner.js?v=133';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -449,11 +449,12 @@ export function resolveEffectiveSlotLevel(slot, benchmarkLevel = 'Actual') {
   if (slot.overrideLevel !== null && slot.overrideLevel !== undefined) {
     return slot.overrideLevel;
   }
-  if (benchmarkLevel && benchmarkLevel !== 'Actual' && benchmarkLevel !== 'Current') {
+  const actLvl = slot.actualLevel || 30;
+  if (benchmarkLevel && benchmarkLevel !== 'Actual' && benchmarkLevel !== 'Current' && benchmarkLevel !== 'C') {
     const parsed = parseInt(benchmarkLevel);
-    if (Number.isFinite(parsed)) return parsed;
+    if (Number.isFinite(parsed)) return Math.max(actLvl, parsed);
   }
-  return slot.actualLevel || 30;
+  return actLvl;
 }
 
 /**

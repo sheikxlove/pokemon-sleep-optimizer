@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=126';
+} from './teamOptimizer.js?v=133';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=126';
+} from './weeklyOptimizer.js?v=133';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=126';
+} from './intraDayOptimizer.js?v=133';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=126';
+} from './excelParser.js?v=133';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,21 +43,32 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=126';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=126';
-import { renderIcon } from './icons.js?v=126';
-import { escapeHtml, recipeSlugify } from './ui.js?v=126';
+} from './state.js?v=133';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
+import { renderIcon } from './icons.js?v=133';
+import { escapeHtml, recipeSlugify } from './ui.js?v=133';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=126';
-import { simulateTeam } from './teamAnalysis.js?v=126';
+} from './teamAnalysis_ui.js?v=133';
+import { simulateTeam } from './teamAnalysis.js?v=133';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=133';
+import {
+  createUnifiedPickerState,
+  renderUnifiedRosterFilterBar,
+  attachUnifiedRosterFilterListeners,
+  filterRosterByUnifiedState,
+  renderUnifiedPickerCard
+} from './rosterFilters.js?v=133';
+
+const optPinFilterState = createUnifiedPickerState();
+const optExcludeFilterState = createUnifiedPickerState();
 import {
   resolveEffectiveBerriesAndExpert,
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=126';
+} from './eventPlanner.js?v=133';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -115,7 +126,7 @@ const OPT_ISLAND_ART_MAP = {
   'Old Gold Power Plant': 'assets/Islands/Old_Gold_Power_Plant.png',
   'Amber Canyon': 'assets/Islands/Amber_Canyon.png',
   'Greengrass Expert': 'assets/Islands/greengrassexpert.png',
-  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.jpeg'
+  'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png'
 };
 
 export const OPTIMIZER_ISLANDS = [
@@ -531,19 +542,21 @@ function renderCardAuditStrip(team) {
       ? 'Expert Ing +1/+1.5'
       : (a.expertBonus === 'skill' ? 'Expert Skill 1.25x' : ''));
   const critAddStr = (a.totalTastyChance > 0 && team.mealStr > 0)
-    ? `+${Math.round(team.mealStr * ((a.totalTastyChance / 100) * Math.max(0, a.critMultiplier - 1))).toLocaleString()} Crit Str`
+    ? `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="opt-inline-str-icon" alt=""/>+${Math.round(team.mealStr * ((a.totalTastyChance / 100) * Math.max(0, a.critMultiplier - 1))).toLocaleString()}`
     : '';
 
   const chips = [
-    `<span class="opt-audit-chip berry">Fav Berry: ${a.favoredMatchCount}/5 (+${a.areaBonus}% Area)</span>`,
+    `<span class="opt-audit-chip berry"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="opt-audit-icon" alt=""/> Fav Berry: ${a.favoredMatchCount}/5 (+${a.areaBonus}% Area)</span>`,
     expertLabel ? `<span class="opt-audit-chip expert">${expertLabel}</span>` : '',
-    `<span class="opt-audit-chip hb">HB: +${a.hbBoostPct}% Spd (${a.hbCount} stacks)</span>`,
-    `<span class="opt-audit-chip energy">Energy: Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Wake ${a.erbCount > 0 ? `105% ERB / 100% Team` : '100%'} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
-    `<span class="opt-audit-chip cook">Pot: ${Math.round(a.potUsed)}/${Math.round(a.dailyMaxPotSlots)} (${a.cookedRecipesCount}/3 Meals)</span>`,
-    a.totalTastyChance > 0 ? `<span class="opt-audit-chip tasty">Tasty: +${a.totalTastyChance.toFixed(1)}% @ ${a.critMultiplier.toFixed(1)}x${critAddStr ? ` (${critAddStr})` : ''}</span>` : '',
-    a.isGoodCamp ? `<span class="opt-audit-chip camp"><img src="assets/good_camp_ticket.png" alt="" class="w-3.5 h-3.5 inline object-contain" onerror="this.style.display='none'"/> Good Camp Active</span>` : '',
-    a.hasEonDuo ? `<span class="opt-audit-chip synergy">Eon Duo DB Resonance</span>` : '',
-    a.helperBoostActive ? `<span class="opt-audit-chip synergy">Helper Boost Type-Matched</span>` : '',
+    a.hbCount > 0
+      ? `<span class="opt-audit-chip sub-gold opt-audit-hb-gold" title="Helping Bonus (${a.hbCount} active): +${a.hbBoostPct}% team helping speed">${a.hbCount}&times; HB (+${a.hbBoostPct}% Spd)</span>`
+      : `<span class="opt-audit-chip hb">0&times; HB</span>`,
+    `<span class="opt-audit-chip energy"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="opt-audit-icon" alt=""/> Avg ${a.avgSpeedMult.toFixed(2)}x Spd &bull; Wake ${a.erbCount > 0 ? `105% ERB / 100%` : '100%'} &bull; End ${a.bedtimeEndingEnergy}%</span>`,
+    `<span class="opt-audit-chip cook"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="opt-audit-icon" alt=""/> Pot: ${Math.round(a.potUsed)}/${Math.round(a.dailyMaxPotSlots)} (${a.cookedRecipesCount}/3 Meals)</span>`,
+    a.totalTastyChance > 0 ? `<span class="opt-audit-chip tasty"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="opt-audit-icon" alt=""/> +${a.totalTastyChance.toFixed(1)}% @ ${a.critMultiplier.toFixed(1)}x${critAddStr ? ` (${critAddStr})` : ''}</span>` : '',
+    a.isGoodCamp ? `<span class="opt-audit-chip camp"><img src="assets/good_camp_ticket.png" alt="" class="opt-audit-icon" onerror="this.style.display='none'"/> Good Camp</span>` : '',
+    a.hasEonDuo ? `<span class="opt-audit-chip synergy">Eon Duo Resonance</span>` : '',
+    a.helperBoostActive ? `<span class="opt-audit-chip synergy">Helper Boost</span>` : '',
     a.psystrikeActive ? `<span class="opt-audit-chip synergy">Psystrike Mago Zone</span>` : ''
   ].filter(Boolean);
 
@@ -611,48 +624,45 @@ export function renderTeamOptimizer() {
     optState.targetRecipeName = '';
   }
 
+  // Sync Target Recipe constraint from global Breakfast/Lunch/Dinner Meal Plan slots if set
+  const plannedSlots = (typeof window !== 'undefined' && window.appState?.plannedMeals) ? window.appState.plannedMeals : { 1: null, 2: null, 3: null };
+  const plannedList = [plannedSlots[1], plannedSlots[2], plannedSlots[3]].filter(Boolean);
+  if (plannedList.length > 0) {
+    const counts = new Map();
+    plannedList.forEach(r => counts.set(r.name, (counts.get(r.name) || 0) + 1));
+    let topName = '', topCnt = 0;
+    counts.forEach((c, nm) => { if (c > topCnt) { topCnt = c; topName = nm; } });
+    if (topName) {
+      optState.targetRecipeName = topName;
+      optState.targetMinCooks = topCnt;
+    }
+  } else {
+    optState.targetRecipeName = '';
+  }
+
   const totalDayPins = countTotalPerDayPins();
   const manualBagSum = Object.values(optState.initialBag || {}).reduce((s, v) => s + (Number(v) || 0), 0);
 
   container.innerHTML = `
     <div class="team-opt-card">
-      <!-- TOP HEADER + MODE SWITCHER -->
-      <div class="team-opt-header" style="margin-bottom: 12px;">
-        <div class="team-opt-title-wrap">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="team-opt-badge-exact">${isWeeklyMode ? '7-DAY SEQUENTIAL SWAP ENGINE' : (isIntraDayMode ? 'INTRA-DAY MULTI-SWITCH ENGINE' : '2-STAGE FULL-BOX + BRANCH-AND-BOUND ENGINE')}</span>
-            <span class="team-opt-badge-legal">1-PER-TEAM SPECIAL RULE</span>
-            <span class="team-opt-badge-eon">EON DUO EXCEPTION</span>
-          </div>
-          <h3 class="team-opt-title">${isWeeklyMode ? '7-Day Weekly Swap Planner (Monday &rarr; Sunday)' : (isIntraDayMode ? 'Intra-Day Multi-Switch Planner (Meal-Aligned Rotations)' : 'Auto Team Generator v2 (Full-Box Exact Optimizer)')}</h3>
-          <p class="team-opt-desc">
-            ${isWeeklyMode
-              ? 'Plans daily team rotations across Monday&ndash;Sunday with persistent 7-day energy, morning swaps (+5% Box Sleep Recovery), shared Ingredient Bag, Markov Extra Tasty Crit carry-over, Sat&rarr;Sun Pot Pre-Stacking, and persistent Mewtwo Mago Zone.'
-              : (isIntraDayMode
-                ? 'Explores multiple switches within one day (Tasty Chance crit-stacking, Cooking Power-Up pot bursts, Farm-Then-Berry, Healer Top-Up &amp; Bench, Overnight Berry swaps, and Special phase rotation) assuming collect-before-swap.'
-                : 'Stage 1 scans 100% of your Box for every archetype, then Stage 2 runs exact parallel Web Workers with optimal 3-meal combinations, deterministic Draw unlocking, pot-capped random Magnet filler, and Branch-and-Bound pruning.')}
-          </p>
-        </div>
-
-        <div class="opt-mode-switcher" role="tablist" aria-label="Optimizer Mode">
-          <button type="button" class="opt-mode-tab ${!isWeeklyMode && !isIntraDayMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode && !isIntraDayMode}">
-            ${renderIcon('users', { size: 15 })} Static 5-Mon
-          </button>
-          <button type="button" class="opt-mode-tab ${isIntraDayMode ? 'active' : ''}" id="opt-switch-intraday" role="tab" aria-selected="${isIntraDayMode}">
-            ${renderIcon('repeat', { size: 15 })} Intra-Day Switch
-          </button>
-          <button type="button" class="opt-mode-tab ${isWeeklyMode ? 'active' : ''}" id="opt-switch-weekly" role="tab" aria-selected="${isWeeklyMode}">
-            ${renderIcon('calendar', { size: 15 })} Weekly 7-Day
-          </button>
-        </div>
-      </div>
-
-      <!-- CONTROLS BAR -->
-      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 14px;">
-        <!-- ROW 1: Benchmark + Global & Energy Toggles -->
+      <!-- UNIFIED COMPACT CONTROLS BAR -->
+      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 12px;">
+        <!-- ROW 1: Mode Switcher + Benchmark + Global & Energy Toggles -->
         <div class="dashboard-ctrl-row-1">
+          <div class="opt-mode-switcher" role="tablist" aria-label="Optimizer Mode">
+            <button type="button" class="opt-mode-tab ${!isWeeklyMode && !isIntraDayMode ? 'active' : ''}" id="opt-switch-static" role="tab" aria-selected="${!isWeeklyMode && !isIntraDayMode}">
+              ${renderIcon('users', { size: 14 })} Static 5-Mon
+            </button>
+            <button type="button" class="opt-mode-tab ${isIntraDayMode ? 'active' : ''}" id="opt-switch-intraday" role="tab" aria-selected="${isIntraDayMode}">
+              ${renderIcon('repeat', { size: 14 })} Intra-Day Switch
+            </button>
+            <button type="button" class="opt-mode-tab ${isWeeklyMode ? 'active' : ''}" id="opt-switch-weekly" role="tab" aria-selected="${isWeeklyMode}">
+              ${renderIcon('calendar', { size: 14 })} Weekly 7-Day
+            </button>
+          </div>
+
           <div class="ctrl-subgroup benchmark-subgroup">
-            <span class="ctrl-row-label">Level Benchmark:</span>
+            <span class="ctrl-row-label">Benchmark:</span>
             <div id="opt-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
               ${(() => {
                 const curB = getBenchmarkLevel();
@@ -741,22 +751,48 @@ export function renderTeamOptimizer() {
               title="Base Pot Capacity (21 to 87)" />
           </div>
 
-          <div class="ctrl-subgroup" style="gap:6px;">
-            <button type="button" class="opt-pill ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn" style="padding:4px 9px; font-size:0.75rem;">
+          <div class="ctrl-subgroup meal-subgroup">
+            <span class="ctrl-row-label">Meal Plan:</span>
+            <div id="opt-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+              onclick="window.openMealModal && window.openMealModal()" title="Click to plan Breakfast, Lunch &amp; Dinner">
+              <div class="meal-info">
+                <div id="opt-active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
+                  <div class="meal-slot-icon-box preview-slot-1" id="opt-preview-slot-1" data-slot="1"></div>
+                  <div class="meal-slot-icon-box preview-slot-2" id="opt-preview-slot-2" data-slot="2"></div>
+                  <div class="meal-slot-icon-box preview-slot-3" id="opt-preview-slot-3" data-slot="3"></div>
+                </div>
+                <button type="button" class="meal-card-clear-btn" id="opt-meal-card-clear-btn"
+                  onclick="event.stopPropagation(); window.clearAllPlannedMeals && window.clearAllPlannedMeals();"
+                  title="Clear all planned meals" aria-label="Clear all planned meals">
+                  <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup" style="gap:6px; margin-left:auto;">
+            <button type="button" class="opt-pill opt-pin-action-btn ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
               ${isWeeklyMode ? 'Pin All Week' : 'Pin Pok&eacute;mon'} (${optState.pinnedMonIds.length}/4)
             </button>
-            <button type="button" class="opt-pill ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn" style="padding:4px 9px; font-size:0.75rem;">
+            <button type="button" class="opt-pill opt-exclude-action-btn ${optState.excludedMonIds.length > 0 ? 'active-red' : ''}" id="opt-open-exclude-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
               Exclude (${optState.excludedMonIds.length})
             </button>
             ${(optState.pinnedMonIds.length > 0 || optState.excludedMonIds.length > 0 || (isWeeklyMode && totalDayPins > 0)) ? `
-              <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:4px 8px; font-size:0.72rem;">
+              <button type="button" class="opt-pill opt-reset-pill" id="opt-clear-constraints-btn" style="padding:5px 10px; font-size:0.74rem;">
                 Clear All
               </button>
             ` : ''}
           </div>
         </div>
 
-        <!-- ROW 3: Objective + Target Dish Lock + Speed / Weekly Swap Settings -->
+        <!-- ROW 3: Objective + Speed / Weekly Swap Settings -->
         <div class="opt-strategy-row">
           <div class="ctrl-subgroup" style="gap:6px;">
             <span class="ctrl-row-label">Objective:</span>
@@ -767,21 +803,6 @@ export function renderTeamOptimizer() {
               <button type="button" class="toggle-btn ${optState.objective === 'berry_skill' ? 'active' : ''}" data-obj="berry_skill">Berry &amp; Skill</button>
               <button type="button" class="toggle-btn ${optState.objective === 'dream_shards' ? 'active' : ''}" data-obj="dream_shards"><img src="assets/dream_shard.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Dream Shards</button>
             </div>
-          </div>
-
-          <div class="ctrl-subgroup" style="gap:6px;">
-            <label for="opt-target-dish-select" class="ctrl-row-label">Target Dish:</label>
-            <select id="opt-target-dish-select" class="opt-select-input" title="Optional: require the team to cook a specific dish 1x, 2x, or 3x per day">
-              <option value="">Any Best Dish</option>
-              ${categoryRecipes.slice(0, 45).map(r =>
-                `<option value="${escapeHtml(r.name)}" ${optState.targetRecipeName === r.name ? 'selected' : ''}>${escapeHtml(r.name)} (${r.potSize} pot)</option>`
-              ).join('')}
-            </select>
-            ${optState.targetRecipeName ? `
-              <div class="toggle-group mini-toggles" id="opt-target-cooks-pills">
-                ${[1, 2, 3].map(c => `<button type="button" class="toggle-btn ${optState.targetMinCooks === c ? 'active' : ''}" data-cooks="${c}">${c}x/d</button>`).join('')}
-              </div>
-            ` : ''}
           </div>
 
           <div class="ctrl-subgroup" style="gap:6px;">
@@ -997,6 +1018,9 @@ export function renderTeamOptimizer() {
   `;
 
   attachOptimizerListeners(container, currentRoster);
+  if (typeof window !== 'undefined' && typeof window.updateMealTriggerCard === 'function') {
+    window.updateMealTriggerCard();
+  }
 }
 
 function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView) {
@@ -1046,7 +1070,7 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
           const actualLvl = parseInt(mon.Level) || 30;
           const activeBench = getBenchmarkLevel();
           const effLvl = !isCurrentBenchmark(activeBench)
-            ? (activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLvl))
+            ? Math.max(actualLvl, activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLvl))
             : actualLvl;
           const stats = getPokemonStats(spec);
           const berry = stats?.berry || 'Grepa';
@@ -1218,6 +1242,10 @@ function renderWeeklyResults(res) {
   const fmt = n => Math.round(n || 0).toLocaleString();
   const presetLabel = (SWAP_BUDGET_PRESETS[res.swapBudgetMode] || SWAP_BUDGET_PRESETS.max_2).label;
   const isFrontLoad = res.objective === 'drowsy_frontload';
+  const wkIsland = res.settings?.island || optState.selectedIsland || currentIsland || 'Greengrass Isle';
+  const wkRank = getSnorlaxRankForStrength(wkIsland, res.totalWeeklyStr);
+  const wkRankIcon = getSnorlaxRankIconPath(wkRank.rank);
+  const wkRankPill = `<span class="snorlax-rank-pill hero-rank" title="Projected Final Snorlax Rank on ${escapeHtml(wkIsland)} (${wkRank.nextRank ? 'Next: ' + wkRank.nextRank + ' @ ' + fmt(wkRank.nextStrength) : 'Max Rank'})"><img src="${wkRankIcon}" class="snorlax-rank-icon" alt="" onerror="this.style.display='none'"/><span>${escapeHtml(wkRank.rank)}</span></span>`;
   const gainPositive = isFrontLoad ? ((res.gainVsStaticDrowsyStr || 0) > 0) : (res.gainVsStaticStr > 0);
   const gainText = isFrontLoad
     ? (gainPositive
@@ -1239,8 +1267,10 @@ function renderWeeklyResults(res) {
             ${isFrontLoad ? `
               <span class="weekly-hero-total-val">${fmt(res.cumulativeDrowsyStr)} <small>7-Night Cumulative (7x&rarr;1x)</small></span>
               <span class="weekly-hero-secondary-val" title="Final Sunday Snorlax Strength">Sunday Final: <strong>${fmt(res.totalWeeklyStr)} Str</strong></span>
+              ${wkRankPill}
             ` : `
               <span class="weekly-hero-total-val">${fmt(res.totalWeeklyStr)} <small>7-Day Total Str</small></span>
+              ${wkRankPill}
               ${res.cumulativeDrowsyStr > 0 ? `<span class="weekly-hero-secondary-val" title="7-Night Compounding Strength (Mon 7x .. Sun 1x)">7-Night Cumulative: <strong>${fmt(res.cumulativeDrowsyStr)}</strong></span>` : ''}
             `}
             <span class="weekly-gain-pill ${gainPositive ? 'positive' : 'neutral'}">${gainText}</span>
@@ -1412,35 +1442,32 @@ function renderPinModal(currentRoster) {
     .map(x => getSpecialFlag(x.Pokemon, getPokemonStats(x.Pokemon)))
     .filter(f => f > 0);
 
+  const filtered = filterRosterByUnifiedState(currentRoster, optPinFilterState);
+
   return `
     <div class="modal-overlay" id="opt-pin-modal">
-      <div class="modal-content" style="max-width:650px; width:95%; max-height:85vh; display:flex; flex-direction:column;">
+      <div class="modal-content upf-modal-shell">
         <div class="modal-header">
-          <h3>Pin Pok&eacute;mon for ${optState.optimizerMode === 'weekly' ? 'All 7 Days' : 'Team'} (Up to 4)</h3>
-          <button type="button" class="modal-close-btn" id="opt-close-pin-modal" aria-label="Close" title="Close">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
+          <h3>Pin Pok&eacute;mon for ${optState.optimizerMode === 'weekly' ? 'All 7 Days' : 'Team'} (${optState.pinnedMonIds.length}/4)</h3>
+          <button type="button" class="modal-close-btn" id="opt-close-pin-modal" aria-label="Close" title="Close">&times;</button>
         </div>
-        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
-          <span>Select 1 to 4 Pok&eacute;mon from your box to permanently lock into the optimizer's search (1 Special Pok&eacute;mon limit, except Latios + Latias Eon Duo).</span>
-          <input type="search" id="opt-pin-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Search Pok&eacute;mon or nickname..." />
+        <div class="upf-modal-filter-wrap">
+          ${renderUnifiedRosterFilterBar('opt-pin', optPinFilterState)}
         </div>
-        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px;">
-          ${currentRoster.map(m => {
+        <div class="upf-modal-grid" id="opt-pin-grid">
+          ${filtered.map(m => {
             const isPinned = optState.pinnedMonIds.includes(m.id);
-            const sprite = getSpriteFromMonData(m);
-            const nick = m.Nickname || m.Pokemon;
             const sf = getSpecialFlag(m.Pokemon, getPokemonStats(m.Pokemon));
             const isSpecialBlocked = !isPinned && sf > 0 && !isLegalSpecialTeam([...pinnedSpecialFlags, sf]);
-            return `
-              <div class="opt-select-card ${isPinned ? 'selected' : ''} ${isSpecialBlocked ? 'is-special-blocked' : ''}" data-toggle-pin="${m.id}" data-search="${escapeHtml((nick + ' ' + m.Pokemon).toLowerCase())}" ${isSpecialBlocked ? 'data-blocked="true" style="opacity:0.48;cursor:not-allowed;" title="Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)"' : ''}>
-                <img src="${sprite}" style="width:40px;height:40px;display:block;margin:0 auto;" alt="${escapeHtml(nick)}"/>
-                <strong style="display:block; font-size:0.8rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(nick)}</strong>
-                <span style="display:block; font-size:0.72rem; color:#64748b; text-align:center;">Lv. ${m.Level} &bull; ${escapeHtml(m.Pokemon)}</span>
-                ${isSpecialBlocked ? '<span style="display:block; font-size:0.65rem; font-weight:800; color:#b91c1c; text-align:center; margin-top:2px;">Special Limit</span>' : ''}
-              </div>
-            `;
-          }).join('')}
+            return renderUnifiedPickerCard(m, {
+              isSelected: isPinned,
+              selectedCls: 'selected',
+              isBlocked: isSpecialBlocked,
+              blockedReason: 'Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)',
+              dataAttr: `data-toggle-pin="${escapeHtml(m.id)}"`,
+              badgeText: isPinned ? 'PINNED' : (isSpecialBlocked ? 'SP LIMIT' : '')
+            });
+          }).join('') || '<div class="upf-empty-msg">No Pok&eacute;mon match your filter.</div>'}
         </div>
         <div class="modal-footer" style="padding:10px 16px; display:flex; justify-content:flex-end;">
           <button type="button" class="primary-btn" id="opt-done-pin-btn">Done</button>
@@ -1451,32 +1478,27 @@ function renderPinModal(currentRoster) {
 }
 
 function renderExcludeModal(currentRoster) {
+  const filtered = filterRosterByUnifiedState(currentRoster, optExcludeFilterState);
   return `
     <div class="modal-overlay" id="opt-exclude-modal">
-      <div class="modal-content" style="max-width:650px; width:95%; max-height:85vh; display:flex; flex-direction:column;">
+      <div class="modal-content upf-modal-shell">
         <div class="modal-header">
-          <h3>Exclude Pok&eacute;mon from Search</h3>
-          <button type="button" class="modal-close-btn" id="opt-close-exclude-modal" aria-label="Close" title="Close">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
+          <h3>Exclude Pok&eacute;mon from Search (${optState.excludedMonIds.length})</h3>
+          <button type="button" class="modal-close-btn" id="opt-close-exclude-modal" aria-label="Close" title="Close">&times;</button>
         </div>
-        <div style="padding:10px 16px; background:#f8fafc; font-size:0.8rem; color:#64748b; border-bottom:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
-          <span>Select any Pok&eacute;mon to exclude completely from team consideration.</span>
-          <input type="search" id="opt-exclude-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Search Pok&eacute;mon or nickname..." />
+        <div class="upf-modal-filter-wrap">
+          ${renderUnifiedRosterFilterBar('opt-exclude', optExcludeFilterState)}
         </div>
-        <div class="opt-modal-body" style="padding:14px; overflow-y:auto; flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px;">
-          ${currentRoster.map(m => {
+        <div class="upf-modal-grid" id="opt-exclude-grid">
+          ${filtered.map(m => {
             const isExcluded = optState.excludedMonIds.includes(m.id);
-            const sprite = getSpriteFromMonData(m);
-            const nick = m.Nickname || m.Pokemon;
-            return `
-              <div class="opt-select-card ${isExcluded ? 'selected-red' : ''}" data-toggle-exclude="${m.id}" data-search="${escapeHtml((nick + ' ' + m.Pokemon).toLowerCase())}">
-                <img src="${sprite}" style="width:40px;height:40px;display:block;margin:0 auto;" alt="${escapeHtml(nick)}"/>
-                <strong style="display:block; font-size:0.8rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(nick)}</strong>
-                <span style="display:block; font-size:0.72rem; color:#64748b; text-align:center;">Lv. ${m.Level} &bull; ${escapeHtml(m.Pokemon)}</span>
-              </div>
-            `;
-          }).join('')}
+            return renderUnifiedPickerCard(m, {
+              isSelected: isExcluded,
+              selectedCls: 'selected-red',
+              dataAttr: `data-toggle-exclude="${escapeHtml(m.id)}"`,
+              badgeText: isExcluded ? 'EXCLUDED' : ''
+            });
+          }).join('') || '<div class="upf-empty-msg">No Pok&eacute;mon match your filter.</div>'}
         </div>
         <div class="modal-footer" style="padding:10px 16px; display:flex; justify-content:flex-end;">
           <button type="button" class="primary-btn" id="opt-done-exclude-btn">Done</button>
@@ -1544,15 +1566,19 @@ function attachOptimizerListeners(container, currentRoster) {
       const blk = plan?.blocks?.[bIdx];
       if (!blk || !blk.members) return;
       loadTeamIntoSandbox(blk.members.map(m => m.monRef), {
+        sessionName: `Intra-Day Block ${bIdx + 1}: ${optState.selectedIsland}`,
         island: optState.selectedIsland,
         areaBonus: getOptimizerAreaBonus(optState.selectedIsland),
         dishCategory: optState.selectedCategory || 'ALL',
         basePotSize: optState.basePotSize || 87,
-        expertBonus: optState.expertBonus || 'none'
+        expertBonus: optState.expertBonus || 'none',
+        benchmarkLevel: getBenchmarkLevel(),
+        isGoodCamp: getIsGoodCampActive(),
+        isMaxSkillInvestment: !!isMaxSkillInvestment,
+        enforceBedtimeEnergy: !!optState.enforceBedtimeEnergy,
+        morningTriggerBank: !!optState.morningTriggerBank,
+        forceMaxEnergy: !!optState.forceMaxEnergy
       });
-      if (typeof window !== 'undefined' && typeof window.switchTab === 'function') {
-        window.switchTab('team-analysis-tab');
-      }
     });
   });
 
@@ -1755,15 +1781,44 @@ function attachOptimizerListeners(container, currentRoster) {
     });
   });
 
-  // Pin Modal interactions
+  // Pin Modal interactions (Unified Roster Filter Bar + Picker Cards)
   const pinModal = document.getElementById('opt-pin-modal');
   if (pinModal) {
     pinModal.addEventListener('click', (e) => {
       if (e.target === pinModal) { optState.showPinModal = false; renderTeamOptimizer(); }
     });
-    pinModal.querySelectorAll('[data-toggle-pin]').forEach(card => {
-      card.addEventListener('click', () => {
-        if (card.dataset.blocked === 'true') return;
+    const refreshPinGrid = () => {
+      const grid = document.getElementById('opt-pin-grid');
+      if (!grid) return;
+      const pinnedFlags = optState.pinnedMonIds
+        .map(id => currentRoster.find(x => x.id === id))
+        .filter(Boolean)
+        .map(x => getSpecialFlag(x.Pokemon, getPokemonStats(x.Pokemon)))
+        .filter(f => f > 0);
+      const filtered = filterRosterByUnifiedState(currentRoster, optPinFilterState);
+      grid.innerHTML = filtered.map(m => {
+        const isPinned = optState.pinnedMonIds.includes(m.id);
+        const sf = getSpecialFlag(m.Pokemon, getPokemonStats(m.Pokemon));
+        const isSpecialBlocked = !isPinned && sf > 0 && !isLegalSpecialTeam([...pinnedFlags, sf]);
+        return renderUnifiedPickerCard(m, {
+          isSelected: isPinned,
+          selectedCls: 'selected',
+          isBlocked: isSpecialBlocked,
+          blockedReason: 'Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)',
+          dataAttr: `data-toggle-pin="${escapeHtml(m.id)}"`,
+          badgeText: isPinned ? 'PINNED' : (isSpecialBlocked ? 'SP LIMIT' : '')
+        });
+      }).join('') || '<div class="upf-empty-msg">No Pok&eacute;mon match your filter.</div>';
+    };
+    attachUnifiedRosterFilterListeners(pinModal, 'opt-pin', optPinFilterState, (reason) => {
+      if (reason === 'search') refreshPinGrid();
+      else renderTeamOptimizer();
+    });
+    const pinGrid = document.getElementById('opt-pin-grid');
+    if (pinGrid) {
+      pinGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-toggle-pin]');
+        if (!card || card.dataset.blocked === 'true') return;
         const id = card.dataset.togglePin;
         if (optState.pinnedMonIds.includes(id)) {
           optState.pinnedMonIds = optState.pinnedMonIds.filter(x => x !== id);
@@ -1780,15 +1835,6 @@ function attachOptimizerListeners(container, currentRoster) {
         }
         renderTeamOptimizer();
       });
-    });
-    const pinSearch = document.getElementById('opt-pin-search');
-    if (pinSearch) {
-      pinSearch.addEventListener('input', () => {
-        const q = pinSearch.value.trim().toLowerCase();
-        pinModal.querySelectorAll('[data-toggle-pin]').forEach(c => {
-          c.style.display = (!q || (c.dataset.search || '').includes(q)) ? '' : 'none';
-        });
-      });
     }
     const closePin = document.getElementById('opt-close-pin-modal');
     if (closePin) closePin.addEventListener('click', () => { optState.showPinModal = false; renderTeamOptimizer(); });
@@ -1796,14 +1842,35 @@ function attachOptimizerListeners(container, currentRoster) {
     if (donePin) donePin.addEventListener('click', () => { optState.showPinModal = false; renderTeamOptimizer(); });
   }
 
-  // Exclude Modal interactions
+  // Exclude Modal interactions (Unified Roster Filter Bar + Picker Cards)
   const exModal = document.getElementById('opt-exclude-modal');
   if (exModal) {
     exModal.addEventListener('click', (e) => {
       if (e.target === exModal) { optState.showExcludeModal = false; renderTeamOptimizer(); }
     });
-    exModal.querySelectorAll('[data-toggle-exclude]').forEach(card => {
-      card.addEventListener('click', () => {
+    const refreshExGrid = () => {
+      const grid = document.getElementById('opt-exclude-grid');
+      if (!grid) return;
+      const filtered = filterRosterByUnifiedState(currentRoster, optExcludeFilterState);
+      grid.innerHTML = filtered.map(m => {
+        const isExcluded = optState.excludedMonIds.includes(m.id);
+        return renderUnifiedPickerCard(m, {
+          isSelected: isExcluded,
+          selectedCls: 'selected-red',
+          dataAttr: `data-toggle-exclude="${escapeHtml(m.id)}"`,
+          badgeText: isExcluded ? 'EXCLUDED' : ''
+        });
+      }).join('') || '<div class="upf-empty-msg">No Pok&eacute;mon match your filter.</div>';
+    };
+    attachUnifiedRosterFilterListeners(exModal, 'opt-exclude', optExcludeFilterState, (reason) => {
+      if (reason === 'search') refreshExGrid();
+      else renderTeamOptimizer();
+    });
+    const exGrid = document.getElementById('opt-exclude-grid');
+    if (exGrid) {
+      exGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-toggle-exclude]');
+        if (!card) return;
         const id = card.dataset.toggleExclude;
         if (optState.excludedMonIds.includes(id)) {
           optState.excludedMonIds = optState.excludedMonIds.filter(x => x !== id);
@@ -1811,15 +1878,6 @@ function attachOptimizerListeners(container, currentRoster) {
           optState.excludedMonIds.push(id);
         }
         renderTeamOptimizer();
-      });
-    });
-    const exSearch = document.getElementById('opt-exclude-search');
-    if (exSearch) {
-      exSearch.addEventListener('input', () => {
-        const q = exSearch.value.trim().toLowerCase();
-        exModal.querySelectorAll('[data-toggle-exclude]').forEach(c => {
-          c.style.display = (!q || (c.dataset.search || '').includes(q)) ? '' : 'none';
-        });
       });
     }
     const closeEx = document.getElementById('opt-close-exclude-modal');
@@ -1858,7 +1916,7 @@ function attachOptimizerListeners(container, currentRoster) {
     });
   }
 
-  // Load Static Team into Team Analysis
+  // Load Static Team into Team Analysis (creates a new saved Team Session with exact settings)
   container.querySelectorAll('.opt-load-team-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1869,7 +1927,16 @@ function attachOptimizerListeners(container, currentRoster) {
         : optState.lastResults?.topTeams;
       const team = arr && arr[idx];
       if (!team) return;
-      loadTeamIntoSandbox(team);
+      const rankLabel = view === 'archetypes'
+        ? (team.archetypeLabel || `Archetype #${idx + 1}`)
+        : `#${idx + 1}`;
+      loadTeamIntoSandbox(team, {
+        ...(team.settings || {}),
+        rankLabel,
+        benchmarkLevel: team.settings?.benchmarkLevel ?? getBenchmarkLevel(),
+        isGoodCamp: team.settings?.isGoodCamp ?? getIsGoodCampActive(),
+        isMaxSkillInvestment: team.settings?.isMaxSkillInvestment ?? !!isMaxSkillInvestment
+      });
     });
   });
 
@@ -1880,7 +1947,15 @@ function attachOptimizerListeners(container, currentRoster) {
       const dIdx = parseInt(btn.dataset.weeklyDay, 10);
       const day = optState.lastWeeklyResult?.days?.[dIdx];
       if (!day || !day.members) return;
-      loadTeamIntoSandbox({ members: day.members, settings: day.settings || optState.lastWeeklyResult.settings });
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const baseSt = day.settings || optState.lastWeeklyResult.settings || {};
+      loadTeamIntoSandbox({ members: day.members }, {
+        ...baseSt,
+        rankLabel: `Weekly ${dayNames[dIdx] || ('Day ' + (dIdx + 1))}`,
+        benchmarkLevel: baseSt.benchmarkLevel ?? getBenchmarkLevel(),
+        isGoodCamp: baseSt.isGoodCamp ?? getIsGoodCampActive(),
+        isMaxSkillInvestment: baseSt.isMaxSkillInvestment ?? !!isMaxSkillInvestment
+      });
     });
   });
 
@@ -1986,7 +2061,10 @@ function startOptimization(passedRoster) {
     expertBonus: optState.expertBonus || 'none',
     enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
     morningTriggerBank: optState.morningTriggerBank,
-    forceMaxEnergy: optState.forceMaxEnergy
+    forceMaxEnergy: optState.forceMaxEnergy,
+    benchmarkLevel: getBenchmarkLevel(),
+    isGoodCamp: getIsGoodCampActive(),
+    isMaxSkillInvestment: !!isMaxSkillInvestment
   };
   optState._activeRunCtx = { simCtx, settings, startTime: performance.now() };
 
