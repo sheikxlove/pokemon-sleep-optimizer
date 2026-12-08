@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""
+scripts/event_news_sync.py
+Queries https://www.pokemonsleep.net/en/news/ at most once every 24 hours
+(cached in eventNewsCache.json) and parses official Pokemon Sleep event
+announcements (title, dates, live/upcoming status, and gameplay bonuses)
+into canonical Event Planner config objects.
+"""
+
+import os
+import re
+import json
+import time
+import html as html_mod
+import urllib.request
+from datetime import datetime, date
+
+NEWS_INDEX_URL = "https://www.pokemonsleep.net/en/news/"
+CACHE_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eventNewsCache.json")
+CACHE_TTL_SEC = 86400  # 24 hours (once per day)
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+MONTH_MAP = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12
+}
+
+TYPE_TO_BERRY = {
+    "normal": "Persim", "fire": "Leppa", "water": "Oran", "electric": "Grepa",
+    "grass": "Durin", "ice": "Rawst", "fighting": "Cheri", "poison": "Chesto",
+    "ground": "Figy", "flying": "Pamtre", "psychic": "Mago", "bug": "Lum",
+    "rock": "Sitrus", "ghost": "Bluk", "dragon": "Yache", "dark": "Wiki",
+    "steel": "Belue", "fairy": "Pecha"
+}
+
+
+def http_get(url, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def clean_html_lines(raw_html):
+    txt = re.sub(r"<script[^>]*>.*?</script>", "", raw_html, flags=re.S | re.I)
+    txt = re.sub(r"<style[^>]*>.*?</style>", "", txt, flags=re.S | re.I)
+    txt = re.sub(r"<(br|p|div|li|h[1-6]|tr)[^>]*>", "\n", txt, flags=re.I)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = html_mod.unescape(txt)
+    lines = []
+    for line in txt.splitlines():
+        s = re.sub(r"\s+", " ", line).strip()
+        if s:
+            lines.append(s)
+    return lines
+
+
+def parse_event_period(text, ref_year):
+    """Extract start/end dates from 'Event Period: ... Dec. 8 (Tue) at 4:00 a.m. to Dec. 11 (Fri) at 3:59 a.m.'"""
+    m = re.search(
+        r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\).*?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
+        text, re.I
+    )
+    if not m:
+        return None, None, ""
+    m1_s, d1_s, m2_s, d2_s = m.group(1)[:3].lower(), int(m.group(2)), m.group(3)[:3].lower(), int(m.group(4))
+    m1 = MONTH_MAP.get(m1_s)
+    m2 = MONTH_MAP.get(m2_s)
+    if not m1 or not m2:
+        return None, None, ""
+    y1 = ref_year
+    y2 = ref_year + (1 if m2 < m1 else 0)
+    try:
+        start_d = date(y1, m1, d1_s)
+        end_d = date(y2, m2, d2_s)
+        label = f"{m.group(1).title()[:3]} {d1_s} - {m.group(3).title()[:3]} {d2_s}"
+        return start_d.isoformat(), end_d.isoformat(), label
+    except Exception:
+        return None, None, ""
+
+
+def extract_bonus_bullets(lines):
+    """Collect bullet lines under 'Bonuses' up to the next major section."""
+    bullets = []
+    in_bonuses = False
+    stop_headers = {"greater appearance rates", "details", "notes", "how to progress", "special missions", "limited-time"}
+    for line in lines:
+        low = line.lower().strip()
+        if low == "bonuses" or low.startswith("bonuses "):
+            in_bonuses = True
+            continue
+        if in_bonuses:
+            if low in stop_headers or any(low.startswith(h) for h in stop_headers):
+                break
+            if line.startswith("•") or line.startswith("-") or line.startswith("—"):
+                clean = line.lstrip("•- ").strip()
+                if clean and not clean.startswith("—"):
+                    bullets.append(clean)
+            elif len(bullets) > 0 and len(line) < 180 and not line.endswith(":"):
+                # Continuation of wrapped inline span inside a bullet
+                bullets[-1] = (bullets[-1] + " " + line).strip()
+    return bullets[:14]
+
+
+def parse_bonuses_to_event_config(title, bullets):
+    """Map official English event bonus bullet lines into our canonical eventPlanner.js config."""
+    joined = " | ".join(bullets)
+    low_all = (title + " " + joined).lower()
+
+    rules = []
+    cooking = {
+        "dishStrengthMult": 1.0,
+        "potSizeMult": 1.0,
+        "potFlatBonus": 0,
+        "basePotSize": 87,
+        "bonusMealEnergy": False
+    }
+    summary_chips = []
+
+    # Detect target specialty or Pokémon type(s) across bullets
+    def detect_rule_target(text_low):
+        found_berries = []
+        for t_name, b_name in TYPE_TO_BERRY.items():
+            if re.search(rf"\b{t_name}-type\b", text_low):
+                found_berries.append(b_name)
+        if found_berries:
+            return "berry_type", found_berries, []
+        specs = []
+        if re.search(r"\bskills?\s+specialty\b|\bskill\s+specialist", text_low):
+            specs.append("Skills")
+        if re.search(r"\bingredients?\s+specialty\b|\bingredient\s+specialist", text_low):
+            specs.append("Ingredients")
+        if re.search(r"\bberr(?:y|ies)\s+specialty\b|\bberry\s+specialist", text_low):
+            specs.append("Berries")
+        if specs:
+            return "specialty", [], specs
+        return "all", [], []
+
+    # Aggregate rule modifiers by target key
+    rule_buckets = {}
+
+    def get_bucket(t_mode, berries, specs):
+        key = (t_mode, tuple(sorted(berries)), tuple(sorted(specs)))
+        if key not in rule_buckets:
+            rule_buckets[key] = {
+                "id": f"official_rule_{len(rule_buckets) + 1}",
+                "enabled": True,
+                "badgeEmoji": "",
+                "targetMode": t_mode,
+                "berries": list(berries),
+                "specialties": list(specs),
+                "skillEffects": ["ingredients"],
+                "berryStrengthMult": 1.0,
+                "extraBerryDrop": 0,
+                "extraIngDrop": 0,
+                "carryLimitBonus": 0,
+                "skillTriggerMult": 1.0,
+                "skillLevelBoost": 0,
+                "skillEffectMult": 1.0,
+                "skillEffectTarget": "all"
+            }
+        return rule_buckets[key]
+
+    for b in bullets:
+        bl = b.lower()
+        t_mode, berries, specs = detect_rule_target(bl)
+
+        # 1. Main skill trigger chance multiplier (e.g. "multiplied by 1.5", "1.5 times", "×1.5", "x1.25")
+        if "main skill" in bl and ("chance" in bl or "trigger" in bl or "activated" in bl) and "level" not in bl:
+            m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m:
+                val = float(m.group(1) or m.group(2))
+                if 1.05 <= val <= 5.0:
+                    bk = get_bucket(t_mode, berries, specs)
+                    bk["skillTriggerMult"] = max(bk["skillTriggerMult"], val)
+                    summary_chips.append(f"{val:g}x Skill Trigger")
+
+        # 2. Main skill level boost (e.g. "Main skill level +3" or "boosted by 3")
+        if "main skill" in bl and ("level" in bl or "lv." in bl):
+            m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
+            if m:
+                val = int(m.group(1) or m.group(2))
+                if 1 <= val <= 5:
+                    bk = get_bucket(t_mode, berries, specs)
+                    bk["skillLevelBoost"] = max(bk["skillLevelBoost"], val)
+                    summary_chips.append(f"+{val} Skill Lv")
+
+        # 3. Extra ingredient drops ("+1 ingredient", "1 extra ingredient")
+        if "ingredient" in bl and ("+1" in bl or "+2" in bl or "extra ingredient" in bl or "by 1" in bl):
+            val = 2 if ("+2" in bl or "by 2" in bl or "2 extra" in bl) else 1
+            bk = get_bucket(t_mode, berries, specs)
+            bk["extraIngDrop"] = max(bk["extraIngDrop"], val)
+            summary_chips.append(f"+{val} Ing")
+
+        # 4. Dish strength multiplier ("Final Strength gains from dishes ... multiplied by 1.5")
+        if ("dish" in bl or "meal" in bl or "cooking" in bl) and ("strength" in bl or "power" in bl):
+            m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m:
+                val = float(m.group(1) or m.group(2))
+                if 1.05 <= val <= 4.0:
+                    cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
+                    summary_chips.append(f"{val:g}x Dish Str")
+
+        # 5. Pot size multiplier ("pot capacity ... 1.5 times" / "x2")
+        if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl):
+            m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m:
+                val = float(m.group(1) or m.group(2))
+                if 1.1 <= val <= 4.0:
+                    cooking["potSizeMult"] = max(cooking["potSizeMult"], val)
+                    summary_chips.append(f"{val:g}x Pot")
+
+        # 6. Carry limit bonus
+        if "carry limit" in bl:
+            m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
+            if m:
+                val = int(m.group(1) or m.group(2))
+                if 1 <= val <= 30:
+                    bk = get_bucket(t_mode, berries, specs)
+                    bk["carryLimitBonus"] = max(bk["carryLimitBonus"], val)
+                    summary_chips.append(f"+{val} Carry")
+
+        # 7. Meal energy recovery bonus
+        if "energy" in bl and ("meal" in bl or "cook" in bl) and ("+5" in bl or "recover" in bl):
+            cooking["bonusMealEnergy"] = True
+            summary_chips.append("+5 Meal En")
+
+    rules = list(rule_buckets.values())
+    has_gameplay_bonus = (
+        len(rules) > 0
+        or cooking["dishStrengthMult"] > 1.0
+        or cooking["potSizeMult"] > 1.0
+        or cooking["potFlatBonus"] > 0
+        or cooking["bonusMealEnergy"]
+    )
+
+    # Deduplicate summary chips preserving order
+    dedup_chips = []
+    for c in summary_chips:
+        if c not in dedup_chips:
+            dedup_chips.append(c)
+
+    config = {
+        "presetId": "official:" + re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:48],
+        "officialTitle": title,
+        "spotlightTypes": ["Ghost"],
+        "rules": rules,
+        "berryOverride": {
+            "enabled": False,
+            "useExpertSlots": False,
+            "pinnedBerries": [],
+            "expertMainBerry": "",
+            "expertSubBerries": []
+        },
+        "cooking": cooking
+    }
+    return config, has_gameplay_bonus, dedup_chips
+
+
+def sync_official_events(force=False):
+    now_ts = time.time()
+    if not force and os.path.exists(CACHE_FILE):
+        try:
+            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            if (now_ts - float(cached.get("fetchedAt", 0))) < CACHE_TTL_SEC:
+                return cached
+        except Exception:
+            pass
+
+    today = date.today()
+    events = []
+    error_msg = None
+    try:
+        index_urls = [
+            NEWS_INDEX_URL,
+            "https://www.pokemonsleep.net/en/news/page/2/",
+            "https://www.pokemonsleep.net/en/news/page/3/",
+            "https://www.pokemonsleep.net/en/news/category/event/"
+        ]
+        seen_urls = set()
+        candidates = []
+        for idx_url in index_urls:
+            try:
+                index_html = http_get(idx_url, timeout=12)
+            except Exception:
+                continue
+            for m in re.finditer(r'<a[^>]+href="(https://www\.pokemonsleep\.net/en/news/\d+/)"[^>]*>(.*?)</a>', index_html, re.S):
+                url = m.group(1)
+                if url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                inner = html_mod.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(2)))).strip()
+                low = inner.lower()
+                if "bundle" in low:
+                    continue
+                is_event_cat = ("new events" in low) or ("special campaigns" in low) or ("event:" in low)
+                if not is_event_cat:
+                    continue
+                date_m = re.search(r"(\d{4})/(\d{2})/(\d{2})", inner)
+                pub_year = int(date_m.group(1)) if date_m else today.year
+                pub_date = f"{date_m.group(1)}-{date_m.group(2)}-{date_m.group(3)}" if date_m else today.isoformat()
+                title = re.sub(r"^.*?-->\s*", "", inner).strip()
+                title = re.sub(r"^Event:\s*", "", title, flags=re.I).strip()
+                candidates.append((url, title, pub_date, pub_year))
+                if len(candidates) >= 10:
+                    break
+            if len(candidates) >= 10:
+                break
+
+        for url, title, pub_date, pub_year in candidates:
+            try:
+                page_html = http_get(url, timeout=15)
+                lines = clean_html_lines(page_html)
+                joined_text = " ".join(lines[:120])
+                start_iso, end_iso, period_label = parse_event_period(joined_text, pub_year)
+                bullets = extract_bonus_bullets(lines)
+                config, has_gameplay_bonus, summary_chips = parse_bonuses_to_event_config(title, bullets)
+
+                status = "upcoming"
+                if start_iso and end_iso:
+                    sd = date.fromisoformat(start_iso)
+                    ed = date.fromisoformat(end_iso)
+                    if sd <= today <= ed:
+                        status = "live"
+                    elif today > ed:
+                        status = "ended"
+                    else:
+                        status = "upcoming"
+
+                events.append({
+                    "id": config["presetId"],
+                    "title": title,
+                    "url": url,
+                    "publishedDate": pub_date,
+                    "startDate": start_iso,
+                    "endDate": end_iso,
+                    "periodLabel": period_label or pub_date,
+                    "status": status,
+                    "hasGameplayBonus": has_gameplay_bonus,
+                    "summaryChips": summary_chips,
+                    "rawBonuses": bullets[:6],
+                    "config": config
+                })
+            except Exception:
+                continue
+    except Exception as e:
+        error_msg = str(e)
+
+    # Sort: live first, then upcoming, then ended
+    order = {"live": 0, "upcoming": 1, "ended": 2}
+    events.sort(key=lambda ev: (order.get(ev["status"], 3), ev.get("startDate") or "9999-99-99"))
+
+    payload = {
+        "fetchedAt": now_ts,
+        "fetchedAtIso": datetime.now().isoformat(timespec="seconds"),
+        "sourceUrl": NEWS_INDEX_URL,
+        "ttlSeconds": CACHE_TTL_SEC,
+        "error": error_msg,
+        "events": events
+    }
+    try:
+        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+    except Exception:
+        pass
+    return payload
+
+
+if __name__ == "__main__":
+    import sys
+    force_flag = "--force" in sys.argv
+    res = sync_official_events(force=force_flag)
+    print(f"Synced {len(res.get('events', []))} official events (error={res.get('error')})")
+    for ev in res.get("events", []):
+        print(f"  [{ev['status'].upper():8}] {ev['title']} ({ev['periodLabel']}) -> chips={ev['summaryChips']} gameplay={ev['hasGameplayBonus']}")

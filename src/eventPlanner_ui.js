@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=133';
+} from './eventPlanner.js?v=134';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=133';
-import { renderIcon } from './icons.js?v=133';
+} from './state.js?v=134';
+import { renderIcon } from './icons.js?v=134';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -46,6 +46,98 @@ let activeMatrixRuleIdx = 0;
 let matrixDelegationBound = false;
 let pendingEventNotifyTimer = null;
 let pendingEventNotifyMeta = null;
+let officialEventNewsCache = null; // { fetchedAtIso, events: [...] }
+let officialEventNewsLoading = false;
+
+async function fetchOfficialEventNews(force = false) {
+  if (officialEventNewsLoading) return officialEventNewsCache;
+  officialEventNewsLoading = true;
+  try {
+    const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
+    const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
+    if (resp.ok) {
+      officialEventNewsCache = await resp.json();
+    }
+  } catch (e) {
+    // Offline or non-server mode: silently skip
+  } finally {
+    officialEventNewsLoading = false;
+    renderOfficialEventsPanel();
+  }
+  return officialEventNewsCache;
+}
+
+function renderOfficialEventsPanel() {
+  const matrixBody = document.getElementById('global-event-matrix-body');
+  if (!matrixBody || !matrixBody.parentElement) return;
+
+  let panel = document.getElementById('modal-official-events-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'modal-official-events-panel';
+    panel.className = 'official-events-sync-panel';
+    matrixBody.parentElement.insertBefore(panel, matrixBody);
+  }
+
+  const cfg = getGlobalEventConfig();
+  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 6);
+  const syncedLabel = officialEventNewsCache?.fetchedAtIso
+    ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
+    : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync');
+
+  panel.innerHTML = `
+    <div class="official-events-head">
+      <div class="official-events-title-wrap">
+        <span class="official-events-title">Official Events (pokemonsleep.net)</span>
+        <span class="official-events-meta">${syncedLabel}</span>
+      </div>
+      <button type="button" id="official-events-sync-btn" class="secondary-btn" style="padding:3px 9px; font-size:0.72rem; font-weight:700;" ${officialEventNewsLoading ? 'disabled' : ''}>
+        ${officialEventNewsLoading ? 'Syncing...' : 'Sync News Now'}
+      </button>
+    </div>
+    <div class="official-events-grid">
+      ${events.length > 0 ? events.map(ev => {
+        const isActive = cfg.presetId === ev.id;
+        const badgeCls = ev.status === 'live' ? 'live' : (ev.status === 'upcoming' ? 'upcoming' : 'ended');
+        const badgeTxt = ev.status === 'live' ? 'LIVE' : (ev.status === 'upcoming' ? 'UPCOMING' : 'RECENT');
+        const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
+          ? ev.summaryChips.map(c => `<span class="official-ev-chip">${c}</span>`).join('')
+          : `<span class="official-ev-chip muted">Research / Spawn Event</span>`;
+        return `
+          <button type="button" class="official-event-btn ${isActive ? 'active' : ''}" data-official-ev-id="${ev.id}" title="${ev.title} (${ev.periodLabel})">
+            <div class="official-ev-top">
+              <span class="official-ev-badge ${badgeCls}">${badgeTxt}</span>
+              <span class="official-ev-dates">${ev.periodLabel || ''}</span>
+              <span class="official-ev-state">${isActive ? 'Enabled' : 'Enable'}</span>
+            </div>
+            <div class="official-ev-name">${ev.title}</div>
+            <div class="official-ev-chips">${chipsHtml}</div>
+          </button>
+        `;
+      }).join('') : `<div style="font-size:0.76rem; color:#64748b;">${officialEventNewsLoading ? 'Loading official event announcements...' : 'No recent official events cached yet. Click Sync News Now.'}</div>`}
+    </div>
+  `;
+
+  const syncBtn = panel.querySelector('#official-events-sync-btn');
+  if (syncBtn) {
+    syncBtn.addEventListener('click', () => fetchOfficialEventNews(true));
+  }
+  panel.querySelectorAll('.official-event-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const evId = btn.dataset.officialEvId;
+      const cur = getGlobalEventConfig();
+      if (cur.presetId === evId) {
+        // Toggle off -> Standard Week
+        commitEventConfigUpdate(createDefaultEventConfig(), { presetId: 'standard' }, true);
+        return;
+      }
+      const found = (officialEventNewsCache?.events || []).find(e => e.id === evId);
+      if (!found || !found.config) return;
+      const nextCfg = normalizeEventConfig(found.config);
+      commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
+    });
+  });
+}
 
 function scheduleGlobalEventNotify(meta = {}) {
   pendingEventNotifyMeta = { ...(pendingEventNotifyMeta || {}), ...meta };
@@ -104,6 +196,8 @@ if (typeof window !== 'undefined') {
  */
 export function initGlobalEventPlannerUI() {
   loadGlobalEventState();
+  // Background daily check (server caches for 24h; never overwrites user's active event config)
+  fetchOfficialEventNews(false);
 
   // Expose global window helpers for inline onclick handlers
   window.openEventPlannerModal = openEventPlannerModal;
@@ -361,6 +455,7 @@ function renderModalBody() {
       summaryStrip.innerHTML = `<span class="ev-chip-muted">Standard baseline (no event modifiers active)</span>`;
     }
   }
+  renderOfficialEventsPanel();
 
   // 3. Reset Button
   const resetBtn = document.getElementById('modal-event-reset-btn');

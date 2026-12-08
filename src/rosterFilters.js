@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=133';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=134';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=134';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -60,6 +60,7 @@ export const SKILL_FILTER_CATEGORIES = [
     category: "Support & Utility",
     skills: [
       "Extra Helpful S",
+      "Skillful Help S",
       "Helper Boost",
       "Dream Shard Magnet S",
       "Metronome",

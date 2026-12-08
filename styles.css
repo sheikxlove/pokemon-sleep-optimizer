@@ -22917,3 +22917,146 @@ padding: 1px 5px;
   padding: 6px 10px !important;
   gap: 10px !important;
 }
+
+/* v134: Official Pokemon Sleep Events Daily Sync Panel in Event Planner Modal */
+.official-events-sync-panel {
+  margin: 8px 0 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.official-events-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.official-events-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.official-events-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.official-events-meta {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.official-events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.official-event-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.official-event-btn:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.official-event-btn.active {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
+}
+
+.official-ev-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+}
+
+.official-ev-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+}
+
+.official-ev-badge.live {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.official-ev-badge.upcoming {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.official-ev-badge.ended {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.official-ev-dates {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.official-ev-state {
+  margin-left: auto;
+  font-weight: 800;
+  color: #2563eb;
+}
+
+.official-event-btn.active .official-ev-state {
+  color: #15803d;
+}
+
+.official-ev-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.official-ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.official-ev-chip {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.official-ev-chip.muted {
+  background: #f8fafc;
+  color: #64748b;
+  border-color: #e2e8f0;
+}

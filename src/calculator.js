@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=133';
-import { renderIcon } from './icons.js?v=133';
-import { getBerryStrength } from './berryData.js?v=133';
+} from './pokemonData.js?v=134';
+import { renderIcon } from './icons.js?v=134';
+import { getBerryStrength } from './berryData.js?v=134';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=133';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=133';
+} from './eventPlanner.js?v=134';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=134';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -734,8 +734,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
                 compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
-              } else if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
-                const expectedHelps = cleanSkillName.includes("Helpful") ? compDailyYield * 0.20 : compDailyYield;
+              } else if (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
+                const expectedHelps = (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help")) ? compDailyYield * 0.20 : compDailyYield;
                 
                 let totalBerryPerHelp = stats.berry_count || (stats.specialty === "Berries" || stats.specialty === "All" ? 2 : 1);
                 if (subskills.some(sk => sk.name === "Berry Finding S" && isSubskillUnlocked(sk, level))) totalBerryPerHelp += 1;
@@ -778,6 +778,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
            }
+         } else if (compSkillType === "skill_activation_rolls") {
+           const rollsVal = Math.max(1, Math.round(compSkillValue || 1));
+           compFormatted = `<span class="inline-flex items-center gap-1" title="Grants ${rollsVal} teammate skill activation roll(s) per proc in 5-member teams"><img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="vd-skill-prod-icon" alt="Bonus" />${rollsVal}x Ally Skill Roll${rollsVal > 1 ? 's' : ''}</span>`;
          }
 
          // Skip zero-value components to avoid blank "0 berries" lines

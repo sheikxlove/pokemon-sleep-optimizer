@@ -20,8 +20,8 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=133';
-import { getBerryStrength } from './berryData.js?v=133';
+} from './calculator.js?v=134';
+import { getBerryStrength } from './berryData.js?v=134';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +30,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=133';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=133';
+} from './pokemonData.js?v=134';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=134';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=133';
-import { getVal } from './excelParser.js?v=133';
+} from './eventPlanner.js?v=134';
+import { getVal } from './excelParser.js?v=134';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -244,7 +244,8 @@ export const SKILL_CODE = {
   ENERGY_SELF: 15,          // Charge Energy S
   SKILL_COPY: 16,           // Transform / Mimic (SKILL_COPY)
   ENERGY_NUZZLE: 17,        // Nuzzle (Targeted Energy)
-  BAD_DREAMS: 18            // Bad Dreams (Darkrai team non-Dark energy drain + direct strength)
+  BAD_DREAMS: 18,           // Bad Dreams (Darkrai team non-Dark energy drain + direct strength)
+  SKILLFUL_HELP: 19         // Skillful Help S (Extra Helps 3..7 + Teammate Skill Activation Rolls 1..6)
 };
 
 export function hashSpeciesId(speciesName) {
@@ -752,7 +753,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       selfSkillValPerProc = 0; // Computed cross-team in Pass 2
     } else if (extraHelpsComp) {
       skillDispatcherType = 'EXTRA_HELPFUL_TARGETED';
-      skillCode = SKILL_CODE.EXTRA_HELPFUL;
+      skillCode = cleanName.includes('Skillful Help') ? SKILL_CODE.SKILLFUL_HELP : SKILL_CODE.EXTRA_HELPFUL;
       selfSkillValPerProc = 0; // Computed cross-team in Pass 2
       let helpsCount = getOptComponentValue(extraHelpsComp, finalSkillLvl);
       if (helpsCount === 0) helpsCount = 6 + (finalSkillLvl - 1);
@@ -944,8 +945,9 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       maxSkill += effP * ((sCount * floatBuffer[fOff + 7]) + (mCount * 4 * globalMaxBerryVal));
     } else if (sCode === 14) {
       maxSkill += maxP * (HP_BOOST_MAX[sLvl] * 2) * floatBuffer[fOff + 66] * globalMaxHelpVal;
-    } else if (sCode === 8) {
+    } else if (sCode === 8 || sCode === 19) {
       maxSkill += maxP * (floatBuffer[fOff + 65] || 10) * globalMaxHelpVal;
+      if (sCode === 19) maxSkill += maxP * globalMaxCopyVal;
     } else if (sCode === 16 || sCode === 17) {
       maxSkill += maxP * globalMaxCopyVal;
     } else if (sCode === 11) {
@@ -1280,7 +1282,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
     const sCode = iData[pIdx + 4];
     const p1Procs = fData[fIdx + 69 + hbClamped];
     const eVal = fData[fIdx + 10];
-    if (sCode === 16 || sCode === 17) hasCopyOrNuzzle = true;
+    if (sCode === 16 || sCode === 17 || sCode === 19) hasCopyOrNuzzle = true;
     if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
     else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); p1TeamE[s] = eVal; }
     else if (sCode === 14) { totalTeamEnergyInjected += (p1Procs * eVal * 0.4); p1TeamE[s] = eVal * 0.4; }
@@ -1298,9 +1300,10 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const pIdx = pSlots[s];
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
-      if (sCode !== 16 && sCode !== 17) continue;
+      if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
       const p1Procs = fData[fIdx + 69 + hbClamped];
-      const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+      const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+      const shRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
       for (let t = 0; t < 5; t++) {
         if (t === s || p1TeamE[t] <= 0.0) continue;
         if (sCode === 16) {
@@ -1308,7 +1311,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
           totalTeamEnergyInjected += (p1Procs * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
         } else {
           const pT = Math.min(0.99, fData[fSlots[t] + 8]);
-          totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, cLvl)) * p1TeamE[t];
+          totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, shRolls)) * p1TeamE[t];
         }
       }
     }
@@ -1406,7 +1409,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
       const perTargetHelps = hasLatios ? eonHealPulseBoostTable[sLvl] : eonHealPulseBaseTable[sLvl];
       skillStrSlots[slot] += procs * (perTargetHelps * 2.0) * fData[fIdx + 66] * teamAvgSkillHelpVal;
-    } else if (sCode === 8) {
+    } else if (sCode === 8 || sCode === 19) {
       skillStrSlots[slot] += procs * (fData[fIdx + 65] || 10.0) * teamAvgSkillHelpVal;
     } else if (sCode === 11) {
       const directStr = procs * fData[fIdx + 62];
@@ -1420,16 +1423,17 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
     }
   }
 
-  // Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6):
+  // Multi-channel synergy pass for Mimic/Transform (16), Nuzzle (17) & Skillful Help S (19):
   // Propagates teammate Team-Aware Strength, Tasty Chance %, Pot Expansion, Dream Shards, and Ingredients.
   const extraIngProcs = [0.0, 0.0, 0.0, 0.0, 0.0];
   for (let slot = 0; slot < 5; slot++) {
     const pIdx = pSlots[slot];
     const sCode = iData[pIdx + 4];
-    if (sCode !== 16 && sCode !== 17) continue;
+    if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
     const procs = procsSlots[slot];
     if (procs <= 0.0) continue;
-    const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+    const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || ((sCode === 16 || sCode === 19) ? 7 : 6)));
+    const actRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
     for (let t = 0; t < 5; t++) {
       if (t === slot) continue;
       const tpIdx = pSlots[t];
@@ -1447,7 +1451,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
         w = procs * 0.25 * (effCopyLvl / tLvl);
       } else {
         const pTarget = Math.min(0.99, fData[tfIdx + 8]);
-        w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, cLvl));
+        w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, actRolls));
       }
       const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
       skillStrSlots[slot] += w * tPerProcStr;
@@ -2038,7 +2042,7 @@ self.onmessage = function(e) {
       const sCode = iData[pIdx + 4];
       const p1Procs = fData[fIdx + 69 + hbClamped];
       const eVal = fData[fIdx + 10];
-      if (sCode === 16 || sCode === 17) hasCopyOrNuzW = true;
+      if (sCode === 16 || sCode === 17 || sCode === 19) hasCopyOrNuzW = true;
       let slotTeamE = 0.0;
       if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
       else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); slotTeamE = eVal; }
@@ -2059,9 +2063,10 @@ self.onmessage = function(e) {
         const pIdx = pSlots[s];
         const fIdx = fSlots[s];
         const sCode = iData[pIdx + 4];
-        if (sCode !== 16 && sCode !== 17) continue;
+        if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
         const p1Procs = fData[fIdx + 69 + hbClamped];
-        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        const shRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
         for (let t = 0; t < 5; t++) {
           if (t === s || p1EArr[t] <= 0.0) continue;
           if (sCode === 16) {
@@ -2069,7 +2074,7 @@ self.onmessage = function(e) {
             totalTeamEnergyInjected += (p1Procs * 0.25) * ((cLvl < 6 ? cLvl : 6) / tLvl) * p1EArr[t];
           } else {
             const pT = fData[fSlots[t] + 8];
-            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - (pT < 0.99 ? pT : 0.99), cLvl)) * p1EArr[t];
+            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - (pT < 0.99 ? pT : 0.99), shRolls)) * p1EArr[t];
           }
         }
       }
@@ -2198,7 +2203,7 @@ self.onmessage = function(e) {
         const perTargetHelps = hasLatios ? hpBoostedPerTargetTbl[sLvl] : hpBasePerTargetTbl[sLvl];
         const totalHelpsCount = (perTargetHelps * 2.0) * fData[fIdx + 66];
         skillStrSlots[slot] += procs * totalHelpsCount * teamAvgSkillHelpVal;
-      } else if (sCode === 8) {
+      } else if (sCode === 8 || sCode === 19) {
         const ehCount = fData[fIdx + 65] || 10.0;
         skillStrSlots[slot] += procs * ehCount * teamAvgSkillHelpVal;
       } else if (sCode === 11) {
@@ -2219,23 +2224,24 @@ self.onmessage = function(e) {
       }
     }
 
-    // 3B. Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6)
+    // 3B. Multi-channel synergy pass for Mimic/Transform (16), Nuzzle (17) & Skillful Help S (19)
     let exIng0 = 0.0, exIng1 = 0.0, exIng2 = 0.0, exIng3 = 0.0, exIng4 = 0.0;
     if (
-      iData[pIdx0 + 4] === 16 || iData[pIdx0 + 4] === 17 ||
-      iData[pIdx1 + 4] === 16 || iData[pIdx1 + 4] === 17 ||
-      iData[pIdx2 + 4] === 16 || iData[pIdx2 + 4] === 17 ||
-      iData[pIdx3 + 4] === 16 || iData[pIdx3 + 4] === 17 ||
-      iData[pIdx4 + 4] === 16 || iData[pIdx4 + 4] === 17
+      iData[pIdx0 + 4] === 16 || iData[pIdx0 + 4] === 17 || iData[pIdx0 + 4] === 19 ||
+      iData[pIdx1 + 4] === 16 || iData[pIdx1 + 4] === 17 || iData[pIdx1 + 4] === 19 ||
+      iData[pIdx2 + 4] === 16 || iData[pIdx2 + 4] === 17 || iData[pIdx2 + 4] === 19 ||
+      iData[pIdx3 + 4] === 16 || iData[pIdx3 + 4] === 17 || iData[pIdx3 + 4] === 19 ||
+      iData[pIdx4 + 4] === 16 || iData[pIdx4 + 4] === 17 || iData[pIdx4 + 4] === 19
     ) {
       const exArr = [0.0, 0.0, 0.0, 0.0, 0.0];
       for (let slot = 0; slot < 5; slot++) {
         const pIdx = pSlots[slot];
         const sCode = iData[pIdx + 4];
-        if (sCode !== 16 && sCode !== 17) continue;
+        if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
         const procs = procsSlots[slot];
         if (procs <= 0.0) continue;
-        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+        const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || ((sCode === 16 || sCode === 19) ? 7 : 6)));
+        const actRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
         for (let t = 0; t < 5; t++) {
           if (t === slot) continue;
           const tpIdx = pSlots[t];
@@ -2253,7 +2259,7 @@ self.onmessage = function(e) {
             w = procs * 0.25 * (effCopyLvl / tLvl);
           } else {
             const pTarget = fData[tfIdx + 8];
-            w = procs * 0.25 * (1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), cLvl));
+            w = procs * 0.25 * (1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), actRolls));
           }
           const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
           skillStrSlots[slot] += w * tPerProcStr;

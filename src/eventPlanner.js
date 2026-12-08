@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=133';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=134';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -109,6 +109,7 @@ export function normalizeEventConfig(raw) {
   if (!raw || typeof raw !== 'object') return def;
   return {
     presetId: raw.presetId || 'standard',
+    officialTitle: raw.officialTitle || '',
     spotlightTypes: Array.isArray(raw.spotlightTypes) && raw.spotlightTypes.length > 0
       ? [...raw.spotlightTypes]
       : ['Ghost'],
@@ -849,6 +850,9 @@ export function getEventPresetDisplayName(eventConfig, savedPresets = null) {
   }
   if (pid === 'cooking_week') return 'Cooking Week (Packed Portions)';
   if (pid === 'all_skill_week') return 'Collaboration / All-Skill Week';
+  if (pid.startsWith('official:') && eventConfig.officialTitle) {
+    return eventConfig.officialTitle;
+  }
   if (pid.startsWith('saved:')) {
     const list = Array.isArray(savedPresets) ? savedPresets : loadSavedEventPresets();
     const cleanId = pid.slice('saved:'.length);

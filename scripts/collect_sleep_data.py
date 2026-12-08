@@ -66,6 +66,7 @@ SKILL_NAME_NORMALIZE = {
     "Aura Sphere": "Aura Sphere (Dream Shard Magnet S)",
     "Psystrike": "Psystrike (Berry Zone)",
     "Mystical Fire": "Mystical Fire (Cooking Advance S)",
+    "Skillful Help S": "Skillful Help S",
     "Versatile": "Versatile (Metronome)",
 }
 

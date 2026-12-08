@@ -412,6 +412,50 @@ export const MAIN_SKILLS_DATA =
     }
   },
   {
+    "skill_name": "Skillful Help S",
+    "skill_variant": "Extra Helpful S",
+    "release_date": "2026-12-07",
+    "description": "Instantly gets you × (#1) the usual help from a helper Pokémon. If you're lucky, that Pokémon will also gain a main skill activation bonus.",
+    "is_complex": true,
+    "components": [
+      {
+        "component_name": "Extra Helps (Berry or Ingredient)",
+        "target": "random_ally",
+        "metric_type": "item_proc",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 3, "raw_text": "3"},
+          {"level": 2, "value": 3, "raw_text": "3"},
+          {"level": 3, "value": 4, "raw_text": "4"},
+          {"level": 4, "value": 4, "raw_text": "4"},
+          {"level": 5, "value": 5, "raw_text": "5"},
+          {"level": 6, "value": 6, "raw_text": "6"},
+          {"level": 7, "value": 7, "raw_text": "7"}
+        ]
+      },
+      {
+        "component_name": "Main Skill Activation Bonus",
+        "target": "random_ally",
+        "metric_type": "skill_activation_rolls",
+        "data_classification": "Datamined",
+        "levels": [
+          {"level": 1, "value": 1, "raw_text": "1"},
+          {"level": 2, "value": 2, "raw_text": "2"},
+          {"level": 3, "value": 2, "raw_text": "2"},
+          {"level": 4, "value": 3, "raw_text": "3"},
+          {"level": 5, "value": 4, "raw_text": "4"},
+          {"level": 6, "value": 5, "raw_text": "5"},
+          {"level": 7, "value": 6, "raw_text": "6"}
+        ]
+      }
+    ],
+    "mechanics": {
+      "can_crit": false,
+      "crit_multiplier": null,
+      "trigger_probability_derived": "P(target triggers) = 1 - (1 - p_target)^k where k = [1, 2, 2, 3, 4, 5, 6] for Lv.1-7"
+    }
+  },
+  {
     "skill_name": "Ingredient Magnet S",
     "skill_variant": null,
     "release_date": "2024-08-01",

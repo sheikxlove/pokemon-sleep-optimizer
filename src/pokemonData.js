@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=133';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=134';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1906,21 +1906,30 @@ export const POKEMON_BASE_STATS = {
     "id": "058-hisuiangrowlithe",
     "dex": "058-hisuiangrowlithe",
     "name": "Hisuian Growlithe",
-    "specialty": "Berries",
+    "specialty": "Skills",
     "berry": "Sitrus",
-    "base_freq_s": 3600,
-    "base_ing_rate": 0.2,
-    "base_skill_rate": 0.02,
+    "base_freq_s": 4400,
+    "base_ing_rate": 0.141,
+    "base_skill_rate": 0.049,
     "base_inventory": 9,
     "sleep_type": "Snoozing",
-    "pity_proc_count": 78,
-    "main_skill": "Charge Strength S",
+    "pity_proc_count": 40,
+    "main_skill": "Skillful Help S",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
-      "lvl1": [],
-      "lvl30": [],
-      "lvl60": []
+      "lvl1": [
+        { "name": "Fiery Herb", "count": 1 }
+      ],
+      "lvl30": [
+        { "name": "Fiery Herb", "count": 2 },
+        { "name": "Tasty Mushroom", "count": 2 }
+      ],
+      "lvl60": [
+        { "name": "Fiery Herb", "count": 4 },
+        { "name": "Tasty Mushroom", "count": 3 },
+        { "name": "Warming Ginger", "count": 4 }
+      ]
     }
   },
   "arcanine": {
@@ -1973,21 +1982,30 @@ export const POKEMON_BASE_STATS = {
     "id": "059-hisuianarcanine",
     "dex": "059-hisuianarcanine",
     "name": "Hisuian Arcanine",
-    "specialty": "Berries",
+    "specialty": "Skills",
     "berry": "Sitrus",
-    "base_freq_s": 3600,
-    "base_ing_rate": 0.2,
-    "base_skill_rate": 0.02,
+    "base_freq_s": 2600,
+    "base_ing_rate": 0.139,
+    "base_skill_rate": 0.051,
     "base_inventory": 17,
     "sleep_type": "Snoozing",
-    "pity_proc_count": 78,
-    "main_skill": "Charge Strength S",
+    "pity_proc_count": 40,
+    "main_skill": "Skillful Help S",
     "evo_stage": 2,
     "stage_to_final": 0,
     "ingredients": {
-      "lvl1": [],
-      "lvl30": [],
-      "lvl60": []
+      "lvl1": [
+        { "name": "Fiery Herb", "count": 1 }
+      ],
+      "lvl30": [
+        { "name": "Fiery Herb", "count": 2 },
+        { "name": "Tasty Mushroom", "count": 2 }
+      ],
+      "lvl60": [
+        { "name": "Fiery Herb", "count": 4 },
+        { "name": "Tasty Mushroom", "count": 3 },
+        { "name": "Warming Ginger", "count": 4 }
+      ]
     }
   },
   "bellsprout": {
@@ -12383,7 +12401,7 @@ export function getMainSkillIconPath(skillName) {
   if (s.includes('tasty chance')) return 'assets/icons/120px-Sleep_Skill_Tasty_Chance_S.png';
   if (s.includes('ingredient draw') || s.includes('super luck') || s.includes('hyper cutter')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Draw_S.png';
   if (s.includes('ingredient magnet') || s.includes('plus') || s.includes('present')) return 'assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png';
-  if (s.includes('extra helpful') || s.includes('helper boost')) return 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png';
+  if (s.includes('extra helpful') || s.includes('skillful help') || s.includes('helper boost')) return 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png';
   if (s.includes('dream shard') || s.includes('aura sphere')) return 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png';
   if (s.includes('skill copy') || s.includes('transform') || s.includes('mimic')) return 'assets/icons/120px-Sleep_Skill_Skill_Copy.png';
   if (s.includes('metronome') || s.includes('versatile')) return 'assets/icons/120px-Sleep_Skill_Metronome.png';
