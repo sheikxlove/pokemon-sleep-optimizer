@@ -114,9 +114,17 @@ def parse_bonuses_to_event_config(title, bullets):
         "basePotSize": 87,
         "bonusMealEnergy": False
     }
+    berry_override = {
+        "enabled": False,
+        "useExpertSlots": False,
+        "pinnedBerries": [],
+        "expertMainBerry": "",
+        "expertSubBerries": []
+    }
     summary_chips = []
 
     # Detect target specialty or Pokémon type(s) across bullets
+    # Canonical in-game rule: "All" specialty Pokemon (Mew, Darkrai) ALSO receive Berries/Ingredients/Skills specialty bonuses!
     def detect_rule_target(text_low):
         found_berries = []
         for t_name, b_name in TYPE_TO_BERRY.items():
@@ -126,20 +134,33 @@ def parse_bonuses_to_event_config(title, bullets):
             return "berry_type", found_berries, []
         specs = []
         if re.search(r"\bskills?\s+specialty\b|\bskill\s+specialist", text_low):
-            specs.append("Skills")
+            specs.extend(["Skills", "All"])
         if re.search(r"\bingredients?\s+specialty\b|\bingredient\s+specialist", text_low):
-            specs.append("Ingredients")
+            specs.extend(["Ingredients", "All"])
         if re.search(r"\bberr(?:y|ies)\s+specialty\b|\bberry\s+specialist", text_low):
-            specs.append("Berries")
+            specs.extend(["Berries", "All"])
         if specs:
-            return "specialty", [], specs
+            dedup_specs = []
+            for s in specs:
+                if s not in dedup_specs:
+                    dedup_specs.append(s)
+            return "specialty", [], dedup_specs
         return "all", [], []
+
+    def target_prefix(t_mode, berries, specs):
+        if t_mode == "berry_type" and berries:
+            berry_to_type = {v: k.title() for k, v in TYPE_TO_BERRY.items()}
+            return "/".join(berry_to_type.get(b, b) for b in berries) + ": "
+        if t_mode == "specialty" and specs:
+            return "/".join(specs) + ": "
+        return ""
 
     # Aggregate rule modifiers by target key
     rule_buckets = {}
 
-    def get_bucket(t_mode, berries, specs):
-        key = (t_mode, tuple(sorted(berries)), tuple(sorted(specs)))
+    def get_bucket(t_mode, berries, specs, skill_effects=None):
+        se_tuple = tuple(sorted(skill_effects or []))
+        key = (t_mode, tuple(sorted(berries)), tuple(sorted(specs)), se_tuple)
         if key not in rule_buckets:
             rule_buckets[key] = {
                 "id": f"official_rule_{len(rule_buckets) + 1}",
@@ -148,7 +169,7 @@ def parse_bonuses_to_event_config(title, bullets):
                 "targetMode": t_mode,
                 "berries": list(berries),
                 "specialties": list(specs),
-                "skillEffects": ["ingredients"],
+                "skillEffects": list(skill_effects) if skill_effects else ["ingredients"],
                 "berryStrengthMult": 1.0,
                 "extraBerryDrop": 0,
                 "extraIngDrop": 0,
@@ -163,6 +184,7 @@ def parse_bonuses_to_event_config(title, bullets):
     for b in bullets:
         bl = b.lower()
         t_mode, berries, specs = detect_rule_target(bl)
+        pfx = target_prefix(t_mode, berries, specs)
 
         # 1. Main skill trigger chance multiplier (e.g. "multiplied by 1.5", "1.5 times", "×1.5", "x1.25")
         if "main skill" in bl and ("chance" in bl or "trigger" in bl or "activated" in bl) and "level" not in bl:
@@ -172,7 +194,7 @@ def parse_bonuses_to_event_config(title, bullets):
                 if 1.05 <= val <= 5.0:
                     bk = get_bucket(t_mode, berries, specs)
                     bk["skillTriggerMult"] = max(bk["skillTriggerMult"], val)
-                    summary_chips.append(f"{val:g}x Skill Trigger")
+                    summary_chips.append(f"{pfx}{val:g}x Skill Trigger")
 
         # 2. Main skill level boost (e.g. "Main skill level +3" or "boosted by 3")
         if "main skill" in bl and ("level" in bl or "lv." in bl):
@@ -182,16 +204,36 @@ def parse_bonuses_to_event_config(title, bullets):
                 if 1 <= val <= 5:
                     bk = get_bucket(t_mode, berries, specs)
                     bk["skillLevelBoost"] = max(bk["skillLevelBoost"], val)
-                    summary_chips.append(f"+{val} Skill Lv")
+                    summary_chips.append(f"{pfx}+{val} Skill Lv")
 
-        # 3. Extra ingredient drops ("+1 ingredient", "1 extra ingredient")
-        if "ingredient" in bl and ("+1" in bl or "+2" in bl or "extra ingredient" in bl or "by 1" in bl):
-            val = 2 if ("+2" in bl or "by 2" in bl or "2 extra" in bl) else 1
+        # 3. Dream Shards obtained through main skills multiplier (e.g. Dream Shard Week 1.5x; exclude sleep research bonuses)
+        if "dream shard" in bl and "main skill" in bl and "researching" not in bl and "sleep research" not in bl:
+            m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m:
+                val = float(m.group(1) or m.group(2))
+                if 1.05 <= val <= 5.0:
+                    bk = get_bucket("skill_effect", [], [], ["dream_shards"])
+                    bk["skillEffectMult"] = max(bk["skillEffectMult"], val)
+                    bk["skillEffectTarget"] = "dream_shards"
+                    summary_chips.append(f"{val:g}x Skill Shards")
+
+        # 4. Extra ingredient drops ("1 extra", "+1 ingredient", "extra ingredient") — exclude "multiplied by 1.5"
+        if "ingredient" in bl and "researching" not in bl and re.search(r"\+\s*[12]\b|\b[12]\s+extra\b|\bextra\s+ingredient", bl):
+            val = 2 if re.search(r"\+\s*2\b|\b2\s+extra\b", bl) else 1
             bk = get_bucket(t_mode, berries, specs)
             bk["extraIngDrop"] = max(bk["extraIngDrop"], val)
-            summary_chips.append(f"+{val} Ing")
+            summary_chips.append(f"{pfx}+{val} Ing")
 
-        # 4. Dish strength multiplier ("Final Strength gains from dishes ... multiplied by 1.5")
+        # 5. Favorite Berry pinning (e.g. "have Bluk Berries ... set as one of its favorite Berries")
+        if "favorite berr" in bl:
+            for b_name in TYPE_TO_BERRY.values():
+                if re.search(rf"\b{b_name.lower()}\s+berr", bl):
+                    berry_override["enabled"] = True
+                    if b_name not in berry_override["pinnedBerries"]:
+                        berry_override["pinnedBerries"].append(b_name)
+                        summary_chips.append(f"{b_name} Fav")
+
+        # 6. Dish strength multiplier ("Strength gains from dishes ... multiplied by 1.25 / 1.5")
         if ("dish" in bl or "meal" in bl or "cooking" in bl) and ("strength" in bl or "power" in bl):
             m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
             if m:
@@ -200,7 +242,7 @@ def parse_bonuses_to_event_config(title, bullets):
                     cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
                     summary_chips.append(f"{val:g}x Dish Str")
 
-        # 5. Pot size multiplier ("pot capacity ... 1.5 times" / "x2")
+        # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "x2")
         if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl):
             m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
             if m:
@@ -209,7 +251,7 @@ def parse_bonuses_to_event_config(title, bullets):
                     cooking["potSizeMult"] = max(cooking["potSizeMult"], val)
                     summary_chips.append(f"{val:g}x Pot")
 
-        # 6. Carry limit bonus
+        # 8. Carry limit bonus
         if "carry limit" in bl:
             m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
             if m:
@@ -217,9 +259,9 @@ def parse_bonuses_to_event_config(title, bullets):
                 if 1 <= val <= 30:
                     bk = get_bucket(t_mode, berries, specs)
                     bk["carryLimitBonus"] = max(bk["carryLimitBonus"], val)
-                    summary_chips.append(f"+{val} Carry")
+                    summary_chips.append(f"{pfx}+{val} Carry")
 
-        # 7. Meal energy recovery bonus
+        # 9. Meal energy recovery bonus
         if "energy" in bl and ("meal" in bl or "cook" in bl) and ("+5" in bl or "recover" in bl):
             cooking["bonusMealEnergy"] = True
             summary_chips.append("+5 Meal En")
@@ -227,6 +269,7 @@ def parse_bonuses_to_event_config(title, bullets):
     rules = list(rule_buckets.values())
     has_gameplay_bonus = (
         len(rules) > 0
+        or berry_override["enabled"]
         or cooking["dishStrengthMult"] > 1.0
         or cooking["potSizeMult"] > 1.0
         or cooking["potFlatBonus"] > 0
@@ -244,13 +287,7 @@ def parse_bonuses_to_event_config(title, bullets):
         "officialTitle": title,
         "spotlightTypes": ["Ghost"],
         "rules": rules,
-        "berryOverride": {
-            "enabled": False,
-            "useExpertSlots": False,
-            "pinnedBerries": [],
-            "expertMainBerry": "",
-            "expertSubBerries": []
-        },
+        "berryOverride": berry_override,
         "cooking": cooking
     }
     return config, has_gameplay_bonus, dedup_chips
