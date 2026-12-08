@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=134';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=134';
-import { getBerryStrength } from './berryData.js?v=134';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=134';
-import { renderIcon } from './icons.js?v=134';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=134';
+} from './calculator.js?v=135';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=135';
+import { getBerryStrength } from './berryData.js?v=135';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=135';
+import { renderIcon } from './icons.js?v=135';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=135';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=134';
+} from './eventPlanner.js?v=135';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1676,6 +1676,18 @@ export function simulateTeam(teamSlots, options = {}) {
                   teamRandomFillerDaily += addFill;
                   copyIngDaily += addFill;
                 }
+              } else if (y.type === 'berries_self' && y.skillBerryStrength > 0) {
+                // Copier triggers Berry Burst / Lunar Blessing using its own berry strength
+                const copierSelfStr = (y.dailyYield || y.value || 0) * baseMon.finalBerryStrength * areaBonusMult;
+                procDirectStr = Math.max(0, procDirectStr - y.skillBerryStrength) + copierSelfStr;
+              } else if (y.type === 'berries_team' && (y.dailyYield || y.value) > 0) {
+                // Include the 4 teammates' berry burst strength (omitted by Solo calcProduction)
+                const perAllyBerries = (y.dailyYield || y.value) / 4;
+                let teamBurstStr = 0;
+                activeMembersBase.forEach((tm, tIdx) => {
+                  if (tm && tIdx !== idx) teamBurstStr += perAllyBerries * tm.finalBerryStrength * areaBonusMult;
+                });
+                procDirectStr += teamBurstStr;
               } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
                 copyShardsDaily += weightPerAlly * y.dailyYield;
               }
@@ -1902,6 +1914,14 @@ export function simulateTeam(teamSlots, options = {}) {
                     teamRandomFillerDaily += addFill;
                     nuzzleIngDaily += addFill;
                   }
+                } else if (y.type === 'berries_team' && (y.dailyYield || y.value) > 0) {
+                  // Triggered ally executes Berry Burst / Lunar Blessing across the other 4 members
+                  const perAllyBerries = (y.dailyYield || y.value) / 4;
+                  let teamBurstStr = 0;
+                  activeMembersBase.forEach((tm, tIdx) => {
+                    if (tm && tIdx !== other.idx) teamBurstStr += perAllyBerries * tm.finalBerryStrength * areaBonusMult;
+                  });
+                  procDirectStr += teamBurstStr;
                 } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
                   allyShardsDaily += wAlly * y.dailyYield;
                   nuzzleShardsDaily += wAlly * y.dailyYield;
@@ -2051,6 +2071,13 @@ export function simulateTeam(teamSlots, options = {}) {
                   teamRandomFillerDaily += addFill;
                   shIngDaily += addFill;
                 }
+              } else if (y.type === 'berries_team' && (y.dailyYield || y.value) > 0) {
+                const perAllyBerries = (y.dailyYield || y.value) / 4;
+                let teamBurstStr = 0;
+                activeMembersBase.forEach((tm, tIdx) => {
+                  if (tm && tIdx !== other.idx) teamBurstStr += perAllyBerries * tm.finalBerryStrength * areaBonusMult;
+                });
+                procDirectStr += teamBurstStr;
               } else if (y.type === 'dream_shards' && y.dailyYield > 0) {
                 allyShardsDaily += wAlly * y.dailyYield;
                 shShardsDaily += wAlly * y.dailyYield;

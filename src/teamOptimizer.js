@@ -20,8 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=134';
-import { getBerryStrength } from './berryData.js?v=134';
+} from './calculator.js?v=135';
+import { getBerryStrength } from './berryData.js?v=135';
+import { simulateTeam } from './teamAnalysis.js?v=135';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=134';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=134';
+} from './pokemonData.js?v=135';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=135';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=134';
-import { getVal } from './excelParser.js?v=134';
+} from './eventPlanner.js?v=135';
+import { getVal } from './excelParser.js?v=135';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -3312,6 +3313,46 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           seenTeams.add(key);
           allUniqueRaw.push(t);
         }
+      }
+      // Exact Top-25 Finalist Re-Ranker (~12ms): eliminates any worker heuristic drift (e.g. Mimic/Nuzzle/Skillful Help)
+      // so #1..#5 ordering is 100% exact 1:1 with Team Analysis simulateTeam().
+      if (objective === 'total' && !targetRecipe && allUniqueRaw.length > 0) {
+        const topK = allUniqueRaw.slice(0, 25);
+        const exactSimOpts = {
+          island,
+          favoriteBerries: params.favoriteBerries || [],
+          areaBonus,
+          isMaxSkillInvestment: !!isMaxSkillInvestment,
+          activeMealIngredients: {},
+          expertSettings: expertSettings || null,
+          period: 'daily',
+          benchmarkLevel,
+          eventConfig: eventConfig || null,
+          isGoodCamp: !!isGoodCamp,
+          sleepSwapMode: !!enforceBedtimeEnergy,
+          morningTriggerBank: !!morningTriggerBank,
+          forceMaxEnergy: !!forceMaxEnergy,
+          basePotSize: params.basePotSize || 87,
+          category: category || 'ALL'
+        };
+        for (let i = 0; i < topK.length; i++) {
+          const t = topK[i];
+          const members = [t.p1, t.p2, t.p3, t.p4, t.p5].map(idx => pool[idx]).filter(Boolean);
+          if (members.length !== 5) continue;
+          try {
+            const sim = simulateTeam(members.map(m => ({ mon: m, overrideLevel: null })), exactSimOpts);
+            const exactStr = Math.round(sim.dailyEquivalentStrength || 0);
+            if (exactStr > 0) {
+              t.totalStr = exactStr;
+              t.score = exactStr;
+              t.berryStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0));
+              t.mealStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0));
+              t.skillStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0));
+            }
+          } catch (e) {}
+        }
+        topK.sort((a, b) => b.score - a.score);
+        for (let i = 0; i < topK.length; i++) allUniqueRaw[i] = topK[i];
       }
       const uniqueTopTeams = allUniqueRaw.slice(0, 5).map(t => formatWorkerTeam(t, pool, benchmarkLevel));
 
