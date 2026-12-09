@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=156';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=157';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -812,7 +812,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_captain": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-captain",
     "name": "Pikachu (Captain)",
     "specialty": "Berries",
     "berry": "Grepa",
@@ -860,7 +860,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_halloween": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-halloween",
     "name": "Pikachu (Halloween)",
     "specialty": "Berries",
     "berry": "Grepa",
@@ -908,7 +908,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_holiday": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-holiday",
     "name": "Pikachu (Holiday)",
     "specialty": "Skills",
     "berry": "Grepa",
@@ -3168,7 +3168,7 @@ export const POKEMON_BASE_STATS = {
   },
   "eevee_halloween": {
     "id": 133,
-    "dex": 133,
+    "dex": "133-halloween2026",
     "name": "Eevee (Halloween)",
     "specialty": "Skills",
     "berry": "Persim",
@@ -3216,7 +3216,7 @@ export const POKEMON_BASE_STATS = {
   },
   "eevee_holiday": {
     "id": 133,
-    "dex": 133,
+    "dex": "133-holiday",
     "name": "Eevee (Holiday)",
     "specialty": "Berries",
     "berry": "Persim",

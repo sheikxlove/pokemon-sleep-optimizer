@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=156';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=156';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=156';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=157';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=157';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=157';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -128,109 +128,176 @@ function formatCompactNum(val, decimals = 1) {
   return decimals === 0 ? String(Math.round(n)) : n.toFixed(decimals);
 }
 
-function getBuildForSpecies(stats, opts) {
-  if (opts.referenceMode !== 'optimal') {
-    const p = BASE_BUILD_PRESETS[opts.preset] || BASE_BUILD_PRESETS.neutral;
-    return { label: p.label, nature: p.nature, subskills: p.subskills, maxSkill: false };
+const OPTIMAL_SUBSKILL_POOL = [
+  'Berry Finding S',
+  'Helping Bonus',
+  'Helping Speed M',
+  'Helping Speed S',
+  'Ingredient Finder M',
+  'Ingredient Finder S',
+  'Skill Trigger M',
+  'Skill Trigger S'
+];
+
+const OPTIMAL_SUB_SHORT = {
+  'Berry Finding S': 'BFS',
+  'Helping Bonus': 'HB',
+  'Helping Speed M': 'HSM',
+  'Helping Speed S': 'HSS',
+  'Ingredient Finder M': 'IFM',
+  'Ingredient Finder S': 'IFS',
+  'Skill Trigger M': 'STM',
+  'Skill Trigger S': 'STS'
+};
+
+const OPTIMAL_NATURES_POOL = ['Adamant', 'Brave', 'Quiet', 'Careful', 'Sassy'];
+const UNLOCK_LEVELS = [10, 25, 50, 70, 80];
+const dynamicOptimalCache = new Map();
+
+function pickBestPowerIng(optsList, fallbackName) {
+  if (!Array.isArray(optsList) || optsList.length === 0) return fallbackName;
+  let best = optsList[0];
+  let bestScore = -1;
+  optsList.forEach(o => {
+    const score = (INGREDIENT_BASE_STRENGTH[o.name] || 90) * (Number(o.count) || 1);
+    if (score > bestScore) {
+      bestScore = score;
+      best = o;
+    }
+  });
+  return best?.name || fallbackName;
+}
+
+/**
+ * Dynamically solves the true optimal (Nature + Unlocked Subskills) build for any species
+ * at the active Benchmark Level & chart objective using calcProduction() directly.
+ */
+function solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, ingB, ingC, favBerries, sleepHrs, targetIng = null) {
+  const maxSkill = !!(opts.maxSkillSeeds || opts.chartType === 'total' || opts.chartType === 'mainskill');
+  const cacheKey = [
+    stats.name, opts.level, opts.chartType, opts.skillMetric, opts.sneakySnacking ? 1 : 0,
+    favBerries.length ? 1 : 0, opts.goodCamp ? 1 : 0, opts.energyMode, maxSkill ? 1 : 0,
+    sleepHrs, ingA, ingB, ingC, targetIng || ''
+  ].join('|');
+  if (dynamicOptimalCache.has(cacheKey)) {
+    return dynamicOptimalCache.get(cacheKey);
   }
-  const spec = String(stats?.specialty || 'Berries').toLowerCase();
-  if (opts.chartType === 'berry') {
-    return {
-      label: 'Optimal (Adamant BFS/HSM/HSS/HB)',
-      nature: 'Adamant',
-      subskills: [
-        { level: 10, name: 'Berry Finding S' },
-        { level: 25, name: 'Helping Speed M' },
-        { level: 50, name: 'Helping Speed S' },
-        { level: 70, name: 'Helping Bonus' },
-        { level: 80, name: 'Inventory Up L' }
-      ],
-      maxSkill: false
-    };
-  }
-  if (opts.chartType === 'ingredient') {
-    return {
-      label: 'Optimal (Quiet IFM/IFS/HSM/HSS/HB)',
-      nature: 'Quiet',
-      subskills: [
-        { level: 10, name: 'Ingredient Finder M' },
-        { level: 25, name: 'Ingredient Finder S' },
-        { level: 50, name: 'Helping Speed M' },
-        { level: 70, name: 'Helping Speed S' },
-        { level: 80, name: 'Helping Bonus' }
-      ],
-      maxSkill: false
-    };
-  }
-  if (opts.chartType === 'mainskill') {
-    return {
-      label: 'Optimal (Careful STM/STS/HSM/HSS/HB)',
-      nature: 'Careful',
-      subskills: [
-        { level: 10, name: 'Skill Trigger M' },
-        { level: 25, name: 'Skill Trigger S' },
-        { level: 50, name: 'Helping Speed M' },
-        { level: 70, name: 'Helping Speed S' },
-        { level: 80, name: 'Helping Bonus' }
-      ],
-      maxSkill: true
-    };
-  }
-  // Total Strength: role-matched optimal build
-  if (spec.startsWith('ing')) {
-    return {
-      label: 'Optimal Ing (Quiet IFM/IFS/HSM/BFS)',
-      nature: 'Quiet',
-      subskills: [
-        { level: 10, name: 'Ingredient Finder M' },
-        { level: 25, name: 'Ingredient Finder S' },
-        { level: 50, name: 'Helping Speed M' },
-        { level: 70, name: 'Berry Finding S' },
-        { level: 80, name: 'Helping Speed S' }
-      ],
-      maxSkill: true
-    };
-  }
-  if (spec.startsWith('skill')) {
-    return {
-      label: 'Optimal Skill (Careful STM/STS/HSM/BFS)',
-      nature: 'Careful',
-      subskills: [
-        { level: 10, name: 'Skill Trigger M' },
-        { level: 25, name: 'Skill Trigger S' },
-        { level: 50, name: 'Helping Speed M' },
-        { level: 70, name: 'Berry Finding S' },
-        { level: 80, name: 'Helping Speed S' }
-      ],
-      maxSkill: true
-    };
-  }
-  if (spec === 'all') {
-    return {
-      label: 'Optimal All-Spec (Adamant BFS/HSM/STM/IFM)',
-      nature: 'Adamant',
-      subskills: [
-        { level: 10, name: 'Berry Finding S' },
-        { level: 25, name: 'Helping Speed M' },
-        { level: 50, name: 'Skill Trigger M' },
-        { level: 70, name: 'Ingredient Finder M' },
-        { level: 80, name: 'Helping Bonus' }
-      ],
-      maxSkill: true
-    };
-  }
-  return {
-    label: 'Optimal Berry (Adamant BFS/HSM/HSS/HB)',
-    nature: 'Adamant',
-    subskills: [
-      { level: 10, name: 'Berry Finding S' },
-      { level: 25, name: 'Helping Speed M' },
-      { level: 50, name: 'Helping Speed S' },
-      { level: 70, name: 'Helping Bonus' },
-      { level: 80, name: 'Inventory Up L' }
-    ],
-    maxSkill: true
+
+  const unlockedLvls = UNLOCK_LEVELS.filter(l => l <= (opts.level || 60));
+  const evoCount = Math.max(0, (stats.evo_stage || 1) - 1);
+
+  const scoreProd = (prod) => {
+    if (!prod || prod.error) return -1;
+    if (opts.chartType === 'berry' || opts.chartType === 'total') {
+      return computeBerryDisplayValue(prod, opts).val;
+    }
+    if (opts.chartType === 'ingredient' && targetIng) {
+      let c = Number(prod.ingYields?.[targetIng] || 0);
+      if (Array.isArray(prod.skillYields)) {
+        prod.skillYields.forEach(sy => {
+          if (Array.isArray(sy.pool) && sy.pool.includes(targetIng) && Number.isFinite(sy.drawShare)) {
+            c += sy.drawShare;
+          }
+        });
+      }
+      return c;
+    }
+    if (opts.chartType === 'mainskill') {
+      if (opts.skillMetric === 'output') {
+        const s = Number(prod.dailySkillStrength || 0);
+        if (s > 0) return s;
+        return Array.isArray(prod.skillYields) && prod.skillYields[0] ? Number(prod.skillYields[0].dailyYield || 0) : 0;
+      }
+      return Number(prod.expectedSkills || 0);
+    }
+    return Number(prod.totalStrength || 0);
   };
+
+  const evalBuild = (nature, chosenNames) => {
+    const subs = chosenNames.map((nm, i) => ({ level: unlockedLvls[i] || 80, name: nm }));
+    const prod = calcProduction(
+      stats.name, opts.level, nature, subs,
+      ingB, ingC, evoCount, 0,
+      favBerries, 0, maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+    );
+    return { score: scoreProd(prod), prod };
+  };
+
+  // Pass 1: Greedy subskill selection under neutral-ish speed nature (Brave has 0 prod penalty)
+  let chosen = [];
+  for (let slot = 0; slot < unlockedLvls.length; slot++) {
+    let bestName = null;
+    let bestScore = -1;
+    for (const cand of OPTIMAL_SUBSKILL_POOL) {
+      if (chosen.includes(cand)) continue;
+      const { score } = evalBuild('Brave', [...chosen, cand]);
+      if (score > bestScore) {
+        bestScore = score;
+        bestName = cand;
+      }
+    }
+    if (bestName) chosen.push(bestName);
+  }
+
+  // Pass 2: Sweep all 5 production-optimal natures
+  let bestNature = 'Brave';
+  let bestEval = evalBuild(bestNature, chosen);
+  for (const nat of OPTIMAL_NATURES_POOL) {
+    if (nat === bestNature) continue;
+    const ev = evalBuild(nat, chosen);
+    if (ev.score > bestEval.score) {
+      bestNature = nat;
+      bestEval = ev;
+    }
+  }
+
+  // Pass 3: 1-swap polish under winning nature (catches synergies like Adamant + BFS vs Quiet + IFM)
+  let improved = true;
+  let guard = 0;
+  while (improved && guard < 2) {
+    improved = false;
+    guard++;
+    for (let i = 0; i < chosen.length; i++) {
+      for (const cand of OPTIMAL_SUBSKILL_POOL) {
+        if (chosen.includes(cand)) continue;
+        const next = [...chosen];
+        next[i] = cand;
+        const ev = evalBuild(bestNature, next);
+        if (ev.score > bestEval.score + 1e-6) {
+          chosen = next;
+          bestEval = ev;
+          improved = true;
+        }
+      }
+    }
+    // Re-check nature if subskills shifted
+    if (improved) {
+      for (const nat of OPTIMAL_NATURES_POOL) {
+        const ev = evalBuild(nat, chosen);
+        if (ev.score > bestEval.score + 1e-6) {
+          bestNature = nat;
+          bestEval = ev;
+        }
+      }
+    }
+  }
+
+  const subskills = chosen.map((nm, i) => ({ level: unlockedLvls[i] || 80, name: nm }));
+  const shortCodes = chosen.map(nm => OPTIMAL_SUB_SHORT[nm] || nm).join('/');
+  const result = {
+    label: `Optimal (${bestNature} • ${shortCodes})`,
+    nature: bestNature,
+    subskills,
+    maxSkill,
+    prod: bestEval.prod
+  };
+  dynamicOptimalCache.set(cacheKey, result);
+  return result;
+}
+
+function getBuildForSpecies(stats, opts) {
+  const p = BASE_BUILD_PRESETS[opts.preset] || BASE_BUILD_PRESETS.neutral;
+  return { label: p.label, nature: p.nature, subskills: p.subskills, maxSkill: false };
 }
 
 function computeSpreadCode(ingA, ingB, ingC) {
@@ -426,19 +493,30 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
 
       const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
       const ingA = lvl1Opt?.name || 'Fancy Apple';
-      const ingB = stats.ingredients?.lvl30?.[0]?.name || ingA;
-      const ingC = stats.ingredients?.lvl60?.[0]?.name || ingB;
+      const defaultIngB = stats.ingredients?.lvl30?.[0]?.name || ingA;
+      const defaultIngC = stats.ingredients?.lvl60?.[0]?.name || defaultIngB;
+      const bestIngB = pickBestPowerIng(stats.ingredients?.lvl30, ingA);
+      const bestIngC = pickBestPowerIng(stats.ingredients?.lvl60, bestIngB);
       const isNfe = isPreEvolutionSpecies(stats);
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
       const favBerries = opts.favored2x ? [stats.berry] : [];
 
       refKinds.forEach(refKind => {
-        const build = getBuildForKind(stats, opts, refKind);
-        const prod = calcProduction(
-          stats.name, opts.level, build.nature, build.subskills,
-          ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-          favBerries, 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
-        );
+        const useB = refKind === 'optimal' ? bestIngB : defaultIngB;
+        const useC = refKind === 'optimal' ? bestIngC : defaultIngC;
+        let build;
+        let prod;
+        if (refKind === 'optimal') {
+          build = solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, useB, useC, favBerries, sleepHrs, null);
+          prod = build.prod;
+        } else {
+          build = getBuildForKind(stats, opts, refKind);
+          prod = calcProduction(
+            stats.name, opts.level, build.nature, build.subskills,
+            useB, useC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+            favBerries, 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
+          );
+        }
         if (!prod || prod.error) return;
 
         const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
@@ -608,11 +686,19 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
               if (seenCombo.has(comboKey)) return;
               seenCombo.add(comboKey);
 
-              const prod = calcProduction(
-                stats.name, opts.level, build.nature, build.subskills,
-                bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-                [], 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
-              );
+              let prod;
+              let buildLabel = build.label;
+              if (refKind === 'optimal') {
+                const dyn = solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, bName, cName, [], sleepHrs, targetIng);
+                prod = dyn.prod;
+                buildLabel = dyn.label;
+              } else {
+                prod = calcProduction(
+                  stats.name, opts.level, build.nature, build.subskills,
+                  bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+                  [], 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
+                );
+              }
               if (!prod || prod.error) return;
               let count = Number(prod.ingYields?.[targetIng] || 0);
               if (Array.isArray(prod.skillYields)) {
@@ -627,6 +713,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
               spreadResults.push({
                 ingA, ingB: bName, ingC: cName,
                 spreadCode,
+                buildLabel,
                 value: Math.round(count * 10) / 10,
                 frequencyFormatted: prod.frequencyFormatted || '--',
                 helpsPerDay: prod.helpsPerDay || '--',
@@ -672,7 +759,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
               frequencyFormatted: sr.frequencyFormatted,
               helpsPerDay: sr.helpsPerDay,
               ingRate: sr.ingRate,
-              buildSummary: `Lv.${opts.level} ${build.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
+              buildSummary: `Lv.${opts.level} ${sr.buildLabel || build.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
             });
           });
         });
@@ -828,12 +915,19 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
       refKinds.forEach(refKind => {
-        const build = getBuildForKind(stats, opts, refKind);
-        const prod = calcProduction(
-          stats.name, opts.level, build.nature, build.subskills,
-          ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-          [], 0, !!(build.maxSkill || opts.maxSkillSeeds || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
-        );
+        let build;
+        let prod;
+        if (refKind === 'optimal') {
+          build = solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, ingB, ingC, [], sleepHrs, null);
+          prod = build.prod;
+        } else {
+          build = getBuildForKind(stats, opts, refKind);
+          prod = calcProduction(
+            stats.name, opts.level, build.nature, build.subskills,
+            ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+            [], 0, !!(build.maxSkill || opts.maxSkillSeeds || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
+          );
+        }
         if (!prod || prod.error) return;
         const m = extractSkillMetric(prod);
         if (refKind === 'base' || !baseBySpecies.has(stats.name)) {
