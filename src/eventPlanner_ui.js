@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=138';
+} from './eventPlanner.js?v=139';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=138';
-import { renderIcon } from './icons.js?v=138';
+} from './state.js?v=139';
+import { renderIcon } from './icons.js?v=139';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -219,7 +219,7 @@ function renderOfficialEventsPanel() {
   }
 
   const cfg = getGlobalEventConfig();
-  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 8);
+  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 6);
   const syncedLabel = officialEventNewsCache?.fetchedAtIso
     ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
     : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync');
