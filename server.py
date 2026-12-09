@@ -94,12 +94,48 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
                 "storage": sync_state.get("storage", {})
             }
             self.wfile.write(json.dumps(payload).encode('utf-8'))
+
+        elif parsed.path == '/api/event-news':
+            try:
+                import importlib
+                sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
+                import event_news_sync
+                importlib.reload(event_news_sync)
+                qs = urllib.parse.parse_qs(parsed.query)
+                force = qs.get('force', ['0'])[0] in ('1', 'true', 'yes')
+                payload = event_news_sync.sync_official_events(force=force)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e), "events": []}).encode('utf-8'))
         else:
             super().do_GET()
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == '/api/roster':
+        if parsed.path == '/api/event-news/refresh':
+            try:
+                import importlib
+                sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
+                import event_news_sync
+                importlib.reload(event_news_sync)
+                payload = event_news_sync.sync_official_events(force=True)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e), "events": []}).encode('utf-8'))
+
+        elif parsed.path == '/api/roster':
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length)
             

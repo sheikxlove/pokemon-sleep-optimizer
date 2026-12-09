@@ -20,8 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=133';
-import { getBerryStrength } from './berryData.js?v=133';
+} from './calculator.js?v=145';
+import { getBerryStrength } from './berryData.js?v=145';
+import { simulateTeam } from './teamAnalysis.js?v=145';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -30,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=133';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=133';
+} from './pokemonData.js?v=145';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=145';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=133';
-import { getVal } from './excelParser.js?v=133';
+} from './eventPlanner.js?v=145';
+import { getVal } from './excelParser.js?v=145';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -95,6 +96,60 @@ export function isLegalSpecialTeam(f1, f2, f3, f4, f5) {
   if (specCount <= 1) return true;
   if (specCount === 2 && hasLatios && hasLatias) return true;
   return false;
+}
+
+/**
+ * Shared v136/v140 Saturation-Aware Role Bitmask Builder for Static, Intra-Day, and Weekly engines.
+ * Only flags pure Skill-specialty (specialtyCode === 2) non-carry supports with 0 direct Str,
+ * 0 berry burst, 0 random magnet, and 0 draw ingredients. Never flags hybrid carries.
+ * Bit 1: Pure Healer | Bit 2: Saturating Healer (>=110 En/d or >=135 En/d bedtime)
+ * Bit 4: Pure Tasty Chance | Bit 8: Saturating Tasty Chance (>=55% daily crit)
+ * Bit 16: Pure Pot Expander
+ */
+export function buildRoleCapFlags(fData, iData, N, enforceBedtimeEnergy = false) {
+  const flags = new Uint8Array(N);
+  const satHealThresh = enforceBedtimeEnergy ? 135.0 : 110.0;
+  for (let i = 0; i < N; i++) {
+    const fOff = i * FLOAT_STRIDE;
+    const iOff = i * INT_STRIDE;
+    const specCode = iData[iOff + 19]; // 0=Berry, 1=Ing, 2=Skill, 3=All
+    if (specCode !== 2) continue;
+    if (fData[fOff + 9] > 0 || fData[fOff + 14] > 0 || fData[fOff + 48] > 0 || iData[iOff + 13] > 0) continue;
+    const sc = iData[iOff + 4];
+    let rf = 0;
+    if (sc === 12 || sc === 13) {
+      rf |= 1;
+      const p1Procs = fData[fOff + 69] * 2.2222;
+      const dailyEn = p1Procs * fData[fOff + 10] * (sc === 13 ? 0.20 : 1.0);
+      if (dailyEn >= satHealThresh) rf |= 2;
+    } else if (sc === 10 && fData[fOff + 11] === 0) {
+      rf |= 4;
+      const fullProcs = fData[fOff + 0] * 2.2222 * fData[fOff + 8];
+      if (fullProcs * fData[fOff + 12] >= 0.55) rf |= 8;
+    } else if (sc === 9 && fData[fOff + 12] === 0) {
+      rf |= 16;
+    }
+    flags[i] = rf;
+  }
+  return flags;
+}
+
+/**
+ * Returns true if a 5-member team stacks mathematically redundant over-capped pure supports.
+ */
+export function isRoleStackCapped(teamIndices, roleCapFlags) {
+  if (!roleCapFlags || !teamIndices) return false;
+  let h = 0, hs = 0, t = 0, ts = 0, p = 0;
+  for (let s = 0; s < teamIndices.length; s++) {
+    const rf = roleCapFlags[teamIndices[s]] || 0;
+    if (rf === 0) continue;
+    h += (rf & 1);
+    hs += ((rf >> 1) & 1);
+    t += ((rf >> 2) & 1);
+    ts += ((rf >> 3) & 1);
+    p += ((rf >> 4) & 1);
+  }
+  return (h >= 2 && hs >= 1) || t >= 3 || (t >= 2 && ts >= 1) || p >= 3;
 }
 
 // ----------------------------------------------------------------------------
@@ -244,7 +299,8 @@ export const SKILL_CODE = {
   ENERGY_SELF: 15,          // Charge Energy S
   SKILL_COPY: 16,           // Transform / Mimic (SKILL_COPY)
   ENERGY_NUZZLE: 17,        // Nuzzle (Targeted Energy)
-  BAD_DREAMS: 18            // Bad Dreams (Darkrai team non-Dark energy drain + direct strength)
+  BAD_DREAMS: 18,           // Bad Dreams (Darkrai team non-Dark energy drain + direct strength)
+  SKILLFUL_HELP: 19         // Skillful Help S (Extra Helps 3..7 + Teammate Skill Activation Rolls 1..6)
 };
 
 export function hashSpeciesId(speciesName) {
@@ -444,7 +500,8 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) &&
       (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
 
-    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species);
+    const customSkillForEvent = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
+    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species, customSkillForEvent);
 
     const isExpertFav = isMainFav || isSubFav || isFavorite;
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;
@@ -487,7 +544,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       const speedCap = Math.min(0.35, subskillSpeed + (0.05 * h));
       let freq = baseFreqSec * lvlFactor * natureMult * (1 - speedCap) * ribbon.freqMultiplier;
       if (isGoodCamp) freq = freq / 1.2;
-      const effFreq = Math.floor(freq * (1 - expertSpeedBonus));
+      const effFreq = Math.floor((freq * (1 - expertSpeedBonus)) / Math.max(0.25, monEvent.helpingSpeedMult || 1.0));
       baseHelps[h] = SECONDS_IN_DAY / Math.max(1, effFreq);
       pass1BaseHelps[h] = baseHelps[h] * 2.2222;
     }
@@ -532,6 +589,15 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
           skillBonusIngValPerHelp += perSlotChance * slot.count * (INGREDIENT_BASE_VALS[iIdx] || 90) * cookingMetrics.dishEvalMult * areaBonusMult;
         }
       });
+      // v142: Event bonus specific ingredient drop per regular ingredient help (e.g. Bountiful Banquet +1 Snackable Nuts)
+      if (monEvent.extraSpecificIngs) {
+        Object.entries(monEvent.extraSpecificIngs).forEach(([specIngName, specQty]) => {
+          const sIdx = INGREDIENT_INDEX_MAP[specIngName];
+          if (sIdx !== undefined && specQty > 0) {
+            ingDropPerHelp[sIdx] += ingRate * specQty;
+          }
+        });
+      }
     }
 
     // Skill rates (Pass 1 & Pass 2)
@@ -752,7 +818,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       selfSkillValPerProc = 0; // Computed cross-team in Pass 2
     } else if (extraHelpsComp) {
       skillDispatcherType = 'EXTRA_HELPFUL_TARGETED';
-      skillCode = SKILL_CODE.EXTRA_HELPFUL;
+      skillCode = cleanName.includes('Skillful Help') ? SKILL_CODE.SKILLFUL_HELP : SKILL_CODE.EXTRA_HELPFUL;
       selfSkillValPerProc = 0; // Computed cross-team in Pass 2
       let helpsCount = getOptComponentValue(extraHelpsComp, finalSkillLvl);
       if (helpsCount === 0) helpsCount = 6 + (finalSkillLvl - 1);
@@ -944,8 +1010,9 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       maxSkill += effP * ((sCount * floatBuffer[fOff + 7]) + (mCount * 4 * globalMaxBerryVal));
     } else if (sCode === 14) {
       maxSkill += maxP * (HP_BOOST_MAX[sLvl] * 2) * floatBuffer[fOff + 66] * globalMaxHelpVal;
-    } else if (sCode === 8) {
+    } else if (sCode === 8 || sCode === 19) {
       maxSkill += maxP * (floatBuffer[fOff + 65] || 10) * globalMaxHelpVal;
+      if (sCode === 19) maxSkill += maxP * globalMaxCopyVal;
     } else if (sCode === 16 || sCode === 17) {
       maxSkill += maxP * globalMaxCopyVal;
     } else if (sCode === 11) {
@@ -1280,7 +1347,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
     const sCode = iData[pIdx + 4];
     const p1Procs = fData[fIdx + 69 + hbClamped];
     const eVal = fData[fIdx + 10];
-    if (sCode === 16 || sCode === 17) hasCopyOrNuzzle = true;
+    if (sCode === 16 || sCode === 17 || sCode === 19) hasCopyOrNuzzle = true;
     if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
     else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); p1TeamE[s] = eVal; }
     else if (sCode === 14) { totalTeamEnergyInjected += (p1Procs * eVal * 0.4); p1TeamE[s] = eVal * 0.4; }
@@ -1298,9 +1365,10 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const pIdx = pSlots[s];
       const fIdx = fSlots[s];
       const sCode = iData[pIdx + 4];
-      if (sCode !== 16 && sCode !== 17) continue;
+      if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
       const p1Procs = fData[fIdx + 69 + hbClamped];
-      const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+      const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+      const shRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
       for (let t = 0; t < 5; t++) {
         if (t === s || p1TeamE[t] <= 0.0) continue;
         if (sCode === 16) {
@@ -1308,7 +1376,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
           totalTeamEnergyInjected += (p1Procs * 0.25) * (Math.min(6, cLvl) / tLvl) * p1TeamE[t];
         } else {
           const pT = Math.min(0.99, fData[fSlots[t] + 8]);
-          totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, cLvl)) * p1TeamE[t];
+          totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - pT, shRolls)) * p1TeamE[t];
         }
       }
     }
@@ -1406,7 +1474,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
       const sLvl = Math.min(6, Math.max(1, iData[pIdx + 5] || 6));
       const perTargetHelps = hasLatios ? eonHealPulseBoostTable[sLvl] : eonHealPulseBaseTable[sLvl];
       skillStrSlots[slot] += procs * (perTargetHelps * 2.0) * fData[fIdx + 66] * teamAvgSkillHelpVal;
-    } else if (sCode === 8) {
+    } else if (sCode === 8 || sCode === 19) {
       skillStrSlots[slot] += procs * (fData[fIdx + 65] || 10.0) * teamAvgSkillHelpVal;
     } else if (sCode === 11) {
       const directStr = procs * fData[fIdx + 62];
@@ -1420,16 +1488,17 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
     }
   }
 
-  // Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6):
+  // Multi-channel synergy pass for Mimic/Transform (16), Nuzzle (17) & Skillful Help S (19):
   // Propagates teammate Team-Aware Strength, Tasty Chance %, Pot Expansion, Dream Shards, and Ingredients.
   const extraIngProcs = [0.0, 0.0, 0.0, 0.0, 0.0];
   for (let slot = 0; slot < 5; slot++) {
     const pIdx = pSlots[slot];
     const sCode = iData[pIdx + 4];
-    if (sCode !== 16 && sCode !== 17) continue;
+    if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
     const procs = procsSlots[slot];
     if (procs <= 0.0) continue;
-    const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+    const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || ((sCode === 16 || sCode === 19) ? 7 : 6)));
+    const actRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
     for (let t = 0; t < 5; t++) {
       if (t === slot) continue;
       const tpIdx = pSlots[t];
@@ -1447,7 +1516,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
         w = procs * 0.25 * (effCopyLvl / tLvl);
       } else {
         const pTarget = Math.min(0.99, fData[tfIdx + 8]);
-        w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, cLvl));
+        w = procs * 0.25 * (1.0 - Math.pow(1.0 - pTarget, actRolls));
       }
       const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
       skillStrSlots[slot] += w * tPerProcStr;
@@ -2038,7 +2107,7 @@ self.onmessage = function(e) {
       const sCode = iData[pIdx + 4];
       const p1Procs = fData[fIdx + 69 + hbClamped];
       const eVal = fData[fIdx + 10];
-      if (sCode === 16 || sCode === 17) hasCopyOrNuzW = true;
+      if (sCode === 16 || sCode === 17 || sCode === 19) hasCopyOrNuzW = true;
       let slotTeamE = 0.0;
       if (sCode === 18) darkraiNonDarkDrain += (p1Procs * eVal);
       else if (sCode === 12 && eVal > 0) { totalTeamEnergyInjected += (p1Procs * eVal); slotTeamE = eVal; }
@@ -2059,9 +2128,10 @@ self.onmessage = function(e) {
         const pIdx = pSlots[s];
         const fIdx = fSlots[s];
         const sCode = iData[pIdx + 4];
-        if (sCode !== 16 && sCode !== 17) continue;
+        if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
         const p1Procs = fData[fIdx + 69 + hbClamped];
-        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || 6));
+        const shRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
         for (let t = 0; t < 5; t++) {
           if (t === s || p1EArr[t] <= 0.0) continue;
           if (sCode === 16) {
@@ -2069,7 +2139,7 @@ self.onmessage = function(e) {
             totalTeamEnergyInjected += (p1Procs * 0.25) * ((cLvl < 6 ? cLvl : 6) / tLvl) * p1EArr[t];
           } else {
             const pT = fData[fSlots[t] + 8];
-            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - (pT < 0.99 ? pT : 0.99), cLvl)) * p1EArr[t];
+            totalTeamEnergyInjected += (p1Procs * 0.25) * (1.0 - Math.pow(1.0 - (pT < 0.99 ? pT : 0.99), shRolls)) * p1EArr[t];
           }
         }
       }
@@ -2198,7 +2268,7 @@ self.onmessage = function(e) {
         const perTargetHelps = hasLatios ? hpBoostedPerTargetTbl[sLvl] : hpBasePerTargetTbl[sLvl];
         const totalHelpsCount = (perTargetHelps * 2.0) * fData[fIdx + 66];
         skillStrSlots[slot] += procs * totalHelpsCount * teamAvgSkillHelpVal;
-      } else if (sCode === 8) {
+      } else if (sCode === 8 || sCode === 19) {
         const ehCount = fData[fIdx + 65] || 10.0;
         skillStrSlots[slot] += procs * ehCount * teamAvgSkillHelpVal;
       } else if (sCode === 11) {
@@ -2219,23 +2289,24 @@ self.onmessage = function(e) {
       }
     }
 
-    // 3B. Multi-channel synergy pass for Mimic/Transform (sCode === 16, Lv.1-7) & Nuzzle (sCode === 17, Lv.1-6)
+    // 3B. Multi-channel synergy pass for Mimic/Transform (16), Nuzzle (17) & Skillful Help S (19)
     let exIng0 = 0.0, exIng1 = 0.0, exIng2 = 0.0, exIng3 = 0.0, exIng4 = 0.0;
     if (
-      iData[pIdx0 + 4] === 16 || iData[pIdx0 + 4] === 17 ||
-      iData[pIdx1 + 4] === 16 || iData[pIdx1 + 4] === 17 ||
-      iData[pIdx2 + 4] === 16 || iData[pIdx2 + 4] === 17 ||
-      iData[pIdx3 + 4] === 16 || iData[pIdx3 + 4] === 17 ||
-      iData[pIdx4 + 4] === 16 || iData[pIdx4 + 4] === 17
+      iData[pIdx0 + 4] === 16 || iData[pIdx0 + 4] === 17 || iData[pIdx0 + 4] === 19 ||
+      iData[pIdx1 + 4] === 16 || iData[pIdx1 + 4] === 17 || iData[pIdx1 + 4] === 19 ||
+      iData[pIdx2 + 4] === 16 || iData[pIdx2 + 4] === 17 || iData[pIdx2 + 4] === 19 ||
+      iData[pIdx3 + 4] === 16 || iData[pIdx3 + 4] === 17 || iData[pIdx3 + 4] === 19 ||
+      iData[pIdx4 + 4] === 16 || iData[pIdx4 + 4] === 17 || iData[pIdx4 + 4] === 19
     ) {
       const exArr = [0.0, 0.0, 0.0, 0.0, 0.0];
       for (let slot = 0; slot < 5; slot++) {
         const pIdx = pSlots[slot];
         const sCode = iData[pIdx + 4];
-        if (sCode !== 16 && sCode !== 17) continue;
+        if (sCode !== 16 && sCode !== 17 && sCode !== 19) continue;
         const procs = procsSlots[slot];
         if (procs <= 0.0) continue;
-        const cLvl = Math.min(sCode === 16 ? 7 : 6, Math.max(1, iData[pIdx + 5] || (sCode === 16 ? 7 : 6)));
+        const cLvl = Math.min((sCode === 16 || sCode === 19) ? 7 : 6, Math.max(1, iData[pIdx + 5] || ((sCode === 16 || sCode === 19) ? 7 : 6)));
+        const actRolls = sCode === 19 ? ([0, 1, 2, 2, 3, 4, 5, 6][cLvl] || 6) : cLvl;
         for (let t = 0; t < 5; t++) {
           if (t === slot) continue;
           const tpIdx = pSlots[t];
@@ -2253,7 +2324,7 @@ self.onmessage = function(e) {
             w = procs * 0.25 * (effCopyLvl / tLvl);
           } else {
             const pTarget = fData[tfIdx + 8];
-            w = procs * 0.25 * (1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), cLvl));
+            w = procs * 0.25 * (1.0 - Math.pow(1.0 - (pTarget < 0.99 ? pTarget : 0.99), actRolls));
           }
           const tPerProcStr = procsSlots[t] > 0.001 ? (skillStrSlots[t] / procsSlots[t]) : fData[tfIdx + 68];
           skillStrSlots[slot] += w * tPerProcStr;
@@ -2461,6 +2532,40 @@ self.onmessage = function(e) {
   const ubArr = new Float64Array(N);
   for (let i = 0; i < N; i++) ubArr[i] = fData[i * F_STRIDE + 50];
 
+  // v136: Saturation-Aware Role Bitmask (pure non-carry support duplicates past hard caps)
+  // Bit 1: Pure Healer (E4E / Energizing Cheer, Skill specialty, no direct Str / Burst / Magnet / Draw)
+  // Bit 2: Saturating Healer (>= 110 En/d team inflow, or >= 135 En/d in Bedtime Energy mode)
+  // Bit 4: Pure Tasty Chance S (Skill specialty, no direct Str / Burst / Pot / Magnet)
+  // Bit 8: Saturating Tasty Chance (>= 55% daily Extra Tasty crit chance)
+  // Bit 16: Pure Pot Expander (Cooking Power-Up S, Skill specialty, no direct Str / Burst / Tasty / Magnet)
+  const roleCapFlags = new Uint8Array(N);
+  const useRolePrune = (objMode === 'total' || objMode === 'berry_skill' || objMode === 'cooking') && reqTargetMin === 0;
+  if (useRolePrune) {
+    const satHealThresh = enforceBedtimeEnergy ? 135.0 : 110.0;
+    for (let i = 0; i < N; i++) {
+      const fOff = i * F_STRIDE;
+      const iOff = i * I_STRIDE;
+      const specCode = iData[iOff + 19]; // 0=Berry, 1=Ing, 2=Skill, 3=All
+      if (specCode !== 2) continue; // Never prune Berry, Ingredient, or All-specialty carries
+      if (fData[fOff + 9] > 0 || fData[fOff + 14] > 0 || fData[fOff + 48] > 0 || iData[iOff + 13] > 0) continue; // Never prune hybrid carries
+      const sc = iData[iOff + 4];
+      let rf = 0;
+      if (sc === 12 || sc === 13) {
+        rf |= 1;
+        const p1Procs = fData[fOff + 69] * 2.2222;
+        const dailyEn = p1Procs * fData[fOff + 10] * (sc === 13 ? 0.20 : 1.0);
+        if (dailyEn >= satHealThresh) rf |= 2;
+      } else if (sc === 10 && fData[fOff + 11] === 0) {
+        rf |= 4;
+        const fullProcs = fData[fOff + 0] * 2.2222 * fData[fOff + 8];
+        if (fullProcs * fData[fOff + 12] >= 0.55) rf |= 8;
+      } else if (sc === 9 && fData[fOff + 12] === 0) {
+        rf |= 16;
+      }
+      roleCapFlags[i] = rf;
+    }
+  }
+
   // --------------------------------------------------------------------------
   // BALANCED PAIR-SHARDED COMBINATION SEARCH WITH EXACT BRANCH-AND-BOUND
   // --------------------------------------------------------------------------
@@ -2472,11 +2577,22 @@ self.onmessage = function(e) {
       const lat0 = f0 === 2 ? 1 : 0;
       const las0 = f0 === 3 ? 1 : 0;
       const ub0 = ubArr[i];
+      const r0 = roleCapFlags[i];
+      const h0 = r0 & 1, hs0 = (r0 >> 1) & 1, t0 = (r0 >> 2) & 1, ts0 = (r0 >> 3) & 1, p0 = (r0 >> 4) & 1;
 
       for (let j = i + 1; j < N - 3; j++) {
         if ((pairSeq++) % numWorkers !== workerIndex) continue;
         const f1 = iData[j * I_STRIDE];
         if (!checkSpecialAdd(sCount0, lat0, las0, f1)) continue;
+        const r1 = roleCapFlags[j];
+        const h1 = h0 + (r1 & 1), hs1 = hs0 + ((r1 >> 1) & 1);
+        const t1 = t0 + ((r1 >> 2) & 1), ts1 = ts0 + ((r1 >> 3) & 1);
+        const p1 = p0 + ((r1 >> 4) & 1);
+        if ((h1 >= 2 && hs1 >= 1) || (t1 >= 2 && ts1 >= 1)) {
+          const remN = N - 1 - j;
+          prunedBranches += (remN * (remN - 1) * (remN - 2)) / 6;
+          continue;
+        }
         const sCount1 = sCount0 + (f1 > 0 ? 1 : 0);
         const lat1 = lat0 || (f1 === 2 ? 1 : 0);
         const las1 = las0 || (f1 === 3 ? 1 : 0);
@@ -2495,6 +2611,15 @@ self.onmessage = function(e) {
         for (let k = j + 1; k < N - 2; k++) {
           const f2 = iData[k * I_STRIDE];
           if (!checkSpecialAdd(sCount1, lat1, las1, f2)) continue;
+          const r2 = roleCapFlags[k];
+          const h2 = h1 + (r2 & 1), hs2 = hs1 + ((r2 >> 1) & 1);
+          const t2 = t1 + ((r2 >> 2) & 1), ts2 = ts1 + ((r2 >> 3) & 1);
+          const p2 = p1 + ((r2 >> 4) & 1);
+          if ((h2 >= 2 && hs2 >= 1) || t2 >= 3 || (t2 >= 2 && ts2 >= 1) || p2 >= 3) {
+            const remN = N - 1 - k;
+            prunedBranches += (remN * (remN - 1)) / 2;
+            continue;
+          }
           const sCount2 = sCount1 + (f2 > 0 ? 1 : 0);
           const lat2 = lat1 || (f2 === 2 ? 1 : 0);
           const las2 = las1 || (f2 === 3 ? 1 : 0);
@@ -2512,6 +2637,14 @@ self.onmessage = function(e) {
           for (let l = k + 1; l < N - 1; l++) {
             const f3 = iData[l * I_STRIDE];
             if (!checkSpecialAdd(sCount2, lat2, las2, f3)) continue;
+            const r3 = roleCapFlags[l];
+            const h3 = h2 + (r3 & 1), hs3 = hs2 + ((r3 >> 1) & 1);
+            const t3 = t2 + ((r3 >> 2) & 1), ts3 = ts2 + ((r3 >> 3) & 1);
+            const p3 = p2 + ((r3 >> 4) & 1);
+            if ((h3 >= 2 && hs3 >= 1) || t3 >= 3 || (t3 >= 2 && ts3 >= 1) || p3 >= 3) {
+              prunedBranches += (N - 1 - l);
+              continue;
+            }
             const sCount3 = sCount2 + (f3 > 0 ? 1 : 0);
             const lat3 = lat2 || (f3 === 2 ? 1 : 0);
             const las3 = las2 || (f3 === 3 ? 1 : 0);
@@ -2527,6 +2660,16 @@ self.onmessage = function(e) {
             for (let m = l + 1; m < N; m++) {
               const f4 = iData[m * I_STRIDE];
               if (!checkSpecialAdd(sCount3, lat3, las3, f4)) continue;
+              const r4 = roleCapFlags[m];
+              if (r4 !== 0) {
+                const h4 = h3 + (r4 & 1), hs4 = hs3 + ((r4 >> 1) & 1);
+                const t4 = t3 + ((r4 >> 2) & 1), ts4 = ts3 + ((r4 >> 3) & 1);
+                const p4 = p3 + ((r4 >> 4) & 1);
+                if ((h4 >= 2 && hs4 >= 1) || t4 >= 3 || (t4 >= 2 && ts4 >= 1) || p4 >= 3) {
+                  prunedBranches++;
+                  continue;
+                }
+              }
               evaluateTeam(i, j, k, l, m);
             }
           }
@@ -2697,7 +2840,9 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
   } = envOptions;
 
   const resolvedSpeed = speedPreset || (forceQuickMode ? 'fast' : 'balanced');
-  const poolCap = resolvedSpeed === 'fast' ? 40 : (resolvedSpeed === 'balanced' ? 56 : 78);
+  const poolCap = resolvedSpeed === 'fast'
+    ? 50
+    : (resolvedSpeed === 'balanced' ? 72 : (resolvedSpeed === 'ultra' ? 115 : 96));
 
   const preMatrix = buildCandidateMatrix(eligiblePool, matrixOptions);
   const fBuf = preMatrix.floatBuffer;
@@ -2734,11 +2879,13 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
     }
 
     const burstProxy = fBuf[fOff + 14] > 0 ? (fBuf[fOff + 14] + fBuf[fOff + 19] * 4) * fBuf[fOff + 7] : 0;
-    const skillOut = procs * (
+    // v136: Cap hard-capped support skills (Energy <= 125/d, Pot <= 240/d, Tasty Chance <= +70%)
+    // so excessive triggers don't inflate phantom pre-rank scores over real carries.
+    const cappedEnergyVal = Math.min(125, procs * fBuf[fOff + 10]) * 1200;
+    const cappedPotVal = Math.min(240, procs * fBuf[fOff + 11]) * 800;
+    const cappedTastyVal = Math.min(0.70, procs * fBuf[fOff + 12]) * 45000;
+    const skillOut = cappedEnergyVal + cappedPotVal + cappedTastyVal + procs * (
       fBuf[fOff + 9] +
-      fBuf[fOff + 10] * 1200 +
-      fBuf[fOff + 11] * 800 +
-      fBuf[fOff + 12] * 45000 +
       fBuf[fOff + 48] * RANDOM_FILLER_BASE_VAL * 0.7 +
       burstProxy +
       fBuf[fOff + 62] +
@@ -2863,6 +3010,20 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
   const healerLimit = resolvedSpeed === 'fast' ? 5 : (resolvedSpeed === 'balanced' ? 8 : 14);
   const teamHealersBucket = scored.filter(x => x.isTeamHealer).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, healerLimit);
   const selfHealersBucket = scored.filter(x => x.isSelfHealer).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, resolvedSpeed === 'fast' ? 3 : 6);
+  const cookingSupportLimit = resolvedSpeed === 'fast' ? 4 : (resolvedSpeed === 'balanced' ? 6 : 10);
+  const tastySupportBucket = scored
+    .filter(x => fBuf[x.i * FLOAT_STRIDE + 12] > 0)
+    .sort((a, b) => (b.helps * fBuf[b.i * FLOAT_STRIDE + 8] * fBuf[b.i * FLOAT_STRIDE + 12]) - (a.helps * fBuf[a.i * FLOAT_STRIDE + 8] * fBuf[a.i * FLOAT_STRIDE + 12]) || b.rawTotalOut - a.rawTotalOut)
+    .slice(0, cookingSupportLimit);
+  const potSupportLimit = resolvedSpeed === 'fast' ? 5 : (resolvedSpeed === 'balanced' ? 8 : 12);
+  const potSupportBucket = scored
+    .filter(x => fBuf[x.i * FLOAT_STRIDE + 11] > 0)
+    .sort((a, b) => {
+      const aScore = Math.min(240, a.helps * fBuf[a.i * FLOAT_STRIDE + 8] * fBuf[a.i * FLOAT_STRIDE + 11]) * 800 + a.rawTotalOut;
+      const bScore = Math.min(240, b.helps * fBuf[b.i * FLOAT_STRIDE + 8] * fBuf[b.i * FLOAT_STRIDE + 11]) * 800 + b.rawTotalOut;
+      return bScore - aScore;
+    })
+    .slice(0, potSupportLimit);
   const synergyBucket = scored.filter(x => x.isSynergy).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, resolvedSpeed === 'fast' ? 8 : (resolvedSpeed === 'balanced' ? 14 : 24));
   const hbBucket = scored.filter(x => x.hasHB).sort((a, b) => b.rawTotalOut - a.rawTotalOut).slice(0, resolvedSpeed === 'fast' ? 5 : (resolvedSpeed === 'balanced' ? 10 : 16));
   const dreamShardBucket = objective === 'dream_shards'
@@ -2880,6 +3041,8 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
     favBerryBucket,
     ingredientBucket,
     teamHealersBucket,
+    tastySupportBucket,
+    potSupportBucket,
     topSkillCarriesBucket,
     synergyBucket,
     typeSynergyPartnersBucket,
@@ -3021,6 +3184,13 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       : [...allRecipes]
           .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a));
 
+    const featIngIdx = cookingMetrics.featuredIngredient
+      ? (INGREDIENT_INDEX_MAP[cookingMetrics.featuredIngredient] ?? -1)
+      : -1;
+    const featDishMult = (featIngIdx >= 0 && (cookingMetrics.featuredIngDishMult || 1.0) > 1.0)
+      ? cookingMetrics.featuredIngDishMult
+      : 1.0;
+
     const serializedRecipes = catRecipes.map(r => {
       const req = new Int32Array(NUM_INGREDIENTS);
       if (r.ingredients) {
@@ -3029,14 +3199,19 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           if (idx !== undefined) req[idx] = count;
         });
       }
+      const baseMaxPow = getRecipeEffectivePower(r) || r.basePower || 0;
+      const condMult = (featIngIdx >= 0 && req[featIngIdx] > 0) ? featDishMult : 1.0;
       return {
         name: r.name,
         potSize: r.potSize,
         basePower: r.basePower || r.baseStrength,
-        maxPower: getRecipeEffectivePower(r) || r.basePower || 0,
+        maxPower: baseMaxPow * condMult,
         ingReq: Array.from(req)
       };
     });
+    if (featDishMult > 1.0) {
+      serializedRecipes.sort((a, b) => b.maxPower - a.maxPower);
+    }
 
     const targetRecipeIdx = (targetRecipe && targetRecipe.name)
       ? serializedRecipes.findIndex(r => r.name === targetRecipe.name)
@@ -3048,7 +3223,13 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const userBasePot = Math.max(21, Math.min(87, Number(params.basePotSize) || 87));
     const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0) * (cookingSummary.potSizeMult || 1.0));
     const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank, !!cookingMetrics.bonusMealEnergy);
-    const sortedIngIndices = new Int32Array(SORTED_ING_INDICES);
+    const effIngBase = new Float64Array(INGREDIENT_BASE_VALS);
+    if (featIngIdx >= 0 && featDishMult > 1.0) {
+      effIngBase[featIngIdx] *= featDishMult;
+    }
+    const sortedIngIndices = new Int32Array(
+      Array.from({ length: NUM_INGREDIENTS }, (_, idx) => idx).sort((a, b) => effIngBase[b] - effIngBase[a])
+    );
     const recipeTable = buildSparseRecipeTable(serializedRecipes);
 
     // Pull canonical Eon Duo resonance parameters from Main Skills DB
@@ -3090,7 +3271,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       if (idx !== -1 && !fullBoxPinnedIndices.includes(idx)) fullBoxPinnedIndices.push(idx);
     });
 
-    const stage1Result = runFullBoxDiscovery(eligiblePool, {
+    const fullBoxCtx = {
       fData: fullBoxMatrix.floatBuffer,
       iData: fullBoxMatrix.intBuffer,
       spdTable: speedTable,
@@ -3101,7 +3282,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       recipeTable,
       serializedRecipes,
       effectiveBasePot,
-      ingBase: new Float64Array(INGREDIENT_BASE_VALS),
+      ingBase: effIngBase,
       sortedIngIndices,
       enforceBedtimeEnergy: !!enforceBedtimeEnergy,
       morningTriggerBank: !!morningTriggerBank,
@@ -3114,7 +3295,8 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       targetRecipeIdx,
       targetMinCooks,
       pinnedIndices: fullBoxPinnedIndices
-    });
+    };
+    const stage1Result = runFullBoxDiscovery(eligiblePool, fullBoxCtx);
 
     // ------------------------------------------------------------------------
     // STAGE 2: STRATIFIED GUARANTEED POOL + EXACT BRANCH-AND-BOUND WORKERS
@@ -3265,7 +3447,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         pinnedIndices,
         categoryRecipes: serializedRecipes,
         effectiveBasePot,
-        ingredientBaseVals: INGREDIENT_BASE_VALS,
+        ingredientBaseVals: Array.from(effIngBase),
         sortedIngIndices,
         speedTableBuffer: speedTable.buffer.slice(0),
         bedtimeEnergyTableBuffer: bedtimeEnergyTable.buffer.slice(0),
@@ -3305,6 +3487,113 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         if (!seenTeams.has(key)) {
           seenTeams.add(key);
           allUniqueRaw.push(t);
+        }
+      }
+      // Exact Top-25 Finalist Re-Ranker (~12ms): eliminates any worker heuristic drift (e.g. Mimic/Nuzzle/Skillful Help)
+      // so #1..#5 ordering is 100% exact 1:1 with Team Analysis simulateTeam().
+      if (objective === 'total' && !targetRecipe && allUniqueRaw.length > 0) {
+        const topK = allUniqueRaw.slice(0, 25);
+        const exactSimOpts = {
+          island,
+          favoriteBerries: params.favoriteBerries || [],
+          areaBonus,
+          isMaxSkillInvestment: !!isMaxSkillInvestment,
+          activeMealIngredients: {},
+          expertSettings: expertSettings || null,
+          period: 'daily',
+          benchmarkLevel,
+          eventConfig: eventConfig || null,
+          isGoodCamp: !!isGoodCamp,
+          sleepSwapMode: !!enforceBedtimeEnergy,
+          morningTriggerBank: !!morningTriggerBank,
+          forceMaxEnergy: !!forceMaxEnergy,
+          basePotSize: params.basePotSize || 87,
+          category: category || 'ALL'
+        };
+        for (let i = 0; i < topK.length; i++) {
+          const t = topK[i];
+          const members = [t.p1, t.p2, t.p3, t.p4, t.p5].map(idx => pool[idx]).filter(Boolean);
+          if (members.length !== 5) continue;
+          try {
+            const sim = simulateTeam(members.map(m => ({ mon: m, overrideLevel: null })), exactSimOpts);
+            const exactStr = Math.round(sim.dailyEquivalentStrength || 0);
+            if (exactStr > 0) {
+              t.totalStr = exactStr;
+              t.score = exactStr;
+              t.berryStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0));
+              t.mealStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0));
+              t.skillStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0));
+            }
+          } catch (e) {}
+        }
+        topK.sort((a, b) => b.score - a.score);
+        for (let i = 0; i < topK.length; i++) allUniqueRaw[i] = topK[i];
+
+        // v136 Full-Box 1-Swap Exact Polish (~5ms): checks 100% of eligiblePool as single-slot upgrades
+        // against the #1 Stage-2 finalist so no niche/off-rank specialist in the full Box is ever missed.
+        const pinnedSet = new Set(pinnedMonIds || []);
+        const eligibleIdToIdx = new Map();
+        eligiblePool.forEach((m, idx) => { if (m && m.id) eligibleIdToIdx.set(m.id, idx); });
+        const poolIdToIdx = new Map();
+        pool.forEach((m, idx) => { if (m && m.id) poolIdToIdx.set(m.id, idx); });
+
+        for (let pass = 0; pass < 2; pass++) {
+          const bestRaw = allUniqueRaw[0];
+          if (!bestRaw) break;
+          const baseMembers = [bestRaw.p1, bestRaw.p2, bestRaw.p3, bestRaw.p4, bestRaw.p5].map(idx => pool[idx]).filter(Boolean);
+          if (baseMembers.length !== 5) break;
+          const baseFullIdx = baseMembers.map(m => eligibleIdToIdx.get(m.id));
+          if (baseFullIdx.some(x => x === undefined)) break;
+          const inTeamFull = new Set(baseFullIdx);
+
+          const fastCandidates = [];
+          for (let slot = 0; slot < 5; slot++) {
+            if (pinnedSet.has(baseMembers[slot].id)) continue;
+            for (let cIdx = 0; cIdx < eligiblePool.length; cIdx++) {
+              if (inTeamFull.has(cIdx)) continue;
+              const trial = [...baseFullIdx];
+              trial[slot] = cIdx;
+              const ev = evaluateCandidateTeamFast(fullBoxCtx, trial[0], trial[1], trial[2], trial[3], trial[4]);
+              if (ev && ev.score > bestRaw.score * 0.96) {
+                fastCandidates.push({ slot, cIdx, fastScore: ev.score, ev });
+              }
+            }
+          }
+          fastCandidates.sort((a, b) => b.fastScore - a.fastScore);
+          let bestUpgrade = null;
+          const checkLimit = Math.min(10, fastCandidates.length);
+          for (let ci = 0; ci < checkLimit; ci++) {
+            const fc = fastCandidates[ci];
+            const candMon = eligiblePool[fc.cIdx];
+            const trialMembers = [...baseMembers];
+            trialMembers[fc.slot] = candMon;
+            try {
+              const sim = simulateTeam(trialMembers.map(m => ({ mon: m, overrideLevel: null })), exactSimOpts);
+              const exactStr = Math.round(sim.dailyEquivalentStrength || 0);
+              if (exactStr > (bestUpgrade ? bestUpgrade.exactStr : bestRaw.score)) {
+                bestUpgrade = { fc, candMon, trialMembers, sim, exactStr };
+              }
+            } catch (e) {}
+          }
+          if (!bestUpgrade) break;
+          let candPoolIdx = poolIdToIdx.get(bestUpgrade.candMon.id);
+          if (candPoolIdx === undefined) {
+            candPoolIdx = pool.length;
+            pool.push(bestUpgrade.candMon);
+            poolIdToIdx.set(bestUpgrade.candMon.id, candPoolIdx);
+          }
+          const newP = [bestRaw.p1, bestRaw.p2, bestRaw.p3, bestRaw.p4, bestRaw.p5];
+          newP[bestUpgrade.fc.slot] = candPoolIdx;
+          const upRaw = {
+            ...bestRaw,
+            p1: newP[0], p2: newP[1], p3: newP[2], p4: newP[3], p5: newP[4],
+            score: bestUpgrade.exactStr,
+            totalStr: bestUpgrade.exactStr,
+            berryStr: Math.round((bestUpgrade.sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0)),
+            mealStr: Math.round((bestUpgrade.sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0)),
+            skillStr: Math.round((bestUpgrade.sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0))
+          };
+          allUniqueRaw.unshift(upRaw);
         }
       }
       const uniqueTopTeams = allUniqueRaw.slice(0, 5).map(t => formatWorkerTeam(t, pool, benchmarkLevel));

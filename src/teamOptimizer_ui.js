@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=133';
+} from './teamOptimizer.js?v=145';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=133';
+} from './weeklyOptimizer.js?v=145';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=133';
+} from './intraDayOptimizer.js?v=145';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=133';
+} from './excelParser.js?v=145';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=133';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=133';
-import { renderIcon } from './icons.js?v=133';
-import { escapeHtml, recipeSlugify } from './ui.js?v=133';
+} from './state.js?v=145';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=145';
+import { renderIcon } from './icons.js?v=145';
+import { escapeHtml, recipeSlugify } from './ui.js?v=145';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=133';
-import { simulateTeam } from './teamAnalysis.js?v=133';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=133';
+} from './teamAnalysis_ui.js?v=145';
+import { simulateTeam } from './teamAnalysis.js?v=145';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=145';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=133';
+} from './rosterFilters.js?v=145';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=133';
+} from './eventPlanner.js?v=145';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -148,6 +148,15 @@ export const ALL_BERRY_NAMES = [
 export function initTeamOptimizer() {
   const container = document.getElementById('team-optimizer-container');
   if (!container) return;
+  if (typeof window !== 'undefined') {
+    window.applyForcedEventDishCategory = (cat) => {
+      if (cat && ['ALL', 'Curry', 'Salad', 'Dessert'].includes(cat)) {
+        optState.selectedCategory = cat;
+        optState.targetRecipeName = '';
+        renderTeamOptimizer();
+      }
+    };
+  }
   renderTeamOptimizer();
 }
 
@@ -808,9 +817,10 @@ export function renderTeamOptimizer() {
           <div class="ctrl-subgroup" style="gap:6px;">
             <span class="ctrl-row-label">${isWeeklyMode ? 'Search Depth:' : 'Speed Preset:'}</span>
             <div class="toggle-group mini-toggles" id="opt-speed-pills">
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'fast' ? 'active' : ''}" data-speed="fast" title="Fast stratified search (~1-2s)">Fast</button>
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'balanced' ? 'active' : ''}" data-speed="balanced" title="Balanced Exhaustive (~3-6s, recommended default)">Balanced</button>
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'deep' ? 'active' : ''}" data-speed="deep" title="Deep Exhaustive across expanded candidate pool (~10-20s)">Deep</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'fast' ? 'active' : ''}" data-speed="fast" title="Fast stratified search (~50 candidates, ~1-2s)">Fast</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'balanced' ? 'active' : ''}" data-speed="balanced" title="Balanced Exhaustive (~72 candidates, recommended default)">Balanced</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'deep' ? 'active' : ''}" data-speed="deep" title="Deep Exhaustive (~96 candidates across expanded box)">Deep</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'ultra' ? 'active' : ''}" data-speed="ultra" title="Ultra Exhaustive (~115 candidates, maximum Box coverage)">Ultra</button>
             </div>
           </div>
         </div>
@@ -903,7 +913,7 @@ export function renderTeamOptimizer() {
                 ? (totalDayPins > 0 ? `Re-Optimize 7-Day Plan (${totalDayPins} Day Pin${totalDayPins > 1 ? 's' : ''})` : 'Run 7-Day Weekly Swap Optimizer')
                 : (isIntraDayMode
                   ? 'Run Intra-Day Multi-Switch Optimizer'
-                  : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : 'Balanced Exhaustive')} Compute`)}
+                  : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : (optState.speedPreset === 'ultra' ? 'Ultra Exhaustive' : 'Balanced Exhaustive'))} Compute`)}
             </button>
           `}
         </div>
@@ -2373,6 +2383,7 @@ function startIntraDayOptimization(passedRoster) {
 
   runIntraDaySwitchOptimizer({
     roster: currentRoster,
+    island: targetIsland,
     favoriteBerries: expertCtx.favBerries,
     areaBonus,
     category: optState.selectedCategory || 'ALL',
@@ -2393,7 +2404,9 @@ function startIntraDayOptimization(passedRoster) {
     bagCapacity: optState.bagCapacity || 700,
     initialBag: optState.initialBag || null,
     forceMaxEnergy: optState.forceMaxEnergy,
-    morningTriggerBank: optState.morningTriggerBank
+    morningTriggerBank: optState.morningTriggerBank,
+    enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
+    speedPreset: optState.speedPreset || 'balanced'
   }, {
     onProgress: (prog) => {
       optState.intraDayProgress = prog;

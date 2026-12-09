@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=133';
+} from './eventPlanner.js?v=145';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=133';
-import { renderIcon } from './icons.js?v=133';
+} from './state.js?v=145';
+import { renderIcon } from './icons.js?v=145';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -46,6 +46,289 @@ let activeMatrixRuleIdx = 0;
 let matrixDelegationBound = false;
 let pendingEventNotifyTimer = null;
 let pendingEventNotifyMeta = null;
+let officialEventNewsCache = null; // { fetchedAtIso, events: [...] }
+let officialEventNewsLoading = false;
+
+async function fetchOfficialEventNews(force = false) {
+  if (officialEventNewsLoading) return officialEventNewsCache;
+  officialEventNewsLoading = true;
+  try {
+    const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
+    const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
+    if (resp.ok) {
+      officialEventNewsCache = await resp.json();
+    }
+  } catch (e) {
+    // Offline or non-server mode: silently skip
+  } finally {
+    officialEventNewsLoading = false;
+    renderOfficialEventsPanel();
+    renderAllEventStatusBanners();
+  }
+  return officialEventNewsCache;
+}
+
+const SPECIALTY_ICON_MAP = {
+  Berries: 'assets/icons/Berry Icon.webp',
+  Ingredients: 'assets/icons/Ingredient Icon.webp',
+  Skills: 'assets/icons/Skill Icon.webp',
+  All: 'assets/icons/All Speciality Icon.webp'
+};
+
+const SKILL_EFFECT_ICON_MAP = {
+  all: 'assets/icons/Skill Icon.webp',
+  ingredients: 'assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png',
+  energy: 'assets/icons/120px-Sleep_Skill_Energizing_Cheer_S.png',
+  berries: 'assets/icons/120px-Sleep_Skill_Berry_Burst.png',
+  strength: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png',
+  pot_expansion: 'assets/icons/120px-Sleep_Skill_Cooking_Power-Up_S.png',
+  tasty_chance: 'assets/icons/120px-Sleep_Skill_Tasty_Chance_S.png',
+  extra_helps: 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png',
+  dream_shards: 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png'
+};
+
+const INGREDIENT_CHIP_SLUG_MAP = {
+  'snackable nuts': 'snackablenuts',
+  'glossy avocado': 'glossyavocado',
+  'plump pumpkin': 'plumppumpkin',
+  'rousing coffee': 'rousingcoffee',
+  'greengrass corn': 'greengrasscorn',
+  'slowpoke tail': 'slowpoketail',
+  'large leek': 'largeleek',
+  'tasty mushroom': 'tastymushroom',
+  'soothing cacao': 'soothingcacao',
+  'fiery herb': 'fieryherb',
+  'soft potato': 'softpotato',
+  'pure oil': 'pureoil',
+  'fancy egg': 'fancyegg',
+  'snoozy tomato': 'snoozytomato',
+  'warming ginger': 'warmingginger',
+  'bean sausage': 'beansausage',
+  'honey': 'honey',
+  'greengrass soybeans': 'greengrasssoybeans',
+  'moomoo milk': 'moomoomilk',
+  'fancy apple': 'fancyapple'
+};
+
+function getEventChipIconsHtml(text) {
+  const raw = String(text || '');
+  const low = raw.toLowerCase();
+  const icons = [];
+  const pushImg = (src, alt = '', cls = '') => {
+    if (!src || icons.some(x => x.src === src)) return;
+    icons.push({ src, alt, cls });
+  };
+
+  // 1. Target prefix icons (Type or Specialty)
+  const colonIdx = raw.indexOf(':');
+  if (colonIdx > 0) {
+    const pfx = raw.slice(0, colonIdx);
+    const pfxLow = pfx.toLowerCase();
+    for (const item of TYPE_BERRY_LIST) {
+      if (pfxLow.includes(item.type.toLowerCase())) {
+        pushImg(`assets/icons/120px-${item.type}_icon_Sleep.png`, item.type);
+        break;
+      }
+    }
+    if (pfxLow.includes('skill')) pushImg(SPECIALTY_ICON_MAP.Skills, 'Skills', 'spec-skill');
+    else if (pfxLow.includes('ingredient')) pushImg(SPECIALTY_ICON_MAP.Ingredients, 'Ingredients', 'spec-ing');
+    else if (pfxLow.includes('berr')) pushImg(SPECIALTY_ICON_MAP.Berries, 'Berries', 'spec-berry');
+  }
+
+  // 2. Named ingredient chip (e.g. Snackable Nuts)
+  for (const [ingName, slug] of Object.entries(INGREDIENT_CHIP_SLUG_MAP)) {
+    if (low.includes(ingName)) {
+      pushImg(`assets/ingredients/${slug}.png`, ingName);
+      break;
+    }
+  }
+
+  // 3. Favorite Berry chip (e.g. Bluk Fav / Mago Fav)
+  if (low.includes('fav') || low.includes('berry')) {
+    for (const item of TYPE_BERRY_LIST) {
+      if (low.includes(item.berry.toLowerCase())) {
+        pushImg(`assets/berries/${item.berry.toLowerCase()}.png`, item.berry);
+        break;
+      }
+    }
+  }
+
+  // 4. Effect / Stat icons
+  if (low.includes('shard')) {
+    pushImg(SKILL_EFFECT_ICON_MAP.dream_shards, 'Dream Shards');
+  } else if (low.includes('skill lv') || low.includes('skill level')) {
+    pushImg('assets/main_skill_seed.png', 'Skill Level');
+  } else if (low.includes('skill trigger') || low.includes('skill rate')) {
+    pushImg(SPECIALTY_ICON_MAP.Skills, 'Skill Trigger', 'spec-skill');
+  } else if (low.includes('pot')) {
+    pushImg(SKILL_EFFECT_ICON_MAP.pot_expansion, 'Pot');
+  } else if (low.includes('dish') || low.includes('meal str') || low.includes('all dishes')) {
+    pushImg('assets/icons/Sleep_Pot_Icon_S.png', 'Dish');
+  } else if (low.includes('meal en') || low.includes('energy')) {
+    pushImg('assets/icons/Sleep_Energy_Icon_S.png', 'Energy');
+  } else if (low.includes('carry')) {
+    pushImg('assets/icons/Sleep_Help_Icon_S.png', 'Carry');
+  } else if (low.includes('ing')) {
+    pushImg('assets/icons/Sleep_Ingredient_Icon_S.png', 'Ingredient');
+  } else if (low.includes('tasty') || low.includes('crit')) {
+    pushImg('assets/icons/Sleep_Tasty_Icon_S.png', 'Tasty');
+  } else if (low.includes('berry') && icons.length === 0) {
+    pushImg('assets/icons/Sleep_Berry_Icon_S.png', 'Berry');
+  }
+
+  return icons.slice(0, 2).map(ic =>
+    `<img src="${ic.src}" class="ev-chip-icon ${ic.cls || ''}" alt="${ic.alt}" loading="lazy" onerror="this.style.display='none'" />`
+  ).join('');
+}
+
+function getCompactChipLabel(text) {
+  const raw = String(text || '').trim();
+  // Strip target prefix (e.g. "Skills/All: ", "Ghost: ", "Ingredients/All: ") since the icon already shows it
+  const body = raw.includes(':') ? raw.slice(raw.indexOf(':') + 1).trim() : raw;
+  const low = body.toLowerCase();
+
+  // Named ingredient chip (e.g. "Snackable Nuts") -> icon alone is enough!
+  for (const ingName of Object.keys(INGREDIENT_CHIP_SLUG_MAP)) {
+    if (low === ingName) return '';
+  }
+  if (low === 'all dishes') return 'All';
+  if (low.endsWith(' fav')) return 'Fav';
+
+  // Extract compact numeric multiplier or flat bonus ("1.5x", "+3", "+10", "+30")
+  const m = body.match(/([+-]?\d+(?:\.\d+)?x|[+-]\d+)/i);
+  if (m) return m[1];
+  return body;
+}
+
+function renderEventChipHtml(text, chipCls = 'official-ev-chip', compact = false) {
+  const iconsHtml = getEventChipIconsHtml(text);
+  const label = compact ? getCompactChipLabel(text) : text;
+  const labelHtml = label ? `<span>${label}</span>` : '';
+  return `<span class="${chipCls}${compact ? ' compact' : ''}" title="${String(text || '').replace(/"/g, '&quot;')}">${iconsHtml}${labelHtml}</span>`;
+}
+
+function getActiveOfficialEvent(cfg) {
+  if (!cfg || !cfg.presetId || !officialEventNewsCache?.events) return null;
+  return officialEventNewsCache.events.find(e => e.id === cfg.presetId) || null;
+}
+
+function renderCompactSummaryChipsHtml(cfg) {
+  const officialEv = getActiveOfficialEvent(cfg);
+  if (officialEv && Array.isArray(officialEv.summaryChips) && officialEv.summaryChips.length > 0) {
+    return officialEv.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('');
+  }
+  const rawBadges = getEventSummaryBadges(cfg);
+  if (!rawBadges || rawBadges.length === 0) return '';
+  const expanded = [];
+  rawBadges.forEach(b => {
+    const txt = String(b.text || '').trim();
+    const colonIdx = txt.indexOf(':');
+    if (colonIdx > 0 && txt.includes(',')) {
+      const pfx = txt.slice(0, colonIdx).trim();
+      const parts = txt.slice(colonIdx + 1).split(',').map(s => s.trim()).filter(Boolean);
+      parts.forEach(p => expanded.push(`${pfx}: ${p}`));
+    } else if (txt) {
+      expanded.push(txt);
+    }
+  });
+  return expanded.map(t => renderEventChipHtml(t, 'official-ev-chip', true)).join('');
+}
+
+const CANONICAL_EVENT_INGREDIENTS = [
+  'Snackable Nuts', 'Glossy Avocado', 'Plump Pumpkin', 'Rousing Coffee',
+  'Greengrass Corn', 'Slowpoke Tail', 'Large Leek', 'Tasty Mushroom',
+  'Soothing Cacao', 'Fiery Herb', 'Soft Potato', 'Pure Oil',
+  'Fancy Egg', 'Snoozy Tomato', 'Warming Ginger', 'Bean Sausage',
+  'Honey', 'Greengrass Soybeans', 'Moomoo Milk', 'Fancy Apple'
+];
+
+function getIngIconPath(ingName) {
+  if (!ingName) return '';
+  const slug = INGREDIENT_CHIP_SLUG_MAP[String(ingName).toLowerCase().trim()]
+    || String(ingName).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return `assets/ingredients/${slug}.png`;
+}
+
+function renderOfficialEventsPanel() {
+  const matrixBody = document.getElementById('global-event-matrix-body');
+  if (!matrixBody || !matrixBody.parentElement) return;
+
+  let panel = document.getElementById('modal-official-events-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'modal-official-events-panel';
+    panel.className = 'official-events-sync-panel';
+    matrixBody.parentElement.insertBefore(panel, matrixBody);
+  }
+
+  const cfg = getGlobalEventConfig();
+  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 6);
+  const syncedLabel = officialEventNewsCache?.fetchedAtIso
+    ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
+    : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync');
+
+  panel.innerHTML = `
+    <div class="official-events-head">
+      <div class="official-events-title-wrap">
+        <span class="official-events-title">Official Events (<a class="official-events-site-link" href="https://www.pokemonsleep.net/en/news/" target="_blank" rel="noopener noreferrer">pokemonsleep.net</a>)</span>
+        <span class="official-events-meta">${syncedLabel}</span>
+      </div>
+      <button type="button" id="official-events-sync-btn" class="secondary-btn" style="padding:3px 9px; font-size:0.72rem; font-weight:700;" ${officialEventNewsLoading ? 'disabled' : ''}>
+        ${officialEventNewsLoading ? 'Syncing...' : 'Sync News Now'}
+      </button>
+    </div>
+    <div class="official-events-grid">
+      ${events.length > 0 ? events.map(ev => {
+        const isActive = cfg.presetId === ev.id;
+        const badgeCls = ev.status === 'live' ? 'live' : (ev.status === 'upcoming' ? 'upcoming' : 'ended');
+        const badgeTxt = ev.status === 'live' ? 'LIVE' : (ev.status === 'upcoming' ? 'UPCOMING' : 'RECENT');
+        const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
+          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('')
+          : `<span class="official-ev-chip muted compact" title="Research / Spawn Event">Research</span>`;
+        const bannerHtml = ev.imageUrl
+          ? `<div class="official-ev-banner"><img src="${ev.imageUrl}" alt="${ev.title}" loading="lazy" onerror="this.parentElement.style.display='none'" /><span class="official-ev-badge overlay ${badgeCls}">${badgeTxt}</span></div>`
+          : '';
+        const newsLinkHtml = ev.url
+          ? `<a class="official-ev-news-link" href="${ev.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Read official announcement on pokemonsleep.net">News</a>`
+          : '';
+        return `
+          <button type="button" class="official-event-btn ${isActive ? 'active' : ''}" data-official-ev-id="${ev.id}" title="${ev.title} (${ev.periodLabel})">
+            ${bannerHtml}
+            <div class="official-ev-body">
+              <div class="official-ev-top">
+                ${!ev.imageUrl ? `<span class="official-ev-badge ${badgeCls}">${badgeTxt}</span>` : ''}
+                <span class="official-ev-dates">${ev.periodLabel || ''}</span>
+                <span class="official-ev-top-right">${newsLinkHtml}<span class="official-ev-state">${isActive ? 'Enabled' : 'Enable'}</span></span>
+              </div>
+              <div class="official-ev-name">${ev.title}</div>
+              <div class="official-ev-chips">${chipsHtml}</div>
+            </div>
+          </button>
+        `;
+      }).join('') : `<div style="font-size:0.76rem; color:#64748b;">${officialEventNewsLoading ? 'Loading official event announcements...' : 'No recent official events cached yet. Click Sync News Now.'}</div>`}
+    </div>
+  `;
+
+  const syncBtn = panel.querySelector('#official-events-sync-btn');
+  if (syncBtn) {
+    syncBtn.addEventListener('click', () => fetchOfficialEventNews(true));
+  }
+  panel.querySelectorAll('.official-event-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const evId = btn.dataset.officialEvId;
+      const cur = getGlobalEventConfig();
+      if (cur.presetId === evId) {
+        // Toggle off -> Standard Week
+        commitEventConfigUpdate(createDefaultEventConfig(), { presetId: 'standard' }, true);
+        return;
+      }
+      const found = (officialEventNewsCache?.events || []).find(e => e.id === evId);
+      if (!found || !found.config) return;
+      const nextCfg = normalizeEventConfig(found.config);
+      commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
+    });
+  });
+}
 
 function scheduleGlobalEventNotify(meta = {}) {
   pendingEventNotifyMeta = { ...(pendingEventNotifyMeta || {}), ...meta };
@@ -104,6 +387,8 @@ if (typeof window !== 'undefined') {
  */
 export function initGlobalEventPlannerUI() {
   loadGlobalEventState();
+  // Background daily check (server caches for 24h; never overwrites user's active event config)
+  fetchOfficialEventNews(false);
 
   // Expose global window helpers for inline onclick handlers
   window.openEventPlannerModal = openEventPlannerModal;
@@ -245,7 +530,11 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   bannerEl.style.display = 'flex';
   const isEnabled = isTabEventEnabled(tabKey);
   const presetName = getEventPresetDisplayName(cfg);
-  const chips = getEventSummaryBadges(cfg);
+  const chipsHtml = renderCompactSummaryChipsHtml(cfg);
+  const officialEv = getActiveOfficialEvent(cfg);
+  const thumbHtml = (officialEv && officialEv.imageUrl)
+    ? `<img src="${officialEv.imageUrl}" class="ev-banner-thumb" alt="" onerror="this.style.display='none'" />`
+    : renderIcon('sparkles', { size: 14, className: 'icon-purple mr-1.5' });
   const tabLabel = TAB_LABELS[tabKey] || tabKey;
 
   if (isEnabled) {
@@ -253,14 +542,12 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
     bannerEl.innerHTML = `
       <div class="ev-banner-left">
         <div class="ev-banner-badge" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="Event simulation active. Click to configure.">
-          ${renderIcon('sparkles', { size: 14, className: 'icon-purple mr-1.5' })}
+          ${thumbHtml}
           <span class="ev-badge-label">EVENT:</span>
           <span class="ev-badge-name">${presetName}</span>
         </div>
         <div class="ev-banner-chips-wrap">
-          ${chips.length > 0
-            ? chips.map(c => `<span class="ev-chip ${c.cls || ''}">${c.text}</span>`).join('')
-            : '<span class="ev-chip ev-chip-muted">Default event rules active</span>'}
+          ${chipsHtml || '<span class="official-ev-chip muted compact">Active</span>'}
         </div>
       </div>
       <div class="ev-banner-actions">
@@ -354,13 +641,14 @@ function renderModalBody() {
   // 2. Preset summary chip preview in modal header
   const summaryStrip = document.getElementById('modal-event-summary-strip');
   if (summaryStrip) {
-    const chips = getEventSummaryBadges(cfg);
-    if (chips.length > 0) {
-      summaryStrip.innerHTML = chips.map(c => `<span class="ev-chip ${c.cls || ''}">${c.text}</span>`).join('');
+    const chipsHtml = renderCompactSummaryChipsHtml(cfg);
+    if (chipsHtml) {
+      summaryStrip.innerHTML = chipsHtml;
     } else {
       summaryStrip.innerHTML = `<span class="ev-chip-muted">Standard baseline (no event modifiers active)</span>`;
     }
   }
+  renderOfficialEventsPanel();
 
   // 3. Reset Button
   const resetBtn = document.getElementById('modal-event-reset-btn');
@@ -472,18 +760,27 @@ function renderRaenonXEventMatrix(cfg) {
 
   const rule = getPreviewRule(cfg);
   const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, potFlatBonus: 0, basePotSize: 87, bonusMealEnergy: false };
+  const res = cfg.research || { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
   const ov = cfg.berryOverride || { enabled: false, useExpertSlots: false, pinnedBerries: [], expertMainBerry: '', expertSubBerries: [] };
 
   const bStrMult = Number(rule.berryStrengthMult) || 1.0;
   const cDishMult = Number(cook.dishStrengthMult) || 1.0;
+  const featIng = String(cook.featuredIngredient || '');
+  const featDishMult = Number(cook.featuredIngDishMult) || 1.0;
+  const extraTastyBonus = Number(cook.extraTastyChanceBonus) || 0;
   const sEffMult = Number(rule.skillEffectMult) || 1.0;
   const extraBerry = Number(rule.extraBerryDrop) || 0;
   const extraIng = Number(rule.extraIngDrop) || 0;
+  const extraSpecIng = String(rule.extraSpecificIng || '');
+  const extraSpecQty = Number(rule.extraSpecificIngQty) || 0;
   const potMult = Number(cook.potSizeMult) || 1.0;
   const potFlat = Number(cook.potFlatBonus) || 0;
   const basePotSize = Math.max(21, Math.min(87, Number(cook.basePotSize) || 87));
   const mealEn = !!cook.bonusMealEnergy;
+  const forcedCat = String(cook.forcedDishCategory || '');
   const carryBonus = Number(rule.carryLimitBonus) || 0;
+  const carryMult = Number(rule.carryLimitMult) || 1.0;
+  const speedMult = Number(rule.helpingSpeedMult) || 1.0;
   const sRateMult = Number(rule.skillTriggerMult) || 1.0;
   const sLvlBoost = Number(rule.skillLevelBoost) || 0;
   const sTarget = rule.skillEffectTarget || 'all';
@@ -521,11 +818,19 @@ function renderRaenonXEventMatrix(cfg) {
     `;
   } else if (rule.targetMode === 'specialty') {
     const selSpecs = Array.isArray(rule.specialties) ? rule.specialties : [];
-    const specs = ['Berries', 'Ingredients', 'Skills', 'All'];
+    const specs = [
+      { name: 'Berries', cls: 'spec-berry' },
+      { name: 'Ingredients', cls: 'spec-ing' },
+      { name: 'Skills', cls: 'spec-skill' },
+      { name: 'All', cls: 'spec-all' }
+    ];
     targetSubRowHtml = `
       <div class="rx-sub-picker-row">
         ${specs.map(sp => `
-          <button type="button" class="rx-pill-btn ${selSpecs.includes(sp) ? 'active' : ''}" data-action="toggle-rule-spec" data-val="${sp}">${sp}</button>
+          <button type="button" class="rx-pill-btn ${selSpecs.includes(sp.name) ? 'active' : ''}" data-action="toggle-rule-spec" data-val="${sp.name}">
+            <img src="${SPECIALTY_ICON_MAP[sp.name]}" class="rx-pill-icon ${sp.cls}" alt="" />
+            <span>${sp.name}</span>
+          </button>
         `).join('')}
       </div>
     `;
@@ -534,7 +839,10 @@ function renderRaenonXEventMatrix(cfg) {
     targetSubRowHtml = `
       <div class="rx-sub-picker-row">
         ${SKILL_EFFECT_OPTIONS.map(opt => `
-          <button type="button" class="rx-pill-btn ${selEffs.includes(opt.id) ? 'active' : ''}" data-action="toggle-rule-eff" data-val="${opt.id}">${opt.label}</button>
+          <button type="button" class="rx-pill-btn ${selEffs.includes(opt.id) ? 'active' : ''}" data-action="toggle-rule-eff" data-val="${opt.id}">
+            ${SKILL_EFFECT_ICON_MAP[opt.id] ? `<img src="${SKILL_EFFECT_ICON_MAP[opt.id]}" class="rx-pill-icon" alt="" />` : ''}
+            <span>${opt.label}</span>
+          </button>
         `).join('')}
       </div>
     `;
@@ -595,10 +903,10 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
       <div class="rx-row-controls">
         <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'all' ? 'active-base' : ''}" data-action="target-mode" data-val="all">All Pokémon</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-action="target-mode" data-val="berry_type">By Berry</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-action="target-mode" data-val="specialty">By Specialty</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-action="target-mode" data-val="skill_effect">By Skill Effect</button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'all' ? 'active-base' : ''}" data-action="target-mode" data-val="all"><img src="${SPECIALTY_ICON_MAP.All}" class="rx-pill-icon spec-all" alt="" /><span>All Pokémon</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-action="target-mode" data-val="berry_type"><img src="${SPECIALTY_ICON_MAP.Berries}" class="rx-pill-icon spec-berry" alt="" /><span>By Berry</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-action="target-mode" data-val="specialty"><img src="${SPECIALTY_ICON_MAP.Ingredients}" class="rx-pill-icon spec-ing" alt="" /><span>By Specialty</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-action="target-mode" data-val="skill_effect"><img src="${SPECIALTY_ICON_MAP.Skills}" class="rx-pill-icon spec-skill" alt="" /><span>By Skill Effect</span></button>
           ${ruleTabsHtml}
         </div>
         ${targetSubRowHtml}
@@ -621,18 +929,49 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
     </div>
 
-    <!-- 2. Cooking Dish Multiplier -->
-    <div class="rx-event-row">
+    <!-- 2. Cooking Dish Multiplier, Featured Ingredient Dish & Extra Tasty Chance -->
+    <div class="rx-event-row pot-row">
       <div class="rx-row-label">
         <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Cooking</span>
       </div>
-      <div class="rx-row-controls">
-        <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1">Base (1.00x)</button>
-          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.25">1.25x</button>
-          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.5">1.50x</button>
-          <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="2">2.00x</button>
+      <div class="rx-row-controls rx-dual-subrows">
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">All Dishes</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1">Base (1.00x)</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.25">1.25x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="1.5">1.50x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(cDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="dishStrengthMult" data-val="2">2.00x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Featured Ing</span>
+          <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
+            <div class="rx-pills-strip">
+              <button type="button" class="rx-pill-btn ${!featIng ? 'active-base' : ''}" data-action="toggle-featured-ing" data-val="">None</button>
+              <button type="button" class="rx-pill-btn ${!featIng || Math.abs(featDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1">1.00x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.25">1.25x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.5">1.50x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="2">2.00x</button>
+            </div>
+            <div class="rx-sub-picker-grid">
+              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `
+                <button type="button" class="rx-berry-icon-pill ${featIng === ing ? 'active' : ''}" data-action="toggle-featured-ing" data-val="${ing}" title="${ing} (${featIng === ing ? 'Selected' : 'Click to set as Featured Dish Ingredient'})">
+                  <img src="${getIngIconPath(ing)}" alt="${ing}" draggable="false" />
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Extra Tasty +</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs(extraTastyBonus) < 0.001 ? 'active-base' : ''}" data-action="cook-num" data-field="extraTastyChanceBonus" data-val="0">Base (+0%)</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(extraTastyBonus - 0.05) < 0.005 ? 'active' : ''}" data-action="cook-num" data-field="extraTastyChanceBonus" data-val="0.05">+5%</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(extraTastyBonus - 0.10) < 0.005 ? 'active' : ''}" data-action="cook-num" data-field="extraTastyChanceBonus" data-val="0.10">+10%</button>
+            <button type="button" class="rx-pill-btn ${Math.abs(extraTastyBonus - 0.20) < 0.005 ? 'active' : ''}" data-action="cook-num" data-field="extraTastyChanceBonus" data-val="0.20">+20%</button>
+          </div>
         </div>
       </div>
     </div>
@@ -647,6 +986,7 @@ function renderRaenonXEventMatrix(cfg) {
         <div class="rx-pills-strip">
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1">Base (1.00x)</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.4) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.4">1.40x</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.5">1.50x</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 2.0) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="2">2.00x</button>
         </div>
@@ -683,17 +1023,38 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
     </div>
 
-    <!-- 6. Ingredient Count + -->
-    <div class="rx-event-row">
+    <!-- 6. Ingredient Count + (Slot Bonus & Extra Specific Ingredient) -->
+    <div class="rx-event-row pot-row">
       <div class="rx-row-label">
         <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
         <span>Ingredient Count +</span>
       </div>
-      <div class="rx-row-controls">
-        <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${extraIng === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="0">Base (+0)</button>
-          <button type="button" class="rx-pill-btn ${extraIng === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="1">Default (+1)</button>
-          <button type="button" class="rx-pill-btn ${extraIng === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="2">Custom (+2)</button>
+      <div class="rx-row-controls rx-dual-subrows">
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Slot Bonus</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${extraIng === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="0">Base (+0)</button>
+            <button type="button" class="rx-pill-btn ${extraIng === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="1">Default (+1)</button>
+            <button type="button" class="rx-pill-btn ${extraIng === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraIngDrop" data-val="2">Custom (+2)</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Specific Ing</span>
+          <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
+            <div class="rx-pills-strip">
+              <button type="button" class="rx-pill-btn ${!extraSpecIng ? 'active-base' : ''}" data-action="toggle-extra-spec-ing" data-val="">None</button>
+              <button type="button" class="rx-pill-btn ${!extraSpecIng || extraSpecQty === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="0">Base (+0)</button>
+              <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="1">+1</button>
+              <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="2">+2</button>
+            </div>
+            <div class="rx-sub-picker-grid">
+              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `
+                <button type="button" class="rx-berry-icon-pill ${extraSpecIng === ing ? 'active' : ''}" data-action="toggle-extra-spec-ing" data-val="${ing}" title="${ing} (${extraSpecIng === ing ? 'Selected' : 'Click to drop +' + (extraSpecQty || 1) + ' per regular ing help'})">
+                  <img src="${getIngIconPath(ing)}" alt="${ing}" draggable="false" />
+                </button>
+              `).join('')}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -758,6 +1119,40 @@ function renderRaenonXEventMatrix(cfg) {
           <button type="button" class="rx-pill-btn ${carryBonus === 10 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="10">+10</button>
           <button type="button" class="rx-pill-btn ${carryBonus === 15 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="15">+15</button>
           <button type="button" class="rx-pill-btn ${carryBonus === 20 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="20">+20</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(carryMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitMult" data-val="${Math.abs(carryMult - 1.5) < 0.01 ? '1' : '1.5'}" title="Toggle 1.5x Carry Limit Multiplier (e.g. Buncha Berries Week)">1.5x Mult</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9b. Helping Speed Multiplier -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="" />
+        <span>Helping Speed</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.1) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.1">1.10x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.2) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.2">1.20x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.25">1.25x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9c. Forced Dish Category Lock -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" />
+        <span>Event Dish Type</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${forcedCat === '' ? 'active-base' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="">Auto</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'ALL' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="ALL">All Dishes</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Curry' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Curry">Curries</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Salad' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Salad">Salads</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Dessert' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Dessert">Desserts</button>
         </div>
       </div>
     </div>
@@ -803,11 +1198,69 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
       <div class="rx-row-controls">
         <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${sTarget === 'all' ? 'active-base' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="all">All Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'ingredients' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="ingredients">Ing Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'energy' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="energy">Energy Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'berries' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="berries">Berry Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'strength' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="strength">Strength Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'all' ? 'active-base' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="all"><img src="${SKILL_EFFECT_ICON_MAP.all}" class="rx-pill-icon spec-skill" alt="" /><span>All Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'ingredients' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="ingredients"><img src="${SKILL_EFFECT_ICON_MAP.ingredients}" class="rx-pill-icon" alt="" /><span>Ing Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'energy' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="energy"><img src="${SKILL_EFFECT_ICON_MAP.energy}" class="rx-pill-icon" alt="" /><span>Energy Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'berries' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="berries"><img src="${SKILL_EFFECT_ICON_MAP.berries}" class="rx-pill-icon" alt="" /><span>Berry Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'strength' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="strength"><img src="${SKILL_EFFECT_ICON_MAP.strength}" class="rx-pill-icon" alt="" /><span>Strength</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'pot_expansion' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="pot_expansion"><img src="${SKILL_EFFECT_ICON_MAP.pot_expansion}" class="rx-pill-icon" alt="" /><span>Pot</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'tasty_chance' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="tasty_chance"><img src="${SKILL_EFFECT_ICON_MAP.tasty_chance}" class="rx-pill-icon" alt="" /><span>Tasty</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'extra_helps' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="extra_helps"><img src="${SKILL_EFFECT_ICON_MAP.extra_helps}" class="rx-pill-icon" alt="" /><span>Extra Helps</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'dream_shards' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="dream_shards"><img src="${SKILL_EFFECT_ICON_MAP.dream_shards}" class="rx-pill-icon" alt="" /><span>Dream Shards</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13. Sleep Research & Candy Boost (Informational Only) -->
+    <div class="rx-event-row pot-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-dock-icon" alt="" />
+        <span>Research (Info)</span>
+      </div>
+      <div class="rx-row-controls rx-dual-subrows">
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Candy Boost</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${(res.candyBoostMode || 'none') === 'none' ? 'active-base' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="none">Off</button>
+            <button type="button" class="rx-pill-btn ${res.candyBoostMode === 'mini' ? 'active' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="mini" title="Mini Candy Boost: 2x EXP for 4x Shards (up to 50/day)">Mini (50/d)</button>
+            <button type="button" class="rx-pill-btn ${res.candyBoostMode === 'full' ? 'active' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="full" title="Candy Boost: 2x EXP for 5x Shards (up to 500/day)">Full (500/d)</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Res. Candy</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="candyMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Res. Shards</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Sleep EXP</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Drowsy Pwr</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 4.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="4">4.0x</button>
+          </div>
         </div>
       </div>
     </div>
@@ -872,6 +1325,46 @@ function bindMatrixDelegationOnce(container) {
       cfg.cooking[field] = Number(btn.dataset.val);
       cfg.presetId = 'custom';
       commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'cook-str') {
+      const field = btn.dataset.field;
+      cfg.cooking[field] = btn.dataset.val;
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'research-num') {
+      if (!cfg.research) cfg.research = { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
+      const field = btn.dataset.field;
+      cfg.research[field] = Number(btn.dataset.val);
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'research-str') {
+      if (!cfg.research) cfg.research = { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
+      const field = btn.dataset.field;
+      cfg.research[field] = btn.dataset.val;
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'toggle-featured-ing') {
+      const val = String(btn.dataset.val || '').trim();
+      const nextVal = (cfg.cooking.featuredIngredient === val) ? '' : val;
+      cfg.cooking.featuredIngredient = nextVal;
+      if (nextVal && (Number(cfg.cooking.featuredIngDishMult) || 1.0) <= 1.0) {
+        cfg.cooking.featuredIngDishMult = 1.5;
+      } else if (!nextVal) {
+        cfg.cooking.featuredIngDishMult = 1.0;
+      }
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'featuredIngredient' }, true);
+    } else if (action === 'toggle-extra-spec-ing') {
+      const r = ensureEditableRule(cfg);
+      const val = String(btn.dataset.val || '').trim();
+      const nextVal = (r.extraSpecificIng === val) ? '' : val;
+      r.extraSpecificIng = nextVal;
+      if (nextVal && (Number(r.extraSpecificIngQty) || 0) <= 0) {
+        r.extraSpecificIngQty = 1;
+      } else if (!nextVal) {
+        r.extraSpecificIngQty = 0;
+      }
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'extraSpecificIng' }, true);
     } else if (action === 'meal-energy') {
       cfg.cooking.bonusMealEnergy = btn.dataset.val === '1';
       cfg.presetId = 'custom';

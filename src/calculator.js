@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=133';
-import { renderIcon } from './icons.js?v=133';
-import { getBerryStrength } from './berryData.js?v=133';
+} from './pokemonData.js?v=145';
+import { renderIcon } from './icons.js?v=145';
+import { getBerryStrength } from './berryData.js?v=145';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=133';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=133';
+} from './eventPlanner.js?v=145';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=145';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -253,7 +253,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
-  const monEvent = evaluateMonEventModifiers(stats, eventConfig, speciesName);
+  const monEvent = evaluateMonEventModifiers(stats, eventConfig, speciesName, customSkill);
   const cookingMetrics = computeCookingEventMetrics(eventConfig, eventConfig?._period || 'daily');
 
   const berryName = stats.berry ?? "Grepa";
@@ -312,8 +312,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
 
   const ribbon = getGoodNightRibbonBonus(sleepHours, speciesName);
   const baseFrequency = calcFrequency(stats.base_freq_s, level, natureName, subskills, externalHBStacks, isGoodCamp);
-  // Apply Good-Night Ribbon multiplicative frequency reduction (NFE only, outside 35% subskill cap) + Expert speed modifier
-  const frequency = Math.floor(baseFrequency * ribbon.freqMultiplier * (1 - expertSpeedBonus));
+  // Apply Good-Night Ribbon multiplicative frequency reduction (NFE only, outside 35% subskill cap) + Expert speed modifier + Event speed mult
+  const frequency = Math.floor((baseFrequency * ribbon.freqMultiplier * (1 - expertSpeedBonus)) / Math.max(0.25, monEvent.helpingSpeedMult || 1.0));
   const ingRate = calcIngRate(stats.base_ing_rate, natureName, subskills, level);
   
   // Calculate skill rate
@@ -614,6 +614,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  // Fixed 4,000 (11.2%) and 20,000 (2.8%) Dream Shard rolls at all levels = 1,008 expected Shards/proc
                  shardsPerProc = 1008;
                }
+               const shardEffMult = getComponentEffectMultiplier(monEvent.skillEffectMults, 'dream_shards');
+               shardsPerProc *= shardEffMult;
                const dailyShards = expectedSkills * shardsPerProc;
                compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
                if (dailyShards > 0) {
@@ -734,8 +736,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
                 compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
-              } else if (cleanSkillName.includes("Helpful") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
-                const expectedHelps = cleanSkillName.includes("Helpful") ? compDailyYield * 0.20 : compDailyYield;
+              } else if (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
+                const expectedHelps = (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help")) ? compDailyYield * 0.20 : compDailyYield;
                 
                 let totalBerryPerHelp = stats.berry_count || (stats.specialty === "Berries" || stats.specialty === "All" ? 2 : 1);
                 if (subskills.some(sk => sk.name === "Berry Finding S" && isSubskillUnlocked(sk, level))) totalBerryPerHelp += 1;
@@ -778,6 +780,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
            }
+         } else if (compSkillType === "skill_activation_rolls") {
+           const rollsVal = Math.max(1, Math.round(compSkillValue || 1));
+           compFormatted = `<span class="inline-flex items-center gap-1" title="Grants ${rollsVal} teammate skill activation roll(s) per proc in 5-member teams"><img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="vd-skill-prod-icon" alt="Bonus" />${rollsVal}x Ally Skill Roll${rollsVal > 1 ? 's' : ''}</span>`;
          }
 
          // Skip zero-value components to avoid blank "0 berries" lines
@@ -833,17 +838,30 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       ingYields[ing.name] = (ingYields[ing.name] || 0) + slotAmt;
       slotYields.push({ name: ing.name, amount: slotAmt });
     });
+
+    // v142: Event bonus specific ingredient drop per regular ingredient help (e.g. Bountiful Banquet +1 Snackable Nuts)
+    if (monEvent.extraSpecificIngs) {
+      Object.entries(monEvent.extraSpecificIngs).forEach(([specIngName, specQty]) => {
+        if (specIngName && specQty > 0) {
+          const specAmt = helpsWithIng * specQty;
+          ingYields[specIngName] = (ingYields[specIngName] || 0) + specAmt;
+        }
+      });
+    }
     
+    const featIng = cookingMetrics.featuredIngredient || '';
+    const featMult = (featIng && cookingMetrics.featuredIngDishMult > 1.0) ? cookingMetrics.featuredIngDishMult : 1.0;
     Object.entries(ingYields).forEach(([name, amt]) => {
+      const ingMult = (featIng && name === featIng) ? featMult : 1.0;
       const mealData = activeMealIngredients[name];
       if (mealData) {
         const base = INGREDIENT_BASE_STRENGTH[name] ?? 90;
         const scaledTarget = (mealData.target || 0) * cookingMetrics.effectiveTargetPotMult;
         const boostedQty = Math.min(amt, scaledTarget);
         const excessQty = Math.max(0, amt - scaledTarget);
-        dailyIngredientStrength += ((boostedQty * base * mealData.multiplier) + (excessQty * base)) * cookingMetrics.dishEvalMult * areaBonusMult;
+        dailyIngredientStrength += ((boostedQty * base * mealData.multiplier) + (excessQty * base)) * cookingMetrics.dishEvalMult * ingMult * areaBonusMult;
       } else {
-        dailyIngredientStrength += amt * (INGREDIENT_BASE_STRENGTH[name] ?? 90) * cookingMetrics.dishEvalMult * areaBonusMult;
+        dailyIngredientStrength += amt * (INGREDIENT_BASE_STRENGTH[name] ?? 90) * cookingMetrics.dishEvalMult * ingMult * areaBonusMult;
       }
     });
   }
@@ -859,6 +877,9 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   if (subskills.some(sk => sk.name === "Inventory Up L" && isSubskillUnlocked(sk, level))) inventory += 18;
   if (subskills.some(sk => sk.name === "Inventory Up M" && isSubskillUnlocked(sk, level))) inventory += 12;
   if (subskills.some(sk => sk.name === "Inventory Up S" && isSubskillUnlocked(sk, level))) inventory += 6;
+  if ((monEvent.carryLimitMult || 1.0) !== 1.0) {
+    inventory = Math.round(inventory * monEvent.carryLimitMult);
+  }
   if (isGoodCamp) {
     inventory = Math.floor(inventory * 1.2);
   }
@@ -871,7 +892,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       expIngBonus = stats.specialty === "Ingredients" ? 1.5 : 1.0;
     }
     const evIngBonus = monEvent.extraIngDrop || 0;
-    avgIngPerIngHelp = actualIngredients.reduce((s, ing) => s + ing.count + expIngBonus + evIngBonus, 0) / actualIngredients.length;
+    const evSpecBonus = Object.values(monEvent.extraSpecificIngs || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    avgIngPerIngHelp = (actualIngredients.reduce((s, ing) => s + ing.count + expIngBonus + evIngBonus, 0) / actualIngredients.length) + evSpecBonus;
   }
   const avgItemsPerHelp = ((1 - ingRate) * totalBerryPerHelp) + (ingRate * avgIngPerIngHelp);
   const helpsToFill = avgItemsPerHelp > 0 ? (inventory / avgItemsPerHelp) : 10;
