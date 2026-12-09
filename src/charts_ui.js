@@ -11,11 +11,11 @@ import {
   buildIngredientChartData,
   buildMainSkillChartData,
   BASE_BUILD_PRESETS
-} from './charts.js?v=158';
-import { globalData } from './state.js?v=158';
-import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=158';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=158';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=158';
+} from './charts.js?v=159';
+import { globalData } from './state.js?v=159';
+import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=159';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=159';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=159';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;

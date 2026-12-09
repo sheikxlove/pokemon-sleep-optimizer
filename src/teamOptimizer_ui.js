@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=158';
+} from './teamOptimizer.js?v=159';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=158';
+} from './weeklyOptimizer.js?v=159';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=158';
+} from './intraDayOptimizer.js?v=159';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=158';
+} from './excelParser.js?v=159';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=158';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=158';
-import { renderIcon } from './icons.js?v=158';
-import { escapeHtml, recipeSlugify } from './ui.js?v=158';
+} from './state.js?v=159';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=159';
+import { renderIcon } from './icons.js?v=159';
+import { escapeHtml, recipeSlugify } from './ui.js?v=159';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=158';
-import { simulateTeam } from './teamAnalysis.js?v=158';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=158';
+} from './teamAnalysis_ui.js?v=159';
+import { simulateTeam } from './teamAnalysis.js?v=159';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=159';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=158';
+} from './rosterFilters.js?v=159';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=158';
+} from './eventPlanner.js?v=159';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {

@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=158';
+} from './eventPlanner.js?v=159';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=158';
-import { renderIcon } from './icons.js?v=158';
+} from './state.js?v=159';
+import { renderIcon } from './icons.js?v=159';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -662,19 +662,24 @@ function renderModalBody() {
   const overrides = getTabEventOverrides();
   const savedPresets = loadSavedEventPresets();
 
-  // 1. Preset Pills (Zero Dropdowns)
+  // 1. Clean 3-Mode Switcher: Standard | Current Event | Custom (+ saved presets if any)
   const presetPills = document.getElementById('modal-event-preset-pills');
   if (presetPills) {
-    const builtInPresets = [
-      { id: 'standard', label: 'Standard Week' },
-      { id: 'type_spotlight', label: 'Type Spotlight' },
-      { id: 'cooking_week', label: 'Cooking Week' },
-      { id: 'all_skill_week', label: 'All-Skill Week' },
-      { id: 'custom', label: 'Custom' }
-    ];
-    let html = builtInPresets.map(p => `
-      <button type="button" class="toggle-btn ${cfg.presetId === p.id ? 'active' : ''}" data-ep-preset="${p.id}">${p.label}</button>
-    `).join('');
+    const allOfficial = officialEventNewsCache?.events || [];
+    const currentOfficial = allOfficial.find(ev => ev.status === 'live' && ev.hasGameplayBonus)
+      || allOfficial.find(ev => ev.status === 'live')
+      || allOfficial.find(ev => ev.hasGameplayBonus)
+      || allOfficial[0]
+      || null;
+    const isStandard = !isEventActive(cfg) || cfg.presetId === 'standard';
+    const isOfficialActive = !isStandard && !!getActiveOfficialEvent(cfg);
+    const isCustomActive = !isStandard && !isOfficialActive && !String(cfg.presetId || '').startsWith('saved:');
+
+    let html = `
+      <button type="button" class="toggle-btn ${isStandard ? 'active' : ''}" data-ep-mode="standard" title="No event modifiers active">Standard</button>
+      <button type="button" class="toggle-btn ${isOfficialActive ? 'active' : ''}" data-ep-mode="current" title="${currentOfficial ? `Enable ${String(currentOfficial.title || 'Current Event').replace(/"/g, '&quot;')}` : 'Enable current official event'}">Current Event</button>
+      <button type="button" class="toggle-btn ${isCustomActive ? 'active' : ''}" data-ep-mode="custom" title="Configure custom event modifiers below">Custom</button>
+    `;
     if (savedPresets.length > 0) {
       html += savedPresets.map(p => {
         const val = `saved:${p.id}`;
@@ -682,6 +687,23 @@ function renderModalBody() {
       }).join('');
     }
     presetPills.innerHTML = html;
+    presetPills.querySelectorAll('[data-ep-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.epMode;
+        if (mode === 'standard') {
+          commitEventConfigUpdate(createDefaultEventConfig(), { presetId: 'standard' }, true);
+        } else if (mode === 'current') {
+          if (currentOfficial && currentOfficial.config) {
+            const nextCfg = normalizeEventConfig(currentOfficial.config);
+            commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
+          } else {
+            fetchOfficialEventsNews(true).then(() => renderModalBody());
+          }
+        } else if (mode === 'custom') {
+          handlePresetSelection('custom');
+        }
+      });
+    });
     presetPills.querySelectorAll('[data-ep-preset]').forEach(btn => {
       btn.addEventListener('click', () => handlePresetSelection(btn.dataset.epPreset));
     });

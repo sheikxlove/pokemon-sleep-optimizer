@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=158" />
+  <link rel="stylesheet" href="styles.css?v=159" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=158"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=158"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=158"></script>
+  <script type="module" src="src/icons.js?v=159"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=159"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=159"></script>
 </head>
 
 <body>
@@ -485,19 +485,14 @@
           </div>
         </div>
 
-        <div class="sorting-toolbar"
-          style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:8px; border:1px solid #e2e8f0;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div style="font-size:0.85rem; font-weight:bold; color:#64748b;" id="active-sort-label">Sorted by: Total
-              Strength (High to Low)</div>
-            <button id="filter-roster-btn" onclick="openFilterModal()"
-              style="padding:6px 12px; border-radius:6px; border:1px solid #3b82f6; font-size:0.85rem; background:#eff6ff; color:#1d4ed8; cursor:pointer; font-weight:bold;">Filter
-              Roster</button>
-            <button id="reset-filters-btn" onclick="resetAllFilters()"
-              style="display:none; padding:6px 10px; border-radius:6px; border:1px solid #ef4444; font-size:0.85rem; background:#fef2f2; color:#dc2626; cursor:pointer; font-weight:bold;">Reset
-              Filters</button>
+        <div class="sorting-toolbar dashboard-sort-bar">
+          <div class="dashboard-sort-left">
+            <button id="filter-roster-btn" onclick="openFilterModal()" class="dashboard-filter-btn">Filter Roster</button>
+            <button id="reset-filters-btn" onclick="resetAllFilters()" class="dashboard-reset-btn" style="display:none;">Reset Filters</button>
+            <span id="active-sort-label" class="sr-only-hidden">Sorted by: Total Strength (High to Low)</span>
           </div>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <div class="dashboard-sort-right">
+            <span class="ctrl-row-label">Sort:</span>
             <div id="sort-pills-group" class="toggle-group mini-toggles">
               <button type="button" class="toggle-btn active" data-sort="totalStr" title="Sort by Total Strength">Strength</button>
               <button type="button" class="toggle-btn" data-sort="berries" title="Sort by Berry Strength">Berries</button>
@@ -507,8 +502,7 @@
               <button type="button" class="toggle-btn" data-sort="dex" title="Sort by Dex #">Dex #</button>
               <button type="button" class="toggle-btn" data-sort="species" title="Sort by Name">A&ndash;Z</button>
             </div>
-            <button id="sort-dir-btn"
-              style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.78rem; background:white; cursor:pointer; color:#334155; font-weight:bold;">Desc</button>
+            <button id="sort-dir-btn" class="dashboard-sort-dir-btn" title="Toggle Sort Direction (High to Low / Low to High)">Desc</button>
           </div>
         </div>
 
@@ -2337,7 +2331,6 @@
         <div class="event-ribbon-card rx-event-top-ribbon">
           <div class="event-ribbon-row-1">
             <div class="event-preset-group" style="flex-wrap:wrap;">
-              <span class="event-ribbon-label">Event Preset:</span>
               <div id="modal-event-preset-pills" class="toggle-group mini-toggles" style="flex-wrap:wrap;"></div>
             </div>
             <div id="modal-event-summary-strip" class="event-summary-strip"></div>
@@ -2418,9 +2411,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=158"></script>
-  <script src="candies.js?v=158"></script>
-  <script type="module" src="src/main.js?v=158"></script>
+  <script src="recipes.js?v=159"></script>
+  <script src="candies.js?v=159"></script>
+  <script type="module" src="src/main.js?v=159"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
