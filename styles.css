@@ -23778,3 +23778,482 @@ padding: 1px 5px;
   border-color: #2563eb;
   color: #ffffff;
 }
+
+/* ============================================================================
+   v150: Interactive Production Infographics (Pokédex -> Infographics Sub-View)
+   ============================================================================ */
+.charts-studio-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.charts-controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.charts-ctrl-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.charts-search-input {
+  padding: 5px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #0f172a;
+  background: #ffffff;
+  min-width: 175px;
+}
+.charts-search-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.charts-poster-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1.5px solid #e2d5b8;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+.chart-poster {
+  min-width: 980px;
+  background: linear-gradient(180deg, #fdf8ec 0%, #faf3e0 100%);
+  padding: 16px 22px 20px 16px;
+  color: #3f2e1e;
+}
+
+.chart-poster.skill-poster {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #0f172a;
+}
+
+.chart-poster-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chart-poster-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #78350f;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.12);
+}
+.chart-poster-title-pill.skill-pill {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+
+.chart-poster-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #574431;
+}
+.chart-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chart-leg-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid #f59e0b;
+  background: #fef3c7;
+  display: inline-block;
+}
+
+/* Numeric Horizontal Axis */
+.chart-axis-row {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  margin: 2px 0;
+}
+.chart-axis-spacer {
+  width: 176px;
+  flex-shrink: 0;
+}
+.chart-axis-scale {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  margin-right: 18px;
+}
+.chart-axis-tick {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #7c5c3b;
+  white-space: nowrap;
+}
+.skill-poster .chart-axis-tick {
+  color: #475569;
+}
+
+/* Island Groups (Berry Chart) */
+.chart-groups-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chart-island-group {
+  display: flex;
+  align-items: stretch;
+  border-radius: 10px;
+  overflow: visible;
+  padding: 4px 0;
+}
+.chart-island-label {
+  width: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 2px;
+}
+.chart-island-tracks {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chart-flat-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Single Horizontal Number-Line Track */
+.chart-track-row {
+  display: flex;
+  align-items: flex-end;
+  height: 68px;
+  padding-bottom: 6px;
+}
+.chart-track-row.ing-row {
+  height: 70px;
+  border-bottom: 1px dashed rgba(124, 92, 59, 0.14);
+}
+.chart-track-row.skill-row {
+  height: 68px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.chart-track-meta {
+  width: 142px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 4px;
+  align-self: center;
+}
+.chart-flat-tracks .chart-track-meta,
+.chart-tail-inset .chart-track-meta {
+  width: 176px;
+}
+.chart-track-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.chart-track-meta-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.chart-track-meta-txt strong {
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chart-track-meta-txt span {
+  font-size: 0.66rem;
+  color: #7c5c3b;
+  font-weight: 600;
+}
+.skill-poster .chart-track-meta-txt span {
+  color: #64748b;
+}
+
+.chart-track-lane {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  margin-right: 18px;
+}
+.chart-gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(124, 92, 59, 0.16);
+  pointer-events: none;
+}
+.skill-poster .chart-gridline {
+  background: rgba(148, 163, 184, 0.24);
+}
+.chart-track-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 3px;
+  opacity: 0.78;
+}
+.chart-track-bar.ing-bar {
+  background: #7c4a21;
+}
+.chart-track-bar.skill-bar {
+  background: #2563eb;
+}
+
+/* 2-Tier Lollipop Sprite Pins */
+.chart-pin {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  z-index: 2;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.chart-pin.tier-0 {
+  z-index: 3;
+}
+.chart-pin.tier-1 {
+  z-index: 2;
+}
+.chart-pin.is-user-mon {
+  z-index: 12;
+}
+.chart-pin:hover {
+  z-index: 40 !important;
+  transform: translateX(-50%) scale(1.22);
+}
+.chart-pin.is-dimmed {
+  opacity: 0.18;
+}
+.chart-pin.is-search-hit {
+  z-index: 30 !important;
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.75));
+}
+
+.chart-pin-stem {
+  width: 2px;
+  height: 4px;
+  background: rgba(63, 46, 30, 0.45);
+  border-radius: 2px;
+}
+.chart-pin.tier-1 .chart-pin-stem {
+  height: 22px;
+  background: rgba(63, 46, 30, 0.35);
+}
+.chart-pin.is-user-mon .chart-pin-stem {
+  background: #d97706;
+  width: 2.5px;
+}
+
+.chart-pin-body {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  position: relative;
+}
+
+.chart-pin-sprite-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.chart-pin.is-user-mon .chart-pin-sprite-wrap {
+  background: rgba(254, 243, 199, 0.92);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.42);
+}
+
+.chart-pin-sprite {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22));
+}
+
+.chart-spec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.chart-pin-sprite-wrap .chart-spec-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.chart-spec-dot.dot-berry { background: #16a34a; }
+.chart-spec-dot.dot-ing { background: #d97706; }
+.chart-spec-dot.dot-skill { background: #2563eb; }
+.chart-spec-dot.dot-all { background: #7c3aed; }
+
+.chart-ribbon-pip {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #0ea5e9;
+  color: #ffffff;
+  font-size: 0.55rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ffffff;
+}
+
+.chart-user-tag {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #b45309;
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Mini A/B/C Ingredient Spread Pillar */
+.chart-abc-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(124, 92, 59, 0.28);
+  border-radius: 4px;
+  padding: 1px;
+}
+.chart-abc-dot {
+  width: 9px;
+  height: 9px;
+  object-fit: contain;
+  opacity: 0.55;
+}
+.chart-abc-dot.is-target {
+  opacity: 1;
+}
+
+/* Slowpoke Tail Inset */
+.chart-tail-inset {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid #d6c3a5;
+  border-radius: 12px;
+  max-width: 620px;
+}
+.chart-tail-inset-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #78350f;
+  margin-bottom: 4px;
+}
+
+/* Multiplier Reference Card */
+.chart-mult-ref-card {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1.5px solid #e2d5b8;
+  border-radius: 12px;
+  max-width: 520px;
+  margin-left: auto;
+}
+.chart-mult-ref-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #78350f;
+  margin-bottom: 6px;
+}
+.chart-mult-ref-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chart-mult-row {
+  display: grid;
+  grid-template-columns: 165px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #574431;
+}
+.chart-mult-bar {
+  height: 7px;
+  background: rgba(124, 92, 59, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.chart-mult-bar > div {
+  height: 100%;
+  border-radius: 999px;
+}

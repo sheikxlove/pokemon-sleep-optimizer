@@ -3,12 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=149';
-import { renderIcon } from './icons.js?v=149';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=149';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=149';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=149';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=149';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=150';
+import { renderIcon } from './icons.js?v=150';
+import { renderChartsView } from './charts_ui.js?v=150';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=150';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=150';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=150';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=150';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -834,14 +835,21 @@ export function renderResearchAreasView() {
 export function renderPokedexTab() {
   const speciesView = document.getElementById('pokedex-species-view');
   const areasView = document.getElementById('pokedex-research-areas-view');
+  const chartsView = document.getElementById('pokedex-charts-view');
   const isAreas = pokedexFilterState.view === 'areas';
-  if (speciesView) speciesView.style.display = isAreas ? 'none' : '';
+  const isCharts = pokedexFilterState.view === 'charts';
+  if (speciesView) speciesView.style.display = (isAreas || isCharts) ? 'none' : '';
   if (areasView) areasView.style.display = isAreas ? '' : 'none';
+  if (chartsView) chartsView.style.display = isCharts ? '' : 'none';
   document.querySelectorAll('#pokedex-subview-toggle button').forEach(b => {
     b.classList.toggle('active', b.dataset.pdxView === pokedexFilterState.view);
   });
   if (isAreas) {
     renderResearchAreasView();
+    return;
+  }
+  if (isCharts) {
+    renderChartsView();
     return;
   }
 

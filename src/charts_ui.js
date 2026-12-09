@@ -1,0 +1,585 @@
+// ============================================================================
+// src/charts_ui.js
+// Interactive Production Infographics UI (Sub-View inside Pokédex Tab)
+// Berry Strength (6 Islands / 18 Berries), Ingredient Count (20 Ing + Tail Inset),
+// Main Skill Triggers/Output, 2-Tier Lollipop Stagger, and My Box Overlay
+// ============================================================================
+
+import {
+  createDefaultChartsState,
+  buildBerryChartData,
+  buildIngredientChartData,
+  buildMainSkillChartData,
+  BASE_BUILD_PRESETS
+} from './charts.js?v=150';
+import { globalData } from './state.js?v=150';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=150';
+import { getEffectiveEventConfigForTab } from './eventPlanner_ui.js?v=150';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=150';
+
+const chartsState = createDefaultChartsState();
+let lastRenderedData = null;
+
+function slugify(str) {
+  return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function getSpecDotClass(spec) {
+  const s = String(spec || '').toLowerCase();
+  if (s.startsWith('berr')) return 'dot-berry';
+  if (s.startsWith('ing')) return 'dot-ing';
+  if (s.startsWith('skill')) return 'dot-skill';
+  return 'dot-all';
+}
+
+function getActiveRoster() {
+  const r = (typeof getCurrentRoster === 'function' ? getCurrentRoster() : []) || [];
+  return r.length > 0 ? r : (Array.isArray(globalData) ? globalData : []);
+}
+
+function renderSpritePinHtml(pt, chartType, searchLower) {
+  const dexStr = String(pt.dex || 25).padStart(3, '0');
+  const spriteSrc = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+  const isSearchHit = searchLower && (
+    (pt.species || '').toLowerCase().includes(searchLower) ||
+    (pt.nickname || '').toLowerCase().includes(searchLower)
+  );
+  const isDimmed = searchLower && !isSearchHit;
+  const tierCls = pt.tier === 1 ? 'tier-1' : 'tier-0';
+  const userCls = pt.isUserMon ? 'is-user-mon' : '';
+  const hitCls = isSearchHit ? 'is-search-hit' : (isDimmed ? 'is-dimmed' : '');
+
+  // Mini 3-icon A/B/C ingredient stack for Ingredient chart (bottom-to-top: A -> B -> C)
+  let spreadStackHtml = '';
+  if (chartType === 'ingredient' && Array.isArray(pt.spread) && pt.spread.length === 3) {
+    const rev = [pt.spread[2], pt.spread[1], pt.spread[0]];
+    spreadStackHtml = `
+      <span class="chart-abc-stack" aria-hidden="true">
+        ${rev.map(ingName => `
+          <img src="assets/ingredients/${slugify(ingName)}.png" class="chart-abc-dot ${ingName === pt.ingredient ? 'is-target' : ''}" alt="" onerror="this.style.display='none'" />
+        `).join('')}
+      </span>
+    `;
+  }
+
+  const tooltipLines = [
+    pt.isUserMon ? `YOUR ${pt.nickname} (${pt.species})` : pt.species,
+    `${pt.formatted} | ${pt.buildSummary}`,
+    pt.pctVsBase !== null && pt.pctVsBase !== undefined
+      ? `${pt.pctVsBase >= 0 ? '+' : ''}${pt.pctVsBase}% vs Base Neutral`
+      : ''
+  ].filter(Boolean).join(' — ');
+
+  return `
+    <button type="button"
+      class="chart-pin ${tierCls} ${userCls} ${hitCls}"
+      style="left: ${pt.pct.toFixed(2)}%;"
+      data-pin-id="${escapeHtml(pt.id)}"
+      data-species="${escapeHtml(pt.species)}"
+      title="${escapeHtml(tooltipLines)}">
+      <span class="chart-pin-stem"></span>
+      <span class="chart-pin-body">
+        ${spreadStackHtml}
+        <span class="chart-pin-sprite-wrap">
+          <img src="${spriteSrc}" class="chart-pin-sprite" alt="${escapeHtml(pt.species)}" loading="lazy" onerror="this.src='assets/pokemon/025.png'" />
+          <span class="chart-spec-dot ${getSpecDotClass(pt.specialty)}"></span>
+          ${pt.hasRibbon ? `<span class="chart-ribbon-pip" title="Good-Night Ribbon">R</span>` : ''}
+        </span>
+        ${pt.isUserMon ? `<span class="chart-user-tag">${escapeHtml(pt.nickname.slice(0, 10))}</span>` : ''}
+      </span>
+    </button>
+  `;
+}
+
+function renderAxisHeaderHtml(ticks, axisMin, axisMax) {
+  const span = Math.max(1e-6, axisMax - axisMin);
+  return `
+    <div class="chart-axis-row">
+      <div class="chart-axis-spacer"></div>
+      <div class="chart-axis-scale">
+        ${ticks.map(t => {
+          const pct = ((t - axisMin) / span) * 100;
+          const lbl = t >= 1000 ? t.toLocaleString() : String(t);
+          return `<span class="chart-axis-tick" style="left:${pct.toFixed(2)}%;">${lbl}</span>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderGridlinesHtml(ticks, axisMin, axisMax) {
+  const span = Math.max(1e-6, axisMax - axisMin);
+  return ticks.map(t => {
+    const pct = ((t - axisMin) / span) * 100;
+    return `<span class="chart-gridline" style="left:${pct.toFixed(2)}%;"></span>`;
+  }).join('');
+}
+
+function renderBerryPosterHtml(data, searchLower) {
+  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
+  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  return `
+    <div class="chart-poster berry-poster">
+      <div class="chart-poster-header">
+        <div class="chart-poster-title-pill">
+          <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />
+          <span>Lv.${chartsState.level} Berry Strength (${presetLabel}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
+        </div>
+        <div class="chart-poster-legend">
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ingredients</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-skill"></span>Skills</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-all"></span>All-Spec</span>
+          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+        </div>
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+
+      <div class="chart-groups-stack">
+        ${data.groups.map(grp => `
+          <div class="chart-island-group" style="background:${grp.bgTint}; border-left: 4px solid ${grp.color};">
+            <div class="chart-island-label" style="color:${grp.color};">
+              <span>${grp.shortName}</span>
+            </div>
+            <div class="chart-island-tracks">
+              ${grp.tracks.map(track => `
+                <div class="chart-track-row">
+                  <div class="chart-track-meta">
+                    <img src="assets/berries/${slugify(track.key)}.png" class="chart-track-icon" alt="${track.label}" onerror="this.src='assets/items/${slugify(track.key)}berry.png'" />
+                    <div class="chart-track-meta-txt">
+                      <strong>${track.label}</strong>
+                      <span>Base ${track.basePower}</span>
+                    </div>
+                  </div>
+                  <div class="chart-track-lane">
+                    ${gridHtml}
+                    <div class="chart-track-bar" style="background:${grp.color};"></div>
+                    ${track.points.map(pt => renderSpritePinHtml(pt, 'berry', searchLower)).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+
+      <!-- Multiplier Reference Legend (Inspired by Community Berry Poster) -->
+      <div class="chart-mult-ref-card">
+        <div class="chart-mult-ref-title">Speed Multiplier Reference (Relative to Neutral 100%)</div>
+        <div class="chart-mult-ref-grid">
+          <div class="chart-mult-row"><span>Neutral</span><div class="chart-mult-bar"><div style="width:58%;background:#94a3b8;"></div></div><strong>100%</strong></div>
+          <div class="chart-mult-row"><span>+Speed Nature</span><div class="chart-mult-bar"><div style="width:65%;background:#3b82f6;"></div></div><strong>111%</strong></div>
+          <div class="chart-mult-row"><span>Helping Speed M</span><div class="chart-mult-bar"><div style="width:68%;background:#2563eb;"></div></div><strong>116%</strong></div>
+          <div class="chart-mult-row"><span>HSM + Speed Nature</span><div class="chart-mult-bar"><div style="width:75%;background:#16a34a;"></div></div><strong>129%</strong></div>
+          <div class="chart-mult-row"><span>Subskill Speed Cap (35%)</span><div class="chart-mult-bar"><div style="width:90%;background:#d97706;"></div></div><strong>154%</strong></div>
+          <div class="chart-mult-row"><span>Speed Cap + Speed Nature</span><div class="chart-mult-bar"><div style="width:100%;background:#dc2626;"></div></div><strong>171%</strong></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderIngredientPosterHtml(data, searchLower) {
+  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
+  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const tail = data.tailTrack;
+  const tailGridHtml = tail ? renderGridlinesHtml(tail.ticks, tail.axisMin, tail.axisMax) : '';
+
+  return `
+    <div class="chart-poster ingredient-poster">
+      <div class="chart-poster-header">
+        <div class="chart-poster-title-pill ing-pill">
+          <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-md" alt="" />
+          <span>Lv.${chartsState.level} Daily Ingredient Count (${presetLabel} • ${chartsState.ingSpreadMode === 'aaa' ? 'AAA Mono' : chartsState.ingSpreadMode === 'all' ? 'All Spreads' : 'Best Spread/Species'})</span>
+        </div>
+        <div class="chart-poster-legend">
+          <span class="chart-leg-item">A/B/C Stack: Lv.60 (top) &bull; Lv.30 (mid) &bull; Lv.1 (bot)</span>
+          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+        </div>
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+
+      <div class="chart-flat-tracks">
+        ${data.tracks.map(track => `
+          <div class="chart-track-row ing-row">
+            <div class="chart-track-meta">
+              <img src="assets/ingredients/${slugify(track.key)}.png" class="chart-track-icon" alt="${track.label}" onerror="this.src='assets/ingredients/fancyapple.png'" />
+              <div class="chart-track-meta-txt">
+                <strong>${track.label}</strong>
+                <span>${track.basePower} Str</span>
+              </div>
+            </div>
+            <div class="chart-track-lane">
+              ${gridHtml}
+              <div class="chart-track-bar ing-bar"></div>
+              ${track.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower)).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+
+      ${tail ? `
+        <div class="chart-tail-inset">
+          <div class="chart-tail-inset-title">
+            <img src="assets/ingredients/slowpoketail.png" class="chart-track-icon" style="width:20px;height:20px;" alt="Slowpoke Tail" />
+            <strong>Slowpoke Tail Inset (0 &ndash; ${tail.axisMax} / day)</strong>
+          </div>
+          ${renderAxisHeaderHtml(tail.ticks, tail.axisMin, tail.axisMax)}
+          <div class="chart-track-row ing-row">
+            <div class="chart-track-meta">
+              <img src="assets/ingredients/slowpoketail.png" class="chart-track-icon" alt="Slowpoke Tail" />
+              <div class="chart-track-meta-txt">
+                <strong>Slowpoke Tail</strong>
+                <span>342 Str</span>
+              </div>
+            </div>
+            <div class="chart-track-lane">
+              ${tailGridHtml}
+              <div class="chart-track-bar ing-bar"></div>
+              ${tail.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower)).join('')}
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderMainSkillPosterHtml(data, searchLower) {
+  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
+  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+
+  return `
+    <div class="chart-poster skill-poster">
+      <div class="chart-poster-header">
+        <div class="chart-poster-title-pill skill-pill">
+          <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-md" alt="" />
+          <span>Lv.${chartsState.level} Main Skill ${chartsState.skillMetric === 'output' ? 'Daily Output' : 'Daily Triggers (Procs/d)'} (${presetLabel})</span>
+        </div>
+        <div class="chart-poster-legend">
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ingredients</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-skill"></span>Skills</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-all"></span>All-Spec</span>
+          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+        </div>
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+
+      <div class="chart-flat-tracks">
+        ${data.tracks.map(track => `
+          <div class="chart-track-row skill-row">
+            <div class="chart-track-meta skill-meta">
+              <img src="${track.icon}" class="chart-track-icon" alt="${escapeHtml(track.label)}" onerror="this.src='assets/icons/Skill Icon.webp'" />
+              <div class="chart-track-meta-txt">
+                <strong title="${escapeHtml(track.label)}">${escapeHtml(track.label)}</strong>
+                <span>${track.points.length} plotted</span>
+              </div>
+            </div>
+            <div class="chart-track-lane">
+              ${gridHtml}
+              <div class="chart-track-bar skill-bar"></div>
+              ${track.points.map(pt => renderSpritePinHtml(pt, 'mainskill', searchLower)).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
+    </div>
+  `;
+}
+
+function getPresetChoicesForChart(chartType) {
+  if (chartType === 'berry') {
+    return ['neutral', 'bfs', 'hsm', 'bfs_hsm'];
+  }
+  if (chartType === 'ingredient') {
+    return ['neutral', 'ifm', 'hsm', 'ifm_hsm'];
+  }
+  return ['neutral', 'stm', 'hsm', 'stm_hsm'];
+}
+
+export function renderChartsView() {
+  const mount = document.getElementById('pokedex-charts-view');
+  if (!mount) return;
+
+  const roster = getActiveRoster();
+  const globalEventCfg = typeof getEffectiveEventConfigForTab === 'function'
+    ? getEffectiveEventConfigForTab('pokedex')
+    : null;
+
+  const allowedPresets = getPresetChoicesForChart(chartsState.chartType);
+  if (!allowedPresets.includes(chartsState.preset)) {
+    chartsState.preset = 'neutral';
+  }
+
+  let data;
+  if (chartsState.chartType === 'ingredient') {
+    data = buildIngredientChartData(chartsState, roster, globalEventCfg);
+  } else if (chartsState.chartType === 'mainskill') {
+    data = buildMainSkillChartData(chartsState, roster, globalEventCfg);
+  } else {
+    data = buildBerryChartData(chartsState, roster, globalEventCfg);
+  }
+  lastRenderedData = data;
+
+  const searchLower = (chartsState.search || '').trim().toLowerCase();
+  const posterHtml = chartsState.chartType === 'ingredient'
+    ? renderIngredientPosterHtml(data, searchLower)
+    : (chartsState.chartType === 'mainskill'
+      ? renderMainSkillPosterHtml(data, searchLower)
+      : renderBerryPosterHtml(data, searchLower));
+
+  mount.innerHTML = `
+    <div class="charts-studio-wrap">
+      <!-- 1. CHART TYPE SWITCHER & MY BOX OVERLAY BAR -->
+      <div class="charts-controls-card card">
+        <div class="charts-ctrl-row">
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Infographic:</span>
+            <div class="toggle-group mini-toggles" id="charts-type-pills">
+              <button type="button" class="toggle-btn ${chartsState.chartType === 'berry' ? 'active' : ''}" data-ctype="berry">
+                ${renderSpecialtyIcon('Berries', { size: 'sm' })} <span>Berry Strength</span>
+              </button>
+              <button type="button" class="toggle-btn ${chartsState.chartType === 'ingredient' ? 'active' : ''}" data-ctype="ingredient">
+                ${renderSpecialtyIcon('Ingredients', { size: 'sm' })} <span>Ingredient Count</span>
+              </button>
+              <button type="button" class="toggle-btn ${chartsState.chartType === 'mainskill' ? 'active' : ''}" data-ctype="mainskill">
+                ${renderSpecialtyIcon('Skills', { size: 'sm' })} <span>Main Skills</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Dataset:</span>
+            <div class="toggle-group mini-toggles" id="charts-boxmode-pills">
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'base' ? 'active' : ''}" data-bmode="base">Base Species</button>
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'overlay' ? 'active' : ''}" data-bmode="overlay">Overlay My Box (${roster.length})</button>
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'box_only' ? 'active' : ''}" data-bmode="box_only">My Box Only</button>
+            </div>
+          </div>
+
+          ${chartsState.boxMode !== 'base' ? `
+            <div class="ctrl-subgroup">
+              <span class="ctrl-row-label">Box Lv:</span>
+              <div class="toggle-group mini-toggles" id="charts-boxlvl-pills">
+                <button type="button" class="toggle-btn ${chartsState.boxLevelMode === 'benchmark' ? 'active' : ''}" data-blvl="benchmark">Benchmark</button>
+                <button type="button" class="toggle-btn ${chartsState.boxLevelMode === 'actual' ? 'active' : ''}" data-blvl="actual">Actual</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="charts-ctrl-row">
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Benchmark:</span>
+            <div class="toggle-group mini-toggles" id="charts-level-pills">
+              ${[30, 50, 60, 70, 80].map(l => `
+                <button type="button" class="toggle-btn ${chartsState.level === l ? 'active' : ''}" data-clvl="${l}">${l}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Base Preset:</span>
+            <div class="toggle-group mini-toggles" id="charts-preset-pills">
+              ${allowedPresets.map(pk => `
+                <button type="button" class="toggle-btn ${chartsState.preset === pk ? 'active' : ''}" data-cpreset="${pk}">${BASE_BUILD_PRESETS[pk].label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Stage:</span>
+            <div class="toggle-group mini-toggles" id="charts-stage-pills">
+              <button type="button" class="toggle-btn ${chartsState.stageScope === 'final' ? 'active' : ''}" data-cstage="final">Final Evos</button>
+              <button type="button" class="toggle-btn ${chartsState.stageScope === 'all' ? 'active' : ''}" data-cstage="all">All Stages</button>
+            </div>
+          </div>
+
+          ${chartsState.chartType === 'ingredient' ? `
+            <div class="ctrl-subgroup">
+              <span class="ctrl-row-label">Spreads:</span>
+              <div class="toggle-group mini-toggles" id="charts-spread-pills">
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'top' ? 'active' : ''}" data-cspread="top">Top / Species</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'aaa' ? 'active' : ''}" data-cspread="aaa">AAA Mono</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'all' ? 'active' : ''}" data-cspread="all">Multi-Spread</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${chartsState.chartType === 'mainskill' ? `
+            <div class="ctrl-subgroup">
+              <span class="ctrl-row-label">Metric:</span>
+              <div class="toggle-group mini-toggles" id="charts-skmetric-pills">
+                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'procs' ? 'active' : ''}" data-cskm="procs">Procs / Day</button>
+                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'output' ? 'active' : ''}" data-cskm="output">Skill Output</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="charts-ctrl-row">
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Specialty:</span>
+            <div class="toggle-group mini-toggles" id="charts-spec-pills">
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'ALL' ? 'active' : ''}" data-cspec="ALL">All</button>
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'Berries' ? 'active' : ''}" data-cspec="Berries">${renderSpecialtyIcon('Berries', { size: 'xs' })} Berries</button>
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'Ingredients' ? 'active' : ''}" data-cspec="Ingredients">${renderSpecialtyIcon('Ingredients', { size: 'xs' })} Ingredients</button>
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'Skills' ? 'active' : ''}" data-cspec="Skills">${renderSpecialtyIcon('Skills', { size: 'xs' })} Skills</button>
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'All' ? 'active' : ''}" data-cspec="All">${renderSpecialtyIcon('All', { size: 'xs' })} All-Spec</button>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup" style="gap:6px; flex-wrap:wrap;">
+            <button type="button" class="pill-switch pill-solo-energy ${chartsState.energyMode === 'max' ? 'active' : ''}" id="charts-energy-btn" title="Max Energy (2.22x) vs 24h Decay">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
+            </button>
+            <button type="button" class="pill-switch pill-good-camp ${chartsState.goodCamp ? 'active' : ''}" id="charts-camp-btn" title="Good Camp Ticket (+20% Speed & Carry)">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label"><img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="" /> Good Camp</span>
+            </button>
+            ${chartsState.chartType === 'berry' ? `
+              <button type="button" class="pill-switch ${chartsState.favored2x ? 'active' : ''}" id="charts-fav2x-btn" title="Multiply all berries by 2.0x Favored Island bonus">
+                <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+                <span class="pill-label">Favored 2x</span>
+              </button>
+            ` : ''}
+            <button type="button" class="pill-switch ${chartsState.ribbon2000h ? 'active' : ''}" id="charts-ribbon-btn" title="Apply 2000h Good-Night Ribbon to NFE Pokémon">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label">2000h Ribbon</span>
+            </button>
+          </div>
+
+          <div class="ctrl-subgroup" style="margin-left:auto; gap:6px;">
+            <input type="search" id="charts-search-input" class="charts-search-input" value="${escapeHtml(chartsState.search)}" placeholder="Spotlight Pokémon..." autocomplete="off" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SCROLLABLE INFOGRAPHIC POSTER -->
+      <div class="charts-poster-scroll">
+        ${posterHtml}
+      </div>
+    </div>
+  `;
+
+  attachChartsListeners(mount);
+}
+
+function attachChartsListeners(mount) {
+  mount.querySelectorAll('#charts-type-pills [data-ctype]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.chartType = btn.dataset.ctype;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-boxmode-pills [data-bmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.boxMode = btn.dataset.bmode;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-boxlvl-pills [data-blvl]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.boxLevelMode = btn.dataset.blvl;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-level-pills [data-clvl]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.level = parseInt(btn.dataset.clvl, 10) || 60;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-preset-pills [data-cpreset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.preset = btn.dataset.cpreset;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-stage-pills [data-cstage]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.stageScope = btn.dataset.cstage;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-spread-pills [data-cspread]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.ingSpreadMode = btn.dataset.cspread;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-skmetric-pills [data-cskm]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.skillMetric = btn.dataset.cskm;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-spec-pills [data-cspec]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.specialty = btn.dataset.cspec;
+      renderChartsView();
+    });
+  });
+
+  mount.querySelector('#charts-energy-btn')?.addEventListener('click', () => {
+    chartsState.energyMode = chartsState.energyMode === 'max' ? 'decay' : 'max';
+    renderChartsView();
+  });
+  mount.querySelector('#charts-camp-btn')?.addEventListener('click', () => {
+    chartsState.goodCamp = !chartsState.goodCamp;
+    renderChartsView();
+  });
+  mount.querySelector('#charts-fav2x-btn')?.addEventListener('click', () => {
+    chartsState.favored2x = !chartsState.favored2x;
+    renderChartsView();
+  });
+  mount.querySelector('#charts-ribbon-btn')?.addEventListener('click', () => {
+    chartsState.ribbon2000h = !chartsState.ribbon2000h;
+    renderChartsView();
+  });
+
+  const searchInput = mount.querySelector('#charts-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const pos = e.target.selectionStart;
+      chartsState.search = e.target.value;
+      renderChartsView();
+      const ref = document.getElementById('charts-search-input');
+      if (ref) {
+        ref.focus();
+        ref.setSelectionRange(pos, pos);
+      }
+    });
+  }
+
+  // Click any plotted Pokémon to jump straight to it in Pokédex Species view
+  mount.querySelectorAll('.chart-pin[data-species]').forEach(pin => {
+    pin.addEventListener('click', () => {
+      const sp = pin.dataset.species;
+      if (sp && typeof window.filterPokedexBySpecies === 'function') {
+        const pdxBtn = document.querySelector('#pokedex-subview-toggle [data-pdx-view="pokedex"]');
+        if (pdxBtn) pdxBtn.click();
+        window.filterPokedexBySpecies(sp);
+      }
+    });
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.renderChartsView = renderChartsView;
+}
