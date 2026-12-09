@@ -9,6 +9,8 @@ import {
   buildSparseRecipeTable,
   solveOptimal3MealsTyped,
   isLegalSpecialTeam,
+  buildRoleCapFlags,
+  isRoleStackCapped,
   getSpecialFlag,
   selectGuaranteedCandidatePool,
   runFullBoxDiscovery,
@@ -25,10 +27,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=139';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=139';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=139';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=139';
+} from './teamOptimizer.js?v=140';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=140';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=140';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=140';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -1656,6 +1658,16 @@ export function runWeeklySearchCore(simCtx, palette, options = {}) {
 
     const repaired = makeRepairedSchedule(cand);
     if (!isLegalWeeklyTransition(repaired, swapBudgetMode, perDayPinIndices, globalPinIndices)) continue;
+    if (options.roleCapFlags && globalPinIndices.length === 0) {
+      let overCapped = false;
+      for (let d = 0; d < 7; d++) {
+        if (mustByDay[d].length === 0 && isRoleStackCapped(repaired[d], options.roleCapFlags)) {
+          overCapped = true;
+          break;
+        }
+      }
+      if (overCapped) continue;
+    }
 
     const ev = simulateWeeklySchedule(repaired, { ...simCtx, reserveRatio: candReserve }, false);
     evaluatedCount++;
@@ -1899,6 +1911,7 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
 
     const catRecipes = getCategoryRecipesForWeekly(category);
     const envOptions = {
+      island,
       favoriteBerries,
       areaBonus,
       expertBonus,
@@ -2049,6 +2062,9 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
     // Multi-start time-sliced SA restarts (keeps UI 60fps responsive!)
     const numRestarts = speedPreset === 'fast' ? 3 : (speedPreset === 'ultra' ? 10 : (speedPreset === 'deep' ? 8 : 5));
     const iterPerRestart = speedPreset === 'fast' ? 1400 : (speedPreset === 'ultra' ? 4200 : (speedPreset === 'deep' ? 3400 : 2200));
+    const roleCapFlags = (objective === 'total' || objective === 'drowsy_frontload' || objective === 'berry_skill' || objective === 'cooking')
+      ? buildRoleCapFlags(matrix.floatBuffer, matrix.intBuffer, matrix.candidateCount, !!enforceBedtimeEnergy)
+      : null;
 
     let globalBest = null;
     let totalEvaluated = 0;
@@ -2059,6 +2075,7 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
         swapBudgetMode,
         globalPinIndices,
         perDayPinIndices,
+        roleCapFlags,
         iterations: iterPerRestart,
         seed: 7919 + (r * 104729),
         shouldAbort: () => _weeklyAbort
@@ -2093,15 +2110,74 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       await new Promise(resolve => setTimeout(resolve, 0));
     }
 
+    // v140 Full-Box 1-Swap Final Polish across 100% of eligiblePool (Mon-Sun unpinned slots)
+    let activePool = pool;
+    let activeSimCtx = simCtx;
+    if (pool.length < eligiblePool.length && !_weeklyAbort && globalBest && globalBest.bestSchedule) {
+      const fullMatrix = buildCandidateMatrix(eligiblePool, envOptions);
+      const fullIdToIdx = new Map();
+      eligiblePool.forEach((m, idx) => { if (m && m.id) fullIdToIdx.set(m.id, idx); });
+      const poolToFull = pool.map(m => fullIdToIdx.get(m.id));
+      if (poolToFull.every(x => x !== undefined)) {
+        const fullGlobalPins = globalPinIndices.map(i => poolToFull[i]);
+        const fullPerDayPins = {};
+        for (let d = 0; d < 7; d++) {
+          fullPerDayPins[d] = (perDayPinIndices[d] || []).map(i => poolToFull[i]);
+        }
+        const fullMustByDay = Array.from({ length: 7 }, (_, d) => Array.from(new Set([...fullGlobalPins, ...(fullPerDayPins[d] || [])])));
+        const fullSimCtx = {
+          ...simCtx,
+          fData: fullMatrix.floatBuffer,
+          iData: fullMatrix.intBuffer,
+          N: fullMatrix.candidateCount
+        };
+        let curSched = globalBest.bestSchedule.map(dayT => dayT.map(i => poolToFull[i]));
+        let curEval = simulateWeeklySchedule(curSched, { ...fullSimCtx, reserveRatio: globalBest.bestReserveRatio }, false);
+        let fullImproved = false;
+        const daysToPolish = (swapBudgetMode === 'sunday_only') ? [0, 6] : [0, 1, 2, 3, 4, 5, 6];
+        for (const d of daysToPolish) {
+          if (_weeklyAbort) break;
+          for (let slot = 0; slot < 5; slot++) {
+            const curMon = curSched[d][slot];
+            if (fullMustByDay[d].includes(curMon)) continue;
+            for (let c = 0; c < eligiblePool.length; c++) {
+              if (curSched[d].includes(c)) continue;
+              const cand = curSched.map(x => [...x]);
+              if (swapBudgetMode === 'sunday_only' && d === 0) {
+                for (let wd = 0; wd < 6; wd++) cand[wd][slot] = c;
+              } else {
+                cand[d][slot] = c;
+              }
+              if (!isLegalWeeklyTransition(cand, swapBudgetMode, fullPerDayPins, fullGlobalPins)) continue;
+              const ev = simulateWeeklySchedule(cand, { ...fullSimCtx, reserveRatio: globalBest.bestReserveRatio }, false);
+              totalEvaluated++;
+              if (ev && curEval && ev.score > curEval.score + 1) {
+                curSched = cand;
+                curEval = ev;
+                fullImproved = true;
+              }
+            }
+          }
+        }
+        if (fullImproved && curEval) {
+          globalBest.bestSchedule = curSched;
+          globalBest.bestEval = curEval;
+          globalBest.bestStaticTeam = globalBest.bestStaticTeam.map(dayT => dayT.map(i => poolToFull[i]));
+          activePool = eligiblePool;
+          activeSimCtx = fullSimCtx;
+        }
+      }
+    }
+
     // Compute exact detailed 7-day breakdown for Winner, Static Baseline, and (if Prep enabled) Without-Prep Baseline
     const bestDetail = simulateWeeklySchedule(
       globalBest.bestSchedule,
-      { ...simCtx, reserveRatio: globalBest.bestReserveRatio },
+      { ...activeSimCtx, reserveRatio: globalBest.bestReserveRatio },
       true
     );
     const staticDetail = simulateWeeklySchedule(
       globalBest.bestStaticTeam,
-      { ...simCtx, reserveRatio: globalBest.bestReserveRatio },
+      { ...activeSimCtx, reserveRatio: globalBest.bestReserveRatio },
       true
     );
 
@@ -2110,12 +2186,12 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       const zeroBag = new Int32Array(NUM_INGREDIENTS);
       const noPrepSwap = simulateWeeklySchedule(
         globalBest.bestSchedule,
-        { ...simCtx, initialBag: zeroBag, reserveRatio: globalBest.bestReserveRatio },
+        { ...activeSimCtx, initialBag: zeroBag, reserveRatio: globalBest.bestReserveRatio },
         false
       );
       const noPrepStatic = simulateWeeklySchedule(
         globalBest.bestStaticTeam,
-        { ...simCtx, initialBag: zeroBag, reserveRatio: globalBest.bestReserveRatio },
+        { ...activeSimCtx, initialBag: zeroBag, reserveRatio: globalBest.bestReserveRatio },
         false
       );
       noPrepDetail = (noPrepStatic && (!noPrepSwap || noPrepStatic.totalWeeklyStr > noPrepSwap.totalWeeklyStr))
@@ -2140,7 +2216,7 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       staticDetail,
       noPrepDetail,
       prepInfo,
-      pool,
+      pool: activePool,
       swapBudgetMode,
       reserveRatio: globalBest.bestReserveRatio,
       objective,

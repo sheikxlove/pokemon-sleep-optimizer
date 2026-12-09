@@ -20,9 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=139';
-import { getBerryStrength } from './berryData.js?v=139';
-import { simulateTeam } from './teamAnalysis.js?v=139';
+} from './calculator.js?v=140';
+import { getBerryStrength } from './berryData.js?v=140';
+import { simulateTeam } from './teamAnalysis.js?v=140';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -31,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=139';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=139';
+} from './pokemonData.js?v=140';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=140';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=139';
-import { getVal } from './excelParser.js?v=139';
+} from './eventPlanner.js?v=140';
+import { getVal } from './excelParser.js?v=140';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -96,6 +96,60 @@ export function isLegalSpecialTeam(f1, f2, f3, f4, f5) {
   if (specCount <= 1) return true;
   if (specCount === 2 && hasLatios && hasLatias) return true;
   return false;
+}
+
+/**
+ * Shared v136/v140 Saturation-Aware Role Bitmask Builder for Static, Intra-Day, and Weekly engines.
+ * Only flags pure Skill-specialty (specialtyCode === 2) non-carry supports with 0 direct Str,
+ * 0 berry burst, 0 random magnet, and 0 draw ingredients. Never flags hybrid carries.
+ * Bit 1: Pure Healer | Bit 2: Saturating Healer (>=110 En/d or >=135 En/d bedtime)
+ * Bit 4: Pure Tasty Chance | Bit 8: Saturating Tasty Chance (>=55% daily crit)
+ * Bit 16: Pure Pot Expander
+ */
+export function buildRoleCapFlags(fData, iData, N, enforceBedtimeEnergy = false) {
+  const flags = new Uint8Array(N);
+  const satHealThresh = enforceBedtimeEnergy ? 135.0 : 110.0;
+  for (let i = 0; i < N; i++) {
+    const fOff = i * FLOAT_STRIDE;
+    const iOff = i * INT_STRIDE;
+    const specCode = iData[iOff + 19]; // 0=Berry, 1=Ing, 2=Skill, 3=All
+    if (specCode !== 2) continue;
+    if (fData[fOff + 9] > 0 || fData[fOff + 14] > 0 || fData[fOff + 48] > 0 || iData[iOff + 13] > 0) continue;
+    const sc = iData[iOff + 4];
+    let rf = 0;
+    if (sc === 12 || sc === 13) {
+      rf |= 1;
+      const p1Procs = fData[fOff + 69] * 2.2222;
+      const dailyEn = p1Procs * fData[fOff + 10] * (sc === 13 ? 0.20 : 1.0);
+      if (dailyEn >= satHealThresh) rf |= 2;
+    } else if (sc === 10 && fData[fOff + 11] === 0) {
+      rf |= 4;
+      const fullProcs = fData[fOff + 0] * 2.2222 * fData[fOff + 8];
+      if (fullProcs * fData[fOff + 12] >= 0.55) rf |= 8;
+    } else if (sc === 9 && fData[fOff + 12] === 0) {
+      rf |= 16;
+    }
+    flags[i] = rf;
+  }
+  return flags;
+}
+
+/**
+ * Returns true if a 5-member team stacks mathematically redundant over-capped pure supports.
+ */
+export function isRoleStackCapped(teamIndices, roleCapFlags) {
+  if (!roleCapFlags || !teamIndices) return false;
+  let h = 0, hs = 0, t = 0, ts = 0, p = 0;
+  for (let s = 0; s < teamIndices.length; s++) {
+    const rf = roleCapFlags[teamIndices[s]] || 0;
+    if (rf === 0) continue;
+    h += (rf & 1);
+    hs += ((rf >> 1) & 1);
+    t += ((rf >> 2) & 1);
+    ts += ((rf >> 3) & 1);
+    p += ((rf >> 4) & 1);
+  }
+  return (h >= 2 && hs >= 1) || t >= 3 || (t >= 2 && ts >= 1) || p >= 3;
 }
 
 // ----------------------------------------------------------------------------

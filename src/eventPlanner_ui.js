@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=139';
+} from './eventPlanner.js?v=140';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=139';
-import { renderIcon } from './icons.js?v=139';
+} from './state.js?v=140';
+import { renderIcon } from './icons.js?v=140';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -63,6 +63,7 @@ async function fetchOfficialEventNews(force = false) {
   } finally {
     officialEventNewsLoading = false;
     renderOfficialEventsPanel();
+    renderAllEventStatusBanners();
   }
   return officialEventNewsCache;
 }
@@ -204,6 +205,33 @@ function renderEventChipHtml(text, chipCls = 'official-ev-chip', compact = false
   const label = compact ? getCompactChipLabel(text) : text;
   const labelHtml = label ? `<span>${label}</span>` : '';
   return `<span class="${chipCls}${compact ? ' compact' : ''}" title="${String(text || '').replace(/"/g, '&quot;')}">${iconsHtml}${labelHtml}</span>`;
+}
+
+function getActiveOfficialEvent(cfg) {
+  if (!cfg || !cfg.presetId || !officialEventNewsCache?.events) return null;
+  return officialEventNewsCache.events.find(e => e.id === cfg.presetId) || null;
+}
+
+function renderCompactSummaryChipsHtml(cfg) {
+  const officialEv = getActiveOfficialEvent(cfg);
+  if (officialEv && Array.isArray(officialEv.summaryChips) && officialEv.summaryChips.length > 0) {
+    return officialEv.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('');
+  }
+  const rawBadges = getEventSummaryBadges(cfg);
+  if (!rawBadges || rawBadges.length === 0) return '';
+  const expanded = [];
+  rawBadges.forEach(b => {
+    const txt = String(b.text || '').trim();
+    const colonIdx = txt.indexOf(':');
+    if (colonIdx > 0 && txt.includes(',')) {
+      const pfx = txt.slice(0, colonIdx).trim();
+      const parts = txt.slice(colonIdx + 1).split(',').map(s => s.trim()).filter(Boolean);
+      parts.forEach(p => expanded.push(`${pfx}: ${p}`));
+    } else if (txt) {
+      expanded.push(txt);
+    }
+  });
+  return expanded.map(t => renderEventChipHtml(t, 'official-ev-chip', true)).join('');
 }
 
 function renderOfficialEventsPanel() {
@@ -484,7 +512,11 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   bannerEl.style.display = 'flex';
   const isEnabled = isTabEventEnabled(tabKey);
   const presetName = getEventPresetDisplayName(cfg);
-  const chips = getEventSummaryBadges(cfg);
+  const chipsHtml = renderCompactSummaryChipsHtml(cfg);
+  const officialEv = getActiveOfficialEvent(cfg);
+  const thumbHtml = (officialEv && officialEv.imageUrl)
+    ? `<img src="${officialEv.imageUrl}" class="ev-banner-thumb" alt="" onerror="this.style.display='none'" />`
+    : renderIcon('sparkles', { size: 14, className: 'icon-purple mr-1.5' });
   const tabLabel = TAB_LABELS[tabKey] || tabKey;
 
   if (isEnabled) {
@@ -492,14 +524,12 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
     bannerEl.innerHTML = `
       <div class="ev-banner-left">
         <div class="ev-banner-badge" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="Event simulation active. Click to configure.">
-          ${renderIcon('sparkles', { size: 14, className: 'icon-purple mr-1.5' })}
+          ${thumbHtml}
           <span class="ev-badge-label">EVENT:</span>
           <span class="ev-badge-name">${presetName}</span>
         </div>
         <div class="ev-banner-chips-wrap">
-          ${chips.length > 0
-            ? chips.map(c => renderEventChipHtml(c.text, `ev-chip ${c.cls || ''}`)).join('')
-            : '<span class="ev-chip ev-chip-muted">Default event rules active</span>'}
+          ${chipsHtml || '<span class="official-ev-chip muted compact">Active</span>'}
         </div>
       </div>
       <div class="ev-banner-actions">
@@ -593,9 +623,9 @@ function renderModalBody() {
   // 2. Preset summary chip preview in modal header
   const summaryStrip = document.getElementById('modal-event-summary-strip');
   if (summaryStrip) {
-    const chips = getEventSummaryBadges(cfg);
-    if (chips.length > 0) {
-      summaryStrip.innerHTML = chips.map(c => renderEventChipHtml(c.text, `ev-chip ${c.cls || ''}`)).join('');
+    const chipsHtml = renderCompactSummaryChipsHtml(cfg);
+    if (chipsHtml) {
+      summaryStrip.innerHTML = chipsHtml;
     } else {
       summaryStrip.innerHTML = `<span class="ev-chip-muted">Standard baseline (no event modifiers active)</span>`;
     }

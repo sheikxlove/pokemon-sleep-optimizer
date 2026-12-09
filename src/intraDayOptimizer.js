@@ -7,7 +7,10 @@
 import {
   buildCandidateMatrix,
   buildSparseRecipeTable,
+  selectGuaranteedCandidatePool,
   isLegalSpecialTeam,
+  buildRoleCapFlags,
+  isRoleStackCapped,
   getSpecialFlag,
   runFullBoxDiscovery,
   FLOAT_STRIDE,
@@ -19,11 +22,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=139';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=139';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=139';
-import { getPokemonStats } from './pokemonData.js?v=139';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=139';
+} from './teamOptimizer.js?v=140';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=140';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=140';
+import { getPokemonStats } from './pokemonData.js?v=140';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=140';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -922,6 +925,7 @@ function buildIntraDayRolePalette(matrix, recipeTable, pinnedIndices = []) {
 export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
   const {
     roster = [],
+    island = 'Greengrass Isle',
     favoriteBerries = [],
     areaBonus = 0,
     category = 'ALL',
@@ -943,7 +947,9 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
     initialBag = null,
     recipesOverride = null,
     forceMaxEnergy = false,
-    morningTriggerBank = false
+    morningTriggerBank = false,
+    enforceBedtimeEnergy = false,
+    speedPreset = 'balanced' // 'fast' | 'balanced' | 'deep' | 'ultra'
   } = params;
 
   const { onProgress, onComplete, onError } = callbacks;
@@ -977,6 +983,7 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
     const baseMealPot = Math.round(effBasePot * campPotMult * potMult);
 
     const envOptions = {
+      island,
       favoriteBerries,
       areaBonus,
       isMaxSkillInvestment,
@@ -1031,7 +1038,31 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       eonHealPulseBoostTable: [0, 2, 3, 4, 5, 6, 7]
     };
 
-    const palette = buildIntraDayRolePalette(matrix, recipeTable, pinnedIndices);
+    const basePalette = buildIntraDayRolePalette(matrix, recipeTable, pinnedIndices);
+    // v140: Scale Intra-Day candidate palette with speedPreset (50/72/96/115) via selectGuaranteedCandidatePool
+    const poolRes = selectGuaranteedCandidatePool(eligiblePool, catRecipes, {
+      favoriteBerries,
+      pinnedMonIds,
+      speedPreset,
+      objective,
+      matrixOptions: envOptions
+    });
+    const eligibleIdToIdx = new Map();
+    eligiblePool.forEach((m, idx) => {
+      const id = m._id || m.id || m.Nickname || m.Pokemon;
+      eligibleIdToIdx.set(id, idx);
+    });
+    const paletteSet = new Set(basePalette);
+    (poolRes?.pool || []).forEach(m => {
+      const id = m._id || m.id || m.Nickname || m.Pokemon;
+      const idx = eligibleIdToIdx.get(id);
+      if (idx !== undefined) paletteSet.add(idx);
+    });
+    const palette = Array.from(paletteSet);
+    const roleCapFlags = (objective === 'total' || objective === 'berry_skill' || objective === 'cooking')
+      ? buildRoleCapFlags(matrix.floatBuffer, matrix.intBuffer, matrix.candidateCount, !!enforceBedtimeEnergy)
+      : null;
+    const coordPasses = speedPreset === 'fast' ? 2 : (speedPreset === 'ultra' ? 5 : (speedPreset === 'deep' ? 4 : 3));
     const numBlocks = preset.blocks.length;
 
     // 1. Find strong Static 5-Mon Baseline (same 5 mons in every block)
@@ -1196,7 +1227,7 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       let curEval = simulateIntraDaySchedule(cur, simCtx, false);
       if (!curEval) return null;
 
-      for (let pass = 0; pass < 3; pass++) {
+      for (let pass = 0; pass < coordPasses; pass++) {
         if (_intraDayCancelRequested) break;
         let improved = false;
         for (let b = 0; b < numBlocks; b++) {
@@ -1206,6 +1237,10 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
               if (cur[b].includes(cand)) continue;
               const orig = cur[b][s];
               cur[b][s] = cand;
+              if (roleCapFlags && pinnedIndices.length === 0 && isRoleStackCapped(cur[b], roleCapFlags)) {
+                cur[b][s] = orig;
+                continue;
+              }
               if (isSwapBudgetLegal(cur)) {
                 const ev = simulateIntraDaySchedule(cur, simCtx, false);
                 if (ev && ev.score > curEval.score + 1) {
@@ -1239,6 +1274,39 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
     }
 
     candidatesOut.sort((a, b) => b.score - a.score);
+
+    // v140 Full-Box 1-Swap Final Polish on the winning Intra-Day schedule across 100% of eligiblePool
+    if (candidatesOut.length > 0 && !_intraDayCancelRequested) {
+      let bestPlan = candidatesOut[0];
+      const cur = bestPlan.blockTeams.map(t => [...t]);
+      let curScore = bestPlan.score;
+      let polishImproved = false;
+      for (let b = 0; b < numBlocks; b++) {
+        for (let s = 0; s < 5; s++) {
+          if (pinnedIndices.includes(cur[b][s])) continue;
+          for (let cIdx = 0; cIdx < matrix.candidateCount; cIdx++) {
+            if (cur[b].includes(cIdx)) continue;
+            const orig = cur[b][s];
+            cur[b][s] = cIdx;
+            if (isSwapBudgetLegal(cur)) {
+              const ev = simulateIntraDaySchedule(cur, simCtx, false);
+              if (ev && ev.score > curScore + 1) {
+                curScore = ev.score;
+                polishImproved = true;
+                continue;
+              }
+            }
+            cur[b][s] = orig;
+          }
+        }
+      }
+      if (polishImproved) {
+        const polishedDetailed = simulateIntraDaySchedule(cur, simCtx, true);
+        if (polishedDetailed && polishedDetailed.score > bestPlan.score) {
+          candidatesOut.unshift(polishedDetailed);
+        }
+      }
+    }
 
     // Deduplicate plans by exact block-team signature
     const uniquePlans = [];
