@@ -20,9 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=140';
-import { getBerryStrength } from './berryData.js?v=140';
-import { simulateTeam } from './teamAnalysis.js?v=140';
+} from './calculator.js?v=141';
+import { getBerryStrength } from './berryData.js?v=141';
+import { simulateTeam } from './teamAnalysis.js?v=141';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -31,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=140';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=140';
+} from './pokemonData.js?v=141';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=141';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=140';
-import { getVal } from './excelParser.js?v=140';
+} from './eventPlanner.js?v=141';
+import { getVal } from './excelParser.js?v=141';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -500,7 +500,8 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const isSubFav = isExpertMode && Array.isArray(expertSettings.subBerries || expertSettings.expertSubBerries) &&
       (expertSettings.subBerries || expertSettings.expertSubBerries).includes(berryName);
 
-    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species);
+    const customSkillForEvent = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
+    const monEvent = evaluateMonEventModifiers(stats, eventConfig, species, customSkillForEvent);
 
     const isExpertFav = isMainFav || isSubFav || isFavorite;
     let berryStrengthMult = isFavorite ? 2.0 : 1.0;

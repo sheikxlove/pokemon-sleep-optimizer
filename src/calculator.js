@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=140';
-import { renderIcon } from './icons.js?v=140';
-import { getBerryStrength } from './berryData.js?v=140';
+} from './pokemonData.js?v=141';
+import { renderIcon } from './icons.js?v=141';
+import { getBerryStrength } from './berryData.js?v=141';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=140';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=140';
+} from './eventPlanner.js?v=141';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=141';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -253,7 +253,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
-  const monEvent = evaluateMonEventModifiers(stats, eventConfig, speciesName);
+  const monEvent = evaluateMonEventModifiers(stats, eventConfig, speciesName, customSkill);
   const cookingMetrics = computeCookingEventMetrics(eventConfig, eventConfig?._period || 'daily');
 
   const berryName = stats.berry ?? "Grepa";
@@ -614,6 +614,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                  // Fixed 4,000 (11.2%) and 20,000 (2.8%) Dream Shard rolls at all levels = 1,008 expected Shards/proc
                  shardsPerProc = 1008;
                }
+               const shardEffMult = getComponentEffectMultiplier(monEvent.skillEffectMults, 'dream_shards');
+               shardsPerProc *= shardEffMult;
                const dailyShards = expectedSkills * shardsPerProc;
                compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
                if (dailyShards > 0) {

@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=140';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=140';
-import { getBerryStrength } from './berryData.js?v=140';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=140';
-import { renderIcon } from './icons.js?v=140';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=140';
+} from './calculator.js?v=141';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=141';
+import { getBerryStrength } from './berryData.js?v=141';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=141';
+import { renderIcon } from './icons.js?v=141';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=141';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=140';
+} from './eventPlanner.js?v=141';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -513,7 +513,7 @@ export function simulateTeam(teamSlots, options = {}) {
     const energyComp = skillData.components.find(c => c.metric_type === 'energy' && !c.component_name.includes('Target Weighting') && !c.component_name.includes('Recovery Weighting') && !c.component_name.includes('By Chance'));
     if (!energyComp) return;
 
-    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species);
+    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species, cfg.customSkill);
     const hasOwnHB = cfg.subskills.some(sk => sk.name.toLowerCase().trim() === 'helping bonus');
     const externalHB = Math.max(0, totalHelpingBonusCount - (hasOwnHB ? 1 : 0));
 
@@ -624,7 +624,7 @@ export function simulateTeam(teamSlots, options = {}) {
     const isSkillful = !!(cleanName && cleanName.includes('Skillful Help'));
     const isNuzzle = !!(cleanName && cleanName.includes('Nuzzle'));
     if (!isCopy && !isSkillful && !isNuzzle) return;
-    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species);
+    const monEvent = evaluateMonEventModifiers(cfg.stats, eventConfig, cfg.species, cfg.customSkill);
     let skillSubMult = 1.0;
     let speedSubReduction = 0;
     cfg.subskills.forEach(sk => {
@@ -764,7 +764,7 @@ export function simulateTeam(teamSlots, options = {}) {
   const activeMembersBase = memberConfigs.map((cfg, idx) => {
     if (!cfg) return null;
     const stats = cfg.stats;
-    const monEvent = evaluateMonEventModifiers(stats, eventConfig, cfg.species);
+    const monEvent = evaluateMonEventModifiers(stats, eventConfig, cfg.species, cfg.customSkill);
 
     const berryName = stats.berry ?? "Grepa";
     const cleanBerryName = berryName.toLowerCase().replace(/\s*berry$/, '').trim();

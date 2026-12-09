@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=140';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=141';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -337,10 +337,16 @@ export function deleteCustomEventPreset(presetId) {
 /**
  * Resolves MAIN_SKILLS_DB entry for a Pokémon's main_skill / skill_variant.
  */
-export function resolveSkillEntryForStats(stats, speciesName = '') {
+export function resolveSkillEntryForStats(stats, speciesName = '', customSkill = null) {
   if (!stats) return { cleanSkillName: '', skillData: null };
-  let rawSkill = typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || '');
+  let rawSkill = (customSkill && String(customSkill).trim())
+    ? String(customSkill).trim()
+    : (typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || ''));
   let cleanSkillName = rawSkill.trim();
+  if (cleanSkillName.startsWith('Versatile (')) {
+    const vm = cleanSkillName.match(/^Versatile\s*\((.*?)\)$/i);
+    if (vm) cleanSkillName = vm[1].trim();
+  }
   let parsedVariant = stats.skill_variant || null;
 
   if (!MAIN_SKILLS_DB[cleanSkillName] && cleanSkillName.includes('(')) {
@@ -413,8 +419,8 @@ export function classifySkillComponentEffect(component, cleanSkillName = '') {
   return 'other';
 }
 
-export function getSkillEffectCategoriesForMon(stats, speciesName = '') {
-  const { cleanSkillName, skillData } = resolveSkillEntryForStats(stats, speciesName);
+export function getSkillEffectCategoriesForMon(stats, speciesName = '', customSkill = null) {
+  const { cleanSkillName, skillData } = resolveSkillEntryForStats(stats, speciesName, customSkill);
   const cats = new Set();
   if (skillData && Array.isArray(skillData.components)) {
     skillData.components.forEach(comp => {
@@ -424,10 +430,16 @@ export function getSkillEffectCategoriesForMon(stats, speciesName = '') {
       }
     });
   }
+  // Super Luck (Honchkrow / Murkrow) embeds fixed 4,000 / 20,000 Dream Shard rolls inside its Ingredient Draw component
+  const rawLower = ((customSkill || stats?.main_skill || '') + ' ' + cleanSkillName).toLowerCase();
+  const spLower = (speciesName || '').toLowerCase();
+  if (rawLower.includes('super luck') || spLower === 'honchkrow' || spLower === 'murkrow') {
+    cats.add('dream_shards');
+  }
   return cats;
 }
 
-export function doesMonMatchRule(stats, rule, speciesName = '') {
+export function doesMonMatchRule(stats, rule, speciesName = '', customSkill = null) {
   if (!stats || !rule || !rule.enabled) return false;
   const mode = rule.targetMode || 'all';
 
@@ -446,7 +458,7 @@ export function doesMonMatchRule(stats, rule, speciesName = '') {
 
   if (mode === 'skill_effect') {
     if (!Array.isArray(rule.skillEffects) || rule.skillEffects.length === 0) return false;
-    const monCats = getSkillEffectCategoriesForMon(stats, speciesName);
+    const monCats = getSkillEffectCategoriesForMon(stats, speciesName, customSkill);
     return rule.skillEffects.some(eff => monCats.has(eff));
   }
 
@@ -463,7 +475,7 @@ export function getComponentEffectMultiplier(skillEffectMults, effectCategory) {
 /**
  * Evaluates all active Helper Bonus Rules in `eventConfig` against a single Pokémon.
  */
-export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') {
+export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '', customSkill = null) {
   const empty = {
     matched: false,
     berryStrengthMult: 1.0,
@@ -489,10 +501,10 @@ export function evaluateMonEventModifiers(stats, eventConfig, speciesName = '') 
   let matched = false;
   let ingEmoji = eventConfig.presetId === 'type_spotlight' ? '' : '';
 
-  const monCats = getSkillEffectCategoriesForMon(stats, speciesName);
+  const monCats = getSkillEffectCategoriesForMon(stats, speciesName, customSkill);
 
   eventConfig.rules.forEach(rule => {
-    if (!doesMonMatchRule(stats, rule, speciesName)) return;
+    if (!doesMonMatchRule(stats, rule, speciesName, customSkill)) return;
     matched = true;
     if (rule.badgeEmoji && (Number(rule.extraIngDrop) || 0) > 0) {
       ingEmoji = rule.badgeEmoji;
