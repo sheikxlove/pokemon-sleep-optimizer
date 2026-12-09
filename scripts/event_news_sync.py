@@ -55,11 +55,19 @@ def clean_html_lines(raw_html):
 
 
 def parse_event_period(text, ref_year):
-    """Extract start/end dates from 'Event Period: ... Dec. 8 (Tue) at 4:00 a.m. to Dec. 11 (Fri) at 3:59 a.m.'"""
+    """Extract start/end dates from 'Event Period: ... Dec. 21 (Mon) at 4:00 a.m. to Dec. 28 (Mon) at 3:59 a.m.'"""
+    # Anchor right after "Event Period" when present so earlier dates (e.g. Dream Gift dates in Outline) aren't matched
+    ep_idx = text.lower().find("event period")
+    search_text = text[ep_idx:ep_idx + 220] if ep_idx != -1 else text
     m = re.search(
-        r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\).*?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
-        text, re.I
+        r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)[^•]{0,40}?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
+        search_text, re.I
     )
+    if not m and ep_idx != -1:
+        m = re.search(
+            r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\).*?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
+            text, re.I
+        )
     if not m:
         return None, None, ""
     m1_s, d1_s, m2_s, d2_s = m.group(1)[:3].lower(), int(m.group(2)), m.group(3)[:3].lower(), int(m.group(4))
