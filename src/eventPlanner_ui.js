@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=146';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=145';
-import { renderIcon } from './icons.js?v=145';
+} from './state.js?v=146';
+import { renderIcon } from './icons.js?v=146';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -49,17 +49,52 @@ let pendingEventNotifyMeta = null;
 let officialEventNewsCache = null; // { fetchedAtIso, events: [...] }
 let officialEventNewsLoading = false;
 
+const OFFICIAL_EVENTS_LS_KEY = 'pkmn_sleep_official_events_cache';
+
 async function fetchOfficialEventNews(force = false) {
   if (officialEventNewsLoading) return officialEventNewsCache;
   officialEventNewsLoading = true;
+  if (!officialEventNewsCache && typeof localStorage !== 'undefined') {
+    try {
+      const saved = localStorage.getItem(OFFICIAL_EVENTS_LS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0) {
+          officialEventNewsCache = parsed;
+        }
+      }
+    } catch (e) {}
+  }
   try {
-    const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
-    const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
-    if (resp.ok) {
-      officialEventNewsCache = await resp.json();
+    let loaded = null;
+    // 1. Try live local server.py API first
+    try {
+      const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
+      const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json && Array.isArray(json.events)) loaded = json;
+      }
+    } catch (e) {}
+
+    // 2. Static fallback for GitHub Pages / mobile PWA (data/officialEvents.json, auto-updated daily via GitHub Actions)
+    if (!loaded) {
+      const cacheBust = force ? Date.now() : Math.floor(Date.now() / 3600000);
+      const staticResp = await fetch(`./data/officialEvents.json?t=${cacheBust}`);
+      if (staticResp.ok) {
+        const json = await staticResp.json();
+        if (json && Array.isArray(json.events)) loaded = json;
+      }
+    }
+
+    if (loaded) {
+      officialEventNewsCache = loaded;
+      if (typeof localStorage !== 'undefined') {
+        try { localStorage.setItem(OFFICIAL_EVENTS_LS_KEY, JSON.stringify(loaded)); } catch (e) {}
+      }
     }
   } catch (e) {
-    // Offline or non-server mode: silently skip
+    // Offline: retain localStorage cache if present
   } finally {
     officialEventNewsLoading = false;
     renderOfficialEventsPanel();
@@ -340,6 +375,7 @@ function scheduleGlobalEventNotify(meta = {}) {
     const finalMeta = pendingEventNotifyMeta || {};
     pendingEventNotifyMeta = null;
     notifyGlobalEventChanges(finalMeta);
+    pushStateToServer();
   }, 40);
 }
 
@@ -390,9 +426,19 @@ export function initGlobalEventPlannerUI() {
   // Background daily check (server caches for 24h; never overwrites user's active event config)
   fetchOfficialEventNews(false);
 
-  // Expose global window helpers for inline onclick handlers
+  // Expose global window helpers for inline onclick handlers & cross-device server sync
   window.openEventPlannerModal = openEventPlannerModal;
   window.closeEventPlannerModal = closeEventPlannerModal;
+  window.reloadGlobalEventPlannerUI = () => {
+    loadGlobalEventState();
+    renderHeaderEventButton();
+    renderAllEventStatusBanners();
+    const modal = document.getElementById('global-event-modal');
+    if (modal && modal.style.display !== 'none' && !modal.classList.contains('hidden')) {
+      renderModalBody();
+    }
+    notifyGlobalEventChanges({ reason: 'serverPull' });
+  };
   window.setTabEventEnabled = (tabKey, enabled) => {
     commitTabScopeUpdate(tabKey, enabled, { source: 'tabToggle' }, false);
   };

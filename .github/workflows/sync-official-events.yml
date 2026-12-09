@@ -1,0 +1,37 @@
+name: Sync Official Pokemon Sleep Events
+
+on:
+  schedule:
+    # Run daily at 13:00 UTC (8:00 AM EST / 9:00 AM EDT)
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-events:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch latest official events from pokemonsleep.net
+        run: python3 scripts/event_news_sync.py --force
+
+      - name: Commit updated data/officialEvents.json if changed
+        run: |
+          if [ -n "$(git status --porcelain data/officialEvents.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/officialEvents.json
+            git commit -m "chore: daily sync of official Pokemon Sleep events"
+            git push
+          else
+            echo "No changes in official events."
+          fi

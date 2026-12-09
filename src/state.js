@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=145";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=145";
+import { calcProduction } from "./calculator.js?v=146";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=146";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1596,6 +1596,9 @@ export async function pullStateFromServer() {
       });
       loadAreaBonuses();
       currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+      if (typeof window !== 'undefined' && typeof window.reloadGlobalEventPlannerUI === 'function') {
+        window.reloadGlobalEventPlannerUI();
+      }
     } else {
       // Server sync file was empty; seed server with local browser state if any exists
       const hasLocalData = SYNC_STORAGE_KEYS.some(k => localStorage.getItem(k) !== null);
