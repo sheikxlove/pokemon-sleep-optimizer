@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=152';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=152';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=152';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=153';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=153';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=153';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -99,8 +99,9 @@ function getVal(obj, key) {
 
 export function createDefaultChartsState() {
   return {
-    chartType: 'berry', // 'berry' | 'ingredient' | 'mainskill'
+    chartType: 'total', // 'total' | 'berry' | 'ingredient' | 'mainskill'
     level: 60,
+    referenceMode: 'base', // 'base' | 'optimal'
     preset: 'neutral', // 'neutral' | 'bfs' | 'ifm' | 'stm' | 'hsm' | 'bfs_hsm' | 'ifm_hsm' | 'stm_hsm'
     boxMode: 'overlay', // 'base' | 'overlay' | 'box_only'
     boxLevelMode: 'benchmark', // 'benchmark' | 'actual'
@@ -109,13 +110,125 @@ export function createDefaultChartsState() {
     ribbon2000h: false,
     favored2x: false,
     sneakySnacking: false,
-    berryMetric: 'berry', // 'berry' | 'total'
+    showNumbers: true,
     energyMode: 'max', // 'max' | 'decay'
     goodCamp: false,
     useGlobalEvent: false,
     ingSpreadMode: 'top', // 'top' | 'aaa' | 'abb' | 'all'
     skillMetric: 'procs', // 'procs' | 'output'
     search: ''
+  };
+}
+
+function formatCompactNum(val, decimals = 1) {
+  const n = Number(val) || 0;
+  if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return decimals === 0 ? String(Math.round(n)) : n.toFixed(decimals);
+}
+
+function getBuildForSpecies(stats, opts) {
+  if (opts.referenceMode !== 'optimal') {
+    const p = BASE_BUILD_PRESETS[opts.preset] || BASE_BUILD_PRESETS.neutral;
+    return { label: p.label, nature: p.nature, subskills: p.subskills, maxSkill: false };
+  }
+  const spec = String(stats?.specialty || 'Berries').toLowerCase();
+  if (opts.chartType === 'berry') {
+    return {
+      label: 'Optimal (Adamant BFS/HSM/HSS/HB)',
+      nature: 'Adamant',
+      subskills: [
+        { level: 10, name: 'Berry Finding S' },
+        { level: 25, name: 'Helping Speed M' },
+        { level: 50, name: 'Helping Speed S' },
+        { level: 70, name: 'Helping Bonus' },
+        { level: 80, name: 'Inventory Up L' }
+      ],
+      maxSkill: false
+    };
+  }
+  if (opts.chartType === 'ingredient') {
+    return {
+      label: 'Optimal (Quiet IFM/IFS/HSM/HSS/HB)',
+      nature: 'Quiet',
+      subskills: [
+        { level: 10, name: 'Ingredient Finder M' },
+        { level: 25, name: 'Ingredient Finder S' },
+        { level: 50, name: 'Helping Speed M' },
+        { level: 70, name: 'Helping Speed S' },
+        { level: 80, name: 'Helping Bonus' }
+      ],
+      maxSkill: false
+    };
+  }
+  if (opts.chartType === 'mainskill') {
+    return {
+      label: 'Optimal (Careful STM/STS/HSM/HSS/HB)',
+      nature: 'Careful',
+      subskills: [
+        { level: 10, name: 'Skill Trigger M' },
+        { level: 25, name: 'Skill Trigger S' },
+        { level: 50, name: 'Helping Speed M' },
+        { level: 70, name: 'Helping Speed S' },
+        { level: 80, name: 'Helping Bonus' }
+      ],
+      maxSkill: true
+    };
+  }
+  // Total Strength: role-matched optimal build
+  if (spec.startsWith('ing')) {
+    return {
+      label: 'Optimal Ing (Quiet IFM/IFS/HSM/BFS)',
+      nature: 'Quiet',
+      subskills: [
+        { level: 10, name: 'Ingredient Finder M' },
+        { level: 25, name: 'Ingredient Finder S' },
+        { level: 50, name: 'Helping Speed M' },
+        { level: 70, name: 'Berry Finding S' },
+        { level: 80, name: 'Helping Speed S' }
+      ],
+      maxSkill: true
+    };
+  }
+  if (spec.startsWith('skill')) {
+    return {
+      label: 'Optimal Skill (Careful STM/STS/HSM/BFS)',
+      nature: 'Careful',
+      subskills: [
+        { level: 10, name: 'Skill Trigger M' },
+        { level: 25, name: 'Skill Trigger S' },
+        { level: 50, name: 'Helping Speed M' },
+        { level: 70, name: 'Berry Finding S' },
+        { level: 80, name: 'Helping Speed S' }
+      ],
+      maxSkill: true
+    };
+  }
+  if (spec === 'all') {
+    return {
+      label: 'Optimal All-Spec (Adamant BFS/HSM/STM/IFM)',
+      nature: 'Adamant',
+      subskills: [
+        { level: 10, name: 'Berry Finding S' },
+        { level: 25, name: 'Helping Speed M' },
+        { level: 50, name: 'Skill Trigger M' },
+        { level: 70, name: 'Ingredient Finder M' },
+        { level: 80, name: 'Helping Bonus' }
+      ],
+      maxSkill: true
+    };
+  }
+  return {
+    label: 'Optimal Berry (Adamant BFS/HSM/HSS/HB)',
+    nature: 'Adamant',
+    subskills: [
+      { level: 10, name: 'Berry Finding S' },
+      { level: 25, name: 'Helping Speed M' },
+      { level: 50, name: 'Helping Speed S' },
+      { level: 70, name: 'Helping Bonus' },
+      { level: 80, name: 'Inventory Up L' }
+    ],
+    maxSkill: true
   };
 }
 
@@ -128,14 +241,25 @@ function computeSpreadCode(ingA, ingB, ingC) {
 function computeBerryDisplayValue(prod, opts) {
   const rawBerryStr = Number(prod.dailyBerryStrength || 0);
   const rawBerries = Number(prod.totalBerries || 0);
-  const ingPct = (parseFloat(prod.ingRate) || 0) / 100;
-  const sneakyMult = opts.sneakySnacking ? (1 / Math.max(0.05, 1 - ingPct)) : 1;
-  const effBerryStr = Math.round(rawBerryStr * sneakyMult);
-  const effBerries = rawBerries * sneakyMult;
-  const val = opts.berryMetric === 'total'
+  const helpsPerDay = Number(prod.helpsPerDay || 0);
+  const berryPerHelp = Number(prod.berryPerHelp || 1);
+
+  let effBerryStr = rawBerryStr;
+  let effBerries = rawBerries;
+  let sneakyGainPct = 0;
+
+  if (opts.chartType === 'berry' && opts.sneakySnacking && rawBerries > 0 && helpsPerDay > 0) {
+    const singleBerryStr = rawBerryStr / rawBerries;
+    const sneakyBerries = helpsPerDay * berryPerHelp;
+    effBerries = sneakyBerries;
+    effBerryStr = Math.round(sneakyBerries * singleBerryStr);
+    sneakyGainPct = rawBerryStr > 0 ? Math.round(((effBerryStr - rawBerryStr) / rawBerryStr) * 100) : 0;
+  }
+
+  const val = opts.chartType === 'total'
     ? Math.round(prod.totalStrength || 0)
     : effBerryStr;
-  return { val, effBerryStr, effBerries };
+  return { val, effBerryStr, effBerries, sneakyGainPct };
 }
 
 function buildIsolatedEventConfig(opts, globalEventConfig) {
@@ -253,7 +377,6 @@ export function assignTwoTierOffsets(points, minVal, maxVal) {
 // 1. BERRY STRENGTH INFOGRAPHIC DATA
 // ============================================================================
 export function buildBerryChartData(opts, userRoster = [], globalEventConfig = null) {
-  const presetObj = BASE_BUILD_PRESETS[opts.preset] || BASE_BUILD_PRESETS.neutral;
   const isoEvent = buildIsolatedEventConfig(opts, globalEventConfig);
   const allSpecies = getAllUniqueSpecies();
   const baseBySpecies = new Map();
@@ -274,13 +397,14 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
     });
   });
 
-  // Evaluate Base Species
+  // Evaluate Reference Species (Base Preset OR Optimal Ceiling)
   if (opts.boxMode !== 'box_only') {
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
       const track = tracksByBerry.get(stats.berry);
       if (!track) return;
 
+      const build = getBuildForSpecies(stats, opts);
       const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
       const ingA = lvl1Opt?.name || 'Fancy Apple';
       const ingB = stats.ingredients?.lvl30?.[0]?.name || ingA;
@@ -290,13 +414,13 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const favBerries = opts.favored2x ? [stats.berry] : [];
 
       const prod = calcProduction(
-        stats.name, opts.level, presetObj.nature, presetObj.subskills,
+        stats.name, opts.level, build.nature, build.subskills,
         ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-        favBerries, 0, false, {}, null, isoEvent, null, ingA, sleepHrs
+        favBerries, 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
       );
       if (!prod || prod.error) return;
 
-      const { val, effBerryStr, effBerries } = computeBerryDisplayValue(prod, opts);
+      const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
       baseBySpecies.set(stats.name, val);
       track.points.push({
         id: `base_${stats.name}`,
@@ -305,10 +429,11 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         specialty: stats.specialty,
         berry: stats.berry,
         value: val,
+        shortValue: formatCompactNum(val, 1),
         formatted: val.toLocaleString(),
         isUserMon: false,
         hasRibbon: sleepHrs >= 2000,
-        buildSummary: `Lv.${opts.level} ${presetObj.label}${sleepHrs >= 2000 ? ' (2000h)' : ''}${opts.sneakySnacking ? ' • Sneaky' : ''}`,
+        buildSummary: `Lv.${opts.level} ${build.label}${sleepHrs >= 2000 ? ' (2000h)' : ''}${sneakyGainPct > 0 ? ` • Sneaky +${sneakyGainPct}%` : ''}`,
         dailyBerryStrength: effBerryStr,
         totalStrength: Math.round(prod.totalStrength || 0),
         berriesPerDay: effBerries.toFixed(1),
@@ -335,7 +460,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         favBerries, 0, false, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
-      const { val, effBerryStr, effBerries } = computeBerryDisplayValue(prod, opts);
+      const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
       const baseVal = baseBySpecies.get(u.stats.name) || 0;
       const pctVsBase = baseVal > 0 ? Math.round(((val - baseVal) / baseVal) * 100) : null;
       track.points.push({
@@ -346,10 +471,11 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         specialty: u.stats.specialty,
         berry: u.stats.berry,
         value: val,
+        shortValue: formatCompactNum(val, 1),
         formatted: val.toLocaleString(),
         isUserMon: true,
         hasRibbon: u.sleepHours >= 500,
-        buildSummary: `Your ${u.nickname} (Lv.${u.evalLevel}, ${u.nature})`,
+        buildSummary: `Your ${u.nickname} (Lv.${u.evalLevel}, ${u.nature})${sneakyGainPct > 0 ? ` • Sneaky +${sneakyGainPct}%` : ''}`,
         pctVsBase,
         dailyBerryStrength: effBerryStr,
         totalStrength: Math.round(prod.totalStrength || 0),
@@ -366,7 +492,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
   tracksByBerry.forEach(t => t.points.forEach(p => allVals.push(p.value)));
   const rawMax = allVals.length ? Math.max(...allVals) : 30000;
   const rawMin = allVals.length ? Math.min(...allVals) : 5000;
-  const step = rawMax > 45000 ? 10000 : (rawMax > 18000 ? 5000 : 2500);
+  const step = rawMax > 60000 ? 15000 : (rawMax > 40000 ? 10000 : (rawMax > 18000 ? 5000 : 2500));
   const axisMin = Math.max(0, Math.floor(rawMin / step) * step);
   const axisMax = Math.max(axisMin + step * 2, Math.ceil(rawMax / step) * step);
   const ticks = [];
@@ -382,11 +508,11 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
   }));
 
   return {
-    chartType: 'berry',
+    chartType: opts.chartType === 'total' ? 'total' : 'berry',
     axisMin,
     axisMax,
     ticks,
-    unit: 'Berry Str/d',
+    unit: opts.chartType === 'total' ? 'Total Str/d' : 'Berry Str/d',
     groups
   };
 }
@@ -414,6 +540,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
   if (opts.boxMode !== 'box_only') {
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
+      const build = getBuildForSpecies(stats, opts);
       const lvl1Opts = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1 : [stats.ingredients?.lvl1].filter(Boolean);
       const lvl30Opts = stats.ingredients?.lvl30 || [];
       const lvl60Opts = stats.ingredients?.lvl60 || [];
@@ -457,9 +584,9 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
             seenCombo.add(comboKey);
 
             const prod = calcProduction(
-              stats.name, opts.level, presetObj.nature, presetObj.subskills,
+              stats.name, opts.level, build.nature, build.subskills,
               bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-              [], 0, false, {}, null, isoEvent, null, ingA, sleepHrs
+              [], 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
             );
             if (!prod || prod.error) return;
             let count = Number(prod.ingYields?.[targetIng] || 0);
@@ -511,13 +638,14 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
             spread: [sr.ingA, sr.ingB, sr.ingC],
             spreadCode: sr.spreadCode,
             value: sr.value,
+            shortValue: String(Math.round(sr.value)),
             formatted: `${sr.value.toFixed(1)}/d`,
             isUserMon: false,
             hasRibbon: sleepHrs >= 2000,
             frequencyFormatted: sr.frequencyFormatted,
             helpsPerDay: sr.helpsPerDay,
             ingRate: sr.ingRate,
-            buildSummary: `Lv.${opts.level} ${presetObj.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
+            buildSummary: `Lv.${opts.level} ${build.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
           });
         });
       });
@@ -568,6 +696,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
           spread: [u.ingA, u.ingB, u.ingC],
           spreadCode: userSpreadCode,
           value: val,
+          shortValue: String(Math.round(val)),
           formatted: `${val.toFixed(1)}/d`,
           isUserMon: true,
           hasRibbon: u.sleepHours >= 500,
@@ -659,6 +788,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
   if (opts.boxMode !== 'box_only') {
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
+      const build = getBuildForSpecies(stats, opts);
       const skName = typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || 'Charge Strength S');
       const track = ensureSkillTrack(skName);
       const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
@@ -669,9 +799,9 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
       const prod = calcProduction(
-        stats.name, opts.level, presetObj.nature, presetObj.subskills,
+        stats.name, opts.level, build.nature, build.subskills,
         ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-        [], 0, opts.skillMetric === 'output', {}, null, isoEvent, null, ingA, sleepHrs
+        [], 0, !!(build.maxSkill || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
       );
       if (!prod || prod.error) return;
       const m = extractSkillMetric(prod);
@@ -683,6 +813,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
         specialty: stats.specialty,
         mainSkill: skName,
         value: m.val,
+        shortValue: opts.skillMetric === 'output' ? formatCompactNum(m.val, 1) : m.val.toFixed(1),
         formatted: m.fmt,
         procsPerDay: Number(prod.expectedSkills || 0).toFixed(2),
         skillStrength: Math.round(prod.dailySkillStrength || 0),
@@ -691,7 +822,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
         ingRate: prod.ingRate || '--',
         isUserMon: false,
         hasRibbon: sleepHrs >= 2000,
-        buildSummary: `Lv.${opts.level} ${presetObj.label}`
+        buildSummary: `Lv.${opts.level} ${build.label}`
       });
     });
   }
@@ -722,6 +853,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
         specialty: u.stats.specialty,
         mainSkill: u.mainSkill || skName,
         value: m.val,
+        shortValue: opts.skillMetric === 'output' ? formatCompactNum(m.val, 1) : m.val.toFixed(1),
         formatted: m.fmt,
         procsPerDay: Number(prod.expectedSkills || 0).toFixed(2),
         skillStrength: Math.round(prod.dailySkillStrength || 0),

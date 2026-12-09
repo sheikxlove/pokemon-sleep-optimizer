@@ -11,11 +11,11 @@ import {
   buildIngredientChartData,
   buildMainSkillChartData,
   BASE_BUILD_PRESETS
-} from './charts.js?v=152';
-import { globalData } from './state.js?v=152';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=152';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=152';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=152';
+} from './charts.js?v=153';
+import { globalData } from './state.js?v=153';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=153';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=153';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=153';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
@@ -88,6 +88,7 @@ function renderSpritePinHtml(pt, chartType, searchLower) {
           <img src="${spriteSrc}" class="chart-pin-sprite" alt="${escapeHtml(pt.species)}" loading="lazy" onerror="this.src='assets/pokemon/025.png'" />
           <span class="chart-spec-dot ${getSpecDotClass(pt.specialty)}"></span>
           ${pt.hasRibbon ? `<span class="chart-ribbon-pip" title="Good-Night Ribbon">R</span>` : ''}
+          ${chartsState.showNumbers && pt.shortValue ? `<span class="chart-pin-num-badge ${pt.isUserMon ? 'user' : ''}">${escapeHtml(pt.shortValue)}</span>` : ''}
         </span>
         ${pt.isUserMon ? `<span class="chart-user-tag">${escapeHtml(pt.nickname.slice(0, 10))}</span>` : ''}
       </span>
@@ -121,13 +122,18 @@ function renderGridlinesHtml(ticks, axisMin, axisMax) {
 
 function renderBerryPosterHtml(data, searchLower) {
   const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
-  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const isTotal = data.chartType === 'total';
+  const refLabel = chartsState.referenceMode === 'optimal'
+    ? 'Optimal Build'
+    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
   return `
-    <div class="chart-poster berry-poster">
+    <div class="chart-poster ${isTotal ? 'total-poster' : 'berry-poster'}">
       <div class="chart-poster-header">
-        <div class="chart-poster-title-pill">
-          <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} ${chartsState.berryMetric === 'total' ? 'Total Daily Strength' : 'Berry Strength'} (${presetLabel}${chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
+        <div class="chart-poster-title-pill ${isTotal ? 'total-pill' : ''}">
+          ${isTotal
+            ? `<img src="assets/icons/Sleep_Strength_Icon_S.png" style="width:20px;height:20px;object-fit:contain;" alt="" />`
+            : `<img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />`}
+          <span>Lv.${chartsState.level} ${isTotal ? 'Total Daily Strength' : 'Berry Strength'} (${refLabel}${!isTotal && chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
@@ -188,7 +194,9 @@ function renderBerryPosterHtml(data, searchLower) {
 
 function renderIngredientPosterHtml(data, searchLower) {
   const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
-  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const presetLabel = chartsState.referenceMode === 'optimal'
+    ? 'Optimal Build'
+    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
   const tail = data.tailTrack;
   const tailGridHtml = tail ? renderGridlinesHtml(tail.ticks, tail.axisMin, tail.axisMax) : '';
 
@@ -257,7 +265,9 @@ function renderIngredientPosterHtml(data, searchLower) {
 
 function renderMainSkillPosterHtml(data, searchLower) {
   const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
-  const presetLabel = (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const presetLabel = chartsState.referenceMode === 'optimal'
+    ? 'Optimal Build'
+    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
 
   return `
     <div class="chart-poster skill-poster">
@@ -302,6 +312,9 @@ function renderMainSkillPosterHtml(data, searchLower) {
 }
 
 function getPresetChoicesForChart(chartType) {
+  if (chartType === 'total') {
+    return ['neutral', 'bfs', 'ifm', 'stm', 'hsm'];
+  }
   if (chartType === 'berry') {
     return ['neutral', 'bfs', 'hsm', 'bfs_hsm'];
   }
@@ -348,13 +361,16 @@ export function renderChartsView() {
       <div class="charts-controls-card card">
         <div class="charts-ctrl-row">
           <div class="ctrl-subgroup">
-            <span class="ctrl-row-label">Infographic:</span>
+            <span class="ctrl-row-label">Chart:</span>
             <div class="toggle-group mini-toggles" id="charts-type-pills">
+              <button type="button" class="toggle-btn ${chartsState.chartType === 'total' ? 'active' : ''}" data-ctype="total">
+                <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Total Strength</span>
+              </button>
               <button type="button" class="toggle-btn ${chartsState.chartType === 'berry' ? 'active' : ''}" data-ctype="berry">
                 ${renderSpecialtyIcon('Berries', { size: 'sm' })} <span>Berry Strength</span>
               </button>
               <button type="button" class="toggle-btn ${chartsState.chartType === 'ingredient' ? 'active' : ''}" data-ctype="ingredient">
-                ${renderSpecialtyIcon('Ingredients', { size: 'sm' })} <span>Ingredient Count</span>
+                ${renderSpecialtyIcon('Ingredients', { size: 'sm' })} <span>Ingredients</span>
               </button>
               <button type="button" class="toggle-btn ${chartsState.chartType === 'mainskill' ? 'active' : ''}" data-ctype="mainskill">
                 ${renderSpecialtyIcon('Skills', { size: 'sm' })} <span>Main Skills</span>
@@ -363,11 +379,19 @@ export function renderChartsView() {
           </div>
 
           <div class="ctrl-subgroup">
-            <span class="ctrl-row-label">Dataset:</span>
+            <span class="ctrl-row-label">Reference:</span>
+            <div class="toggle-group mini-toggles" id="charts-refmode-pills">
+              <button type="button" class="toggle-btn ${chartsState.referenceMode === 'base' ? 'active' : ''}" data-rmode="base">Base</button>
+              <button type="button" class="toggle-btn ${chartsState.referenceMode === 'optimal' ? 'active' : ''}" data-rmode="optimal" title="Role-optimal Nature, Subskills &amp; Max Skill Seeds for every species">Optimal Build</button>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">My Box:</span>
             <div class="toggle-group mini-toggles" id="charts-boxmode-pills">
-              <button type="button" class="toggle-btn ${chartsState.boxMode === 'base' ? 'active' : ''}" data-bmode="base">Base Species</button>
-              <button type="button" class="toggle-btn ${chartsState.boxMode === 'overlay' ? 'active' : ''}" data-bmode="overlay">Overlay My Box (${roster.length})</button>
-              <button type="button" class="toggle-btn ${chartsState.boxMode === 'box_only' ? 'active' : ''}" data-bmode="box_only">My Box Only</button>
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'base' ? 'active' : ''}" data-bmode="base">Off</button>
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'overlay' ? 'active' : ''}" data-bmode="overlay">Overlay (${roster.length})</button>
+              <button type="button" class="toggle-btn ${chartsState.boxMode === 'box_only' ? 'active' : ''}" data-bmode="box_only">Box Only</button>
             </div>
           </div>
 
@@ -375,7 +399,7 @@ export function renderChartsView() {
             <div class="ctrl-subgroup">
               <span class="ctrl-row-label">Box Lv:</span>
               <div class="toggle-group mini-toggles" id="charts-boxlvl-pills">
-                <button type="button" class="toggle-btn ${chartsState.boxLevelMode === 'benchmark' ? 'active' : ''}" data-blvl="benchmark">Benchmark</button>
+                <button type="button" class="toggle-btn ${chartsState.boxLevelMode === 'benchmark' ? 'active' : ''}" data-blvl="benchmark">Bench</button>
                 <button type="button" class="toggle-btn ${chartsState.boxLevelMode === 'actual' ? 'active' : ''}" data-blvl="actual">Actual</button>
               </div>
             </div>
@@ -384,7 +408,7 @@ export function renderChartsView() {
 
         <div class="charts-ctrl-row">
           <div class="ctrl-subgroup">
-            <span class="ctrl-row-label">Benchmark:</span>
+            <span class="ctrl-row-label">Lv:</span>
             <div class="toggle-group mini-toggles" id="charts-level-pills">
               ${[30, 50, 60, 70, 80].map(l => `
                 <button type="button" class="toggle-btn ${chartsState.level === l ? 'active' : ''}" data-clvl="${l}">${l}</button>
@@ -392,41 +416,33 @@ export function renderChartsView() {
             </div>
           </div>
 
-          <div class="ctrl-subgroup">
-            <span class="ctrl-row-label">Base Preset:</span>
-            <div class="toggle-group mini-toggles" id="charts-preset-pills">
-              ${allowedPresets.map(pk => `
-                <button type="button" class="toggle-btn ${chartsState.preset === pk ? 'active' : ''}" data-cpreset="${pk}">${BASE_BUILD_PRESETS[pk].label}</button>
-              `).join('')}
+          ${chartsState.referenceMode === 'base' ? `
+            <div class="ctrl-subgroup">
+              <span class="ctrl-row-label">Preset:</span>
+              <div class="toggle-group mini-toggles" id="charts-preset-pills">
+                ${allowedPresets.map(pk => `
+                  <button type="button" class="toggle-btn ${chartsState.preset === pk ? 'active' : ''}" data-cpreset="${pk}">${BASE_BUILD_PRESETS[pk].label}</button>
+                `).join('')}
+              </div>
             </div>
-          </div>
+          ` : ''}
 
           <div class="ctrl-subgroup">
             <span class="ctrl-row-label">Stage:</span>
             <div class="toggle-group mini-toggles" id="charts-stage-pills">
-              <button type="button" class="toggle-btn ${chartsState.stageScope === 'final' ? 'active' : ''}" data-cstage="final">Final Evos</button>
-              <button type="button" class="toggle-btn ${chartsState.stageScope === 'all' ? 'active' : ''}" data-cstage="all">All Stages</button>
+              <button type="button" class="toggle-btn ${chartsState.stageScope === 'final' ? 'active' : ''}" data-cstage="final">Final</button>
+              <button type="button" class="toggle-btn ${chartsState.stageScope === 'all' ? 'active' : ''}" data-cstage="all">All</button>
             </div>
           </div>
-
-          ${chartsState.chartType === 'berry' ? `
-            <div class="ctrl-subgroup">
-              <span class="ctrl-row-label">Metric:</span>
-              <div class="toggle-group mini-toggles" id="charts-bmetric-pills">
-                <button type="button" class="toggle-btn ${chartsState.berryMetric === 'berry' ? 'active' : ''}" data-cbm="berry">Berry Str</button>
-                <button type="button" class="toggle-btn ${chartsState.berryMetric === 'total' ? 'active' : ''}" data-cbm="total">Total Str</button>
-              </div>
-            </div>
-          ` : ''}
 
           ${chartsState.chartType === 'ingredient' ? `
             <div class="ctrl-subgroup">
               <span class="ctrl-row-label">Spreads:</span>
               <div class="toggle-group mini-toggles" id="charts-spread-pills">
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'top' ? 'active' : ''}" data-cspread="top">Top / Species</button>
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'aaa' ? 'active' : ''}" data-cspread="aaa">AAA Only</button>
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'abb' ? 'active' : ''}" data-cspread="abb">ABB Only</button>
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'all' ? 'active' : ''}" data-cspread="all">All Spreads</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'top' ? 'active' : ''}" data-cspread="top">Top</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'aaa' ? 'active' : ''}" data-cspread="aaa">AAA</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'abb' ? 'active' : ''}" data-cspread="abb">ABB</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'all' ? 'active' : ''}" data-cspread="all">All</button>
               </div>
             </div>
           ` : ''}
@@ -435,8 +451,8 @@ export function renderChartsView() {
             <div class="ctrl-subgroup">
               <span class="ctrl-row-label">Metric:</span>
               <div class="toggle-group mini-toggles" id="charts-skmetric-pills">
-                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'procs' ? 'active' : ''}" data-cskm="procs">Procs / Day</button>
-                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'output' ? 'active' : ''}" data-cskm="output">Skill Output</button>
+                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'procs' ? 'active' : ''}" data-cskm="procs">Procs/d</button>
+                <button type="button" class="toggle-btn ${chartsState.skillMetric === 'output' ? 'active' : ''}" data-cskm="output">Output</button>
               </div>
             </div>
           ` : ''}
@@ -444,11 +460,10 @@ export function renderChartsView() {
 
         <div class="charts-ctrl-row">
           <div class="ctrl-subgroup">
-            <span class="ctrl-row-label">Specialty:</span>
             <div class="toggle-group mini-toggles" id="charts-spec-pills">
               <button type="button" class="toggle-btn ${chartsState.specialty === 'ALL' ? 'active' : ''}" data-cspec="ALL">All</button>
               <button type="button" class="toggle-btn ${chartsState.specialty === 'Berries' ? 'active' : ''}" data-cspec="Berries">${renderSpecialtyIcon('Berries', { size: 'xs' })} Berries</button>
-              <button type="button" class="toggle-btn ${chartsState.specialty === 'Ingredients' ? 'active' : ''}" data-cspec="Ingredients">${renderSpecialtyIcon('Ingredients', { size: 'xs' })} Ingredients</button>
+              <button type="button" class="toggle-btn ${chartsState.specialty === 'Ingredients' ? 'active' : ''}" data-cspec="Ingredients">${renderSpecialtyIcon('Ingredients', { size: 'xs' })} Ing</button>
               <button type="button" class="toggle-btn ${chartsState.specialty === 'Skills' ? 'active' : ''}" data-cspec="Skills">${renderSpecialtyIcon('Skills', { size: 'xs' })} Skills</button>
               <button type="button" class="toggle-btn ${chartsState.specialty === 'All' ? 'active' : ''}" data-cspec="All">${renderSpecialtyIcon('All', { size: 'xs' })} All-Spec</button>
             </div>
@@ -459,15 +474,17 @@ export function renderChartsView() {
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
             </button>
-            <button type="button" class="pill-switch pill-good-camp ${chartsState.goodCamp ? 'active' : ''}" id="charts-camp-btn" title="Good Camp Ticket (+20% Speed & Carry)">
+            <button type="button" class="pill-switch pill-good-camp ${chartsState.goodCamp ? 'active' : ''}" id="charts-camp-btn" title="Good Camp Ticket (+20% Speed &amp; Carry)">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label"><img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="" /> Good Camp</span>
             </button>
-            ${chartsState.chartType === 'berry' ? `
+            ${(chartsState.chartType === 'berry' || chartsState.chartType === 'total') ? `
               <button type="button" class="pill-switch ${chartsState.favored2x ? 'active' : ''}" id="charts-fav2x-btn" title="Multiply all berries by 2.0x Favored Island bonus">
                 <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-                <span class="pill-label">Favored 2x</span>
+                <span class="pill-label">Fav 2x</span>
               </button>
+            ` : ''}
+            ${chartsState.chartType === 'berry' ? `
               <button type="button" class="pill-switch ${chartsState.sneakySnacking ? 'active' : ''}" id="charts-sneaky-btn" title="Sneaky Snacking: 100% of helps roll berries (ignores ingredient rate)">
                 <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
                 <span class="pill-label">Sneaky Snacking</span>
@@ -475,7 +492,11 @@ export function renderChartsView() {
             ` : ''}
             <button type="button" class="pill-switch ${chartsState.ribbon2000h ? 'active' : ''}" id="charts-ribbon-btn" title="Apply 2000h Good-Night Ribbon to NFE Pokémon">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-              <span class="pill-label">2000h Ribbon</span>
+              <span class="pill-label">2000h</span>
+            </button>
+            <button type="button" class="pill-switch ${chartsState.showNumbers ? 'active' : ''}" id="charts-numbers-btn" title="Show compact numeric output badges on sprite pins">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label">Numbers</span>
             </button>
           </div>
 
@@ -504,6 +525,12 @@ function attachChartsListeners(mount) {
   mount.querySelectorAll('#charts-type-pills [data-ctype]').forEach(btn => {
     btn.addEventListener('click', () => {
       chartsState.chartType = btn.dataset.ctype;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-refmode-pills [data-rmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.referenceMode = btn.dataset.rmode;
       renderChartsView();
     });
   });
@@ -580,6 +607,10 @@ function attachChartsListeners(mount) {
   });
   mount.querySelector('#charts-ribbon-btn')?.addEventListener('click', () => {
     chartsState.ribbon2000h = !chartsState.ribbon2000h;
+    renderChartsView();
+  });
+  mount.querySelector('#charts-numbers-btn')?.addEventListener('click', () => {
+    chartsState.showNumbers = !chartsState.showNumbers;
     renderChartsView();
   });
 

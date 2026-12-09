@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=152';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=152';
-import { renderIcon } from './icons.js?v=152';
+} from './state.js?v=153';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=153';
+import { renderIcon } from './icons.js?v=153';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -46,7 +46,7 @@ let activeDensity = 'cards'; // 'cards' (default) | 'table'
 let chartMode = 'trend'; // 'trend' | 'top12' | 'changes'
 let trendFocusFamilyId = null; // null = Total Bag, or familyId string for single-family curve
 let isChartCollapsed = false;
-let isReservesCollapsed = false;
+let reservesModalOpen = false;
 let reservesShowAll = false;
 let quickEditMode = false;
 let editingSnapshotId = null;
@@ -367,70 +367,72 @@ export function renderCandyBagTab() {
   const candiesPerWeek = weeksElapsed > 0 ? Math.round(netSpeciesDelta / weeksElapsed) : null;
   const accountLabel = (activeAccount || 'main').toUpperCase();
 
-  // Render Full HTML Component
+  // Render Full HTML Component (Compact Layout — Handy & Type Candies in Pop-Up Modal)
   bagTab.innerHTML = `
-    <section class="bag-section">
-      <!-- 1. COMPACT ACTION HEADER -->
-      <div class="bag-action-bar">
-        <div class="bag-header-left">
-          <h2 class="bag-title">Pokémon Candies &amp; Item Bag</h2>
-          <span class="bag-subtitle">
-            <strong>${snapshots.length} Data Point${snapshots.length === 1 ? '' : 's'}</strong>
-            &bull; Active: <strong>${escapeHtml(activeSnap.displayDate)}</strong> vs. <strong>${escapeHtml(compSnap.displayDate)}</strong>
+    <section class="bag-section bag-compact-section">
+      <!-- 1. SLIM SINGLE-ROW ACTION HEADER -->
+      <div class="bag-action-bar bag-slim-bar">
+        <div class="bag-header-left" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+          <h2 class="bag-title" style="font-size:1.05rem;margin:0;">Candies &amp; Bag</h2>
+          <span class="bag-subtitle" style="font-size:0.75rem;">
+            <strong>${snapshots.length} pts</strong>
             ${candiesPerWeek !== null ? ` &bull; <strong style="color:${candiesPerWeek >= 0 ? '#16a34a' : '#dc2626'};">${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk</strong> (${daysElapsed}d)` : ''}
           </span>
         </div>
-        <div class="bag-header-actions">
-          <button id="bag-save-btn" class="primary-btn bag-action-btn" title="Commit edits to active snapshot">Save Changes</button>
-          <button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard</button>
-          <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn bag-new-snap-accent" title="Append a new dated snapshot cloned from current counts">+ New Snapshot</button>
-          <button id="bag-bulk-import-btn" class="secondary-btn bag-action-btn bag-bulk-accent" title="Bulk paste candy counts, CSV, or backup/restore JSON snapshots">Bulk Update / Import</button>
-          <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download candies.js">Export JS</button>
-          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all Species, Handy, and Type Candies to 0 (Double Confirmation)">Reset to 0</button>
+        <div class="bag-header-actions" style="gap:6px;">
+          <button type="button" id="bag-open-reserves-btn" class="secondary-btn bag-action-btn bag-reserves-pill-btn" title="Open Handy &amp; Type Candy Reserves Manager">
+            <img src="assets/items/handy_candy_s.png" style="width:16px;height:16px;object-fit:contain;" alt="" />
+            <span>Handy &amp; Type: <strong>${totalWildcardCandies.toLocaleString()}</strong></span>
+          </button>
+          <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn bag-new-snap-accent" title="Append a new dated snapshot">+ Snapshot</button>
+          <button id="bag-bulk-import-btn" class="secondary-btn bag-action-btn bag-bulk-accent" title="Bulk paste, CSV, or JSON backup/restore">Import / Backup</button>
+          <button id="bag-save-btn" class="primary-btn bag-action-btn" title="Save active snapshot">Save</button>
+          ${dirtyCount > 0 ? `<button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard</button>` : ''}
+          <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download candies.js">JS</button>
+          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all candies to 0">Reset</button>
           <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
-            ${dirtyCount > 0 ? `Unsaved Edits (${dirtyCount} change${dirtyCount === 1 ? '' : 's'})` : `Saved (${activeSnap.displayDate})`}
+            ${dirtyCount > 0 ? `${dirtyCount} unsaved` : `Saved`}
           </span>
         </div>
       </div>
 
-      <!-- 2. ZERO-DROPDOWN SNAPSHOT TIMELINE STRIP -->
-      <div class="bag-snapshot-bar">
-        <div class="bag-timeline-header-row">
-          <span class="bag-snapshot-lead">Snapshot Timeline (${snapshots.length} Instance${snapshots.length === 1 ? '' : 's'}):</span>
-          <span class="bag-snapshot-summary-pill">
-            ${deltaCount} Delta${deltaCount === 1 ? '' : 's'} (${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()} candies${candiesPerWeek !== null ? ` &bull; ${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk` : ''})
-          </span>
-        </div>
+      <!-- 2. COMPACT HORIZONTAL SNAPSHOT TIMELINE BAR -->
+      <div class="bag-snapshot-bar bag-snapshot-compact">
         <div class="bag-timeline-pills-row">
+          <span class="bag-snapshot-lead">Snapshots:</span>
           ${snapshots.map((s, idx) => {
             const isAct = s.id === activeSnap.id;
             const isComp = s.id === compSnap.id;
             const snapTotal = isAct ? totalSpeciesCandies : getSnapshotTotalSpeciesCandies(s);
+            const shortDate = String(s.displayDate || s.date || '').replace(/,\s*\d{4}$/, '');
+            const totalK = snapTotal >= 1000 ? `${(snapTotal / 1000).toFixed(1)}k` : snapTotal.toLocaleString();
             return `
-              <div class="bag-snap-pill ${isAct ? 'is-active' : ''} ${isComp ? 'is-baseline' : ''}" data-snap-id="${escapeHtml(s.id)}">
-                <button type="button" class="bag-snap-main-btn" data-snap-select="${escapeHtml(s.id)}" title="Click to view/edit ${escapeHtml(s.label)} (${escapeHtml(s.displayDate)})">
+              <div class="bag-snap-pill compact ${isAct ? 'is-active' : ''} ${isComp ? 'is-baseline' : ''}" data-snap-id="${escapeHtml(s.id)}">
+                <button type="button" class="bag-snap-main-btn" data-snap-select="${escapeHtml(s.id)}" title="${escapeHtml(s.label)} (${escapeHtml(s.displayDate)}) — ${snapTotal.toLocaleString()} species candies">
                   <span class="bag-snap-idx">#${idx + 1}</span>
-                  <span class="bag-snap-date">${escapeHtml(s.displayDate)}</span>
-                  <span class="bag-snap-lbl">${escapeHtml(s.label)}</span>
-                  <span class="bag-snap-total">${snapTotal.toLocaleString()}</span>
+                  <span class="bag-snap-date">${escapeHtml(shortDate)}</span>
+                  <span class="bag-snap-total">${totalK}</span>
                 </button>
                 <div class="bag-snap-pill-actions">
-                  ${isAct ? `<span class="bag-snap-role-tag active">Active</span>` : ''}
-                  ${isComp ? `<span class="bag-snap-role-tag baseline">Base</span>` : `<button type="button" class="bag-snap-vs-btn" data-snap-compare="${escapeHtml(s.id)}" title="Compare against this snapshot as Baseline">vs</button>`}
+                  ${isAct ? `<span class="bag-snap-role-tag active">Act</span>` : ''}
+                  ${isComp ? `<span class="bag-snap-role-tag baseline">Base</span>` : `<button type="button" class="bag-snap-vs-btn" data-snap-compare="${escapeHtml(s.id)}" title="Compare as Baseline">vs</button>`}
                   <button type="button" class="bag-snap-edit-btn" data-snap-edit="${escapeHtml(s.id)}" title="Rename or change date">Edit</button>
-                  ${snapshots.length > 1 ? `<button type="button" class="bag-snap-del-btn" data-snap-delete="${escapeHtml(s.id)}" title="Delete this snapshot">&times;</button>` : ''}
+                  ${snapshots.length > 1 ? `<button type="button" class="bag-snap-del-btn" data-snap-delete="${escapeHtml(s.id)}" title="Delete snapshot">&times;</button>` : ''}
                 </div>
               </div>
             `;
           }).join('')}
+          <span class="bag-snapshot-summary-pill" style="margin-left:auto;">
+            ${deltaCount} &Delta; (${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()})
+          </span>
         </div>
         ${editingSnapshotId ? (() => {
           const editSnap = snapshots.find(s => s.id === editingSnapshotId);
           if (!editSnap) return '';
           return `
             <div class="bag-snap-inline-editor">
-              <span class="bag-snap-edit-title">Edit Snapshot:</span>
-              <input type="text" id="bag-snap-edit-label" class="bag-snap-edit-input" value="${escapeHtml(editSnap.label)}" placeholder="Snapshot label (e.g. Entry #3)" />
+              <span class="bag-snap-edit-title">Edit:</span>
+              <input type="text" id="bag-snap-edit-label" class="bag-snap-edit-input" value="${escapeHtml(editSnap.label)}" placeholder="Label" />
               <input type="date" id="bag-snap-edit-date" class="bag-snap-edit-date" value="${escapeHtml(editSnap.date || '')}" />
               <button type="button" id="bag-snap-edit-save-btn" class="primary-btn bag-mini-btn">Save</button>
               <button type="button" id="bag-snap-edit-cancel-btn" class="secondary-btn bag-mini-btn">Cancel</button>
@@ -439,27 +441,32 @@ export function renderCandyBagTab() {
         })() : ''}
       </div>
 
-      <!-- 3. WILDCARD & TYPE CANDY RESERVES STRIP -->
-      <div class="bag-reserves-container">
-        <div class="bag-section-subhead">
-          <div class="bag-subhead-left">
-            <span class="bag-subhead-title">Wildcard &amp; Type Candy Reserves</span>
-            <span class="bag-wildcard-total-badge">Total Wildcard Pool: <strong>${totalWildcardCandies.toLocaleString()}</strong> Candies</span>
-          </div>
-          <div class="bag-subhead-right">
-            <button id="bag-toggle-reserves-filter-btn" class="bag-mini-btn" title="Toggle active reserves vs all 18 types">
-              ${reservesShowAll ? 'Active Only' : 'All 18 Types'}
-            </button>
-            <button id="bag-collapse-reserves-btn" class="bag-mini-btn" title="Collapse or expand reserves">
-              ${isReservesCollapsed ? 'Show Reserves' : 'Collapse'}
-            </button>
+      <!-- 3. POP-UP MODAL FOR HANDY & TYPE CANDY RESERVES -->
+      ${reservesModalOpen ? `
+        <div id="bag-reserves-modal" class="bag-bulk-modal-overlay">
+          <div class="bag-bulk-modal-card" style="max-width:780px;">
+            <div class="bag-bulk-modal-header">
+              <div>
+                <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">Handy &amp; Type Candy Reserves</h3>
+                <div style="font-size:0.76rem;color:#64748b;margin-top:2px;">Total Wildcard Pool: <strong>${totalWildcardCandies.toLocaleString()}</strong> Candies</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" id="bag-toggle-reserves-filter-btn" class="secondary-btn bag-mini-btn">
+                  ${reservesShowAll ? 'Active Only' : 'All 18 Types'}
+                </button>
+                <button type="button" id="bag-reserves-close-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+              </div>
+            </div>
+            <div id="bag-reserves-ribbon" class="bag-reserves-ribbon" style="display:flex;margin-top:12px;max-height:58vh;overflow-y:auto;">
+              ${renderReservesPills(draftItemInventory, baselineItemInventory, reservesShowAll)}
+            </div>
+            <div class="bag-bulk-footer">
+              <button type="button" id="bag-reserves-done-btn" class="secondary-btn">Close</button>
+              <button type="button" id="bag-reserves-save-btn" class="primary-btn">Save &amp; Close</button>
+            </div>
           </div>
         </div>
-
-        <div id="bag-reserves-ribbon" class="bag-reserves-ribbon" style="display: ${isReservesCollapsed ? 'none' : 'flex'};">
-          ${renderReservesPills(draftItemInventory, baselineItemInventory, reservesShowAll)}
-        </div>
-      </div>
+      ` : ''}
 
       <!-- 4. EMBEDDED ANALYTICS CHART -->
       <div class="bag-chart-container">
@@ -1437,19 +1444,33 @@ function attachBagEventListeners(container) {
     });
   }
 
-  // 2. Wildcard Reserves Toggles
+  // 2. Wildcard Reserves Pop-Up Modal Toggles
+  container.querySelector('#bag-open-reserves-btn')?.addEventListener('click', () => {
+    reservesModalOpen = true;
+    renderCandyBagTab();
+  });
+  const reservesOverlay = container.querySelector('#bag-reserves-modal');
+  if (reservesOverlay) {
+    const closeReserves = () => {
+      reservesModalOpen = false;
+      renderCandyBagTab();
+    };
+    container.querySelector('#bag-reserves-close-btn')?.addEventListener('click', closeReserves);
+    container.querySelector('#bag-reserves-done-btn')?.addEventListener('click', closeReserves);
+    container.querySelector('#bag-reserves-save-btn')?.addEventListener('click', () => {
+      commitBagDraft(false);
+      reservesModalOpen = false;
+      renderCandyBagTab();
+    });
+    reservesOverlay.addEventListener('click', (e) => {
+      if (e.target === reservesOverlay) closeReserves();
+    });
+  }
+
   const toggleReservesFilterBtn = container.querySelector('#bag-toggle-reserves-filter-btn');
   if (toggleReservesFilterBtn) {
     toggleReservesFilterBtn.addEventListener('click', () => {
       reservesShowAll = !reservesShowAll;
-      renderCandyBagTab();
-    });
-  }
-
-  const collapseReservesBtn = container.querySelector('#bag-collapse-reserves-btn');
-  if (collapseReservesBtn) {
-    collapseReservesBtn.addEventListener('click', () => {
-      isReservesCollapsed = !isReservesCollapsed;
       renderCandyBagTab();
     });
   }
