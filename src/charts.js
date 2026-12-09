@@ -4,10 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_BASE_STRENGTH } from './calculator.js?v=150';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=150';
-import { MAIN_SKILLS } from './mainSkillsData.js?v=150';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=150';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=151';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=151';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=151';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -248,7 +247,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         islandShort: grp.shortName,
         color: grp.color,
         bgTint: grp.bgTint,
-        basePower: BERRY_BASE_STRENGTH[b] || 25,
+        basePower: BERRY_INFO[b]?.base || 25,
         points: []
       });
     });
