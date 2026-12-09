@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=154';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=154';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=154';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=155';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=155';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=155';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -113,6 +113,7 @@ export function createDefaultChartsState() {
     showNumbers: true,
     energyMode: 'max', // 'max' | 'decay'
     goodCamp: false,
+    maxSkillSeeds: false,
     useGlobalEvent: false,
     ingSpreadMode: 'top', // 'top' | 'aaa' | 'abb' | 'all'
     skillMetric: 'procs', // 'procs' | 'output'
@@ -428,7 +429,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         const prod = calcProduction(
           stats.name, opts.level, build.nature, build.subskills,
           ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-          favBerries, 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+          favBerries, 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
         );
         if (!prod || prod.error) return;
 
@@ -473,7 +474,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        favBerries, 0, false, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        favBerries, 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
@@ -602,7 +603,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
               const prod = calcProduction(
                 stats.name, opts.level, build.nature, build.subskills,
                 bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-                [], 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+                [], 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
               );
               if (!prod || prod.error) return;
               let count = Number(prod.ingYields?.[targetIng] || 0);
@@ -680,7 +681,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        [], 0, false, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        [], 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const yields = { ...(prod.ingYields || {}) };
@@ -823,7 +824,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
         const prod = calcProduction(
           stats.name, opts.level, build.nature, build.subskills,
           ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-          [], 0, !!(build.maxSkill || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
+          [], 0, !!(build.maxSkill || opts.maxSkillSeeds || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
         );
         if (!prod || prod.error) return;
         const m = extractSkillMetric(prod);
@@ -865,7 +866,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        [], 0, false, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        [], 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const m = extractSkillMetric(prod);

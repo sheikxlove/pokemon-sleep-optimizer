@@ -11,11 +11,11 @@ import {
   buildIngredientChartData,
   buildMainSkillChartData,
   BASE_BUILD_PRESETS
-} from './charts.js?v=154';
-import { globalData } from './state.js?v=154';
-import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=154';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=154';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=154';
+} from './charts.js?v=155';
+import { globalData } from './state.js?v=155';
+import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=155';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=155';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=155';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
@@ -158,7 +158,7 @@ function renderBerryPosterHtml(data, searchLower) {
           ${isTotal
             ? `<img src="assets/icons/Sleep_Strength_Icon_S.png" style="width:20px;height:20px;object-fit:contain;" alt="" />`
             : `<img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />`}
-          <span>Lv.${chartsState.level} ${isTotal ? 'Total Daily Strength' : 'Berry Strength'} (${refLabel}${!isTotal && chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.goodCamp ? ' • Good Camp' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
+          <span>Lv.${chartsState.level} ${isTotal ? 'Total Daily Strength' : 'Berry Strength'} (${refLabel}${!isTotal && chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.maxSkillSeeds ? ' • Max Seeds' : ''}${chartsState.goodCamp ? ' • Good Camp' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
@@ -288,7 +288,7 @@ function renderMainSkillPosterHtml(data, searchLower) {
       <div class="chart-poster-header">
         <div class="chart-poster-title-pill skill-pill">
           <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} Main Skill ${chartsState.skillMetric === 'output' ? 'Daily Output' : 'Daily Triggers (Procs/d)'} (${presetLabel}${chartsState.goodCamp ? ' • Good Camp' : ''})</span>
+          <span>Lv.${chartsState.level} Main Skill ${chartsState.skillMetric === 'output' ? 'Daily Output' : 'Daily Triggers (Procs/d)'} (${presetLabel}${chartsState.maxSkillSeeds ? ' • Max Seeds' : ''}${chartsState.goodCamp ? ' • Good Camp' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
@@ -484,6 +484,10 @@ export function renderChartsView() {
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
             </button>
+            <button type="button" class="pill-switch pill-max-skills ${chartsState.maxSkillSeeds ? 'active' : ''}" id="charts-maxseeds-btn" title="Project Main Skill at natural maximum skill level across all Pokémon">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label"><img src="assets/main_skill_seed.png" class="pill-label-icon" alt="" /> Max Skill Seeds</span>
+            </button>
             <button type="button" class="pill-switch pill-good-camp ${chartsState.goodCamp ? 'active' : ''}" id="charts-camp-btn" title="Good Camp Ticket (+20% Speed &amp; Carry)">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label"><img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="" /> Good Camp</span>
@@ -601,6 +605,10 @@ function attachChartsListeners(mount) {
 
   mount.querySelector('#charts-energy-btn')?.addEventListener('click', () => {
     chartsState.energyMode = chartsState.energyMode === 'max' ? 'decay' : 'max';
+    renderChartsView();
+  });
+  mount.querySelector('#charts-maxseeds-btn')?.addEventListener('click', () => {
+    chartsState.maxSkillSeeds = !chartsState.maxSkillSeeds;
     renderChartsView();
   });
   mount.querySelector('#charts-camp-btn')?.addEventListener('click', () => {
