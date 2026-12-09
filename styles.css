@@ -23186,3 +23186,57 @@ padding: 1px 5px;
   margin-right: 6px;
   flex-shrink: 0;
 }
+
+.official-events-site-link {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.official-events-site-link:hover {
+  text-decoration: underline;
+}
+
+.official-ev-top-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.official-ev-news-link {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #475569;
+  text-decoration: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  line-height: 1.2;
+}
+
+.official-ev-news-link:hover {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  text-decoration: underline;
+}
+
+.rx-ing-select {
+  height: 26px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  max-width: 145px;
+}
+
+.rx-ing-preview-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
