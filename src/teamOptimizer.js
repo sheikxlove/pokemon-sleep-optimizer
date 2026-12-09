@@ -20,9 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=147';
-import { getBerryStrength } from './berryData.js?v=147';
-import { simulateTeam } from './teamAnalysis.js?v=147';
+} from './calculator.js?v=148';
+import { getBerryStrength } from './berryData.js?v=148';
+import { simulateTeam } from './teamAnalysis.js?v=148';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -31,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=147';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=147';
+} from './pokemonData.js?v=148';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=148';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=147';
-import { getVal } from './excelParser.js?v=147';
+} from './eventPlanner.js?v=148';
+import { getVal } from './excelParser.js?v=148';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS

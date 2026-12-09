@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=147";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=147";
+import { calcProduction } from "./calculator.js?v=148";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=148";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -23,7 +23,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "meowth": "meowth_family", "persian": "meowth_family",
   "psyduck": "psyduck_family", "golduck": "psyduck_family",
   "mankey": "mankey_family", "primeape": "mankey_family",
-  "growlithe": "growlithe_family", "arcanine": "growlithe_family", "hisuian_growlithe": "growlithe_family", "hisuian_arcanine": "growlithe_family",
+  "growlithe": "growlithe_family", "arcanine": "growlithe_family", "hisuian_growlithe": "growlithe_family", "hisuiangrowlithe": "growlithe_family", "growlithehisuian": "growlithe_family", "growlithehisuianform": "growlithe_family", "hisuian_arcanine": "growlithe_family", "hisuianarcanine": "growlithe_family", "arcaninehisuian": "growlithe_family", "arcaninehisuianform": "growlithe_family",
   "bellsprout": "bellsprout_family", "weepinbell": "bellsprout_family", "victreebel": "bellsprout_family",
   "geodude": "geodude_family", "graveler": "geodude_family", "golem": "geodude_family",
   "slowpoke": "slowpoke_family", "slowbro": "slowpoke_family", "slowking": "slowpoke_family",
