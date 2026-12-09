@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=136';
+} from './eventPlanner.js?v=137';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=136';
-import { renderIcon } from './icons.js?v=136';
+} from './state.js?v=137';
+import { renderIcon } from './icons.js?v=137';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -67,6 +67,124 @@ async function fetchOfficialEventNews(force = false) {
   return officialEventNewsCache;
 }
 
+const SPECIALTY_ICON_MAP = {
+  Berries: 'assets/icons/Berry Icon.webp',
+  Ingredients: 'assets/icons/Ingredient Icon.webp',
+  Skills: 'assets/icons/Skill Icon.webp',
+  All: 'assets/icons/All Speciality Icon.webp'
+};
+
+const SKILL_EFFECT_ICON_MAP = {
+  all: 'assets/icons/Skill Icon.webp',
+  ingredients: 'assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png',
+  energy: 'assets/icons/120px-Sleep_Skill_Energizing_Cheer_S.png',
+  berries: 'assets/icons/120px-Sleep_Skill_Berry_Burst.png',
+  strength: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png',
+  pot_expansion: 'assets/icons/120px-Sleep_Skill_Cooking_Power-Up_S.png',
+  tasty_chance: 'assets/icons/120px-Sleep_Skill_Tasty_Chance_S.png',
+  extra_helps: 'assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png',
+  dream_shards: 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png'
+};
+
+const INGREDIENT_CHIP_SLUG_MAP = {
+  'snackable nuts': 'snackablenuts',
+  'glossy avocado': 'glossyavocado',
+  'plump pumpkin': 'plumppumpkin',
+  'rousing coffee': 'rousingcoffee',
+  'greengrass corn': 'greengrasscorn',
+  'slowpoke tail': 'slowpoketail',
+  'large leek': 'largeleek',
+  'tasty mushroom': 'tastymushroom',
+  'soothing cacao': 'soothingcacao',
+  'fiery herb': 'fieryherb',
+  'soft potato': 'softpotato',
+  'pure oil': 'pureoil',
+  'fancy egg': 'fancyegg',
+  'snoozy tomato': 'snoozytomato',
+  'warming ginger': 'warmingginger',
+  'bean sausage': 'beansausage',
+  'honey': 'honey',
+  'greengrass soybeans': 'greengrasssoybeans',
+  'moomoo milk': 'moomoomilk',
+  'fancy apple': 'fancyapple'
+};
+
+function getEventChipIconsHtml(text) {
+  const raw = String(text || '');
+  const low = raw.toLowerCase();
+  const icons = [];
+  const pushImg = (src, alt = '', cls = '') => {
+    if (!src || icons.some(x => x.src === src)) return;
+    icons.push({ src, alt, cls });
+  };
+
+  // 1. Target prefix icons (Type or Specialty)
+  const colonIdx = raw.indexOf(':');
+  if (colonIdx > 0) {
+    const pfx = raw.slice(0, colonIdx);
+    const pfxLow = pfx.toLowerCase();
+    for (const item of TYPE_BERRY_LIST) {
+      if (pfxLow.includes(item.type.toLowerCase())) {
+        pushImg(`assets/icons/120px-${item.type}_icon_Sleep.png`, item.type);
+        break;
+      }
+    }
+    if (pfxLow.includes('skill')) pushImg(SPECIALTY_ICON_MAP.Skills, 'Skills', 'spec-skill');
+    else if (pfxLow.includes('ingredient')) pushImg(SPECIALTY_ICON_MAP.Ingredients, 'Ingredients', 'spec-ing');
+    else if (pfxLow.includes('berr')) pushImg(SPECIALTY_ICON_MAP.Berries, 'Berries', 'spec-berry');
+  }
+
+  // 2. Named ingredient chip (e.g. Snackable Nuts)
+  for (const [ingName, slug] of Object.entries(INGREDIENT_CHIP_SLUG_MAP)) {
+    if (low.includes(ingName)) {
+      pushImg(`assets/ingredients/${slug}.png`, ingName);
+      break;
+    }
+  }
+
+  // 3. Favorite Berry chip (e.g. Bluk Fav / Mago Fav)
+  if (low.includes('fav') || low.includes('berry')) {
+    for (const item of TYPE_BERRY_LIST) {
+      if (low.includes(item.berry.toLowerCase())) {
+        pushImg(`assets/berries/${item.berry.toLowerCase()}.png`, item.berry);
+        break;
+      }
+    }
+  }
+
+  // 4. Effect / Stat icons
+  if (low.includes('shard')) {
+    pushImg(SKILL_EFFECT_ICON_MAP.dream_shards, 'Dream Shards');
+  } else if (low.includes('skill lv') || low.includes('skill level')) {
+    pushImg('assets/main_skill_seed.png', 'Skill Level');
+  } else if (low.includes('skill trigger') || low.includes('skill rate')) {
+    pushImg(SPECIALTY_ICON_MAP.Skills, 'Skill Trigger', 'spec-skill');
+  } else if (low.includes('pot')) {
+    pushImg(SKILL_EFFECT_ICON_MAP.pot_expansion, 'Pot');
+  } else if (low.includes('dish') || low.includes('meal str') || low.includes('all dishes')) {
+    pushImg('assets/icons/Sleep_Pot_Icon_S.png', 'Dish');
+  } else if (low.includes('meal en') || low.includes('energy')) {
+    pushImg('assets/icons/Sleep_Energy_Icon_S.png', 'Energy');
+  } else if (low.includes('carry')) {
+    pushImg('assets/icons/Sleep_Help_Icon_S.png', 'Carry');
+  } else if (low.includes('ing')) {
+    pushImg('assets/icons/Sleep_Ingredient_Icon_S.png', 'Ingredient');
+  } else if (low.includes('tasty') || low.includes('crit')) {
+    pushImg('assets/icons/Sleep_Tasty_Icon_S.png', 'Tasty');
+  } else if (low.includes('berry') && icons.length === 0) {
+    pushImg('assets/icons/Sleep_Berry_Icon_S.png', 'Berry');
+  }
+
+  return icons.slice(0, 2).map(ic =>
+    `<img src="${ic.src}" class="ev-chip-icon ${ic.cls || ''}" alt="${ic.alt}" loading="lazy" onerror="this.style.display='none'" />`
+  ).join('');
+}
+
+function renderEventChipHtml(text, chipCls = 'official-ev-chip') {
+  const iconsHtml = getEventChipIconsHtml(text);
+  return `<span class="${chipCls}">${iconsHtml}<span>${text}</span></span>`;
+}
+
 function renderOfficialEventsPanel() {
   const matrixBody = document.getElementById('global-event-matrix-body');
   if (!matrixBody || !matrixBody.parentElement) return;
@@ -80,7 +198,7 @@ function renderOfficialEventsPanel() {
   }
 
   const cfg = getGlobalEventConfig();
-  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 6);
+  const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 8);
   const syncedLabel = officialEventNewsCache?.fetchedAtIso
     ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
     : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync');
@@ -101,17 +219,23 @@ function renderOfficialEventsPanel() {
         const badgeCls = ev.status === 'live' ? 'live' : (ev.status === 'upcoming' ? 'upcoming' : 'ended');
         const badgeTxt = ev.status === 'live' ? 'LIVE' : (ev.status === 'upcoming' ? 'UPCOMING' : 'RECENT');
         const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
-          ? ev.summaryChips.map(c => `<span class="official-ev-chip">${c}</span>`).join('')
+          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip')).join('')
           : `<span class="official-ev-chip muted">Research / Spawn Event</span>`;
+        const bannerHtml = ev.imageUrl
+          ? `<div class="official-ev-banner"><img src="${ev.imageUrl}" alt="${ev.title}" loading="lazy" onerror="this.parentElement.style.display='none'" /><span class="official-ev-badge overlay ${badgeCls}">${badgeTxt}</span></div>`
+          : '';
         return `
           <button type="button" class="official-event-btn ${isActive ? 'active' : ''}" data-official-ev-id="${ev.id}" title="${ev.title} (${ev.periodLabel})">
-            <div class="official-ev-top">
-              <span class="official-ev-badge ${badgeCls}">${badgeTxt}</span>
-              <span class="official-ev-dates">${ev.periodLabel || ''}</span>
-              <span class="official-ev-state">${isActive ? 'Enabled' : 'Enable'}</span>
+            ${bannerHtml}
+            <div class="official-ev-body">
+              <div class="official-ev-top">
+                ${!ev.imageUrl ? `<span class="official-ev-badge ${badgeCls}">${badgeTxt}</span>` : ''}
+                <span class="official-ev-dates">${ev.periodLabel || ''}</span>
+                <span class="official-ev-state">${isActive ? 'Enabled' : 'Enable'}</span>
+              </div>
+              <div class="official-ev-name">${ev.title}</div>
+              <div class="official-ev-chips">${chipsHtml}</div>
             </div>
-            <div class="official-ev-name">${ev.title}</div>
-            <div class="official-ev-chips">${chipsHtml}</div>
           </button>
         `;
       }).join('') : `<div style="font-size:0.76rem; color:#64748b;">${officialEventNewsLoading ? 'Loading official event announcements...' : 'No recent official events cached yet. Click Sync News Now.'}</div>`}
@@ -353,7 +477,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
         </div>
         <div class="ev-banner-chips-wrap">
           ${chips.length > 0
-            ? chips.map(c => `<span class="ev-chip ${c.cls || ''}">${c.text}</span>`).join('')
+            ? chips.map(c => renderEventChipHtml(c.text, `ev-chip ${c.cls || ''}`)).join('')
             : '<span class="ev-chip ev-chip-muted">Default event rules active</span>'}
         </div>
       </div>
@@ -450,7 +574,7 @@ function renderModalBody() {
   if (summaryStrip) {
     const chips = getEventSummaryBadges(cfg);
     if (chips.length > 0) {
-      summaryStrip.innerHTML = chips.map(c => `<span class="ev-chip ${c.cls || ''}">${c.text}</span>`).join('');
+      summaryStrip.innerHTML = chips.map(c => renderEventChipHtml(c.text, `ev-chip ${c.cls || ''}`)).join('');
     } else {
       summaryStrip.innerHTML = `<span class="ev-chip-muted">Standard baseline (no event modifiers active)</span>`;
     }
@@ -616,11 +740,19 @@ function renderRaenonXEventMatrix(cfg) {
     `;
   } else if (rule.targetMode === 'specialty') {
     const selSpecs = Array.isArray(rule.specialties) ? rule.specialties : [];
-    const specs = ['Berries', 'Ingredients', 'Skills', 'All'];
+    const specs = [
+      { name: 'Berries', cls: 'spec-berry' },
+      { name: 'Ingredients', cls: 'spec-ing' },
+      { name: 'Skills', cls: 'spec-skill' },
+      { name: 'All', cls: 'spec-all' }
+    ];
     targetSubRowHtml = `
       <div class="rx-sub-picker-row">
         ${specs.map(sp => `
-          <button type="button" class="rx-pill-btn ${selSpecs.includes(sp) ? 'active' : ''}" data-action="toggle-rule-spec" data-val="${sp}">${sp}</button>
+          <button type="button" class="rx-pill-btn ${selSpecs.includes(sp.name) ? 'active' : ''}" data-action="toggle-rule-spec" data-val="${sp.name}">
+            <img src="${SPECIALTY_ICON_MAP[sp.name]}" class="rx-pill-icon ${sp.cls}" alt="" />
+            <span>${sp.name}</span>
+          </button>
         `).join('')}
       </div>
     `;
@@ -629,7 +761,10 @@ function renderRaenonXEventMatrix(cfg) {
     targetSubRowHtml = `
       <div class="rx-sub-picker-row">
         ${SKILL_EFFECT_OPTIONS.map(opt => `
-          <button type="button" class="rx-pill-btn ${selEffs.includes(opt.id) ? 'active' : ''}" data-action="toggle-rule-eff" data-val="${opt.id}">${opt.label}</button>
+          <button type="button" class="rx-pill-btn ${selEffs.includes(opt.id) ? 'active' : ''}" data-action="toggle-rule-eff" data-val="${opt.id}">
+            ${SKILL_EFFECT_ICON_MAP[opt.id] ? `<img src="${SKILL_EFFECT_ICON_MAP[opt.id]}" class="rx-pill-icon" alt="" />` : ''}
+            <span>${opt.label}</span>
+          </button>
         `).join('')}
       </div>
     `;
@@ -690,10 +825,10 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
       <div class="rx-row-controls">
         <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'all' ? 'active-base' : ''}" data-action="target-mode" data-val="all">All Pokémon</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-action="target-mode" data-val="berry_type">By Berry</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-action="target-mode" data-val="specialty">By Specialty</button>
-          <button type="button" class="rx-pill-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-action="target-mode" data-val="skill_effect">By Skill Effect</button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'all' ? 'active-base' : ''}" data-action="target-mode" data-val="all"><img src="${SPECIALTY_ICON_MAP.All}" class="rx-pill-icon spec-all" alt="" /><span>All Pokémon</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-action="target-mode" data-val="berry_type"><img src="${SPECIALTY_ICON_MAP.Berries}" class="rx-pill-icon spec-berry" alt="" /><span>By Berry</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-action="target-mode" data-val="specialty"><img src="${SPECIALTY_ICON_MAP.Ingredients}" class="rx-pill-icon spec-ing" alt="" /><span>By Specialty</span></button>
+          <button type="button" class="rx-pill-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-action="target-mode" data-val="skill_effect"><img src="${SPECIALTY_ICON_MAP.Skills}" class="rx-pill-icon spec-skill" alt="" /><span>By Skill Effect</span></button>
           ${ruleTabsHtml}
         </div>
         ${targetSubRowHtml}
@@ -898,11 +1033,12 @@ function renderRaenonXEventMatrix(cfg) {
       </div>
       <div class="rx-row-controls">
         <div class="rx-pills-strip">
-          <button type="button" class="rx-pill-btn ${sTarget === 'all' ? 'active-base' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="all">All Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'ingredients' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="ingredients">Ing Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'energy' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="energy">Energy Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'berries' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="berries">Berry Skills</button>
-          <button type="button" class="rx-pill-btn ${sTarget === 'strength' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="strength">Strength Skills</button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'all' ? 'active-base' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="all"><img src="${SKILL_EFFECT_ICON_MAP.all}" class="rx-pill-icon spec-skill" alt="" /><span>All Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'ingredients' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="ingredients"><img src="${SKILL_EFFECT_ICON_MAP.ingredients}" class="rx-pill-icon" alt="" /><span>Ing Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'energy' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="energy"><img src="${SKILL_EFFECT_ICON_MAP.energy}" class="rx-pill-icon" alt="" /><span>Energy Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'berries' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="berries"><img src="${SKILL_EFFECT_ICON_MAP.berries}" class="rx-pill-icon" alt="" /><span>Berry Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'strength' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="strength"><img src="${SKILL_EFFECT_ICON_MAP.strength}" class="rx-pill-icon" alt="" /><span>Strength Skills</span></button>
+          <button type="button" class="rx-pill-btn ${sTarget === 'dream_shards' ? 'active' : ''}" data-action="rule-str" data-field="skillEffectTarget" data-val="dream_shards"><img src="${SKILL_EFFECT_ICON_MAP.dream_shards}" class="rx-pill-icon" alt="" /><span>Dream Shards</span></button>
         </div>
       </div>
     </div>

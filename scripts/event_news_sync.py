@@ -217,8 +217,8 @@ def parse_bonuses_to_event_config(title, bullets):
                     bk["skillEffectTarget"] = "dream_shards"
                     summary_chips.append(f"{val:g}x Skill Shards")
 
-        # 4. Extra ingredient drops ("1 extra", "+1 ingredient", "extra ingredient") — exclude "multiplied by 1.5"
-        if "ingredient" in bl and "researching" not in bl and re.search(r"\+\s*[12]\b|\b[12]\s+extra\b|\bextra\s+ingredient", bl):
+        # 4. Extra ingredient drops ("1 extra", "+1 ingredient", "extra ingredient") — exclude pot & sleep research
+        if "ingredient" in bl and "researching" not in bl and "pot" not in bl and re.search(r"\+\s*[12]\b|\b[12]\s+extra\b|\bextra\s+ingredient", bl):
             val = 2 if re.search(r"\+\s*2\b|\b2\s+extra\b", bl) else 1
             bk = get_bucket(t_mode, berries, specs)
             bk["extraIngDrop"] = max(bk["extraIngDrop"], val)
@@ -242,17 +242,38 @@ def parse_bonuses_to_event_config(title, bullets):
                     cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
                     summary_chips.append(f"{val:g}x Dish Str")
 
-        # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "x2")
-        if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl):
-            m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
-            if m:
-                val = float(m.group(1) or m.group(2))
+        # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "x2") and flat pot bonus ("fit 30 extra ingredients")
+        if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl or "extra ingredient" in bl or "fit " in bl):
+            m_mult = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_mult:
+                val = float(m_mult.group(1) or m_mult.group(2))
                 if 1.1 <= val <= 4.0:
                     cooking["potSizeMult"] = max(cooking["potSizeMult"], val)
                     summary_chips.append(f"{val:g}x Pot")
+            m_flat = re.search(r"(?:fit|add|plus|\+)\s*(\d{1,3})\s*(?:extra|more|additional)?\s*ingredient", bl)
+            if m_flat:
+                fval = int(m_flat.group(1))
+                if 5 <= fval <= 100:
+                    cooking["potFlatBonus"] = max(cooking["potFlatBonus"], fval)
+                    summary_chips.append(f"+{fval} Pot")
 
-        # 8. Carry limit bonus
-        if "carry limit" in bl:
+        # 7b. Snorlax's requested dishes set to "Anything!" (All Dishes)
+        if ("anything!" in bl or "any dish" in bl) and ("dish" in bl or "snorlax" in bl):
+            summary_chips.append("All Dishes")
+
+        # 7c. Featured bonus ingredient drops (e.g. Snackable Nuts)
+        for ing_name in [
+            "Snackable Nuts", "Glossy Avocado", "Plump Pumpkin", "Rousing Coffee",
+            "Greengrass Corn", "Slowpoke Tail", "Large Leek", "Tasty Mushroom",
+            "Soothing Cacao", "Fiery Herb", "Soft Potato", "Pure Oil",
+            "Fancy Egg", "Snoozy Tomato", "Warming Ginger", "Bean Sausage",
+            "Honey", "Greengrass Soybeans", "Moomoo Milk", "Fancy Apple"
+        ]:
+            if ing_name.lower() in bl and ("additional" in bl or "extra" in bl or "recipe includes" in bl or "new ingredient" in bl):
+                summary_chips.append(ing_name)
+
+        # 8. Carry limit bonus ("carry limit" or "can carry ... increased by 10")
+        if "carry limit" in bl or "can carry" in bl:
             m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
             if m:
                 val = int(m.group(1) or m.group(2))
@@ -293,6 +314,14 @@ def parse_bonuses_to_event_config(title, bullets):
     return config, has_gameplay_bonus, dedup_chips
 
 
+def extract_event_banner_image(raw_html):
+    """Extract the official Pokemon Sleep event banner artwork URL from the article HTML."""
+    m = re.search(r'https://view\.sleep\.pokemon\.co\.jp/news/image/[^"\'\s>]+?\.(?:png|jpg|jpeg|webp)', raw_html, re.I)
+    if m:
+        return m.group(0)
+    return ""
+
+
 def sync_official_events(force=False):
     now_ts = time.time()
     if not force and os.path.exists(CACHE_FILE):
@@ -310,9 +339,8 @@ def sync_official_events(force=False):
     try:
         index_urls = [
             NEWS_INDEX_URL,
-            "https://www.pokemonsleep.net/en/news/page/2/",
-            "https://www.pokemonsleep.net/en/news/page/3/",
-            "https://www.pokemonsleep.net/en/news/category/event/"
+            "https://www.pokemonsleep.net/en/news/category/event/",
+            "https://www.pokemonsleep.net/en/news/category/campaign/"
         ]
         seen_urls = set()
         candidates = []
@@ -330,18 +358,19 @@ def sync_official_events(force=False):
                 low = inner.lower()
                 if "bundle" in low:
                     continue
-                is_event_cat = ("new events" in low) or ("special campaigns" in low) or ("event:" in low)
+                is_event_cat = ("new events" in low) or ("special campaigns" in low) or ("event:" in low) or ("/category/event/" in idx_url) or ("/category/campaign/" in idx_url)
                 if not is_event_cat:
                     continue
                 date_m = re.search(r"(\d{4})/(\d{2})/(\d{2})", inner)
                 pub_year = int(date_m.group(1)) if date_m else today.year
                 pub_date = f"{date_m.group(1)}-{date_m.group(2)}-{date_m.group(3)}" if date_m else today.isoformat()
                 title = re.sub(r"^.*?-->\s*", "", inner).strip()
+                title = re.sub(r"^(?:New Events|Special Campaigns)\s*\d{4}/\d{2}/\d{2}\s*", "", title, flags=re.I).strip()
                 title = re.sub(r"^Event:\s*", "", title, flags=re.I).strip()
                 candidates.append((url, title, pub_date, pub_year))
-                if len(candidates) >= 10:
+                if len(candidates) >= 16:
                     break
-            if len(candidates) >= 10:
+            if len(candidates) >= 16:
                 break
 
         for url, title, pub_date, pub_year in candidates:
@@ -351,6 +380,7 @@ def sync_official_events(force=False):
                 joined_text = " ".join(lines[:120])
                 start_iso, end_iso, period_label = parse_event_period(joined_text, pub_year)
                 bullets = extract_bonus_bullets(lines)
+                image_url = extract_event_banner_image(page_html)
                 config, has_gameplay_bonus, summary_chips = parse_bonuses_to_event_config(title, bullets)
 
                 status = "upcoming"
@@ -368,6 +398,7 @@ def sync_official_events(force=False):
                     "id": config["presetId"],
                     "title": title,
                     "url": url,
+                    "imageUrl": image_url,
                     "publishedDate": pub_date,
                     "startDate": start_iso,
                     "endDate": end_iso,
@@ -383,9 +414,18 @@ def sync_official_events(force=False):
     except Exception as e:
         error_msg = str(e)
 
-    # Sort: live first, then upcoming, then ended
-    order = {"live": 0, "upcoming": 1, "ended": 2}
-    events.sort(key=lambda ev: (order.get(ev["status"], 3), ev.get("startDate") or "9999-99-99"))
+    # Sort: live first, then upcoming (soonest first), then ended (most recent first)
+    def sort_key(ev):
+        st = ev["status"]
+        sd = ev.get("startDate") or "0000-00-00"
+        if st == "live":
+            return (0, sd)
+        if st == "upcoming":
+            return (1, sd)
+        # Ended: invert date string so most recent appears first
+        inv = "".join(chr(255 - ord(c)) for c in sd)
+        return (2, inv)
+    events.sort(key=sort_key)
 
     payload = {
         "fetchedAt": now_ts,
