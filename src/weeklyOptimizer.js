@@ -27,10 +27,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=141';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=141';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=141';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=141';
+} from './teamOptimizer.js?v=142';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=142';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=142';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=142';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -1909,7 +1909,20 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       throw new Error('At least 5 non-excluded Pokémon are required for Weekly Optimization.');
     }
 
-    const catRecipes = getCategoryRecipesForWeekly(category);
+    const cookingMetrics = computeCookingEventMetrics(eventConfig, 'daily');
+    const featIngIdx = cookingMetrics.featuredIngredient
+      ? (INGREDIENT_INDEX_MAP[cookingMetrics.featuredIngredient] ?? -1)
+      : -1;
+    const featDishMult = (featIngIdx >= 0 && (cookingMetrics.featuredIngDishMult || 1.0) > 1.0)
+      ? cookingMetrics.featuredIngDishMult
+      : 1.0;
+    const effIngBase = new Float64Array(INGREDIENT_BASE_VALS);
+    if (featIngIdx >= 0 && featDishMult > 1.0) effIngBase[featIngIdx] *= featDishMult;
+    const effSortedIngs = Array.from({ length: NUM_INGREDIENTS }, (_, idx) => idx).sort((a, b) => effIngBase[b] - effIngBase[a]);
+    const catRecipesRaw = getCategoryRecipesForWeekly(category);
+    const catRecipes = (featIngIdx >= 0 && featDishMult > 1.0)
+      ? catRecipesRaw.map(r => (r.reqIndices && r.reqIndices.includes(featIngIdx)) ? { ...r, maxPower: (r.maxPower || 0) * featDishMult } : r).sort((a, b) => (b.maxPower || 0) - (a.maxPower || 0))
+      : catRecipesRaw;
     const envOptions = {
       island,
       favoriteBerries,
@@ -1986,8 +1999,7 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       targetMinCooks = Math.max(1, Math.min(3, Number(targetRecipe.minCooksPerDay) || 1));
     }
 
-    // Cooking metrics (weekday & Sunday pots + event bonus meal energy)
-    const cookingMetrics = computeCookingEventMetrics(eventConfig, 'daily');
+    // Cooking metrics (weekday & Sunday pots + event bonus meal energy) — cookingMetrics resolved above
     const clampedPot = Math.max(21, Math.min(87, Number(basePotSize) || 87));
     const campPotMult = isGoodCamp ? 1.5 : 1.0;
     const flatPot = Number(cookingMetrics.potFlatBonus) || 0;
@@ -2039,8 +2051,8 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
       areaBonusMult,
       effectiveDishEvalMult: (cookingMetrics.dishEvalMult || 1.0) * areaBonusMult,
       critBonusMult: Math.max(0, (cookingMetrics.weekdayCritMult || 2.0) - 1.0),
-      sortedIngIndices: SORTED_ING_INDICES,
-      ingBase: INGREDIENT_BASE_VALS,
+      sortedIngIndices: effSortedIngs,
+      ingBase: effIngBase,
       enforceBedtimeEnergy: !!enforceBedtimeEnergy,
       morningTriggerBank: !!morningTriggerBank,
       forceMaxEnergy: !!forceMaxEnergy,

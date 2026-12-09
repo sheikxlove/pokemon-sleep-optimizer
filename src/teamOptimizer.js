@@ -20,9 +20,9 @@ import {
   SUBSKILL_SPEED,
   isSubskillUnlocked,
   SECONDS_IN_DAY
-} from './calculator.js?v=141';
-import { getBerryStrength } from './berryData.js?v=141';
-import { simulateTeam } from './teamAnalysis.js?v=141';
+} from './calculator.js?v=142';
+import { getBerryStrength } from './berryData.js?v=142';
+import { simulateTeam } from './teamAnalysis.js?v=142';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -31,14 +31,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=141';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=141';
+} from './pokemonData.js?v=142';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=142';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=141';
-import { getVal } from './excelParser.js?v=141';
+} from './eventPlanner.js?v=142';
+import { getVal } from './excelParser.js?v=142';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -544,7 +544,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
       const speedCap = Math.min(0.35, subskillSpeed + (0.05 * h));
       let freq = baseFreqSec * lvlFactor * natureMult * (1 - speedCap) * ribbon.freqMultiplier;
       if (isGoodCamp) freq = freq / 1.2;
-      const effFreq = Math.floor(freq * (1 - expertSpeedBonus));
+      const effFreq = Math.floor((freq * (1 - expertSpeedBonus)) / Math.max(0.25, monEvent.helpingSpeedMult || 1.0));
       baseHelps[h] = SECONDS_IN_DAY / Math.max(1, effFreq);
       pass1BaseHelps[h] = baseHelps[h] * 2.2222;
     }
@@ -589,6 +589,15 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
           skillBonusIngValPerHelp += perSlotChance * slot.count * (INGREDIENT_BASE_VALS[iIdx] || 90) * cookingMetrics.dishEvalMult * areaBonusMult;
         }
       });
+      // v142: Event bonus specific ingredient drop per regular ingredient help (e.g. Bountiful Banquet +1 Snackable Nuts)
+      if (monEvent.extraSpecificIngs) {
+        Object.entries(monEvent.extraSpecificIngs).forEach(([specIngName, specQty]) => {
+          const sIdx = INGREDIENT_INDEX_MAP[specIngName];
+          if (sIdx !== undefined && specQty > 0) {
+            ingDropPerHelp[sIdx] += ingRate * specQty;
+          }
+        });
+      }
     }
 
     // Skill rates (Pass 1 & Pass 2)
@@ -3175,6 +3184,13 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       : [...allRecipes]
           .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a));
 
+    const featIngIdx = cookingMetrics.featuredIngredient
+      ? (INGREDIENT_INDEX_MAP[cookingMetrics.featuredIngredient] ?? -1)
+      : -1;
+    const featDishMult = (featIngIdx >= 0 && (cookingMetrics.featuredIngDishMult || 1.0) > 1.0)
+      ? cookingMetrics.featuredIngDishMult
+      : 1.0;
+
     const serializedRecipes = catRecipes.map(r => {
       const req = new Int32Array(NUM_INGREDIENTS);
       if (r.ingredients) {
@@ -3183,14 +3199,19 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           if (idx !== undefined) req[idx] = count;
         });
       }
+      const baseMaxPow = getRecipeEffectivePower(r) || r.basePower || 0;
+      const condMult = (featIngIdx >= 0 && req[featIngIdx] > 0) ? featDishMult : 1.0;
       return {
         name: r.name,
         potSize: r.potSize,
         basePower: r.basePower || r.baseStrength,
-        maxPower: getRecipeEffectivePower(r) || r.basePower || 0,
+        maxPower: baseMaxPow * condMult,
         ingReq: Array.from(req)
       };
     });
+    if (featDishMult > 1.0) {
+      serializedRecipes.sort((a, b) => b.maxPower - a.maxPower);
+    }
 
     const targetRecipeIdx = (targetRecipe && targetRecipe.name)
       ? serializedRecipes.findIndex(r => r.name === targetRecipe.name)
@@ -3202,7 +3223,13 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const userBasePot = Math.max(21, Math.min(87, Number(params.basePotSize) || 87));
     const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0) * (cookingSummary.potSizeMult || 1.0));
     const { speedTable, bedtimeEnergyTable, bankStride } = buildMultiTierEnergyTables(!!morningTriggerBank, !!cookingMetrics.bonusMealEnergy);
-    const sortedIngIndices = new Int32Array(SORTED_ING_INDICES);
+    const effIngBase = new Float64Array(INGREDIENT_BASE_VALS);
+    if (featIngIdx >= 0 && featDishMult > 1.0) {
+      effIngBase[featIngIdx] *= featDishMult;
+    }
+    const sortedIngIndices = new Int32Array(
+      Array.from({ length: NUM_INGREDIENTS }, (_, idx) => idx).sort((a, b) => effIngBase[b] - effIngBase[a])
+    );
     const recipeTable = buildSparseRecipeTable(serializedRecipes);
 
     // Pull canonical Eon Duo resonance parameters from Main Skills DB
@@ -3255,7 +3282,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       recipeTable,
       serializedRecipes,
       effectiveBasePot,
-      ingBase: new Float64Array(INGREDIENT_BASE_VALS),
+      ingBase: effIngBase,
       sortedIngIndices,
       enforceBedtimeEnergy: !!enforceBedtimeEnergy,
       morningTriggerBank: !!morningTriggerBank,
@@ -3420,7 +3447,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         pinnedIndices,
         categoryRecipes: serializedRecipes,
         effectiveBasePot,
-        ingredientBaseVals: INGREDIENT_BASE_VALS,
+        ingredientBaseVals: Array.from(effIngBase),
         sortedIngIndices,
         speedTableBuffer: speedTable.buffer.slice(0),
         bedtimeEnergyTableBuffer: bedtimeEnergyTable.buffer.slice(0),

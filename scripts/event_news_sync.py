@@ -120,7 +120,11 @@ def parse_bonuses_to_event_config(title, bullets):
         "potSizeMult": 1.0,
         "potFlatBonus": 0,
         "basePotSize": 87,
-        "bonusMealEnergy": False
+        "bonusMealEnergy": False,
+        "forcedDishCategory": "",
+        "featuredIngredient": "",
+        "featuredIngDishMult": 1.0,
+        "extraTastyChanceBonus": 0
     }
     berry_override = {
         "enabled": False,
@@ -181,7 +185,11 @@ def parse_bonuses_to_event_config(title, bullets):
                 "berryStrengthMult": 1.0,
                 "extraBerryDrop": 0,
                 "extraIngDrop": 0,
+                "extraSpecificIng": "",
+                "extraSpecificIngQty": 0,
                 "carryLimitBonus": 0,
+                "carryLimitMult": 1.0,
+                "helpingSpeedMult": 1.0,
                 "skillTriggerMult": 1.0,
                 "skillLevelBoost": 0,
                 "skillEffectMult": 1.0,
@@ -232,6 +240,38 @@ def parse_bonuses_to_event_config(title, bullets):
             bk["extraIngDrop"] = max(bk["extraIngDrop"], val)
             summary_chips.append(f"{pfx}+{val} Ing")
 
+        # 4b. Extra specific ingredient drop (e.g. "bring an additional Snackable Nuts ×1")
+        for ing_name in [
+            "Snackable Nuts", "Glossy Avocado", "Plump Pumpkin", "Rousing Coffee",
+            "Greengrass Corn", "Slowpoke Tail", "Large Leek", "Tasty Mushroom",
+            "Soothing Cacao", "Fiery Herb", "Soft Potato", "Pure Oil",
+            "Fancy Egg", "Snoozy Tomato", "Warming Ginger", "Bean Sausage",
+            "Honey", "Greengrass Soybeans", "Moomoo Milk", "Fancy Apple"
+        ]:
+            if ing_name.lower() in bl and ("additional" in bl or "also bring" in bl) and ("×" in b or "x1" in bl or "1 " in bl):
+                bk = get_bucket(t_mode, berries, specs)
+                bk["extraSpecificIng"] = ing_name
+                bk["extraSpecificIngQty"] = max(bk["extraSpecificIngQty"], 1)
+                summary_chips.append(f"{pfx}+1 {ing_name}")
+
+        # 4c. Extra berry drops (e.g. Buncha Berries "+1 extra Berry")
+        if ("berry" in bl or "berries" in bl) and "favorite" not in bl and "carry" not in bl and re.search(r"\+\s*[12]\b|\b[12]\s+extra\b", bl):
+            val = 2 if re.search(r"\+\s*2\b|\b2\s+extra\b", bl) else 1
+            bk = get_bucket(t_mode, berries, specs)
+            bk["extraBerryDrop"] = max(bk["extraBerryDrop"], val)
+            summary_chips.append(f"{pfx}+{val} Berry")
+
+        # 4d. Berry Burst / Skill Effect Multiplier (e.g. Buncha Berries "Berry Burst ... multiplied by 1.4")
+        if "berry burst" in bl and ("multiplied" in bl or "times" in bl):
+            m_bb = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_bb:
+                val = float(m_bb.group(1) or m_bb.group(2))
+                if 1.05 <= val <= 4.0:
+                    bk = get_bucket("skill_effect", [], [], ["berries"])
+                    bk["skillEffectMult"] = max(bk["skillEffectMult"], val)
+                    bk["skillEffectTarget"] = "berries"
+                    summary_chips.append(f"{val:g}x Berry Burst")
+
         # 5. Favorite Berry pinning (e.g. "have Bluk Berries ... set as one of its favorite Berries")
         if "favorite berr" in bl:
             for b_name in TYPE_TO_BERRY.values():
@@ -241,14 +281,30 @@ def parse_bonuses_to_event_config(title, bullets):
                         berry_override["pinnedBerries"].append(b_name)
                         summary_chips.append(f"{b_name} Fav")
 
-        # 6. Dish strength multiplier ("Strength gains from dishes ... multiplied by 1.25 / 1.5")
-        if ("dish" in bl or "meal" in bl or "cooking" in bl) and ("strength" in bl or "power" in bl):
+        # 6. Dish strength multiplier — distinguish conditional featured-ingredient dishes (e.g. Bountiful Banquet Snackable Nuts) from global dish multipliers
+        if ("dish" in bl or "meal" in bl or "cooking" in bl) and ("strength" in bl or "power" in bl) and "recipe list" not in bl and "example " not in bl:
             m = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
             if m:
                 val = float(m.group(1) or m.group(2))
                 if 1.05 <= val <= 4.0:
-                    cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
-                    summary_chips.append(f"{val:g}x Dish Str")
+                    matched_feat = None
+                    for ing_name in [
+                        "Snackable Nuts", "Glossy Avocado", "Plump Pumpkin", "Rousing Coffee",
+                        "Greengrass Corn", "Slowpoke Tail", "Large Leek", "Tasty Mushroom",
+                        "Soothing Cacao", "Fiery Herb", "Soft Potato", "Pure Oil",
+                        "Fancy Egg", "Snoozy Tomato", "Warming Ginger", "Bean Sausage",
+                        "Honey", "Greengrass Soybeans", "Moomoo Milk", "Fancy Apple"
+                    ]:
+                        if ing_name.lower() in bl:
+                            matched_feat = ing_name
+                            break
+                    if matched_feat:
+                        cooking["featuredIngredient"] = matched_feat
+                        cooking["featuredIngDishMult"] = max(cooking["featuredIngDishMult"], val)
+                        summary_chips.append(f"{matched_feat}: {val:g}x Dish")
+                    elif not cooking["featuredIngredient"]:
+                        cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
+                        summary_chips.append(f"{val:g}x Dish Str")
 
         # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "x2") and flat pot bonus ("fit 30 extra ingredients")
         if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl or "extra ingredient" in bl or "fit " in bl):
@@ -265,30 +321,38 @@ def parse_bonuses_to_event_config(title, bullets):
                     cooking["potFlatBonus"] = max(cooking["potFlatBonus"], fval)
                     summary_chips.append(f"+{fval} Pot")
 
-        # 7b. Snorlax's requested dishes set to "Anything!" (All Dishes)
+        # 7b. Forced Dish Category ("Anything!" / "Salads" / "Desserts" / "Curries")
         if ("anything!" in bl or "any dish" in bl) and ("dish" in bl or "snorlax" in bl):
+            cooking["forcedDishCategory"] = "ALL"
             summary_chips.append("All Dishes")
+        elif "set to" in bl and ("salad" in bl or "dessert" in bl or "curr" in bl):
+            if "salad" in bl:
+                cooking["forcedDishCategory"] = "Salad"
+                summary_chips.append("Salad Only")
+            elif "dessert" in bl:
+                cooking["forcedDishCategory"] = "Dessert"
+                summary_chips.append("Dessert Only")
+            elif "curr" in bl:
+                cooking["forcedDishCategory"] = "Curry"
+                summary_chips.append("Curry Only")
 
-        # 7c. Featured bonus ingredient drops (e.g. Snackable Nuts)
-        for ing_name in [
-            "Snackable Nuts", "Glossy Avocado", "Plump Pumpkin", "Rousing Coffee",
-            "Greengrass Corn", "Slowpoke Tail", "Large Leek", "Tasty Mushroom",
-            "Soothing Cacao", "Fiery Herb", "Soft Potato", "Pure Oil",
-            "Fancy Egg", "Snoozy Tomato", "Warming Ginger", "Bean Sausage",
-            "Honey", "Greengrass Soybeans", "Moomoo Milk", "Fancy Apple"
-        ]:
-            if ing_name.lower() in bl and ("additional" in bl or "extra" in bl or "recipe includes" in bl or "new ingredient" in bl):
-                summary_chips.append(ing_name)
-
-        # 8. Carry limit bonus ("carry limit" or "can carry ... increased by 10")
+        # 8. Carry limit bonus (flat +N or multiplier 1.5x)
         if "carry limit" in bl or "can carry" in bl:
-            m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
-            if m:
-                val = int(m.group(1) or m.group(2))
-                if 1 <= val <= 30:
+            m_mult = re.search(r"(?:multiplied\s+by|×|x)\s*(\d+\.\d+)|(\d+\.\d+)\s*times", bl)
+            if m_mult:
+                cval = float(m_mult.group(1) or m_mult.group(2))
+                if 1.1 <= cval <= 3.0:
                     bk = get_bucket(t_mode, berries, specs)
-                    bk["carryLimitBonus"] = max(bk["carryLimitBonus"], val)
-                    summary_chips.append(f"{pfx}+{val} Carry")
+                    bk["carryLimitMult"] = max(bk["carryLimitMult"], cval)
+                    summary_chips.append(f"{pfx}{cval:g}x Carry")
+            else:
+                m = re.search(r"\+\s*(\d+)|by\s+(\d+)", bl)
+                if m:
+                    val = int(m.group(1) or m.group(2))
+                    if 1 <= val <= 30:
+                        bk = get_bucket(t_mode, berries, specs)
+                        bk["carryLimitBonus"] = max(bk["carryLimitBonus"], val)
+                        summary_chips.append(f"{pfx}+{val} Carry")
 
         # 9. Meal energy recovery bonus
         if "energy" in bl and ("meal" in bl or "cook" in bl) and ("+5" in bl or "recover" in bl):
@@ -303,6 +367,8 @@ def parse_bonuses_to_event_config(title, bullets):
         or cooking["potSizeMult"] > 1.0
         or cooking["potFlatBonus"] > 0
         or cooking["bonusMealEnergy"]
+        or cooking["forcedDishCategory"] != ""
+        or (cooking["featuredIngredient"] != "" and cooking["featuredIngDishMult"] > 1.0)
     )
 
     # Deduplicate summary chips preserving order

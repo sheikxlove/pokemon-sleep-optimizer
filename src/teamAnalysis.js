@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=141';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=141';
-import { getBerryStrength } from './berryData.js?v=141';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=141';
-import { renderIcon } from './icons.js?v=141';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=141';
+} from './calculator.js?v=142';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=142';
+import { getBerryStrength } from './berryData.js?v=142';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=142';
+import { renderIcon } from './icons.js?v=142';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=142';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=141';
+} from './eventPlanner.js?v=142';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -154,9 +154,14 @@ export function solveOptimal3MealsForPool(
   dailyMaxPotSlots,
   randomFillerQty = 0,
   randomFillerBaseVal = getAverageIngredientStrength(''),
-  targetRecipe = null
+  targetRecipe = null,
+  featuredOpts = null
 ) {
   const basePool = { ...(dailyPoolInput || {}) };
+  const featIng = String(featuredOpts?.featuredIngredient || '').trim();
+  const featMult = (featIng && (Number(featuredOpts?.featuredIngDishMult) || 1.0) > 1.0)
+    ? Number(featuredOpts.featuredIngDishMult)
+    : 1.0;
   const affordable = [];
   for (const rec of (candidateRecipes || [])) {
     if (!rec || !rec.ingredients) continue;
@@ -168,14 +173,17 @@ export function solveOptimal3MealsForPool(
       }
     }
     if (ok) {
+      const basePow = getRecipeEffectivePower(rec) || rec.basePower || 0;
+      const hasFeat = featIng && (rec.ingredients[featIng] || 0) > 0;
       affordable.push({
         rec,
-        power: getRecipeEffectivePower(rec) || rec.basePower || 0,
+        power: hasFeat ? (basePow * featMult) : basePow,
         entries: Object.entries(rec.ingredients),
         reqSum: Object.values(rec.ingredients).reduce((s, n) => s + n, 0)
       });
     }
   }
+  affordable.sort((a, b) => b.power - a.power);
 
   // Keep top 12 affordable recipes (always retaining targetRecipe if specified and affordable)
   let topAff = affordable.slice(0, 12);
@@ -196,7 +204,10 @@ export function solveOptimal3MealsForPool(
     if (remPot <= 0) return { fillerPower: 0, fillerUsed: 0, randomFillerUsed: 0, fillerUsedMap: {} };
     const items = [];
     for (const [name, qty] of Object.entries(poolState)) {
-      if (qty > 0) items.push({ name, qty, baseVal: INGREDIENT_BASE_STRENGTH[name] || 90, isRandom: false });
+      if (qty > 0) {
+        const bv = (INGREDIENT_BASE_STRENGTH[name] || 90) * ((featIng && name === featIng) ? featMult : 1.0);
+        items.push({ name, qty, baseVal: bv, isRandom: false });
+      }
     }
     if (randomFillerQty > 0) {
       items.push({ name: '__RANDOM_FILLER__', qty: randomFillerQty, baseVal: randomFillerBaseVal, isRandom: true });
@@ -534,7 +545,7 @@ export function simulateTeam(teamSlots, options = {}) {
       }
     }
     const baseFreq = calcFrequency(cfg.stats.base_freq_s, cfg.level, cfg.nature, cfg.subskills, externalHB, isGoodCamp);
-    const effFreq = Math.max(1, Math.floor(baseFreq * (1 - p2ExpertSpeedBonus)));
+    const effFreq = Math.max(1, Math.floor((baseFreq * (1 - p2ExpertSpeedBonus)) / Math.max(0.25, monEvent.helpingSpeedMult || 1.0)));
     const initialHelps = (SECONDS_IN_DAY / effFreq) * 2.2222;
 
     const skillNatureMult = NATURE_SKILL_MULT[cfg.nature] ?? 1.0;
@@ -823,7 +834,7 @@ export function simulateTeam(teamSlots, options = {}) {
     if (isGoodCamp) {
       baseFreq = baseFreq / 1.2;
     }
-    const effectiveFrequency = Math.floor(baseFreq * (1 - expertSpeedBonus));
+    const effectiveFrequency = Math.floor((baseFreq * (1 - expertSpeedBonus)) / Math.max(0.25, monEvent.helpingSpeedMult || 1.0));
     const memberSim = memberEnergySims[idx] || energySim;
     const memberSpeedMult = memberSim.avgSpeedMultiplier;
     const helpsPerDay = (SECONDS_IN_DAY / Math.max(1, effectiveFrequency)) * memberSpeedMult;
@@ -893,6 +904,17 @@ export function simulateTeam(teamSlots, options = {}) {
         teamIngredientBasket[ing.name] = (teamIngredientBasket[ing.name] || 0) + (slotAmt * periodMultiplier);
       });
 
+      // v142: Event bonus specific ingredient drop per regular ingredient help (e.g. Bountiful Banquet +1 Snackable Nuts)
+      if (monEvent.extraSpecificIngs) {
+        Object.entries(monEvent.extraSpecificIngs).forEach(([specIngName, specQty]) => {
+          if (specIngName && specQty > 0) {
+            const specAmt = helpsWithIng * specQty;
+            memberIngYields[specIngName] = (memberIngYields[specIngName] || 0) + specAmt;
+            teamIngredientBasket[specIngName] = (teamIngredientBasket[specIngName] || 0) + (specAmt * periodMultiplier);
+          }
+        });
+      }
+
       Object.entries(memberIngYields).forEach(([name, amt]) => {
         const base = INGREDIENT_BASE_STRENGTH[name] ?? 90;
         const mealData = activeMealIngredients[name];
@@ -912,6 +934,9 @@ export function simulateTeam(teamSlots, options = {}) {
     if (cfg.subskills.some(sk => sk.name === "Inventory Up L")) inventory += 18;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up M")) inventory += 12;
     if (cfg.subskills.some(sk => sk.name === "Inventory Up S")) inventory += 6;
+    if ((monEvent.carryLimitMult || 1.0) !== 1.0) {
+      inventory = Math.round(inventory * monEvent.carryLimitMult);
+    }
     if (isGoodCamp) {
       inventory = Math.floor(inventory * 1.2);
     }
@@ -2321,7 +2346,8 @@ export function simulateTeam(teamSlots, options = {}) {
       dailyMaxPotSlots,
       teamRandomFillerDaily,
       RANDOM_FILLER_BASE_VAL,
-      options.targetRecipe || null
+      options.targetRecipe || null,
+      cookingMetrics
     );
     cookedRecipesList = mealSol.cookedRecipesList;
     recipeUsedMap = mealSol.recipeUsedMap;

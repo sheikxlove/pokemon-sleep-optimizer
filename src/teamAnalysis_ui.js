@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=141';
+import { simulateTeam } from './teamAnalysis.js?v=142';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=141';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=141';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=141';
-import { renderIcon } from './icons.js?v=141';
-import { calcProduction } from './calculator.js?v=141';
+} from './state.js?v=142';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=142';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=142';
+import { renderIcon } from './icons.js?v=142';
+import { calcProduction } from './calculator.js?v=142';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -52,10 +52,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=141';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=141';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=141';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=141';
+} from './eventPlanner.js?v=142';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=142';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=142';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=142';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -69,7 +69,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=141';
+} from './rosterFilters.js?v=142';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -744,8 +744,16 @@ export function initTeamAnalysisTab() {
   initTeamOptimizer();
   renderTeamAnalysisTab();
 
-  subscribeGlobalEventChanges((nextCfg) => {
+  subscribeGlobalEventChanges((nextCfg, meta) => {
     teamState.eventConfig = normalizeEventConfig(nextCfg);
+    const forcedCat = teamState.eventConfig?.cooking?.forcedDishCategory;
+    if (forcedCat && ['ALL', 'Curry', 'Salad', 'Dessert'].includes(forcedCat) && (!meta || meta.reason === 'config')) {
+      teamState.dishCategory = forcedCat;
+      syncGlobalControlVisuals();
+      if (typeof window.applyForcedEventDishCategory === 'function') {
+        window.applyForcedEventDishCategory(forcedCat);
+      }
+    }
     renderEventPlannerUI();
     const modal = document.getElementById('team-picker-modal');
     if (modal && modal.style.display !== 'none') {

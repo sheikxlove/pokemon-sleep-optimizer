@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=141';
+} from './eventPlanner.js?v=142';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=141';
-import { renderIcon } from './icons.js?v=141';
+} from './state.js?v=142';
+import { renderIcon } from './icons.js?v=142';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -753,7 +753,10 @@ function renderRaenonXEventMatrix(cfg) {
   const potFlat = Number(cook.potFlatBonus) || 0;
   const basePotSize = Math.max(21, Math.min(87, Number(cook.basePotSize) || 87));
   const mealEn = !!cook.bonusMealEnergy;
+  const forcedCat = String(cook.forcedDishCategory || '');
   const carryBonus = Number(rule.carryLimitBonus) || 0;
+  const carryMult = Number(rule.carryLimitMult) || 1.0;
+  const speedMult = Number(rule.helpingSpeedMult) || 1.0;
   const sRateMult = Number(rule.skillTriggerMult) || 1.0;
   const sLvlBoost = Number(rule.skillLevelBoost) || 0;
   const sTarget = rule.skillEffectTarget || 'all';
@@ -928,6 +931,7 @@ function renderRaenonXEventMatrix(cfg) {
         <div class="rx-pills-strip">
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1">Base (1.00x)</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.25">1.25x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.4) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.4">1.40x</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="1.5">1.50x</button>
           <button type="button" class="rx-pill-btn ${Math.abs(sEffMult - 2.0) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="skillEffectMult" data-val="2">2.00x</button>
         </div>
@@ -1039,6 +1043,40 @@ function renderRaenonXEventMatrix(cfg) {
           <button type="button" class="rx-pill-btn ${carryBonus === 10 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="10">+10</button>
           <button type="button" class="rx-pill-btn ${carryBonus === 15 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="15">+15</button>
           <button type="button" class="rx-pill-btn ${carryBonus === 20 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitBonus" data-val="20">+20</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(carryMult - 1.5) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="carryLimitMult" data-val="${Math.abs(carryMult - 1.5) < 0.01 ? '1' : '1.5'}" title="Toggle 1.5x Carry Limit Multiplier (e.g. Buncha Berries Week)">1.5x Mult</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9b. Helping Speed Multiplier -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt="" />
+        <span>Helping Speed</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1">Base (1.00x)</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.1) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.1">1.10x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.2) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.2">1.20x</button>
+          <button type="button" class="rx-pill-btn ${Math.abs(speedMult - 1.25) < 0.01 ? 'active' : ''}" data-action="rule-num" data-field="helpingSpeedMult" data-val="1.25">1.25x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9c. Forced Dish Category Lock -->
+    <div class="rx-event-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" />
+        <span>Event Dish Type</span>
+      </div>
+      <div class="rx-row-controls">
+        <div class="rx-pills-strip">
+          <button type="button" class="rx-pill-btn ${forcedCat === '' ? 'active-base' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="">Auto</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'ALL' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="ALL">All Dishes</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Curry' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Curry">Curries</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Salad' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Salad">Salads</button>
+          <button type="button" class="rx-pill-btn ${forcedCat === 'Dessert' ? 'active' : ''}" data-action="cook-str" data-field="forcedDishCategory" data-val="Dessert">Desserts</button>
         </div>
       </div>
     </div>
@@ -1152,6 +1190,11 @@ function bindMatrixDelegationOnce(container) {
     } else if (action === 'cook-num') {
       const field = btn.dataset.field;
       cfg.cooking[field] = Number(btn.dataset.val);
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'cook-str') {
+      const field = btn.dataset.field;
+      cfg.cooking[field] = btn.dataset.val;
       cfg.presetId = 'custom';
       commitEventConfigUpdate(cfg, { source: field }, true);
     } else if (action === 'meal-energy') {

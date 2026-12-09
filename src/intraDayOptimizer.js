@@ -22,11 +22,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=141';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=141';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=141';
-import { getPokemonStats } from './pokemonData.js?v=141';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=141';
+} from './teamOptimizer.js?v=142';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=142';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=142';
+import { getPokemonStats } from './pokemonData.js?v=142';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=142';
 
 const HELPER_BOOST_TBL = [
   null,
@@ -967,14 +967,26 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       throw new Error('Need at least 5 eligible Pokemon in your box to run the Intra-Day Switch Optimizer.');
     }
 
-    const catRecipes = getCategoryRecipesForWeekly(category, recipesOverride);
+    const cookingMetrics = computeCookingEventMetrics(eventConfig, 'daily');
+    const featIngIdx = cookingMetrics.featuredIngredient
+      ? (INGREDIENT_INDEX_MAP[cookingMetrics.featuredIngredient] ?? -1)
+      : -1;
+    const featDishMult = (featIngIdx >= 0 && (cookingMetrics.featuredIngDishMult || 1.0) > 1.0)
+      ? cookingMetrics.featuredIngDishMult
+      : 1.0;
+    const catRecipesRaw = getCategoryRecipesForWeekly(category, recipesOverride);
+    const catRecipes = (featIngIdx >= 0 && featDishMult > 1.0)
+      ? catRecipesRaw.map(r => (r.reqIndices && r.reqIndices.includes(featIngIdx)) ? { ...r, maxPower: (r.maxPower || 0) * featDishMult } : r).sort((a, b) => (b.maxPower || 0) - (a.maxPower || 0))
+      : catRecipesRaw;
+    const effIngBase = new Float64Array(INGREDIENT_BASE_VALS);
+    if (featIngIdx >= 0 && featDishMult > 1.0) effIngBase[featIngIdx] *= featDishMult;
+    const effSortedIngs = Array.from({ length: NUM_INGREDIENTS }, (_, idx) => idx).sort((a, b) => effIngBase[b] - effIngBase[a]);
     const recipeTable = buildSparseRecipeTable(catRecipes);
     const recipeNames = catRecipes.map(r => r.name);
     const targetRecipeIdx = targetRecipeName
       ? recipeNames.findIndex(n => n.toLowerCase() === targetRecipeName.toLowerCase())
       : -1;
 
-    const cookingMetrics = computeCookingEventMetrics(eventConfig, 'daily');
     const effBasePot = Math.max(21, Math.min(87, Number(basePotSize) || 87)) + (cookingMetrics.potFlatBonus || 0);
     const campPotMult = isGoodCamp ? 1.5 : 1.0;
     const potMult = (dayMode === 'sunday_peak')
@@ -1024,8 +1036,8 @@ export async function runIntraDaySwitchOptimizer(params = {}, callbacks = {}) {
       baseMealPot,
       dishStrengthMult: cookingMetrics.dishStrengthMult || 1.0,
       areaBonusMult: 1 + (Number(areaBonus) || 0) / 100,
-      sortedIngIndices: SORTED_ING_INDICES,
-      ingBase: INGREDIENT_BASE_VALS,
+      sortedIngIndices: effSortedIngs,
+      ingBase: effIngBase,
       dayMode,
       bonusMealEnergy: !!cookingMetrics.bonusMealEnergy,
       forceMaxEnergy: !!forceMaxEnergy,
