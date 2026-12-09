@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=157';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=158';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -10073,7 +10073,7 @@ export const POKEMON_BASE_STATS = {
   "pumpkaboo": {
     "id": 710,
     "dex": 710,
-    "name": "Pumpkaboo",
+    "name": "Pumpkaboo (Medium)",
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 5400,
@@ -10265,7 +10265,7 @@ export const POKEMON_BASE_STATS = {
   "gourgeist": {
     "id": 711,
     "dex": 711,
-    "name": "Gourgeist",
+    "name": "Gourgeist (Medium)",
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 3200,
@@ -12288,7 +12288,7 @@ const ONE_EVO_LEFT_SPECIES = new Set([
   'wooper', 'paldeanwooper', 'wooperpaldean', 'slowpoke', 'diglett', 'meowth', 'psyduck',
   'growlithe', 'hisuiangrowlithe', 'growlithehisuian', 'doduo', 'cubone', 'ekans', 'rattata',
   'natu', 'bonsly', 'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
-  'foongus', 'pumpkaboo', 'pumpkaboojumbo', 'pumpkaboolarge', 'pumpkaboosmall',
+  'foongus', 'pumpkaboo', 'pumpkaboomedium', 'pumpkaboojumbo', 'pumpkaboolarge', 'pumpkaboosmall',
   'noibat', 'grubbin', 'charjabug', 'cutiefly', 'stufful', 'cetoddle', 'toxel',
   'croagunk', 'snover', 'drifloon', 'misdreavus', 'murkrow', 'munna',
   'mimejr', 'grovyle', 'marshtomp', 'mankey', 'sandshrew', 'spearow'

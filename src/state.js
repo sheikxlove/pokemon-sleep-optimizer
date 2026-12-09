@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=157";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=157";
+import { calcProduction } from "./calculator.js?v=158";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=158";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -105,7 +105,7 @@ export const EVOLUTION_FAMILY_MAP = {
   "tyrunt": "tyrunt_family", "tyrantrum": "tyrunt_family",
   "hawlucha": "hawlucha_family",
   "dedenne": "dedenne_family",
-  "pumpkaboo": "pumpkaboo_family", "pumpkaboo_small": "pumpkaboo_family", "pumpkaboo_large": "pumpkaboo_family", "pumpkaboo_jumbo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family", "gourgeist_small": "pumpkaboo_family", "gourgeist_large": "pumpkaboo_family", "gourgeist_jumbo": "pumpkaboo_family",
+  "pumpkaboo": "pumpkaboo_family", "pumpkaboomedium": "pumpkaboo_family", "pumpkaboo_small": "pumpkaboo_family", "pumpkaboosmall": "pumpkaboo_family", "pumpkaboo_large": "pumpkaboo_family", "pumpkaboolarge": "pumpkaboo_family", "pumpkaboo_jumbo": "pumpkaboo_family", "pumpkaboojumbo": "pumpkaboo_family", "gourgeist": "pumpkaboo_family", "gourgeistmedium": "pumpkaboo_family", "gourgeist_small": "pumpkaboo_family", "gourgeistsmall": "pumpkaboo_family", "gourgeist_large": "pumpkaboo_family", "gourgeistlarge": "pumpkaboo_family", "gourgeist_jumbo": "pumpkaboo_family", "gourgeistjumbo": "pumpkaboo_family",
   "noibat": "noibat_family", "noivern": "noibat_family",
   "grubbin": "grubbin_family", "charjabug": "grubbin_family", "vikavolt": "grubbin_family",
   "cutiefly": "cutiefly_family", "ribombee": "cutiefly_family",

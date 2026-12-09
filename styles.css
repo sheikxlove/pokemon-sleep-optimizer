@@ -24423,3 +24423,30 @@ padding: 1px 5px;
   border-color: #7c3aed;
   background: #ede9fe;
 }
+
+/* v158: Non-Truncated Species Picker Form Badges & Wrapped Specialty Pills */
+#am-picker-spec-pills {
+  flex-wrap: wrap !important;
+  justify-content: flex-start;
+}
+.am-picker-tile-name {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.15;
+  text-align: center;
+}
+.am-picker-form-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-top: 1px;
+  max-width: 100%;
+  white-space: nowrap;
+}

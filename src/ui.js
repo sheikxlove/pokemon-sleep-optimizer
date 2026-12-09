@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=157';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=157';
+} from './state.js?v=158';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=158';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=157';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=157";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=157";
-import { renderIcon } from './icons.js?v=157';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=157';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=157';
-import { renderComparisonTab } from './comparison_ui.js?v=157';
-import { renderPokedexTab } from './pokedex_ui.js?v=157';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=157';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=157';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=157';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=157';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=158';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=158";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=158";
+import { renderIcon } from './icons.js?v=158';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=158';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=158';
+import { renderComparisonTab } from './comparison_ui.js?v=158';
+import { renderPokedexTab } from './pokedex_ui.js?v=158';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=158';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=158';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=158';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=158';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=157';
+} from './rosterFilters.js?v=158';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -4283,6 +4283,17 @@ export function setupAddMonModal() {
       return;
     }
 
+    const SIZE_SORT_ORDER = { small: 1, medium: 2, large: 3, jumbo: 4 };
+    entries.sort(([, a], [, b]) => {
+      const da = parseInt(String(a.dex || a.id || '0').split('-')[0], 10) || 0;
+      const db = parseInt(String(b.dex || b.id || '0').split('-')[0], 10) || 0;
+      if (da !== db) return da - db;
+      const fa = (a.name || '').match(/\(([^)]+)\)/)?.[1]?.toLowerCase() || '';
+      const fb = (b.name || '').match(/\(([^)]+)\)/)?.[1]?.toLowerCase() || '';
+      if (SIZE_SORT_ORDER[fa] && SIZE_SORT_ORDER[fb]) return SIZE_SORT_ORDER[fa] - SIZE_SORT_ORDER[fb];
+      return (a.name || '').localeCompare(b.name || '');
+    });
+
     const currentVal = (document.getElementById('add-mon-species')?.value || '').trim().toLowerCase();
     grid.innerHTML = entries.map(([k, st]) => {
       const dexRaw = String(st.dex || st.id || '0');
@@ -4290,11 +4301,16 @@ export function setupAddMonModal() {
       const dexDisp = dexRaw.split('-')[0].padStart(3, '0');
       const sprite = `assets/pokemon/${dexFile}.png?v=${SPRITE_CACHE_V}`;
       const bSlug = slugify(st.berry || 'grepa');
-      const isSelected = currentVal && (st.name || '').toLowerCase() === currentVal;
+      const fullName = st.name || k;
+      const formMatch = fullName.match(/^(.+?)\s*\(([^)]+)\)$/);
+      const baseName = formMatch ? formMatch[1].trim() : fullName;
+      const formLabel = formMatch ? formMatch[2].trim() : '';
+      const isSelected = currentVal && fullName.toLowerCase() === currentVal;
       return `
-        <button type="button" class="am-picker-tile ${isSelected ? 'selected' : ''}" data-pick-species="${escapeHtml(st.name || k)}" title="${escapeHtml(st.name || k)} (#${dexDisp}) - ${escapeHtml(st.specialty || '')}">
-          <img src="${sprite}" alt="${escapeHtml(st.name || k)}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
-          <span class="am-picker-tile-name">${escapeHtml(st.name || k)}</span>
+        <button type="button" class="am-picker-tile ${isSelected ? 'selected' : ''}" data-pick-species="${escapeHtml(fullName)}" title="${escapeHtml(fullName)} (#${dexDisp}) - ${escapeHtml(st.specialty || '')}">
+          <img src="${sprite}" alt="${escapeHtml(fullName)}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
+          <span class="am-picker-tile-name">${escapeHtml(baseName)}</span>
+          ${formLabel ? `<span class="am-picker-form-badge">${escapeHtml(formLabel)}</span>` : ''}
           <span class="am-picker-tile-meta"><img src="assets/berries/${bSlug}.png" alt="" onerror="this.style.display='none'"/>#${dexDisp}</span>
         </button>
       `;
