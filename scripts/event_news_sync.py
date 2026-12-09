@@ -126,6 +126,13 @@ def parse_bonuses_to_event_config(title, bullets):
         "featuredIngDishMult": 1.0,
         "extraTastyChanceBonus": 0
     }
+    research = {
+        "candyMult": 1.0,
+        "dreamShardMult": 1.0,
+        "sleepExpMult": 1.0,
+        "drowsyPowerMult": 1.0,
+        "candyBoostMode": "none"
+    }
     berry_override = {
         "enabled": False,
         "useExpertSlots": False,
@@ -359,6 +366,36 @@ def parse_bonuses_to_event_config(title, bullets):
             cooking["bonusMealEnergy"] = True
             summary_chips.append("+5 Meal En")
 
+        # 10. Informational Sleep Research & Candy Boost bonuses (do not alter Snorlax Strength math)
+        if "mini candy boost" in bl:
+            research["candyBoostMode"] = "mini"
+        elif "candy boost" in bl and research["candyBoostMode"] == "none":
+            research["candyBoostMode"] = "full"
+        if ("candies" in bl or "candy" in bl) and ("research" in bl or "researching" in bl or "sleep research" in bl):
+            m_rc = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_rc:
+                val = float(m_rc.group(1) or m_rc.group(2))
+                if 1.1 <= val <= 5.0:
+                    research["candyMult"] = max(research["candyMult"], val)
+        if "dream shard" in bl and ("research" in bl or "researching" in bl or "sleep research" in bl) and "main skill" not in bl:
+            m_rs = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_rs:
+                val = float(m_rs.group(1) or m_rs.group(2))
+                if 1.1 <= val <= 5.0:
+                    research["dreamShardMult"] = max(research["dreamShardMult"], val)
+        if "sleep exp" in bl:
+            m_se = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_se:
+                val = float(m_se.group(1) or m_se.group(2))
+                if 1.1 <= val <= 5.0:
+                    research["sleepExpMult"] = max(research["sleepExpMult"], val)
+        if "drowsy power" in bl:
+            m_dp = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+            if m_dp:
+                val = float(m_dp.group(1) or m_dp.group(2))
+                if 1.1 <= val <= 5.0:
+                    research["drowsyPowerMult"] = max(research["drowsyPowerMult"], val)
+
     rules = list(rule_buckets.values())
     has_gameplay_bonus = (
         len(rules) > 0
@@ -383,7 +420,8 @@ def parse_bonuses_to_event_config(title, bullets):
         "spotlightTypes": ["Ghost"],
         "rules": rules,
         "berryOverride": berry_override,
-        "cooking": cooking
+        "cooking": cooking,
+        "research": research
     }
     return config, has_gameplay_bonus, dedup_chips
 

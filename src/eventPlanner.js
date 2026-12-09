@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=143';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=144';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
@@ -108,6 +108,13 @@ export function createDefaultEventConfig() {
       featuredIngredient: '', // e.g. 'Snackable Nuts' (conditional dish & filler mult)
       featuredIngDishMult: 1.0, // e.g. 1.5 (1.5x ONLY on recipes containing featuredIngredient + 1.5x filler)
       extraTastyChanceBonus: 0 // additive weekday/Sunday Extra Tasty crit chance (e.g. 0.10 for +10%)
+    },
+    research: {
+      candyMult: 1.0,        // Informational: Sleep Research Candy multiplier (1.0 | 1.5 | 2.0 | 3.0)
+      dreamShardMult: 1.0,   // Informational: Sleep Research Dream Shard multiplier (1.0 | 1.5 | 2.0 | 3.0)
+      sleepExpMult: 1.0,     // Informational: Sleep EXP multiplier (1.0 | 1.5 | 2.0 | 3.0)
+      drowsyPowerMult: 1.0,  // Informational: Drowsy Power multiplier (1.0 | 1.5 | 2.0 | 4.0)
+      candyBoostMode: 'none' // Informational: 'none' | 'mini' | 'full'
     }
   };
 }
@@ -141,6 +148,13 @@ export function normalizeEventConfig(raw) {
       featuredIngredient: String(raw.cooking?.featuredIngredient || ''),
       featuredIngDishMult: Number(raw.cooking?.featuredIngDishMult) || 1.0,
       extraTastyChanceBonus: Math.max(0, Math.min(0.70, Number(raw.cooking?.extraTastyChanceBonus) || 0))
+    },
+    research: {
+      candyMult: Number(raw.research?.candyMult) || 1.0,
+      dreamShardMult: Number(raw.research?.dreamShardMult) || 1.0,
+      sleepExpMult: Number(raw.research?.sleepExpMult) || 1.0,
+      drowsyPowerMult: Number(raw.research?.drowsyPowerMult) || 1.0,
+      candyBoostMode: String(raw.research?.candyBoostMode || 'none')
     }
   };
 }
@@ -923,6 +937,11 @@ export function isEventActive(eventConfig) {
   if (String(eventConfig.cooking?.forcedDishCategory || '') !== '') return true;
   if (String(eventConfig.cooking?.featuredIngredient || '').trim() !== '' && (Number(eventConfig.cooking?.featuredIngDishMult) || 1.0) !== 1.0) return true;
   if ((Number(eventConfig.cooking?.extraTastyChanceBonus) || 0) > 0) return true;
+  if ((Number(eventConfig.research?.candyMult) || 1.0) !== 1.0) return true;
+  if ((Number(eventConfig.research?.dreamShardMult) || 1.0) !== 1.0) return true;
+  if ((Number(eventConfig.research?.sleepExpMult) || 1.0) !== 1.0) return true;
+  if ((Number(eventConfig.research?.drowsyPowerMult) || 1.0) !== 1.0) return true;
+  if (eventConfig.research?.candyBoostMode && eventConfig.research.candyBoostMode !== 'none') return true;
   return false;
 }
 
@@ -1009,6 +1028,24 @@ export function getEventSummaryBadges(eventConfig) {
   }
   if ((Number(cook.extraTastyChanceBonus) || 0) > 0) {
     chips.push({ text: `+${Math.round(Number(cook.extraTastyChanceBonus) * 100)}% Tasty`, cls: 'ev-chip-cook' });
+  }
+  const res = eventConfig.research || {};
+  if (res.candyBoostMode === 'mini') {
+    chips.push({ text: 'Mini Candy Boost', cls: 'ev-chip-muted' });
+  } else if (res.candyBoostMode === 'full') {
+    chips.push({ text: 'Candy Boost', cls: 'ev-chip-muted' });
+  }
+  if ((Number(res.candyMult) || 1.0) !== 1.0) {
+    chips.push({ text: `${res.candyMult}x Res. Candy`, cls: 'ev-chip-muted' });
+  }
+  if ((Number(res.dreamShardMult) || 1.0) !== 1.0) {
+    chips.push({ text: `${res.dreamShardMult}x Res. Shards`, cls: 'ev-chip-muted' });
+  }
+  if ((Number(res.sleepExpMult) || 1.0) !== 1.0) {
+    chips.push({ text: `${res.sleepExpMult}x Sleep EXP`, cls: 'ev-chip-muted' });
+  }
+  if ((Number(res.drowsyPowerMult) || 1.0) !== 1.0) {
+    chips.push({ text: `${res.drowsyPowerMult}x Drowsy`, cls: 'ev-chip-muted' });
   }
   if (cook.bonusMealEnergy) {
     chips.push({ text: `+5 Energy/Meal (+15/d)`, cls: 'ev-chip-energy' });

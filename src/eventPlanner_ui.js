@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=143';
+} from './eventPlanner.js?v=144';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=143';
-import { renderIcon } from './icons.js?v=143';
+} from './state.js?v=144';
+import { renderIcon } from './icons.js?v=144';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -760,6 +760,7 @@ function renderRaenonXEventMatrix(cfg) {
 
   const rule = getPreviewRule(cfg);
   const cook = cfg.cooking || { dishStrengthMult: 1.0, potSizeMult: 1.0, potFlatBonus: 0, basePotSize: 87, bonusMealEnergy: false };
+  const res = cfg.research || { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
   const ov = cfg.berryOverride || { enabled: false, useExpertSlots: false, pinnedBerries: [], expertMainBerry: '', expertSubBerries: [] };
 
   const bStrMult = Number(rule.berryStrengthMult) || 1.0;
@@ -1199,6 +1200,60 @@ function renderRaenonXEventMatrix(cfg) {
         </div>
       </div>
     </div>
+
+    <!-- 13. Sleep Research & Candy Boost (Informational Only) -->
+    <div class="rx-event-row pot-row">
+      <div class="rx-row-label">
+        <img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="ta-dock-icon" alt="" />
+        <span>Research (Info)</span>
+      </div>
+      <div class="rx-row-controls rx-dual-subrows">
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Candy Boost</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${(res.candyBoostMode || 'none') === 'none' ? 'active-base' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="none">Off</button>
+            <button type="button" class="rx-pill-btn ${res.candyBoostMode === 'mini' ? 'active' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="mini" title="Mini Candy Boost: 2x EXP for 4x Shards (up to 50/day)">Mini (50/d)</button>
+            <button type="button" class="rx-pill-btn ${res.candyBoostMode === 'full' ? 'active' : ''}" data-action="research-str" data-field="candyBoostMode" data-val="full" title="Candy Boost: 2x EXP for 5x Shards (up to 500/day)">Full (500/d)</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Res. Candy</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="candyMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.candyMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="candyMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Res. Shards</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.dreamShardMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="dreamShardMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Sleep EXP</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.sleepExpMult) || 1.0) - 3.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="sleepExpMult" data-val="3">3.0x</button>
+          </div>
+        </div>
+        <div class="rx-subrow">
+          <span class="rx-subrow-lbl">Drowsy Pwr</span>
+          <div class="rx-pills-strip">
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 1.0) < 0.01 ? 'active-base' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="1">1.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 1.5) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="1.5">1.5x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 2.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="2">2.0x</button>
+            <button type="button" class="rx-pill-btn ${Math.abs((Number(res.drowsyPowerMult) || 1.0) - 4.0) < 0.01 ? 'active' : ''}" data-action="research-num" data-field="drowsyPowerMult" data-val="4">4.0x</button>
+          </div>
+        </div>
+      </div>
+    </div>
   `;
 
   container.scrollTop = prevScrollTop;
@@ -1263,6 +1318,18 @@ function bindMatrixDelegationOnce(container) {
     } else if (action === 'cook-str') {
       const field = btn.dataset.field;
       cfg.cooking[field] = btn.dataset.val;
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'research-num') {
+      if (!cfg.research) cfg.research = { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
+      const field = btn.dataset.field;
+      cfg.research[field] = Number(btn.dataset.val);
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'research-str') {
+      if (!cfg.research) cfg.research = { candyMult: 1.0, dreamShardMult: 1.0, sleepExpMult: 1.0, drowsyPowerMult: 1.0, candyBoostMode: 'none' };
+      const field = btn.dataset.field;
+      cfg.research[field] = btn.dataset.val;
       cfg.presetId = 'custom';
       commitEventConfigUpdate(cfg, { source: field }, true);
     } else if (action === 'meal-energy') {

@@ -27,28 +27,28 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=143';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=143';
-import { getPokemonStats } from './pokemonData.js?v=143';
-import { BERRY_DATA } from './berryData.js?v=143';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=143';
+} from './state.js?v=144';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=144';
+import { getPokemonStats } from './pokemonData.js?v=144';
+import { BERRY_DATA } from './berryData.js?v=144';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=144';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=143';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=143';
-import { recipeSlugify, escapeHtml } from './ui.js?v=143';
-import { renderIcon } from './icons.js?v=143';
+} from './eventPlanner.js?v=144';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=144';
+import { recipeSlugify, escapeHtml } from './ui.js?v=144';
+import { renderIcon } from './icons.js?v=144';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=143';
+} from './rosterFilters.js?v=144';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
