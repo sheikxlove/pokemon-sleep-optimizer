@@ -11,11 +11,11 @@ import {
   buildIngredientChartData,
   buildMainSkillChartData,
   BASE_BUILD_PRESETS
-} from './charts.js?v=151';
-import { globalData } from './state.js?v=151';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=151';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=151';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=151';
+} from './charts.js?v=152';
+import { globalData } from './state.js?v=152';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=152';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=152';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=152';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
@@ -127,7 +127,7 @@ function renderBerryPosterHtml(data, searchLower) {
       <div class="chart-poster-header">
         <div class="chart-poster-title-pill">
           <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} Berry Strength (${presetLabel}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
+          <span>Lv.${chartsState.level} ${chartsState.berryMetric === 'total' ? 'Total Daily Strength' : 'Berry Strength'} (${presetLabel}${chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
@@ -197,7 +197,7 @@ function renderIngredientPosterHtml(data, searchLower) {
       <div class="chart-poster-header">
         <div class="chart-poster-title-pill ing-pill">
           <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} Daily Ingredient Count (${presetLabel} • ${chartsState.ingSpreadMode === 'aaa' ? 'AAA Mono' : chartsState.ingSpreadMode === 'all' ? 'All Spreads' : 'Best Spread/Species'})</span>
+          <span>Lv.${chartsState.level} Daily Ingredient Count (${presetLabel} • ${chartsState.ingSpreadMode === 'aaa' ? 'AAA Only' : chartsState.ingSpreadMode === 'abb' ? 'ABB Only' : chartsState.ingSpreadMode === 'all' ? 'All Spreads' : 'Top / Species'})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item">A/B/C Stack: Lv.60 (top) &bull; Lv.30 (mid) &bull; Lv.1 (bot)</span>
@@ -409,13 +409,24 @@ export function renderChartsView() {
             </div>
           </div>
 
+          ${chartsState.chartType === 'berry' ? `
+            <div class="ctrl-subgroup">
+              <span class="ctrl-row-label">Metric:</span>
+              <div class="toggle-group mini-toggles" id="charts-bmetric-pills">
+                <button type="button" class="toggle-btn ${chartsState.berryMetric === 'berry' ? 'active' : ''}" data-cbm="berry">Berry Str</button>
+                <button type="button" class="toggle-btn ${chartsState.berryMetric === 'total' ? 'active' : ''}" data-cbm="total">Total Str</button>
+              </div>
+            </div>
+          ` : ''}
+
           ${chartsState.chartType === 'ingredient' ? `
             <div class="ctrl-subgroup">
               <span class="ctrl-row-label">Spreads:</span>
               <div class="toggle-group mini-toggles" id="charts-spread-pills">
                 <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'top' ? 'active' : ''}" data-cspread="top">Top / Species</button>
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'aaa' ? 'active' : ''}" data-cspread="aaa">AAA Mono</button>
-                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'all' ? 'active' : ''}" data-cspread="all">Multi-Spread</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'aaa' ? 'active' : ''}" data-cspread="aaa">AAA Only</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'abb' ? 'active' : ''}" data-cspread="abb">ABB Only</button>
+                <button type="button" class="toggle-btn ${chartsState.ingSpreadMode === 'all' ? 'active' : ''}" data-cspread="all">All Spreads</button>
               </div>
             </div>
           ` : ''}
@@ -457,6 +468,10 @@ export function renderChartsView() {
                 <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
                 <span class="pill-label">Favored 2x</span>
               </button>
+              <button type="button" class="pill-switch ${chartsState.sneakySnacking ? 'active' : ''}" id="charts-sneaky-btn" title="Sneaky Snacking: 100% of helps roll berries (ignores ingredient rate)">
+                <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+                <span class="pill-label">Sneaky Snacking</span>
+              </button>
             ` : ''}
             <button type="button" class="pill-switch ${chartsState.ribbon2000h ? 'active' : ''}" id="charts-ribbon-btn" title="Apply 2000h Good-Night Ribbon to NFE Pokémon">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
@@ -468,6 +483,11 @@ export function renderChartsView() {
             <input type="search" id="charts-search-input" class="charts-search-input" value="${escapeHtml(chartsState.search)}" placeholder="Spotlight Pokémon..." autocomplete="off" />
           </div>
         </div>
+      </div>
+
+      <!-- 1B. LIVE HOVER INSPECTOR BAR -->
+      <div id="charts-inspector-bar" class="charts-inspector-bar">
+        <span class="charts-insp-hint">Hover any Pokémon on the chart below to inspect exact Frequency, Helps/day, Specialty Berries/help, Ing %, Spread, and Daily Output (click to open in Pokédex).</span>
       </div>
 
       <!-- 2. SCROLLABLE INFOGRAPHIC POSTER -->
@@ -517,6 +537,12 @@ function attachChartsListeners(mount) {
       renderChartsView();
     });
   });
+  mount.querySelectorAll('#charts-bmetric-pills [data-cbm]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.berryMetric = btn.dataset.cbm;
+      renderChartsView();
+    });
+  });
   mount.querySelectorAll('#charts-spread-pills [data-cspread]').forEach(btn => {
     btn.addEventListener('click', () => {
       chartsState.ingSpreadMode = btn.dataset.cspread;
@@ -548,6 +574,10 @@ function attachChartsListeners(mount) {
     chartsState.favored2x = !chartsState.favored2x;
     renderChartsView();
   });
+  mount.querySelector('#charts-sneaky-btn')?.addEventListener('click', () => {
+    chartsState.sneakySnacking = !chartsState.sneakySnacking;
+    renderChartsView();
+  });
   mount.querySelector('#charts-ribbon-btn')?.addEventListener('click', () => {
     chartsState.ribbon2000h = !chartsState.ribbon2000h;
     renderChartsView();
@@ -567,8 +597,48 @@ function attachChartsListeners(mount) {
     });
   }
 
-  // Click any plotted Pokémon to jump straight to it in Pokédex Species view
+  // Build quick lookup map for Live Hover Inspector Bar
+  const pointById = new Map();
+  if (lastRenderedData) {
+    if (Array.isArray(lastRenderedData.groups)) {
+      lastRenderedData.groups.forEach(g => g.tracks.forEach(t => t.points.forEach(p => pointById.set(p.id, p))));
+    }
+    if (Array.isArray(lastRenderedData.tracks)) {
+      lastRenderedData.tracks.forEach(t => t.points.forEach(p => pointById.set(p.id, p)));
+    }
+    if (lastRenderedData.tailTrack) {
+      lastRenderedData.tailTrack.points.forEach(p => pointById.set(p.id, p));
+    }
+  }
+  const inspBar = mount.querySelector('#charts-inspector-bar');
+
+  // Hover & click any plotted Pokémon
   mount.querySelectorAll('.chart-pin[data-species]').forEach(pin => {
+    const showInspector = () => {
+      if (!inspBar) return;
+      const pt = pointById.get(pin.dataset.pinId);
+      if (!pt) return;
+      const dexStr = String(pt.dex || 25).padStart(3, '0');
+      const unitLbl = lastRenderedData?.unit || '';
+      const pctBadge = (pt.pctVsBase !== null && pt.pctVsBase !== undefined)
+        ? `<span class="charts-insp-chip ${pt.pctVsBase >= 0 ? 'pos' : 'neg'}">${pt.pctVsBase >= 0 ? '+' : ''}${pt.pctVsBase}% vs Base</span>`
+        : '';
+      inspBar.innerHTML = `
+        <img src="assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}" class="charts-insp-sprite" alt="" />
+        <strong class="charts-insp-name">${pt.isUserMon ? `YOUR ${escapeHtml(pt.nickname)} (${escapeHtml(pt.species)})` : escapeHtml(pt.species)}</strong>
+        ${renderSpecialtyIcon(pt.specialty, { size: 'xs' })}
+        <span class="charts-insp-chip val">${escapeHtml(pt.formatted)} ${escapeHtml(unitLbl)}</span>
+        ${pt.spreadCode ? `<span class="charts-insp-chip">${escapeHtml(pt.spreadCode)}</span>` : ''}
+        ${pt.berryPerHelp ? `<span class="charts-insp-chip">${pt.berryPerHelp} Berries/help</span>` : ''}
+        <span class="charts-insp-chip">Freq: ${escapeHtml(pt.frequencyFormatted || '--')}</span>
+        <span class="charts-insp-chip">${escapeHtml(String(pt.helpsPerDay || '--'))} helps/d</span>
+        <span class="charts-insp-chip">Ing: ${escapeHtml(String(pt.ingRate || '--'))}%</span>
+        ${pctBadge}
+        <span class="charts-insp-sub">${escapeHtml(pt.buildSummary || '')}</span>
+      `;
+    };
+    pin.addEventListener('mouseenter', showInspector);
+    pin.addEventListener('focus', showInspector);
     pin.addEventListener('click', () => {
       const sp = pin.dataset.species;
       if (sp && typeof window.filterPokedexBySpecies === 'function') {

@@ -24257,3 +24257,56 @@ padding: 1px 5px;
   height: 100%;
   border-radius: 999px;
 }
+
+/* Live Hover Inspector Bar */
+.charts-inspector-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  color: #334155;
+}
+.charts-insp-hint {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+.charts-insp-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.charts-insp-name {
+  color: #0f172a;
+  font-weight: 800;
+}
+.charts-insp-chip {
+  background: #f1f5f9;
+  color: #334155;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.charts-insp-chip.val {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.charts-insp-chip.pos {
+  background: #dcfce7;
+  color: #15803d;
+}
+.charts-insp-chip.neg {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.charts-insp-sub {
+  color: #64748b;
+  font-size: 0.72rem;
+  margin-left: auto;
+}
