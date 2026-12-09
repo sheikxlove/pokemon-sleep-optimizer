@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=135';
+} from './teamOptimizer.js?v=136';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=135';
+} from './weeklyOptimizer.js?v=136';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=135';
+} from './intraDayOptimizer.js?v=136';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=135';
+} from './excelParser.js?v=136';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=135';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=135';
-import { renderIcon } from './icons.js?v=135';
-import { escapeHtml, recipeSlugify } from './ui.js?v=135';
+} from './state.js?v=136';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=136';
+import { renderIcon } from './icons.js?v=136';
+import { escapeHtml, recipeSlugify } from './ui.js?v=136';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=135';
-import { simulateTeam } from './teamAnalysis.js?v=135';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=135';
+} from './teamAnalysis_ui.js?v=136';
+import { simulateTeam } from './teamAnalysis.js?v=136';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=136';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=135';
+} from './rosterFilters.js?v=136';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=135';
+} from './eventPlanner.js?v=136';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -808,9 +808,10 @@ export function renderTeamOptimizer() {
           <div class="ctrl-subgroup" style="gap:6px;">
             <span class="ctrl-row-label">${isWeeklyMode ? 'Search Depth:' : 'Speed Preset:'}</span>
             <div class="toggle-group mini-toggles" id="opt-speed-pills">
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'fast' ? 'active' : ''}" data-speed="fast" title="Fast stratified search (~1-2s)">Fast</button>
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'balanced' ? 'active' : ''}" data-speed="balanced" title="Balanced Exhaustive (~3-6s, recommended default)">Balanced</button>
-              <button type="button" class="toggle-btn ${optState.speedPreset === 'deep' ? 'active' : ''}" data-speed="deep" title="Deep Exhaustive across expanded candidate pool (~10-20s)">Deep</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'fast' ? 'active' : ''}" data-speed="fast" title="Fast stratified search (~50 candidates, ~1-2s)">Fast</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'balanced' ? 'active' : ''}" data-speed="balanced" title="Balanced Exhaustive (~72 candidates, recommended default)">Balanced</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'deep' ? 'active' : ''}" data-speed="deep" title="Deep Exhaustive (~96 candidates across expanded box)">Deep</button>
+              <button type="button" class="toggle-btn ${optState.speedPreset === 'ultra' ? 'active' : ''}" data-speed="ultra" title="Ultra Exhaustive (~115 candidates, maximum Box coverage)">Ultra</button>
             </div>
           </div>
         </div>
@@ -903,7 +904,7 @@ export function renderTeamOptimizer() {
                 ? (totalDayPins > 0 ? `Re-Optimize 7-Day Plan (${totalDayPins} Day Pin${totalDayPins > 1 ? 's' : ''})` : 'Run 7-Day Weekly Swap Optimizer')
                 : (isIntraDayMode
                   ? 'Run Intra-Day Multi-Switch Optimizer'
-                  : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : 'Balanced Exhaustive')} Compute`)}
+                  : `Run ${optState.speedPreset === 'fast' ? 'Fast' : (optState.speedPreset === 'deep' ? 'Deep Exhaustive' : (optState.speedPreset === 'ultra' ? 'Ultra Exhaustive' : 'Balanced Exhaustive'))} Compute`)}
             </button>
           `}
         </div>

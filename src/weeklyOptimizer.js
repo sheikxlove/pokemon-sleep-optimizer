@@ -25,10 +25,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=135';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=135';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=135';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=135';
+} from './teamOptimizer.js?v=136';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=136';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=136';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=136';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -1947,7 +1947,7 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
     const poolRes = selectGuaranteedCandidatePool(eligiblePool, catRecipes, {
       ...envOptions,
       pinnedMonIds: Array.from(allForcedPinIds),
-      speedPreset: speedPreset === 'fast' ? 'fast' : (speedPreset === 'deep' ? 'deep' : 'balanced'),
+      speedPreset: speedPreset === 'fast' ? 'fast' : (speedPreset === 'ultra' ? 'ultra' : (speedPreset === 'deep' ? 'deep' : 'balanced')),
       objective
     });
     const pool = poolRes.pool || eligiblePool;
@@ -2047,8 +2047,8 @@ export async function runWeeklySwapOptimizer(params = {}, callbacks = {}) {
     const palette = buildWeeklyRolePalette(pool, matrix, simCtx, globalPinIndices, perDayPinIndices, catRecipes);
 
     // Multi-start time-sliced SA restarts (keeps UI 60fps responsive!)
-    const numRestarts = speedPreset === 'fast' ? 3 : (speedPreset === 'deep' ? 8 : 5);
-    const iterPerRestart = speedPreset === 'fast' ? 1400 : (speedPreset === 'deep' ? 3400 : 2200);
+    const numRestarts = speedPreset === 'fast' ? 3 : (speedPreset === 'ultra' ? 10 : (speedPreset === 'deep' ? 8 : 5));
+    const iterPerRestart = speedPreset === 'fast' ? 1400 : (speedPreset === 'ultra' ? 4200 : (speedPreset === 'deep' ? 3400 : 2200));
 
     let globalBest = null;
     let totalEvaluated = 0;
