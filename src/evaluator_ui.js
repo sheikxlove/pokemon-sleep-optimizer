@@ -1,11 +1,11 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=144';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=144';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=144';
-import { renderApp } from './ui.js?v=144';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=144';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=144';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=144';
-import { renderIcon } from './icons.js?v=144';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=145';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=145';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=145';
+import { renderApp } from './ui.js?v=145';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=145';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=145';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=145';
+import { renderIcon } from './icons.js?v=145';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",

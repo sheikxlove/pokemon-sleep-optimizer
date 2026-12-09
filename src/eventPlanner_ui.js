@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=144';
+} from './eventPlanner.js?v=145';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=144';
-import { renderIcon } from './icons.js?v=144';
+} from './state.js?v=145';
+import { renderIcon } from './icons.js?v=145';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -947,16 +947,21 @@ function renderRaenonXEventMatrix(cfg) {
         </div>
         <div class="rx-subrow">
           <span class="rx-subrow-lbl">Featured Ing</span>
-          <div class="rx-pills-strip">
-            ${featIng ? `<img src="${getIngIconPath(featIng)}" class="rx-ing-preview-icon" alt="${featIng}" onerror="this.style.display='none'" />` : ''}
-            <select id="rx-featured-ing-select" class="rx-ing-select" title="Conditional dish &amp; filler multiplier for a featured ingredient (e.g. Snackable Nuts)">
-              <option value="">None</option>
-              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `<option value="${ing}" ${featIng === ing ? 'selected' : ''}>${ing}</option>`).join('')}
-            </select>
-            <button type="button" class="rx-pill-btn ${!featIng || Math.abs(featDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1">1.00x</button>
-            <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.25">1.25x</button>
-            <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.5">1.50x</button>
-            <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="2">2.00x</button>
+          <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
+            <div class="rx-pills-strip">
+              <button type="button" class="rx-pill-btn ${!featIng ? 'active-base' : ''}" data-action="toggle-featured-ing" data-val="">None</button>
+              <button type="button" class="rx-pill-btn ${!featIng || Math.abs(featDishMult - 1.0) < 0.01 ? 'active-base' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1">1.00x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.25) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.25">1.25x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 1.5) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="1.5">1.50x</button>
+              <button type="button" class="rx-pill-btn ${featIng && Math.abs(featDishMult - 2.0) < 0.01 ? 'active' : ''}" data-action="cook-num" data-field="featuredIngDishMult" data-val="2">2.00x</button>
+            </div>
+            <div class="rx-sub-picker-grid">
+              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `
+                <button type="button" class="rx-berry-icon-pill ${featIng === ing ? 'active' : ''}" data-action="toggle-featured-ing" data-val="${ing}" title="${ing} (${featIng === ing ? 'Selected' : 'Click to set as Featured Dish Ingredient'})">
+                  <img src="${getIngIconPath(ing)}" alt="${ing}" draggable="false" />
+                </button>
+              `).join('')}
+            </div>
           </div>
         </div>
         <div class="rx-subrow">
@@ -1035,15 +1040,20 @@ function renderRaenonXEventMatrix(cfg) {
         </div>
         <div class="rx-subrow">
           <span class="rx-subrow-lbl">Specific Ing</span>
-          <div class="rx-pills-strip">
-            ${extraSpecIng ? `<img src="${getIngIconPath(extraSpecIng)}" class="rx-ing-preview-icon" alt="${extraSpecIng}" onerror="this.style.display='none'" />` : ''}
-            <select id="rx-extra-spec-ing-select" class="rx-ing-select" title="Additional specific ingredient dropped on every regular ingredient help (e.g. +1 Snackable Nuts)">
-              <option value="">None</option>
-              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `<option value="${ing}" ${extraSpecIng === ing ? 'selected' : ''}>${ing}</option>`).join('')}
-            </select>
-            <button type="button" class="rx-pill-btn ${!extraSpecIng || extraSpecQty === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="0">Base (+0)</button>
-            <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="1">+1</button>
-            <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="2">+2</button>
+          <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
+            <div class="rx-pills-strip">
+              <button type="button" class="rx-pill-btn ${!extraSpecIng ? 'active-base' : ''}" data-action="toggle-extra-spec-ing" data-val="">None</button>
+              <button type="button" class="rx-pill-btn ${!extraSpecIng || extraSpecQty === 0 ? 'active-base' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="0">Base (+0)</button>
+              <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 1 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="1">+1</button>
+              <button type="button" class="rx-pill-btn ${extraSpecIng && extraSpecQty === 2 ? 'active' : ''}" data-action="rule-num" data-field="extraSpecificIngQty" data-val="2">+2</button>
+            </div>
+            <div class="rx-sub-picker-grid">
+              ${CANONICAL_EVENT_INGREDIENTS.map(ing => `
+                <button type="button" class="rx-berry-icon-pill ${extraSpecIng === ing ? 'active' : ''}" data-action="toggle-extra-spec-ing" data-val="${ing}" title="${ing} (${extraSpecIng === ing ? 'Selected' : 'Click to drop +' + (extraSpecQty || 1) + ' per regular ing help'})">
+                  <img src="${getIngIconPath(ing)}" alt="${ing}" draggable="false" />
+                </button>
+              `).join('')}
+            </div>
           </div>
         </div>
       </div>
@@ -1332,6 +1342,29 @@ function bindMatrixDelegationOnce(container) {
       cfg.research[field] = btn.dataset.val;
       cfg.presetId = 'custom';
       commitEventConfigUpdate(cfg, { source: field }, true);
+    } else if (action === 'toggle-featured-ing') {
+      const val = String(btn.dataset.val || '').trim();
+      const nextVal = (cfg.cooking.featuredIngredient === val) ? '' : val;
+      cfg.cooking.featuredIngredient = nextVal;
+      if (nextVal && (Number(cfg.cooking.featuredIngDishMult) || 1.0) <= 1.0) {
+        cfg.cooking.featuredIngDishMult = 1.5;
+      } else if (!nextVal) {
+        cfg.cooking.featuredIngDishMult = 1.0;
+      }
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'featuredIngredient' }, true);
+    } else if (action === 'toggle-extra-spec-ing') {
+      const r = ensureEditableRule(cfg);
+      const val = String(btn.dataset.val || '').trim();
+      const nextVal = (r.extraSpecificIng === val) ? '' : val;
+      r.extraSpecificIng = nextVal;
+      if (nextVal && (Number(r.extraSpecificIngQty) || 0) <= 0) {
+        r.extraSpecificIngQty = 1;
+      } else if (!nextVal) {
+        r.extraSpecificIngQty = 0;
+      }
+      cfg.presetId = 'custom';
+      commitEventConfigUpdate(cfg, { source: 'extraSpecificIng' }, true);
     } else if (action === 'meal-energy') {
       cfg.cooking.bonusMealEnergy = btn.dataset.val === '1';
       cfg.presetId = 'custom';
@@ -1433,27 +1466,6 @@ function bindMatrixDelegationOnce(container) {
       target.value = clamped;
       cfg.presetId = 'custom';
       commitEventConfigUpdate(cfg, { source: 'basePotSize' }, true);
-    } else if (target.id === 'rx-featured-ing-select') {
-      const val = String(target.value || '').trim();
-      cfg.cooking.featuredIngredient = val;
-      if (val && (Number(cfg.cooking.featuredIngDishMult) || 1.0) <= 1.0) {
-        cfg.cooking.featuredIngDishMult = 1.5;
-      } else if (!val) {
-        cfg.cooking.featuredIngDishMult = 1.0;
-      }
-      cfg.presetId = 'custom';
-      commitEventConfigUpdate(cfg, { source: 'featuredIngredient' }, true);
-    } else if (target.id === 'rx-extra-spec-ing-select') {
-      const r = ensureEditableRule(cfg);
-      const val = String(target.value || '').trim();
-      r.extraSpecificIng = val;
-      if (val && (Number(r.extraSpecificIngQty) || 0) <= 0) {
-        r.extraSpecificIngQty = 1;
-      } else if (!val) {
-        r.extraSpecificIngQty = 0;
-      }
-      cfg.presetId = 'custom';
-      commitEventConfigUpdate(cfg, { source: 'extraSpecificIng' }, true);
     }
   });
 }

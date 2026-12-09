@@ -313,9 +313,11 @@ def parse_bonuses_to_event_config(title, bullets):
                         cooking["dishStrengthMult"] = max(cooking["dishStrengthMult"], val)
                         summary_chips.append(f"{val:g}x Dish Str")
 
-        # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "x2") and flat pot bonus ("fit 30 extra ingredients")
-        if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl or "extra ingredient" in bl or "fit " in bl):
-            m_mult = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl)
+        # 7. Pot size multiplier ("pot capacity ... 1.5 times" / "2 times larger") and flat pot bonus ("fit 30 extra ingredients")
+        if "pot" in bl and ("capacity" in bl or "size" in bl or "expand" in bl or "larger" in bl or "extra ingredient" in bl or "fit " in bl):
+            # Strip parenthetical Sunday note (e.g. "(or 4 times larger on Sunday only)") so weekday 2.0x is captured cleanly
+            bl_pot = re.sub(r"\([^)]*sunday[^)]*\)", "", bl)
+            m_mult = re.search(r"(?:×|x|by)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*times", bl_pot)
             if m_mult:
                 val = float(m_mult.group(1) or m_mult.group(2))
                 if 1.1 <= val <= 4.0:
@@ -361,8 +363,8 @@ def parse_bonuses_to_event_config(title, bullets):
                         bk["carryLimitBonus"] = max(bk["carryLimitBonus"], val)
                         summary_chips.append(f"{pfx}+{val} Carry")
 
-        # 9. Meal energy recovery bonus
-        if "energy" in bl and ("meal" in bl or "cook" in bl) and ("+5" in bl or "recover" in bl):
+        # 9. Meal energy recovery bonus ("recover 5 additional Energy from dishes / meals")
+        if "energy" in bl and ("meal" in bl or "cook" in bl or "dish" in bl) and ("+5" in bl or "5 additional" in bl or "recover" in bl):
             cooking["bonusMealEnergy"] = True
             summary_chips.append("+5 Meal En")
 
