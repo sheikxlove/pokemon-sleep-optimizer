@@ -1,11 +1,11 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=148';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=148';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=148';
-import { renderApp } from './ui.js?v=148';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=148';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=148';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=148';
-import { renderIcon } from './icons.js?v=148';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=149';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=149';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=149';
+import { renderApp } from './ui.js?v=149';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=149';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=149';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=149';
+import { renderIcon } from './icons.js?v=149';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -404,16 +404,16 @@ export function selectSpecies(speciesName, preserveEvos = false) {
   });
 
   const skillContainer = document.getElementById('eval-skill-container');
-  const skillSelect = document.getElementById('eval-skill-select');
-  if (skillContainer && skillSelect) {
+  const skillLabelEl = document.getElementById('eval-mew-skill-label');
+  const skillIconEl = document.getElementById('eval-mew-skill-icon');
+  if (skillContainer) {
     if (stats.name === 'Mew') {
-      skillContainer.style.display = 'block';
-      skillSelect.innerHTML = MEW_VERSATILE_SKILLS.map(sk => `
-        <option value="${sk.name}" ${(formState.mainSkill || 'Metronome').includes(sk.name) ? 'selected' : ''}>
-          Versatile (${sk.label}) [${(sk.rate * 100).toFixed(2)}%]
-        </option>
-      `).join('');
+      skillContainer.style.display = 'flex';
       if (!formState.mainSkill) formState.mainSkill = 'Versatile (Metronome)';
+      const curName = String(formState.mainSkill).replace(/^Versatile\s*\((.+)\)$/i, '$1').trim();
+      const curObj = MEW_VERSATILE_SKILLS.find(sk => sk.name === curName) || MEW_VERSATILE_SKILLS[0];
+      if (skillLabelEl) skillLabelEl.textContent = `${curObj.label} (${(curObj.rate * 100).toFixed(2)}%)`;
+      if (skillIconEl) skillIconEl.src = getMainSkillIconPath(curObj.name) || 'assets/icons/Skill Icon.webp';
     } else {
       skillContainer.style.display = 'none';
       formState.mainSkill = null;
@@ -627,11 +627,21 @@ function setupInputs() {
     addBtn.addEventListener('click', handleAddToBox);
   }
 
-  const evalSkillSelect = document.getElementById('eval-skill-select');
-  if (evalSkillSelect) {
-    evalSkillSelect.addEventListener('change', (e) => {
-      formState.mainSkill = `Versatile (${e.target.value})`;
-      renderEvaluatorTab();
+  const evalSkillPickBtn = document.getElementById('eval-open-mew-skill-btn');
+  if (evalSkillPickBtn) {
+    evalSkillPickBtn.addEventListener('click', () => {
+      const curName = String(formState.mainSkill || 'Versatile (Metronome)').replace(/^Versatile\s*\((.+)\)$/i, '$1').trim();
+      if (typeof window.openMewSkillPickerModal === 'function') {
+        window.openMewSkillPickerModal(curName, (pickedName) => {
+          formState.mainSkill = `Versatile (${pickedName})`;
+          const curObj = MEW_VERSATILE_SKILLS.find(sk => sk.name === pickedName) || MEW_VERSATILE_SKILLS[0];
+          const lbl = document.getElementById('eval-mew-skill-label');
+          const ico = document.getElementById('eval-mew-skill-icon');
+          if (lbl) lbl.textContent = `${curObj.label} (${(curObj.rate * 100).toFixed(2)}%)`;
+          if (ico) ico.src = getMainSkillIconPath(curObj.name) || 'assets/icons/Skill Icon.webp';
+          renderEvaluatorTab();
+        });
+      }
     });
   }
 

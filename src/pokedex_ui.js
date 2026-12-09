@@ -3,12 +3,12 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=148';
-import { renderIcon } from './icons.js?v=148';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=148';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=148';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=148';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=148';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=149';
+import { renderIcon } from './icons.js?v=149';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=149';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=149';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=149';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=149';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -517,7 +517,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
       <!-- Mew Versatile Learnable Skills & Dynamic Trigger Rates Box -->
       <div class="pokedex-stat-cell pokedex-stat-cell-wide" style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:8px; padding:10px; margin-top:2px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-          <strong style="color:#7e22ce; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">${renderIcon('orbit', { className: 'icon-purple' })} <span>Versatile Learnable Main Skills & Dynamic Trigger Rates</span></strong>
+          <strong style="color:#7e22ce; font-size:0.85rem; display:inline-flex; align-items:center; gap:5px;"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="All Specialty" /> <span>Versatile Learnable Main Skills &amp; Dynamic Trigger Rates</span></strong>
           <span style="font-size:0.72rem; color:#a855f7; font-weight:700;">Base Rate Dynamically Adapts</span>
         </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:6px;">

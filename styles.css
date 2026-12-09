@@ -23702,3 +23702,79 @@ padding: 1px 5px;
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   v149: Zero-Dropdown Nature Matrix & Mew Skill Picker Controls
+   ============================================================================ */
+.am-nature-pill-btn,
+.comp-ed-nature-toggle-btn,
+.comp-ed-mew-skill-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.am-nature-pill-btn:hover,
+.comp-ed-nature-toggle-btn:hover,
+.comp-ed-mew-skill-btn:hover {
+  border-color: #2563eb;
+  background: #f8fafc;
+}
+.comp-ed-mew-skill-btn {
+  justify-content: flex-start;
+}
+.comp-ed-nature-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.comp-ed-nat-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.comp-ed-nat-grp-lbl {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.comp-ed-nat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.comp-ed-nat-pill {
+  padding: 3px 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+}
+.comp-ed-nat-pill:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.comp-ed-nat-pill.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}

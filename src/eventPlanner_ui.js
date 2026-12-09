@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=148';
+} from './eventPlanner.js?v=149';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=148';
-import { renderIcon } from './icons.js?v=148';
+} from './state.js?v=149';
+import { renderIcon } from './icons.js?v=149';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -662,26 +662,29 @@ function renderModalBody() {
   const overrides = getTabEventOverrides();
   const savedPresets = loadSavedEventPresets();
 
-  // 1. Preset Dropdown
-  const presetSelect = document.getElementById('modal-event-preset-select');
-  if (presetSelect) {
-    let html = `
-      <option value="standard" ${cfg.presetId === 'standard' ? 'selected' : ''}>Standard Week (No Event)</option>
-      <option value="type_spotlight" ${cfg.presetId === 'type_spotlight' ? 'selected' : ''}>Type Spotlight Event (Halloween / Type Week)</option>
-      <option value="cooking_week" ${cfg.presetId === 'cooking_week' ? 'selected' : ''}>Cooking Week (Packed Portions)</option>
-      <option value="all_skill_week" ${cfg.presetId === 'all_skill_week' ? 'selected' : ''}>Collaboration / All-Skill Week</option>
-      <option value="custom" ${cfg.presetId === 'custom' ? 'selected' : ''}>Custom Event Builder</option>
-    `;
+  // 1. Preset Pills (Zero Dropdowns)
+  const presetPills = document.getElementById('modal-event-preset-pills');
+  if (presetPills) {
+    const builtInPresets = [
+      { id: 'standard', label: 'Standard Week' },
+      { id: 'type_spotlight', label: 'Type Spotlight' },
+      { id: 'cooking_week', label: 'Cooking Week' },
+      { id: 'all_skill_week', label: 'All-Skill Week' },
+      { id: 'custom', label: 'Custom' }
+    ];
+    let html = builtInPresets.map(p => `
+      <button type="button" class="toggle-btn ${cfg.presetId === p.id ? 'active' : ''}" data-ep-preset="${p.id}">${p.label}</button>
+    `).join('');
     if (savedPresets.length > 0) {
-      html += `<optgroup label="Saved Custom Presets">`;
-      savedPresets.forEach(p => {
+      html += savedPresets.map(p => {
         const val = `saved:${p.id}`;
-        html += `<option value="${val}" ${cfg.presetId === val ? 'selected' : ''}>${p.name}</option>`;
-      });
-      html += `</optgroup>`;
+        return `<button type="button" class="toggle-btn ${cfg.presetId === val ? 'active' : ''}" data-ep-preset="${val}">${p.name}</button>`;
+      }).join('');
     }
-    presetSelect.innerHTML = html;
-    presetSelect.onchange = (e) => handlePresetSelection(e.target.value);
+    presetPills.innerHTML = html;
+    presetPills.querySelectorAll('[data-ep-preset]').forEach(btn => {
+      btn.addEventListener('click', () => handlePresetSelection(btn.dataset.epPreset));
+    });
   }
 
   // 2. Preset summary chip preview in modal header

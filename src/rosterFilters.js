@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=148';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=148';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=149';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=149';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -396,9 +396,9 @@ export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
   const specBtns = [
     { val: 'ALL', label: 'All', icon: '', cls: '' },
     { val: 'Berries', label: 'Berries', icon: 'assets/icons/Berry Icon.webp', cls: 'spec-badge-icon spec-berry spec-size-sm' },
-    { val: 'Ingredients', label: 'Ing', icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-badge-icon spec-ing spec-size-sm' },
+    { val: 'Ingredients', label: 'Ingredients', icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-badge-icon spec-ing spec-size-sm' },
     { val: 'Skills', label: 'Skills', icon: 'assets/icons/Skill Icon.webp', cls: 'spec-badge-icon spec-skill spec-size-sm' },
-    { val: 'All', label: 'All Spec', icon: 'assets/icons/All Speciality Icon.webp', cls: 'spec-badge-icon spec-all spec-size-sm' }
+    { val: 'All', label: 'All-Spec', icon: 'assets/icons/All Speciality Icon.webp', cls: 'spec-badge-icon spec-all spec-size-sm' }
   ];
 
   let drawerHtml = '';

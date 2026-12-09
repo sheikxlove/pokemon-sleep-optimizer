@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=148';
+import { simulateTeam } from './teamAnalysis.js?v=149';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=148';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=148';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=148';
-import { renderIcon } from './icons.js?v=148';
-import { calcProduction } from './calculator.js?v=148';
+} from './state.js?v=149';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=149';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=149';
+import { renderIcon } from './icons.js?v=149';
+import { calcProduction } from './calculator.js?v=149';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -52,10 +52,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=148';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=148';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=148';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=148';
+} from './eventPlanner.js?v=149';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=149';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=149';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=149';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -69,7 +69,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=148';
+} from './rosterFilters.js?v=149';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -1385,12 +1385,12 @@ function renderEventRulesList(cfg) {
           ${rule.enabled ? 'ON' : 'OFF'}
         </button>
         <span class="event-rule-idx">Rule #${idx + 1}:</span>
-        <select class="team-select event-rule-mode-select">
-          <option value="all" ${rule.targetMode === 'all' ? 'selected' : ''}>All Helper Pokémon</option>
-          <option value="berry_type" ${rule.targetMode === 'berry_type' ? 'selected' : ''}>By Berry / Type</option>
-          <option value="specialty" ${rule.targetMode === 'specialty' ? 'selected' : ''}>By Specialty</option>
-          <option value="skill_effect" ${rule.targetMode === 'skill_effect' ? 'selected' : ''}>By Main Skill Effect</option>
-        </select>
+        <div class="toggle-group mini-toggles event-rule-mode-pills">
+          <button type="button" class="toggle-btn ${rule.targetMode === 'all' ? 'active' : ''}" data-rmode="all">All</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-rmode="berry_type">Type</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-rmode="specialty">Specialty</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-rmode="skill_effect">Skill</button>
+        </div>
       </div>
       <button type="button" class="event-rule-del-btn" title="Remove rule">&times;</button>
     `;
@@ -1401,19 +1401,21 @@ function renderEventRulesList(cfg) {
       refreshLiveAfterEventEdit();
     });
 
-    header.querySelector('.event-rule-mode-select').addEventListener('change', (e) => {
-      rule.targetMode = e.target.value;
-      if (rule.targetMode === 'berry_type' && (!rule.berries || rule.berries.length === 0)) {
-        rule.berries = ['Bluk'];
-      }
-      if (rule.targetMode === 'specialty' && (!rule.specialties || rule.specialties.length === 0)) {
-        rule.specialties = ['Ingredients'];
-      }
-      if (rule.targetMode === 'skill_effect' && (!rule.skillEffects || rule.skillEffects.length === 0)) {
-        rule.skillEffects = ['ingredients'];
-      }
-      promoteToCustomIfBuiltIn();
-      refreshLiveAfterEventEdit();
+    header.querySelectorAll('[data-rmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rule.targetMode = btn.dataset.rmode;
+        if (rule.targetMode === 'berry_type' && (!rule.berries || rule.berries.length === 0)) {
+          rule.berries = ['Bluk'];
+        }
+        if (rule.targetMode === 'specialty' && (!rule.specialties || rule.specialties.length === 0)) {
+          rule.specialties = ['Ingredients'];
+        }
+        if (rule.targetMode === 'skill_effect' && (!rule.skillEffects || rule.skillEffects.length === 0)) {
+          rule.skillEffects = ['ingredients'];
+        }
+        promoteToCustomIfBuiltIn();
+        refreshLiveAfterEventEdit();
+      });
     });
 
     header.querySelector('.event-rule-del-btn').addEventListener('click', () => {
@@ -1580,18 +1582,20 @@ function renderEventRulesList(cfg) {
     effTitleRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;';
     effTitleRow.innerHTML = `<span class="event-mod-label">Skill Effect Output Mult:</span>`;
 
-    const effTargetSelect = document.createElement('select');
-    effTargetSelect.className = 'team-select event-eff-target-select';
-    effTargetSelect.innerHTML = `
-      <option value="all" ${rule.skillEffectTarget === 'all' ? 'selected' : ''}>Target: All Skill Effects</option>
-      ${SKILL_EFFECT_OPTIONS.map(o => `<option value="${o.id}" ${rule.skillEffectTarget === o.id ? 'selected' : ''}>Only: ${SKILL_EFFECT_SHORT_LABELS[o.id] || o.id}</option>`).join('')}
+    const effTargetPills = document.createElement('div');
+    effTargetPills.className = 'toggle-group mini-toggles';
+    effTargetPills.innerHTML = `
+      <button type="button" class="toggle-btn ${rule.skillEffectTarget === 'all' ? 'active' : ''}" data-eff-tgt="all">All</button>
+      ${SKILL_EFFECT_OPTIONS.map(o => `<button type="button" class="toggle-btn ${rule.skillEffectTarget === o.id ? 'active' : ''}" data-eff-tgt="${o.id}">${SKILL_EFFECT_SHORT_LABELS[o.id] || o.id}</button>`).join('')}
     `;
-    effTargetSelect.addEventListener('change', (e) => {
-      rule.skillEffectTarget = e.target.value;
-      promoteToCustomIfBuiltIn();
-      refreshLiveAfterEventEdit();
+    effTargetPills.querySelectorAll('[data-eff-tgt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rule.skillEffectTarget = btn.dataset.effTgt;
+        promoteToCustomIfBuiltIn();
+        refreshLiveAfterEventEdit();
+      });
     });
-    effTitleRow.appendChild(effTargetSelect);
+    effTitleRow.appendChild(effTargetPills);
     effGroup.appendChild(effTitleRow);
 
     const effBtns = document.createElement('div');

@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=148';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=148';
+} from './state.js?v=149';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=149';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=148';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=148";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=148";
-import { renderIcon } from './icons.js?v=148';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=148';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=148';
-import { renderComparisonTab } from './comparison_ui.js?v=148';
-import { renderPokedexTab } from './pokedex_ui.js?v=148';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=148';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=148';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=148';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=148';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=149';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=149";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=149";
+import { renderIcon } from './icons.js?v=149';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=149';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=149';
+import { renderComparisonTab } from './comparison_ui.js?v=149';
+import { renderPokedexTab } from './pokedex_ui.js?v=149';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=149';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=149';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=149';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=149';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=148';
+} from './rosterFilters.js?v=149';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1616,49 +1616,7 @@ function updateMealRecipeVisibility() {
   });
 }
 
-function renderIslandBerrySlots() {
-  const container = document.getElementById('island-berry-slots');
-  if (!container) return;
-
-  container.innerHTML = '';
-  const island = ISLAND_DB[currentIsland];
-  if (!island) return;
-
-  if (island.type === 'fixed') {
-    island.berries.forEach(b => {
-      container.innerHTML += `<img src="assets/items/${slugify(b)}berry.png" style="width:24px;height:24px;background:#f1f5f9;border-radius:50%;padding:2px;" title="${b} Berry">`;
-    });
-  } else {
-    const allBerries = [...new Set(Object.values(POKEMON_BASE_STATS).map(p => p.berry).filter(Boolean))].sort();
-
-    for (let i = 0; i < 3; i++) {
-      const selectHtml = document.createElement('select');
-      selectHtml.style.cssText = "width:32px; height:32px; border-radius:50%; border:1px solid #cbd5e1; background:white; cursor:pointer; color:transparent; -webkit-appearance:none; padding:0;";
-
-      selectHtml.style.backgroundImage = `url('assets/items/${slugify(customFavoriteBerries[i])}berry.png')`;
-      selectHtml.style.backgroundPosition = 'center';
-      selectHtml.style.backgroundSize = '22px';
-      selectHtml.style.backgroundRepeat = 'no-repeat';
-
-      allBerries.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b;
-        opt.textContent = b;
-        opt.style.color = 'black';
-        if (b === customFavoriteBerries[i]) opt.selected = true;
-        selectHtml.appendChild(opt);
-      });
-
-      selectHtml.addEventListener('change', (e) => {
-        setCustomFavoriteBerry(i, e.target.value);
-        selectHtml.style.backgroundImage = `url('assets/items/${slugify(e.target.value)}berry.png')`;
-        renderApp();
-      });
-
-      container.appendChild(selectHtml);
-    }
-  }
-}
+// (Legacy renderIslandBerrySlots removed in v149 — replaced by Island Selector modal)
 
 export function getToggleVal(groupId) {
   const group = document.getElementById(groupId);
@@ -1994,7 +1952,6 @@ if (typeof window !== 'undefined') {
   window.setMobileSpecialtyQuickFilter = window.handleRoleFilterClick;
 
   window.setMobileSort = function (col) {
-    const select = document.getElementById('sort-select');
     const dirBtn = document.getElementById('sort-dir-btn');
     if (sortColumn === col) {
       setSortDirection(sortDirection === 'desc' ? 'asc' : 'desc');
@@ -2002,7 +1959,9 @@ if (typeof window !== 'undefined') {
       setSortColumn(col);
       setSortDirection(col === 'dex' || col === 'species' ? 'asc' : 'desc');
     }
-    if (select) select.value = sortColumn;
+    document.querySelectorAll('#sort-pills-group [data-sort]').forEach(p => {
+      p.classList.toggle('active', p.dataset.sort === sortColumn);
+    });
     if (dirBtn) dirBtn.textContent = sortDirection === 'desc' ? 'Desc' : 'Asc';
     document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill[data-col], #mobile-sort-pills .mob-sort-pill[data-col]').forEach(p => {
       const isAct = p.dataset.col === sortColumn;
@@ -2492,8 +2451,7 @@ export function renderRosterTable(data) {
     };
   });
 
-  const sortSelectEl = document.getElementById('sort-select');
-  const activeSortCol = sortSelectEl ? sortSelectEl.value : sortColumn;
+  const activeSortCol = sortColumn || 'totalStr';
   const sortDirBtnEl = document.getElementById('sort-dir-btn');
   const activeSortDir = (sortDirBtnEl && typeof sortDirBtnEl.textContent === 'string') ? (sortDirBtnEl.textContent.includes('Asc') ? 'asc' : 'desc') : sortDirection;
 
@@ -3076,18 +3034,32 @@ export function renderRosterTable(data) {
   }
 }
 
+const SORT_COLUMN_LABELS = {
+  totalStr: 'Total Strength',
+  berries: 'Berry Strength',
+  ingredientCount: 'Ingredient Yield',
+  skills: 'Main Skill Procs',
+  level: 'Level',
+  dex: 'Dex #',
+  species: 'Nickname / Species'
+};
+
 export function setupTableSortListeners() {
-  const select = document.getElementById('sort-select');
+  const pillsWrap = document.getElementById('sort-pills-group');
   const dirBtn = document.getElementById('sort-dir-btn');
 
-  if (select) {
-    select.addEventListener('change', (e) => {
-      setSortColumn(e.target.value);
-      document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.col === e.target.value);
+  if (pillsWrap) {
+    pillsWrap.querySelectorAll('[data-sort]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.sort || 'totalStr';
+        setSortColumn(val);
+        pillsWrap.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
+          p.classList.toggle('active', p.dataset.col === val);
+        });
+        updateActiveSortLabel();
+        renderApp();
       });
-      updateActiveSortLabel();
-      renderApp();
     });
   }
 
@@ -3102,10 +3074,9 @@ export function setupTableSortListeners() {
 }
 
 function updateActiveSortLabel() {
-  const select = document.getElementById('sort-select');
   const label = document.getElementById('active-sort-label');
-  if (!select || !label) return;
-  const colName = select.options[select.selectedIndex].text;
+  if (!label) return;
+  const colName = SORT_COLUMN_LABELS[sortColumn] || 'Total Strength';
   const dirName = sortDirection === 'desc' ? '(High to Low)' : '(Low to High)';
   label.textContent = `Sorted by: ${colName} ${dirName}`;
 }
@@ -3719,12 +3690,15 @@ function updateMewSkillBarUI() {
   if (lblEl) lblEl.textContent = disp;
 }
 
-function openMewSkillPickerModal() {
+function openMewSkillPickerModal(currentSkillOverride = null, onSelectOverride = null) {
   const modal = document.getElementById('mew-skill-picker-modal');
   const grid = document.getElementById('mew-skill-picker-grid');
   if (!modal || !grid) return;
+  const activeSkillName = (typeof currentSkillOverride === 'string' && currentSkillOverride)
+    ? currentSkillOverride
+    : selectedMewSkill;
   grid.innerHTML = MEW_VERSATILE_SKILLS.map(sk => {
-    const isAct = sk.name === selectedMewSkill;
+    const isAct = sk.name === activeSkillName;
     const icon = getMainSkillIconPath(sk.name);
     return `
       <button type="button" class="mew-skill-card ${isAct ? 'active' : ''}" data-skill="${escapeHtml(sk.name)}">
@@ -3735,13 +3709,21 @@ function openMewSkillPickerModal() {
   }).join('');
   grid.querySelectorAll('.mew-skill-card').forEach(btn => {
     btn.addEventListener('click', () => {
-      selectedMewSkill = btn.dataset.skill || 'Metronome';
-      updateMewSkillBarUI();
+      const picked = btn.dataset.skill || 'Metronome';
       closeMewSkillPickerModal();
-      updateAddMonPreview();
+      if (typeof onSelectOverride === 'function') {
+        onSelectOverride(picked);
+      } else {
+        selectedMewSkill = picked;
+        updateMewSkillBarUI();
+        updateAddMonPreview();
+      }
     });
   });
   modal.style.display = 'flex';
+}
+if (typeof window !== 'undefined') {
+  window.openMewSkillPickerModal = openMewSkillPickerModal;
 }
 
 function closeMewSkillPickerModal() {
@@ -4175,24 +4157,7 @@ const NATURE_CATEGORIES = {
 
 let natureDomBuilt = false;
 export function buildNatureGridAndSelect() {
-  const selectEl = document.getElementById('add-mon-nature-select');
   const nGrid = document.getElementById('add-mon-nature-grid');
-
-  if (selectEl && (!selectEl.options || selectEl.options.length === 0)) {
-    selectEl.innerHTML = '';
-    Object.entries(NATURE_CATEGORIES).forEach(([cat, names]) => {
-      const optGroup = document.createElement('optgroup');
-      optGroup.label = cat;
-      names.forEach(n => {
-        const eff = NATURES[n];
-        const opt = document.createElement('option');
-        opt.value = n;
-        opt.textContent = `${n} ${eff ? eff : '(Neutral)'}`;
-        optGroup.appendChild(opt);
-      });
-      selectEl.appendChild(optGroup);
-    });
-  }
 
   if (nGrid && !natureDomBuilt) {
     nGrid.innerHTML = '';
@@ -4233,11 +4198,7 @@ export function setAddMonNature(n) {
   const eff = NATURES[selectedNature] || "";
   const labelEl = document.getElementById('add-mon-nature-label');
   if (labelEl) {
-    labelEl.innerHTML = `<strong>${selectedNature}</strong>${eff ? ` <span style="font-size:0.8rem; color:#64748b;">${eff}</span>` : ''}`;
-  }
-  const selectEl = document.getElementById('add-mon-nature-select');
-  if (selectEl && selectEl.value !== selectedNature) {
-    selectEl.value = selectedNature;
+    labelEl.innerHTML = `<strong>${selectedNature}</strong>${eff ? ` <span style="font-size:0.78rem; color:#64748b;">${eff}</span>` : ' <span style="font-size:0.78rem; color:#64748b;">(Neutral)</span>'}`;
   }
   const nGrid = document.getElementById('add-mon-nature-grid');
   if (nGrid) {
@@ -4259,14 +4220,6 @@ export function setupAddMonModal() {
 
   if (addMonModalListenersBound) return;
   addMonModalListenersBound = true;
-
-  const selectEl = document.getElementById('add-mon-nature-select');
-  if (selectEl) {
-    selectEl.addEventListener('change', (e) => {
-      setAddMonNature(e.target.value);
-      updateAddMonPreview();
-    });
-  }
 
   const toggleBtn = document.getElementById('add-mon-nature-toggle');
   const nGrid = document.getElementById('add-mon-nature-grid');
