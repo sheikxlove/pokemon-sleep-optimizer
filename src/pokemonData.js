@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=155';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=156';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -12284,13 +12284,14 @@ const ONE_EVO_LEFT_SPECIES = new Set([
   'magneton', 'lairon', 'shelgon', 'vibrava', 'graveler', 'weepinbell',
   'flaaffy', 'bayleef', 'quilava', 'croconaw', 'metapod', 'grotle',
   'monferno', 'prinplup', 'luxio', 'floragato', 'crocalor', 'quaxwell',
-  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix',
-  'wooper', 'paldeanwooper', 'slowpoke', 'diglett', 'meowth', 'psyduck',
-  'growlithe', 'doduo', 'cubone', 'ekans', 'rattata', 'natu', 'bonsly',
-  'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
-  'foongus', 'pumpkaboo', 'noibat', 'grubbin', 'charjabug', 'cutiefly',
-  'stufful', 'cetoddle', 'toxel', 'croagunk', 'snover', 'drifloon',
-  'misdreavus', 'murkrow', 'munna'
+  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix', 'vulpixalolan',
+  'wooper', 'paldeanwooper', 'wooperpaldean', 'slowpoke', 'diglett', 'meowth', 'psyduck',
+  'growlithe', 'hisuiangrowlithe', 'growlithehisuian', 'doduo', 'cubone', 'ekans', 'rattata',
+  'natu', 'bonsly', 'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
+  'foongus', 'pumpkaboo', 'pumpkaboojumbo', 'pumpkaboolarge', 'pumpkaboosmall',
+  'noibat', 'grubbin', 'charjabug', 'cutiefly', 'stufful', 'cetoddle', 'toxel',
+  'croagunk', 'snover', 'drifloon', 'misdreavus', 'murkrow', 'munna',
+  'mimejr', 'grovyle', 'marshtomp', 'mankey', 'sandshrew', 'spearow'
 ]);
 
 const TWO_EVOS_LEFT_SPECIES = new Set([
@@ -12305,7 +12306,7 @@ const TWO_EVOS_LEFT_SPECIES = new Set([
 export function getRemainingEvolutions(speciesName) {
   if (!speciesName) return 0;
   const raw = String(speciesName).toLowerCase();
-  if (raw.includes('holiday') || raw.includes('halloween')) return 0;
+  if (raw.includes('holiday') || raw.includes('halloween') || raw.includes('captain')) return 0;
   const clean = raw.replace(/[^a-z0-9]/g, '');
   if (TWO_EVOS_LEFT_SPECIES.has(clean)) return 2;
   if (ONE_EVO_LEFT_SPECIES.has(clean)) return 1;

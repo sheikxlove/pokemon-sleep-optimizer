@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=155';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=155';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=155';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=156';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=156';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=156';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -297,9 +297,17 @@ function getAllUniqueSpecies() {
   return list;
 }
 
+function isPreEvolutionSpecies(stats) {
+  if (!stats) return false;
+  if (getRemainingEvolutions(stats.name) > 0) return true;
+  if (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0) return true;
+  if (Array.isArray(stats.evolution_info?.evolves_to) && stats.evolution_info.evolves_to.length > 0) return true;
+  return false;
+}
+
 function passesSpeciesFilters(stats, opts) {
   if (!stats) return false;
-  if (opts.stageScope === 'final' && (Number(stats.stage_to_final) || 0) > 0) {
+  if (opts.stageScope === 'final' && isPreEvolutionSpecies(stats)) {
     return false;
   }
   if (opts.specialty && opts.specialty !== 'ALL' && stats.specialty !== opts.specialty) {
@@ -420,7 +428,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const ingA = lvl1Opt?.name || 'Fancy Apple';
       const ingB = stats.ingredients?.lvl30?.[0]?.name || ingA;
       const ingC = stats.ingredients?.lvl60?.[0]?.name || ingB;
-      const isNfe = (Number(stats.stage_to_final) || 0) > 0;
+      const isNfe = isPreEvolutionSpecies(stats);
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
       const favBerries = opts.favored2x ? [stats.berry] : [];
 
@@ -563,7 +571,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
       const lvl30Opts = stats.ingredients?.lvl30 || [];
       const lvl60Opts = stats.ingredients?.lvl60 || [];
       const ingA = lvl1Opts[0]?.name || 'Fancy Apple';
-      const isNfe = (Number(stats.stage_to_final) || 0) > 0;
+      const isNfe = isPreEvolutionSpecies(stats);
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
       const possibleIngs = new Set([ingA]);
@@ -816,7 +824,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const ingA = lvl1Opt?.name || 'Fancy Apple';
       const ingB = stats.ingredients?.lvl30?.[0]?.name || ingA;
       const ingC = stats.ingredients?.lvl60?.[0]?.name || ingB;
-      const isNfe = (Number(stats.stage_to_final) || 0) > 0;
+      const isNfe = isPreEvolutionSpecies(stats);
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
       refKinds.forEach(refKind => {

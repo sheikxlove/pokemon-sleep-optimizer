@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=155';
-import { renderIcon } from './icons.js?v=155';
-import { renderChartsView } from './charts_ui.js?v=155';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=155';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=155';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=155';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=155';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=156';
+import { renderIcon } from './icons.js?v=156';
+import { renderChartsView } from './charts_ui.js?v=156';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=156';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=156';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=156';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=156';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -925,7 +925,7 @@ export function renderPokedexTab() {
 
     // Evolution Stage filter (final vs pre-evolutions)
     if (pokedexFilterState.stage && pokedexFilterState.stage !== 'ALL') {
-      const isPreEvo = (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0);
+      const isPreEvo = getRemainingEvolutions(stats.name) > 0 || (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0);
       if (pokedexFilterState.stage === 'final' && isPreEvo) return false;
       if (pokedexFilterState.stage === 'pre' && !isPreEvo) return false;
     }
