@@ -26,22 +26,176 @@ import {
   setActiveSnapshotId,
   setComparisonSnapshotId,
   createNewSnapshot,
+  renameSnapshot,
+  deleteSnapshot,
+  importSnapshotHistory,
+  exportSnapshotsJSON,
+  exportSnapshotsCSV,
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=146';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=146';
-import { renderIcon } from './icons.js?v=146';
+} from './state.js?v=147';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=147';
+import { renderIcon } from './icons.js?v=147';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
 let searchQuery = '';
 let activeSort = 'count-desc'; // 'count-desc' (default) | 'count-asc' | 'delta-desc' | 'dex-asc' | 'dex-desc' | 'name-asc' | 'name-desc'
 let activeDensity = 'cards'; // 'cards' (default) | 'table'
-let chartMode = 'top12'; // 'top12' (default) | 'changes'
+let chartMode = 'trend'; // 'trend' | 'top12' | 'changes'
+let trendFocusFamilyId = null; // null = Total Bag, or familyId string for single-family curve
 let isChartCollapsed = false;
 let isReservesCollapsed = false;
 let reservesShowAll = false;
+let quickEditMode = false;
+let editingSnapshotId = null;
+let bulkModalOpen = false;
+let bulkModalTab = 'paste'; // 'paste' | 'backup'
+let bulkPasteText = '';
+let bulkNewSnapLabel = '';
+let bulkNewSnapDate = '';
+
+// Helpers for Multi-Snapshot History Computation
+function getSnapshotFamilyCount(snap, item) {
+  if (!snap || !item) return 0;
+  const pc = snap.pokemon_candies || {};
+  const famId = item.familyId || '';
+  const slug = famId.replace(/_family$/, '');
+  const specSlug = (item.species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const val = pc[slug] ?? pc[famId] ?? pc[specSlug] ?? 0;
+  return Number(val) || 0;
+}
+
+function getSnapshotTotalSpeciesCandies(snap) {
+  if (!snap || !snap.pokemon_candies) return 0;
+  return Object.values(snap.pokemon_candies).reduce((sum, v) => sum + (Number(v) || 0), 0);
+}
+
+function getSnapshotWildcardCandies(snap) {
+  if (!snap || !snap.items) return 0;
+  const it = snap.items;
+  let total = 0;
+  total += (Number(it.handy_candy_s) || 0) * 3;
+  total += (Number(it.handy_candy_m) || 0) * 20;
+  total += (Number(it.handy_candy_l) || 0) * 100;
+  Object.keys(it).forEach(k => {
+    if (k.startsWith('candy_') && k.endsWith('_s')) total += (Number(it[k]) || 0) * 4;
+    else if (k.startsWith('candy_') && k.endsWith('_m')) total += (Number(it[k]) || 0) * 25;
+  });
+  return total;
+}
+
+function getDaysBetweenSnapshots(olderSnap, newerSnap) {
+  if (!olderSnap?.date || !newerSnap?.date) return 0;
+  const t1 = Date.parse(olderSnap.date + 'T00:00:00Z');
+  const t2 = Date.parse(newerSnap.date + 'T00:00:00Z');
+  if (isNaN(t1) || isNaN(t2)) return 0;
+  return Math.max(0, Math.round((t2 - t1) / 86400000));
+}
+
+function renderMiniSparklineSvg(values) {
+  if (!Array.isArray(values) || values.length < 2) return '';
+  const w = 54;
+  const h = 16;
+  const minV = Math.min(...values);
+  const maxV = Math.max(...values);
+  const span = Math.max(1, maxV - minV);
+  const pts = values.map((v, idx) => {
+    const x = values.length === 1 ? w / 2 : 3 + (idx / (values.length - 1)) * (w - 6);
+    const y = h - 3 - ((v - minV) / span) * (h - 6);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const lastDiff = values[values.length - 1] - values[0];
+  const stroke = lastDiff > 0 ? '#16a34a' : lastDiff < 0 ? '#dc2626' : '#64748b';
+  const lastPt = pts[pts.length - 1].split(',');
+  return `<svg class="bag-mini-sparkline" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+    <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2.1" fill="${stroke}" />
+  </svg>`;
+}
+
+function parseBulkCandyText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  const bySlug = new Map();
+  draftCandyList.forEach(item => {
+    const famSlug = item.familyId.replace(/_family$/, '');
+    const spSlug = item.species.toLowerCase().replace(/[^a-z0-9]/g, '');
+    bySlug.set(famSlug, item);
+    bySlug.set(spSlug, item);
+    bySlug.set(item.familyId.toLowerCase(), item);
+  });
+
+  const matched = [];
+  const unmatched = [];
+  const seenFamilies = new Map();
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) return;
+    // Skip CSV header row
+    if (/^(dex|species|pokemon|family)\s*[,\t:]/i.test(line)) return;
+
+    // Support: "Pikachu 1535", "Pikachu: 1535", "Pikachu, 1535", "Pikachu +45", "025, Pikachu, 1535"
+    let namePart = '';
+    let numPart = '';
+    const csvParts = line.split(/[,\t]+/).map(s => s.trim()).filter(Boolean);
+    if (csvParts.length >= 3 && /^\d+$/.test(csvParts[0])) {
+      namePart = csvParts[1];
+      numPart = csvParts[csvParts.length - 1];
+    } else if (csvParts.length >= 2) {
+      namePart = csvParts[0];
+      numPart = csvParts[csvParts.length - 1];
+    } else {
+      const m = line.match(/^(.+?)[\s:=]+([+-]?\d+)\s*$/);
+      if (m) {
+        namePart = m[1].trim();
+        numPart = m[2].trim();
+      }
+    }
+
+    if (!namePart || !/^[+-]?\d+$/.test(numPart)) {
+      unmatched.push({ lineNo: idx + 1, raw: line, reason: 'Could not parse name and count' });
+      return;
+    }
+
+    const cleanName = namePart.replace(/^#?\d+\s*/, '').replace(/\s*cand(y|ies)$/i, '').trim();
+    const rawSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let item = bySlug.get(rawSlug);
+    if (!item) {
+      const resolvedFam = getFamilyIdFromSpecies(cleanName);
+      if (resolvedFam) {
+        item = bySlug.get(resolvedFam.toLowerCase()) || bySlug.get(resolvedFam.replace(/_family$/, '').toLowerCase());
+      }
+    }
+    if (!item) {
+      // Partial prefix fallback (unique match)
+      const candidates = draftCandyList.filter(c => c.species.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(rawSlug) && rawSlug.length >= 3);
+      if (candidates.length === 1) item = candidates[0];
+    }
+
+    if (!item) {
+      unmatched.push({ lineNo: idx + 1, raw: line, reason: `Unknown Pokémon/family "${cleanName}"` });
+      return;
+    }
+
+    const isRelative = numPart.startsWith('+') || numPart.startsWith('-');
+    const parsedNum = parseInt(numPart, 10);
+    const oldCount = Number(item.count) || 0;
+    const newCount = Math.max(0, isRelative ? oldCount + parsedNum : parsedNum);
+
+    seenFamilies.set(item.familyId, {
+      item,
+      oldCount,
+      newCount,
+      delta: newCount - oldCount,
+      inputName: cleanName
+    });
+  });
+
+  seenFamilies.forEach(entry => matched.push(entry));
+  return { matched, unmatched };
+}
 
 export function getBoxFamilyIds() {
   const set = new Set();
@@ -206,6 +360,11 @@ export function renderCandyBagTab() {
   });
 
   const totalSpeciesCandies = draftCandyList.reduce((acc, item) => acc + (Number(item.count) || 0), 0);
+  const compSpeciesCandies = baselineCandyList.reduce((acc, item) => acc + (Number(item.count) || 0), 0);
+  const netSpeciesDelta = totalSpeciesCandies - compSpeciesCandies;
+  const daysElapsed = getDaysBetweenSnapshots(compSnap, activeSnap);
+  const weeksElapsed = daysElapsed > 0 ? daysElapsed / 7 : 0;
+  const candiesPerWeek = weeksElapsed > 0 ? Math.round(netSpeciesDelta / weeksElapsed) : null;
   const accountLabel = (activeAccount || 'main').toUpperCase();
 
   // Render Full HTML Component
@@ -215,49 +374,69 @@ export function renderCandyBagTab() {
       <div class="bag-action-bar">
         <div class="bag-header-left">
           <h2 class="bag-title">Pokémon Candies &amp; Item Bag</h2>
-          <span class="bag-subtitle">Snapshot History: <strong>${activeSnap.displayDate}</strong> vs. <strong>${compSnap.displayDate}</strong> • ${allCount} Families</span>
+          <span class="bag-subtitle">
+            <strong>${snapshots.length} Data Point${snapshots.length === 1 ? '' : 's'}</strong>
+            &bull; Active: <strong>${escapeHtml(activeSnap.displayDate)}</strong> vs. <strong>${escapeHtml(compSnap.displayDate)}</strong>
+            ${candiesPerWeek !== null ? ` &bull; <strong style="color:${candiesPerWeek >= 0 ? '#16a34a' : '#dc2626'};">${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk</strong> (${daysElapsed}d)` : ''}
+          </span>
         </div>
         <div class="bag-header-actions">
-          <button id="bag-save-btn" class="primary-btn bag-action-btn" title="Commit snapshot & save changes">Save Changes</button>
-          <button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard Edits</button>
-          <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn" title="Create a new dated snapshot">New Snapshot</button>
-          <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download updated candies.js">Export JS Data</button>
-          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all Species, Handy, and Type Candies to 0 (Double Confirmation)">Reset All Candies to 0</button>
+          <button id="bag-save-btn" class="primary-btn bag-action-btn" title="Commit edits to active snapshot">Save Changes</button>
+          <button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard</button>
+          <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn bag-new-snap-accent" title="Append a new dated snapshot cloned from current counts">+ New Snapshot</button>
+          <button id="bag-bulk-import-btn" class="secondary-btn bag-action-btn bag-bulk-accent" title="Bulk paste candy counts, CSV, or backup/restore JSON snapshots">Bulk Update / Import</button>
+          <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download candies.js">Export JS</button>
+          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all Species, Handy, and Type Candies to 0 (Double Confirmation)">Reset to 0</button>
           <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
-            ${dirtyCount > 0 ? `Unsaved Edits (${dirtyCount} change${dirtyCount === 1 ? '' : 's'})` : `Inventory is Saved (${activeSnap.displayDate})`}
+            ${dirtyCount > 0 ? `Unsaved Edits (${dirtyCount} change${dirtyCount === 1 ? '' : 's'})` : `Saved (${activeSnap.displayDate})`}
           </span>
         </div>
       </div>
 
-      <!-- 2. SNAPSHOT COMPARATOR STRIP -->
+      <!-- 2. ZERO-DROPDOWN SNAPSHOT TIMELINE STRIP -->
       <div class="bag-snapshot-bar">
-        <div class="bag-snapshot-controls">
-          <span class="bag-snapshot-lead">Snapshot History:</span>
-          <div class="bag-snapshot-select-group">
-            <label for="bag-active-snapshot-select">Active:</label>
-            <select id="bag-active-snapshot-select" class="bag-snapshot-select" title="Active snapshot to view and edit">
-              ${snapshots.map(s => `
-                <option value="${s.id}" ${s.id === activeSnap.id ? 'selected' : ''}>
-                  ${s.displayDate} — ${s.label}
-                </option>
-              `).join('')}
-            </select>
-          </div>
-          <span class="bag-snapshot-divider">vs. </span>
-          <div class="bag-snapshot-select-group">
-            <label for="bag-comparison-snapshot-select">Baseline:</label>
-            <select id="bag-comparison-snapshot-select" class="bag-snapshot-select" title="Baseline snapshot for computing deltas">
-              ${snapshots.map(s => `
-                <option value="${s.id}" ${s.id === compSnap.id ? 'selected' : ''}>
-                  ${s.displayDate} — ${s.label}
-                </option>
-              `).join('')}
-            </select>
-          </div>
+        <div class="bag-timeline-header-row">
+          <span class="bag-snapshot-lead">Snapshot Timeline (${snapshots.length} Instance${snapshots.length === 1 ? '' : 's'}):</span>
           <span class="bag-snapshot-summary-pill">
-            ${deltaCount} Delta${deltaCount === 1 ? '' : 's'} (${activeSnap.displayDate} vs. ${compSnap.displayDate})
+            ${deltaCount} Delta${deltaCount === 1 ? '' : 's'} (${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()} candies${candiesPerWeek !== null ? ` &bull; ${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk` : ''})
           </span>
         </div>
+        <div class="bag-timeline-pills-row">
+          ${snapshots.map((s, idx) => {
+            const isAct = s.id === activeSnap.id;
+            const isComp = s.id === compSnap.id;
+            const snapTotal = isAct ? totalSpeciesCandies : getSnapshotTotalSpeciesCandies(s);
+            return `
+              <div class="bag-snap-pill ${isAct ? 'is-active' : ''} ${isComp ? 'is-baseline' : ''}" data-snap-id="${escapeHtml(s.id)}">
+                <button type="button" class="bag-snap-main-btn" data-snap-select="${escapeHtml(s.id)}" title="Click to view/edit ${escapeHtml(s.label)} (${escapeHtml(s.displayDate)})">
+                  <span class="bag-snap-idx">#${idx + 1}</span>
+                  <span class="bag-snap-date">${escapeHtml(s.displayDate)}</span>
+                  <span class="bag-snap-lbl">${escapeHtml(s.label)}</span>
+                  <span class="bag-snap-total">${snapTotal.toLocaleString()}</span>
+                </button>
+                <div class="bag-snap-pill-actions">
+                  ${isAct ? `<span class="bag-snap-role-tag active">Active</span>` : ''}
+                  ${isComp ? `<span class="bag-snap-role-tag baseline">Base</span>` : `<button type="button" class="bag-snap-vs-btn" data-snap-compare="${escapeHtml(s.id)}" title="Compare against this snapshot as Baseline">vs</button>`}
+                  <button type="button" class="bag-snap-edit-btn" data-snap-edit="${escapeHtml(s.id)}" title="Rename or change date">Edit</button>
+                  ${snapshots.length > 1 ? `<button type="button" class="bag-snap-del-btn" data-snap-delete="${escapeHtml(s.id)}" title="Delete this snapshot">&times;</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${editingSnapshotId ? (() => {
+          const editSnap = snapshots.find(s => s.id === editingSnapshotId);
+          if (!editSnap) return '';
+          return `
+            <div class="bag-snap-inline-editor">
+              <span class="bag-snap-edit-title">Edit Snapshot:</span>
+              <input type="text" id="bag-snap-edit-label" class="bag-snap-edit-input" value="${escapeHtml(editSnap.label)}" placeholder="Snapshot label (e.g. Entry #3)" />
+              <input type="date" id="bag-snap-edit-date" class="bag-snap-edit-date" value="${escapeHtml(editSnap.date || '')}" />
+              <button type="button" id="bag-snap-edit-save-btn" class="primary-btn bag-mini-btn">Save</button>
+              <button type="button" id="bag-snap-edit-cancel-btn" class="secondary-btn bag-mini-btn">Cancel</button>
+            </div>
+          `;
+        })() : ''}
       </div>
 
       <!-- 3. WILDCARD & TYPE CANDY RESERVES STRIP -->
@@ -288,7 +467,8 @@ export function renderCandyBagTab() {
           <div class="bag-chart-title-wrap">
             <span class="bag-subhead-title" style="display:inline-flex;align-items:center;gap:5px;">${renderIcon('barChart', { size: 15, className: 'w-4 h-4 icon-sky' })} Inventory Analytics</span>
             <div class="bag-chart-mode-pills">
-              <button class="bag-chart-pill ${chartMode === 'top12' ? 'active' : ''}" data-mode="top12">${renderIcon('barChart', { size: 13, className: 'w-3.5 h-3.5 icon-sky' })} Top 12 Candy Reserves</button>
+              <button class="bag-chart-pill ${chartMode === 'trend' ? 'active' : ''}" data-mode="trend">History Trend (${snapshots.length} pts)</button>
+              <button class="bag-chart-pill ${chartMode === 'top12' ? 'active' : ''}" data-mode="top12">Top 12 Reserves</button>
               <button class="bag-chart-pill ${chartMode === 'changes' ? 'active' : ''}" data-mode="changes">
                 Changes: ${activeSnap.displayDate} vs. ${compSnap.displayDate} (${deltaCount})
               </button>
@@ -299,7 +479,7 @@ export function renderCandyBagTab() {
           </button>
         </div>
         <div id="bag-chart-body" class="bag-chart-body" style="display: ${isChartCollapsed ? 'none' : 'block'};">
-          ${renderAnalyticsChartBody(chartMode)}
+          ${renderAnalyticsChartBody(chartMode, snapshots, activeSnap)}
         </div>
       </div>
 
@@ -337,6 +517,7 @@ export function renderCandyBagTab() {
             </div>
 
             <div class="bag-density-toggle">
+              <button type="button" id="bag-quick-edit-toggle-btn" class="bag-density-btn ${quickEditMode ? 'active' : ''}" title="Show +1/+5/+10/+50 quick-bump buttons and Enter-to-next input">Quick Edit</button>
               <button class="bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View" style="display:inline-flex;align-items:center;gap:4px;">${renderIcon('package', { size: 13 })} Cards</button>
               <button class="bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
             </div>
@@ -350,8 +531,8 @@ export function renderCandyBagTab() {
             <button id="bag-reset-filters-btn" class="secondary-btn" style="margin-top:8px;">Reset Filters</button>
           </div>
         ` : activeDensity === 'cards' ? `
-          <div id="bag-candies-grid" class="bag-candies-grid">
-            ${displayList.map(item => renderSpeciesCard(item)).join('')}
+          <div id="bag-candies-grid" class="bag-candies-grid ${quickEditMode ? 'quick-edit-on' : ''}">
+            ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
           </div>
         ` : `
           <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap">
@@ -363,17 +544,19 @@ export function renderCandyBagTab() {
                   <th>Family / Species</th>
                   <th style="width: 100px; text-align: center;">Baseline (${compSnap.displayDate})</th>
                   <th style="width: 120px; text-align: center;">Current (${activeSnap.displayDate})</th>
-                  <th style="width: 90px; text-align: center;">Delta (Δ)</th>
+                  <th style="width: 90px; text-align: center;">Delta (&Delta;)</th>
                   <th style="width: 220px; text-align: right;">Quick Adjust</th>
                 </tr>
               </thead>
               <tbody>
-                ${displayList.map(item => renderLedgerRow(item)).join('')}
+                ${displayList.map(item => renderLedgerRow(item, snapshots, activeSnap)).join('')}
               </tbody>
             </table>
           </div>
         `}
       </div>
+
+      ${bulkModalOpen ? renderBulkImportModal(snapshots) : ''}
 
       <!-- DOUBLE SECURITY CONFIRMATION MODAL FOR RESET ALL CANDIES TO 0 -->
       <div id="bag-double-reset-modal" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.68);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
@@ -520,7 +703,113 @@ function renderReservesPills(draftItems, baselineItems, showAll) {
   return pills.join('');
 }
 
-function renderAnalyticsChartBody(mode) {
+function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
+  if (mode === 'trend') {
+    const snaps = Array.isArray(snapshots) ? snapshots : [];
+    if (snaps.length === 0) {
+      return `<div class="bag-chart-empty">No snapshots recorded yet. Click <strong>+ New Snapshot</strong> to start tracking.</div>`;
+    }
+    const focusItem = trendFocusFamilyId ? draftCandyList.find(c => c.familyId === trendFocusFamilyId) : null;
+    const points = snaps.map(s => {
+      const isAct = activeSnap && s.id === activeSnap.id;
+      let val = 0;
+      if (focusItem) {
+        val = isAct ? (Number(focusItem.count) || 0) : getSnapshotFamilyCount(s, focusItem);
+      } else {
+        const spTotal = isAct
+          ? draftCandyList.reduce((acc, it) => acc + (Number(it.count) || 0), 0)
+          : getSnapshotTotalSpeciesCandies(s);
+        const wcTotal = isAct
+          ? calculateWildcardTotalCandies(draftItemInventory)
+          : getSnapshotWildcardCandies(s);
+        val = spTotal + wcTotal;
+      }
+      return {
+        id: s.id,
+        date: s.displayDate || s.date || s.id,
+        label: s.label || s.id,
+        val
+      };
+    });
+
+    const w = 680;
+    const h = 155;
+    const padL = 56;
+    const padR = 32;
+    const padT = 24;
+    const padB = 34;
+    const minV = Math.min(...points.map(p => p.val));
+    const maxV = Math.max(...points.map(p => p.val));
+    const yMin = Math.max(0, Math.floor(minV * 0.92));
+    const yMax = Math.max(yMin + 10, Math.ceil(maxV * 1.06));
+    const ySpan = Math.max(1, yMax - yMin);
+
+    const coords = points.map((p, idx) => {
+      const x = points.length === 1
+        ? (padL + (w - padL - padR) / 2)
+        : padL + (idx / (points.length - 1)) * (w - padL - padR);
+      const y = h - padB - ((p.val - yMin) / ySpan) * (h - padT - padB);
+      return { ...p, x, y };
+    });
+
+    const polyLine = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const areaPath = coords.length >= 2
+      ? `M ${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} ` +
+        coords.map(c => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') +
+        ` L ${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
+      : '';
+
+    const firstVal = points[0].val;
+    const lastVal = points[points.length - 1].val;
+    const totalGrowth = lastVal - firstVal;
+    const totalDays = snaps.length >= 2 ? getDaysBetweenSnapshots(snaps[0], snaps[snaps.length - 1]) : 0;
+    const wkRate = totalDays > 0 ? Math.round(totalGrowth / (totalDays / 7)) : null;
+
+    return `
+      <div class="bag-trend-wrap">
+        <div class="bag-trend-meta-row">
+          <div class="bag-trend-title">
+            ${focusItem
+              ? `<img src="assets/pokemon/${String(focusItem.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(focusItem.species)}" />
+                 <strong>${escapeHtml(focusItem.species)} Family</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'}
+                 <button type="button" id="bag-trend-reset-total-btn" class="bag-mini-btn" style="margin-left:6px;">Back to Total Bag</button>`
+              : `<strong>Total Bag Candies (Species + Wildcards)</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'} <span style="color:#64748b;font-weight:500;">(click any species card sparkline to inspect its curve)</span>`
+            }
+          </div>
+          <div class="bag-trend-kpi-pills">
+            <span class="bag-trend-kpi">${points[0].date}: <strong>${firstVal.toLocaleString()}</strong></span>
+            <span class="bag-trend-kpi">&rarr; ${points[points.length - 1].date}: <strong>${lastVal.toLocaleString()}</strong></span>
+            <span class="bag-trend-kpi ${totalGrowth >= 0 ? 'pos' : 'neg'}">${totalGrowth >= 0 ? '+' : ''}${totalGrowth.toLocaleString()}${wkRate !== null ? ` (${wkRate >= 0 ? '+' : ''}${wkRate.toLocaleString()}/wk)` : ''}</span>
+          </div>
+        </div>
+        <div class="bag-trend-svg-box">
+          <svg viewBox="0 0 ${w} ${h}" class="bag-trend-svg" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="bagTrendFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+            <line x1="${padL}" y1="${((padT + h - padB) / 2).toFixed(1)}" x2="${w - padR}" y2="${((padT + h - padB) / 2).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#cbd5e1" />
+            <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMax.toLocaleString()}</text>
+            <text x="${padL - 8}" y="${h - padB + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMin.toLocaleString()}</text>
+            ${areaPath ? `<path d="${areaPath}" fill="url(#bagTrendFill)" />` : ''}
+            ${coords.length >= 2 ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyLine}" />` : ''}
+            ${coords.map((c, idx) => `
+              <g>
+                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.8" fill="#ffffff" stroke="#2563eb" stroke-width="2.4" />
+                <text x="${c.x.toFixed(1)}" y="${(c.y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${c.val.toLocaleString()}</text>
+                <text x="${c.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">#${idx + 1} ${escapeHtml(c.date)}</text>
+              </g>
+            `).join('')}
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
   if (mode === 'top12') {
     // Top 12 by count
     const sorted = [...draftCandyList].sort((a, b) => b.count - a.count).slice(0, 12);
@@ -648,15 +937,22 @@ function renderAnalyticsChartBody(mode) {
   `;
 }
 
-function renderSpeciesCard(item) {
+function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
   const dexStr = String(item.dex).padStart(3, '0');
   const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
   const delta = getCandyDelta(item.familyId);
+  const histVals = snapshots.map(s => (activeSnap && s.id === activeSnap.id) ? (Number(item.count) || 0) : getSnapshotFamilyCount(s, item));
+  const histTitle = snapshots.map((s, i) => `${s.displayDate}: ${histVals[i].toLocaleString()}`).join(' -> ');
 
   return `
     <div class="bag-candy-card ${delta !== 0 ? 'card-modified' : ''}" data-family="${item.familyId}">
       <div class="bag-card-top-row">
         <span class="bag-candy-dex">#${dexStr}</span>
+        ${snapshots.length >= 2 ? `
+          <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History (${snapshots.length} pts): ${escapeHtml(histTitle)} — Click to plot">
+            ${renderMiniSparklineSvg(histVals)}
+          </button>
+        ` : ''}
         <span class="bag-delta-badge ${delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'neutral'}" style="${delta === 0 ? 'visibility:hidden;' : ''}">
           ${delta > 0 ? `+${delta}` : delta}
         </span>
@@ -668,16 +964,26 @@ function renderSpeciesCard(item) {
         <input type="number" class="bag-candy-input" data-family="${item.familyId}" value="${item.count}" />
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20" title="+20 candies">+20</button>
       </div>
+      ${quickEditMode ? `
+        <div class="bag-quick-bump-row">
+          <button type="button" class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="1">+1</button>
+          <button type="button" class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="5">+5</button>
+          <button type="button" class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="10">+10</button>
+          <button type="button" class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="50">+50</button>
+        </div>
+      ` : ''}
     </div>
   `;
 }
 
-function renderLedgerRow(item) {
+function renderLedgerRow(item, snapshots = [], activeSnap = null) {
   const dexStr = String(item.dex).padStart(3, '0');
   const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
   const delta = getCandyDelta(item.familyId);
   const baseItem = baselineCandyList.find(b => b.familyId === item.familyId);
   const baseCount = baseItem ? baseItem.count : 0;
+  const histVals = snapshots.map(s => (activeSnap && s.id === activeSnap.id) ? (Number(item.count) || 0) : getSnapshotFamilyCount(s, item));
+  const histTitle = snapshots.map((s, i) => `${s.displayDate}: ${histVals[i].toLocaleString()}`).join(' -> ');
 
   return `
     <tr class="bag-ledger-row ${delta !== 0 ? 'row-modified' : ''}" data-family="${item.familyId}">
@@ -686,8 +992,17 @@ function renderLedgerRow(item) {
         <img src="${sprite}" class="bag-ledger-sprite" alt="${item.species}" onerror="this.src='assets/pokemon/025.png'" />
       </td>
       <td class="bag-ledger-name-cell">
-        <strong>${item.species}</strong>
-        <span class="bag-ledger-sub">${item.familyId}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div>
+            <strong>${item.species}</strong>
+            <span class="bag-ledger-sub">${item.familyId}</span>
+          </div>
+          ${snapshots.length >= 2 ? `
+            <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History: ${escapeHtml(histTitle)} — Click to plot">
+              ${renderMiniSparklineSvg(histVals)}
+            </button>
+          ` : ''}
+        </div>
       </td>
       <td class="bag-ledger-baseline">${baseCount.toLocaleString()}</td>
       <td class="bag-ledger-current-cell">
@@ -706,6 +1021,102 @@ function renderLedgerRow(item) {
         <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot" style="display:inline-flex;align-items:center;justify-content:center;">${renderIcon('refreshCw', { size: 13 })}</button>
       </td>
     </tr>
+  `;
+}
+
+function renderBulkImportModal(snapshots = []) {
+  const today = new Date().toISOString().split('T')[0];
+  const defaultLabel = bulkNewSnapLabel || `Entry #${snapshots.length + 1}`;
+  const defaultDate = bulkNewSnapDate || today;
+  const parsed = parseBulkCandyText(bulkPasteText);
+
+  return `
+    <div id="bag-bulk-import-modal" class="bag-bulk-modal-overlay">
+      <div class="bag-bulk-modal-card">
+        <div class="bag-bulk-modal-header">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0f172a;">Bulk Candy Update &amp; Snapshot Transfer</h3>
+            <div style="font-size:0.78rem;color:#64748b;margin-top:2px;">Log a new dated data point in seconds — keeps all ${snapshots.length} previous snapshot${snapshots.length === 1 ? '' : 's'} intact.</div>
+          </div>
+          <button type="button" id="bag-bulk-close-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="bag-bulk-tabs">
+          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'paste' ? 'active' : ''}" data-bulk-tab="paste">Quick Paste (Text / CSV)</button>
+          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'backup' ? 'active' : ''}" data-bulk-tab="backup">Backup &amp; Restore (JSON / CSV)</button>
+        </div>
+
+        ${bulkModalTab === 'paste' ? `
+          <div class="bag-bulk-body">
+            <div class="bag-bulk-snap-meta-row">
+              <div class="bag-bulk-field">
+                <label>New Snapshot Label</label>
+                <input type="text" id="bag-bulk-snap-label" value="${escapeHtml(defaultLabel)}" placeholder="e.g. Entry #${snapshots.length + 1} (Dec Update)" />
+              </div>
+              <div class="bag-bulk-field">
+                <label>Snapshot Date</label>
+                <input type="date" id="bag-bulk-snap-date" value="${escapeHtml(defaultDate)}" />
+              </div>
+            </div>
+
+            <label class="bag-bulk-textarea-label">
+              Paste lines in any format (<code>Pikachu 1650</code>, <code>Gardevoir +45</code>, <code>Charizard: 1720</code>, or CSV <code>Family,Count</code>):
+            </label>
+            <textarea id="bag-bulk-paste-textarea" class="bag-bulk-textarea" rows="6" placeholder="Pikachu 1650&#10;Gardevoir +45&#10;Charizard: 1720&#10;Eevee, 410">${escapeHtml(bulkPasteText)}</textarea>
+
+            <div class="bag-bulk-preview-box">
+              <div class="bag-bulk-preview-head">
+                <span class="bag-bulk-match-pill ok">Matched: <strong>${parsed.matched.length}</strong></span>
+                ${parsed.unmatched.length > 0 ? `<span class="bag-bulk-match-pill warn">Unmatched: <strong>${parsed.unmatched.length}</strong></span>` : ''}
+              </div>
+              ${parsed.matched.length > 0 ? `
+                <div class="bag-bulk-preview-list">
+                  ${parsed.matched.slice(0, 40).map(m => `
+                    <div class="bag-bulk-preview-row">
+                      <img src="assets/pokemon/${String(m.item.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(m.item.species)}" onerror="this.src='assets/pokemon/025.png'" />
+                      <span class="bag-bulk-prev-name">${escapeHtml(m.item.species)}</span>
+                      <span class="bag-bulk-prev-nums">${m.oldCount.toLocaleString()} &rarr; <strong>${m.newCount.toLocaleString()}</strong></span>
+                      <span class="bag-delta-badge ${m.delta > 0 ? 'pos' : m.delta < 0 ? 'neg' : 'neutral'}">${m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                    </div>
+                  `).join('')}
+                  ${parsed.matched.length > 40 ? `<div style="font-size:0.75rem;color:#64748b;padding:4px 0;">...and ${parsed.matched.length - 40} more matched families</div>` : ''}
+                </div>
+              ` : `<div style="font-size:0.8rem;color:#64748b;padding:8px 0;">Start typing or pasting candy counts above to see a live preview with automatic evolved-name matching.</div>`}
+              ${parsed.unmatched.length > 0 ? `
+                <div class="bag-bulk-unmatched-box">
+                  ${parsed.unmatched.slice(0, 6).map(u => `<div>Line ${u.lineNo}: <code>${escapeHtml(u.raw)}</code> — ${escapeHtml(u.reason)}</div>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="bag-bulk-footer">
+              <button type="button" id="bag-bulk-apply-active-btn" class="secondary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Apply to Active Snapshot</button>
+              <button type="button" id="bag-bulk-save-new-btn" class="primary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Save as New Snapshot (#${snapshots.length + 1})</button>
+            </div>
+          </div>
+        ` : `
+          <div class="bag-bulk-body">
+            <div class="bag-backup-grid">
+              <div class="bag-backup-card">
+                <h4>Export Full Snapshot History</h4>
+                <p>Download all <strong>${snapshots.length}</strong> dated snapshots to back up your timeline or transfer to mobile / another device.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                  <button type="button" id="bag-export-json-btn" class="primary-btn bag-mini-btn">Download JSON History</button>
+                  <button type="button" id="bag-export-csv-btn" class="secondary-btn bag-mini-btn">Download CSV Matrix</button>
+                </div>
+              </div>
+              <div class="bag-backup-card">
+                <h4>Import Snapshot JSON</h4>
+                <p>Merge a previously exported JSON file into your timeline without overwriting older dates.</p>
+                <div style="margin-top:10px;">
+                  <input type="file" id="bag-import-json-file" accept=".json,application/json" style="font-size:0.8rem;max-width:100%;" />
+                </div>
+              </div>
+            </div>
+          </div>
+        `}
+      </div>
+    </div>
   `;
 }
 
@@ -829,30 +1240,200 @@ function attachBagEventListeners(container) {
     }
   }
 
+  // 1-Click Zero-Prompt New Snapshot
   const newSnapBtn = container.querySelector('#bag-new-snapshot-btn');
   if (newSnapBtn) {
     newSnapBtn.addEventListener('click', () => {
       const today = new Date().toISOString().split('T')[0];
       const count = (candySnapshotStore?.snapshots?.length || 0) + 1;
-      const label = prompt(`Enter a label for this new snapshot:`, `Entry #${count}`);
-      if (!label) return;
-      const dateStr = prompt("Enter snapshot date (YYYY-MM-DD):", today);
-      createNewSnapshot(label, dateStr || today);
+      const created = createNewSnapshot(`Entry #${count}`, today);
+      if (created && created.id) {
+        editingSnapshotId = created.id;
+        renderCandyBagTab();
+      }
     });
   }
 
-  // Snapshot Selectors
-  const activeSnapSelect = container.querySelector('#bag-active-snapshot-select');
-  if (activeSnapSelect) {
-    activeSnapSelect.addEventListener('change', (e) => {
-      setActiveSnapshotId(e.target.value);
+  // Zero-Dropdown Clickable Snapshot Timeline Listeners
+  container.querySelectorAll('[data-snap-select]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.snapSelect;
+      if (id) {
+        editingSnapshotId = null;
+        setActiveSnapshotId(id);
+      }
+    });
+  });
+
+  container.querySelectorAll('[data-snap-compare]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.snapCompare;
+      if (id) setComparisonSnapshotId(id);
+    });
+  });
+
+  container.querySelectorAll('[data-snap-edit]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.snapEdit;
+      editingSnapshotId = (editingSnapshotId === id) ? null : id;
+      renderCandyBagTab();
+    });
+  });
+
+  container.querySelectorAll('[data-snap-delete]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.snapDelete;
+      const snap = (candySnapshotStore?.snapshots || []).find(s => s.id === id);
+      if (snap && confirm(`Delete snapshot "${snap.label}" (${snap.displayDate})?`)) {
+        if (editingSnapshotId === id) editingSnapshotId = null;
+        deleteSnapshot(id);
+      }
+    });
+  });
+
+  const editSaveBtn = container.querySelector('#bag-snap-edit-save-btn');
+  if (editSaveBtn && editingSnapshotId) {
+    editSaveBtn.addEventListener('click', () => {
+      const lbl = container.querySelector('#bag-snap-edit-label')?.value || '';
+      const dt = container.querySelector('#bag-snap-edit-date')?.value || '';
+      const targetId = editingSnapshotId;
+      editingSnapshotId = null;
+      renameSnapshot(targetId, lbl, dt);
+    });
+  }
+  const editCancelBtn = container.querySelector('#bag-snap-edit-cancel-btn');
+  if (editCancelBtn) {
+    editCancelBtn.addEventListener('click', () => {
+      editingSnapshotId = null;
+      renderCandyBagTab();
     });
   }
 
-  const compSnapSelect = container.querySelector('#bag-comparison-snapshot-select');
-  if (compSnapSelect) {
-    compSnapSelect.addEventListener('change', (e) => {
-      setComparisonSnapshotId(e.target.value);
+  // Bulk Update / Import Modal
+  const bulkBtn = container.querySelector('#bag-bulk-import-btn');
+  if (bulkBtn) {
+    bulkBtn.addEventListener('click', () => {
+      bulkModalOpen = true;
+      bulkModalTab = 'paste';
+      bulkNewSnapDate = new Date().toISOString().split('T')[0];
+      bulkNewSnapLabel = `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1}`;
+      renderCandyBagTab();
+    });
+  }
+
+  const bulkOverlay = container.querySelector('#bag-bulk-import-modal');
+  if (bulkOverlay) {
+    const closeBulk = () => {
+      bulkModalOpen = false;
+      renderCandyBagTab();
+    };
+    container.querySelector('#bag-bulk-close-btn')?.addEventListener('click', closeBulk);
+    bulkOverlay.addEventListener('click', (e) => {
+      if (e.target === bulkOverlay) closeBulk();
+    });
+    container.querySelectorAll('[data-bulk-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        bulkModalTab = btn.dataset.bulkTab || 'paste';
+        renderCandyBagTab();
+      });
+    });
+    const pasteArea = container.querySelector('#bag-bulk-paste-textarea');
+    if (pasteArea) {
+      pasteArea.addEventListener('input', (e) => {
+        const pos = e.target.selectionStart;
+        bulkPasteText = e.target.value;
+        bulkNewSnapLabel = container.querySelector('#bag-bulk-snap-label')?.value || bulkNewSnapLabel;
+        bulkNewSnapDate = container.querySelector('#bag-bulk-snap-date')?.value || bulkNewSnapDate;
+        renderCandyBagTab();
+        const ref = document.getElementById('bag-bulk-paste-textarea');
+        if (ref) {
+          ref.focus();
+          ref.setSelectionRange(pos, pos);
+        }
+      });
+    }
+    container.querySelector('#bag-bulk-snap-label')?.addEventListener('input', (e) => {
+      bulkNewSnapLabel = e.target.value;
+    });
+    container.querySelector('#bag-bulk-snap-date')?.addEventListener('change', (e) => {
+      bulkNewSnapDate = e.target.value;
+    });
+
+    const applyBulkChanges = (asNewSnapshot) => {
+      const parsed = parseBulkCandyText(bulkPasteText);
+      if (!parsed.matched.length) return;
+      if (asNewSnapshot) {
+        const label = container.querySelector('#bag-bulk-snap-label')?.value?.trim() || `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1}`;
+        const dateStr = container.querySelector('#bag-bulk-snap-date')?.value || new Date().toISOString().split('T')[0];
+        createNewSnapshot(label, dateStr);
+      }
+      parsed.matched.forEach(m => {
+        updateCandyCountDraft(m.item.familyId, m.newCount);
+      });
+      commitBagDraft(false);
+      bulkPasteText = '';
+      bulkModalOpen = false;
+      chartMode = 'trend';
+      renderCandyBagTab();
+    };
+
+    container.querySelector('#bag-bulk-apply-active-btn')?.addEventListener('click', () => applyBulkChanges(false));
+    container.querySelector('#bag-bulk-save-new-btn')?.addEventListener('click', () => applyBulkChanges(true));
+
+    container.querySelector('#bag-export-json-btn')?.addEventListener('click', () => exportSnapshotsJSON());
+    container.querySelector('#bag-export-csv-btn')?.addEventListener('click', () => exportSnapshotsCSV());
+    const importFileInput = container.querySelector('#bag-import-json-file');
+    if (importFileInput) {
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const res = importSnapshotHistory(parsed);
+            bulkModalOpen = false;
+            chartMode = 'trend';
+            if (typeof window.showSyncFeedback === 'function') {
+              window.showSyncFeedback(`Imported snapshots: +${res.added} added, ${res.updated} updated`);
+            }
+            renderCandyBagTab();
+          } catch (err) {
+            alert('Invalid JSON snapshot file.');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+  }
+
+  // Quick Edit Mode Toggle & Sparkline Family Trend Focus
+  const quickEditBtn = container.querySelector('#bag-quick-edit-toggle-btn');
+  if (quickEditBtn) {
+    quickEditBtn.addEventListener('click', () => {
+      quickEditMode = !quickEditMode;
+      renderCandyBagTab();
+    });
+  }
+
+  container.querySelectorAll('[data-trend-family]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      trendFocusFamilyId = btn.dataset.trendFamily || null;
+      chartMode = 'trend';
+      isChartCollapsed = false;
+      renderCandyBagTab();
+    });
+  });
+
+  const resetTrendBtn = container.querySelector('#bag-trend-reset-total-btn');
+  if (resetTrendBtn) {
+    resetTrendBtn.addEventListener('click', () => {
+      trendFocusFamilyId = null;
+      renderCandyBagTab();
     });
   }
 
@@ -989,13 +1570,31 @@ function attachBagEventListeners(container) {
     });
   });
 
-  // Species Controls: Input Direct Edit
-  container.querySelectorAll('.bag-candy-input').forEach(input => {
+  // Species Controls: Input Direct Edit (+ Enter auto-advance in Quick Edit mode)
+  const candyInputs = Array.from(container.querySelectorAll('.bag-candy-input'));
+  candyInputs.forEach((input, idx) => {
     input.addEventListener('change', (e) => {
       const familyId = e.target.dataset.family;
       const num = Math.max(0, parseInt(e.target.value) || 0);
       updateCandyCountDraft(familyId, num);
       renderCandyBagTab();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const familyId = e.target.dataset.family;
+        const num = Math.max(0, parseInt(e.target.value) || 0);
+        const nextFam = candyInputs[idx + 1]?.dataset?.family;
+        updateCandyCountDraft(familyId, num);
+        renderCandyBagTab();
+        if (nextFam) {
+          const nextEl = document.querySelector(`.bag-candy-input[data-family="${nextFam}"]`);
+          if (nextEl) {
+            nextEl.focus();
+            nextEl.select();
+          }
+        }
+      }
     });
   });
 

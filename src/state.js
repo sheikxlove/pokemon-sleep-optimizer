@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=146";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=146";
+import { calcProduction } from "./calculator.js?v=147";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=147";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -495,23 +495,49 @@ export function initInventoryState() {
     loaded = JSON.parse(localStorage.getItem(storeKey));
   } catch(e) {}
 
-  if (!loaded || loaded.seed_version !== '2026_multi_snapshot_v1' || !Array.isArray(loaded.snapshots) || loaded.snapshots.length < 2) {
+  if (!loaded || !Array.isArray(loaded.snapshots) || loaded.snapshots.length === 0) {
     candySnapshotStore = JSON.parse(JSON.stringify(defaultStore || {
-      seed_version: '2026_multi_snapshot_v1',
+      seed_version: '2026_multi_snapshot_v2',
       activeSnapshotId: 'entry_2',
       comparisonSnapshotId: 'entry_1',
       snapshots: []
     }));
-    candySnapshotStore.seed_version = '2026_multi_snapshot_v1';
-    candySnapshotStore.activeSnapshotId = 'entry_2';
-    candySnapshotStore.comparisonSnapshotId = 'entry_1';
-    activeSnapshotId = 'entry_2';
-    comparisonSnapshotId = 'entry_1';
+    candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
+    const snaps = candySnapshotStore.snapshots || [];
+    activeSnapshotId = snaps.length ? snaps[snaps.length - 1].id : 'entry_2';
+    comparisonSnapshotId = snaps.length >= 2 ? snaps[snaps.length - 2].id : (snaps[0]?.id || 'entry_1');
+    candySnapshotStore.activeSnapshotId = activeSnapshotId;
+    candySnapshotStore.comparisonSnapshotId = comparisonSnapshotId;
     saveSnapshotStore();
   } else {
     candySnapshotStore = loaded;
-    activeSnapshotId = loaded.activeSnapshotId || 'entry_2';
-    comparisonSnapshotId = loaded.comparisonSnapshotId || 'entry_1';
+    // Non-destructive merge: add any new seed snapshots from candies.js that don't exist yet
+    if (defaultStore && Array.isArray(defaultStore.snapshots)) {
+      const existingIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
+      let mergedAny = false;
+      defaultStore.snapshots.forEach(seedSnap => {
+        if (seedSnap && seedSnap.id && !existingIds.has(seedSnap.id)) {
+          candySnapshotStore.snapshots.push(JSON.parse(JSON.stringify(seedSnap)));
+          mergedAny = true;
+        }
+      });
+      if (mergedAny) {
+        candySnapshotStore.snapshots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
+        const len = candySnapshotStore.snapshots.length;
+        candySnapshotStore.activeSnapshotId = candySnapshotStore.snapshots[len - 1].id;
+        candySnapshotStore.comparisonSnapshotId = len >= 2 ? candySnapshotStore.snapshots[len - 2].id : candySnapshotStore.snapshots[0].id;
+        saveSnapshotStore();
+      }
+    }
+    const validIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
+    const len = candySnapshotStore.snapshots.length;
+    activeSnapshotId = validIds.has(candySnapshotStore.activeSnapshotId)
+      ? candySnapshotStore.activeSnapshotId
+      : (len ? candySnapshotStore.snapshots[len - 1].id : 'entry_2');
+    comparisonSnapshotId = validIds.has(candySnapshotStore.comparisonSnapshotId)
+      ? candySnapshotStore.comparisonSnapshotId
+      : (len >= 2 ? candySnapshotStore.snapshots[len - 2].id : activeSnapshotId);
   }
 
   reloadDraftFromLocalStorage();
@@ -607,30 +633,178 @@ export function commitBagDraft(asNewSnapshot = false, newLabel = null) {
   safeRenderCandyBag();
 }
 
-export function createNewSnapshot(label, dateStr) {
-  const today = dateStr || new Date().toISOString().split('T')[0];
-  const dateObj = new Date(today + 'T12:00:00Z');
-  const displayDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+function formatSnapshotDisplayDate(dateStr) {
+  const safe = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))
+    ? String(dateStr)
+    : new Date().toISOString().split('T')[0];
+  const dateObj = new Date(safe + 'T12:00:00Z');
+  return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export function createNewSnapshot(label, dateStr, customCandiesObj = null, customItemsObj = null) {
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))
+    ? String(dateStr)
+    : new Date().toISOString().split('T')[0];
+  const displayDate = formatSnapshotDisplayDate(today);
   const newId = 'entry_' + Date.now();
+  const prevActiveId = activeSnapshotId || (candySnapshotStore?.snapshots?.length ? candySnapshotStore.snapshots[candySnapshotStore.snapshots.length - 1].id : null);
+  const nextIndex = (candySnapshotStore?.snapshots?.length || 0) + 1;
   const newSnapshot = {
     id: newId,
-    label: label || `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1} (${displayDate})`,
+    label: (label && String(label).trim()) ? String(label).trim() : `Entry #${nextIndex}`,
     date: today,
     displayDate: displayDate,
-    items: convertInventoryToSnapshotItems(draftItemInventory),
-    pokemon_candies: convertListToSnapshotCandies(draftCandyList)
+    items: customItemsObj ? JSON.parse(JSON.stringify(customItemsObj)) : convertInventoryToSnapshotItems(draftItemInventory),
+    pokemon_candies: customCandiesObj ? JSON.parse(JSON.stringify(customCandiesObj)) : convertListToSnapshotCandies(draftCandyList)
   };
   if (!candySnapshotStore.snapshots) candySnapshotStore.snapshots = [];
   candySnapshotStore.snapshots.push(newSnapshot);
   candySnapshotStore.activeSnapshotId = newId;
   activeSnapshotId = newId;
+  if (prevActiveId && prevActiveId !== newId) {
+    candySnapshotStore.comparisonSnapshotId = prevActiveId;
+    comparisonSnapshotId = prevActiveId;
+  }
   saveSnapshotStore();
   reloadDraftFromLocalStorage();
   pushStateToServer();
   safeRenderCandyBag();
   if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
-    window.showSyncFeedback(`Created new snapshot: ${newSnapshot.label}`);
+    window.showSyncFeedback(`Added snapshot #${candySnapshotStore.snapshots.length}: ${newSnapshot.label} (${displayDate})`);
   }
+  return newSnapshot;
+}
+
+export function renameSnapshot(id, newLabel, newDateStr) {
+  if (!candySnapshotStore?.snapshots) return false;
+  const snap = candySnapshotStore.snapshots.find(s => s.id === id);
+  if (!snap) return false;
+  if (newLabel && String(newLabel).trim()) {
+    snap.label = String(newLabel).trim();
+  }
+  if (newDateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(newDateStr).trim())) {
+    snap.date = String(newDateStr).trim();
+    snap.displayDate = formatSnapshotDisplayDate(snap.date);
+  }
+  saveSnapshotStore();
+  pushStateToServer();
+  safeRenderCandyBag();
+  if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
+    window.showSyncFeedback(`Updated snapshot: ${snap.label} (${snap.displayDate})`);
+  }
+  return true;
+}
+
+export function deleteSnapshot(id) {
+  if (!candySnapshotStore?.snapshots || candySnapshotStore.snapshots.length <= 1) return false;
+  const idx = candySnapshotStore.snapshots.findIndex(s => s.id === id);
+  if (idx === -1) return false;
+  const removed = candySnapshotStore.snapshots.splice(idx, 1)[0];
+  const snaps = candySnapshotStore.snapshots;
+  if (activeSnapshotId === id) {
+    activeSnapshotId = snaps[snaps.length - 1].id;
+    candySnapshotStore.activeSnapshotId = activeSnapshotId;
+  }
+  if (comparisonSnapshotId === id) {
+    comparisonSnapshotId = snaps.length >= 2 ? snaps[snaps.length - 2].id : snaps[0].id;
+    candySnapshotStore.comparisonSnapshotId = comparisonSnapshotId;
+  }
+  saveSnapshotStore();
+  reloadDraftFromLocalStorage();
+  pushStateToServer();
+  safeRenderCandyBag();
+  if (typeof window !== 'undefined' && typeof window.showSyncFeedback === 'function') {
+    window.showSyncFeedback(`Deleted snapshot: ${removed.label}`);
+  }
+  return true;
+}
+
+export function importSnapshotHistory(payload) {
+  if (!payload) return { added: 0, updated: 0 };
+  const incomingList = Array.isArray(payload.snapshots)
+    ? payload.snapshots
+    : (payload.pokemon_candies ? [payload] : []);
+  if (!incomingList.length) return { added: 0, updated: 0 };
+  if (!candySnapshotStore.snapshots) candySnapshotStore.snapshots = [];
+  let added = 0;
+  let updated = 0;
+  incomingList.forEach((rawSnap, idx) => {
+    if (!rawSnap || typeof rawSnap !== 'object') return;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(rawSnap.date || ''))
+      ? String(rawSnap.date)
+      : new Date().toISOString().split('T')[0];
+    const displayDate = rawSnap.displayDate || formatSnapshotDisplayDate(date);
+    const id = rawSnap.id || `entry_imp_${Date.now()}_${idx}`;
+    const cleanSnap = {
+      id,
+      label: rawSnap.label || `Imported (${displayDate})`,
+      date,
+      displayDate,
+      items: rawSnap.items && typeof rawSnap.items === 'object' ? JSON.parse(JSON.stringify(rawSnap.items)) : {},
+      pokemon_candies: rawSnap.pokemon_candies && typeof rawSnap.pokemon_candies === 'object' ? JSON.parse(JSON.stringify(rawSnap.pokemon_candies)) : {}
+    };
+    const existingIdx = candySnapshotStore.snapshots.findIndex(s => s.id === id);
+    if (existingIdx >= 0) {
+      candySnapshotStore.snapshots[existingIdx] = cleanSnap;
+      updated++;
+    } else {
+      candySnapshotStore.snapshots.push(cleanSnap);
+      added++;
+    }
+  });
+  candySnapshotStore.snapshots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const len = candySnapshotStore.snapshots.length;
+  if (len > 0) {
+    activeSnapshotId = candySnapshotStore.snapshots[len - 1].id;
+    candySnapshotStore.activeSnapshotId = activeSnapshotId;
+    comparisonSnapshotId = len >= 2 ? candySnapshotStore.snapshots[len - 2].id : activeSnapshotId;
+    candySnapshotStore.comparisonSnapshotId = comparisonSnapshotId;
+  }
+  saveSnapshotStore();
+  reloadDraftFromLocalStorage();
+  pushStateToServer();
+  safeRenderCandyBag();
+  return { added, updated };
+}
+
+export function exportSnapshotsJSON() {
+  const store = candySnapshotStore || { snapshots: [] };
+  const today = new Date().toISOString().split('T')[0];
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pokemon_sleep_candy_snapshots_${today}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function exportSnapshotsCSV() {
+  const snaps = candySnapshotStore?.snapshots || [];
+  const master = buildMasterCandyList();
+  const header = ['Dex', 'Family', ...snaps.map(s => `"${(s.displayDate || s.date || s.id).replace(/"/g, '""')}"`)];
+  const rows = [header.join(',')];
+  master.forEach(item => {
+    const slug = item.familyId.replace(/_family$/, '');
+    const vals = snaps.map(s => {
+      const pc = s.pokemon_candies || {};
+      const v = pc[slug] ?? pc[item.familyId] ?? pc[item.species.toLowerCase().replace(/[^a-z0-9]/g, '')] ?? 0;
+      return Number(v) || 0;
+    });
+    rows.push([item.dex, `"${item.species.replace(/"/g, '""')}"`, ...vals].join(','));
+  });
+  const today = new Date().toISOString().split('T')[0];
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pokemon_sleep_candy_history_${today}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 export function discardBagDraft() {

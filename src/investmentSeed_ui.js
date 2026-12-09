@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=146';
-import { calcProduction } from './calculator.js?v=146';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=146';
-import { BERRY_DATA } from './berryData.js?v=146';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=146';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=146';
-import { renderIcon } from './icons.js?v=146';
+} from './state.js?v=147';
+import { calcProduction } from './calculator.js?v=147';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=147';
+import { BERRY_DATA } from './berryData.js?v=147';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=147';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=147';
+import { renderIcon } from './icons.js?v=147';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1581,9 +1581,9 @@ export function renderInvestmentSeedTab() {
       <!-- Segmented Focus Selector Ribbon -->
       <div class="inv-focus-ribbon">
         <button class="inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
-        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
-        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries (Islands)</button>
-        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills (Levels &amp; Seeds)</button>
+        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ingredients</button>
+        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berries (Islands)</button>
+        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skills (Levels &amp; Seeds)</button>
       </div>
 
       <!-- Icon-Only Context Sub-Bar -->

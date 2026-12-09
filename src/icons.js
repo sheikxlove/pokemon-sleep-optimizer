@@ -244,10 +244,39 @@ export function renderMetricWithIcon(metricKey, text, options = {}) {
   return `<span class="inline-flex items-center gap-1.5 align-middle">${iconHtml}<span>${text}</span></span>`;
 }
 
+export const SPECIALTY_ICON_META = {
+  Berries: { src: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', alt: 'Berries' },
+  Ingredients: { src: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', alt: 'Ingredients' },
+  Skills: { src: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', alt: 'Skills' },
+  All: { src: 'assets/icons/All Speciality Icon.webp', cls: 'spec-all', alt: 'All Specialty' }
+};
+
+/**
+ * Render a unified circular colored Specialty icon badge using the official WebP specialty icons.
+ * @param {string} specialty - 'Berries' | 'Ingredients' | 'Skills' | 'All' (also accepts 'Berry'/'Ingredient'/'Skill'/'AllSpec')
+ * @param {object} [options] - { size: 'xs'|'sm'|'md'|'lg', className: '' }
+ * @returns {string} HTML <img> string
+ */
+export function renderSpecialtyIcon(specialty, options = {}) {
+  const raw = String(specialty || '').trim().toLowerCase();
+  let key = null;
+  if (raw.startsWith('berr')) key = 'Berries';
+  else if (raw.startsWith('ing')) key = 'Ingredients';
+  else if (raw.startsWith('skill')) key = 'Skills';
+  else if (raw === 'all' || raw === 'allspec' || raw === 'all-spec' || raw === 'all specialty') key = 'All';
+  if (!key) return '';
+  const meta = SPECIALTY_ICON_META[key];
+  const sizeCls = options.size ? `spec-size-${options.size}` : '';
+  const extraCls = options.className ? ` ${options.className}` : '';
+  return `<img src="${meta.src}" class="spec-badge-icon ${meta.cls}${sizeCls ? ' ' + sizeCls : ''}${extraCls}" alt="${meta.alt}" loading="lazy" onerror="this.style.display='none'" />`;
+}
+
 // Global browser registration
 if (typeof window !== 'undefined') {
   window.renderIcon = renderIcon;
   window.renderMetricWithIcon = renderMetricWithIcon;
+  window.renderSpecialtyIcon = renderSpecialtyIcon;
+  window.SPECIALTY_ICON_META = SPECIALTY_ICON_META;
   window.LUCIDE_ICONS = LUCIDE_ICONS;
   window.ICON_MAP = ICON_MAP;
 }

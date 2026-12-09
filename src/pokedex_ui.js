@@ -3,12 +3,12 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=146';
-import { renderIcon } from './icons.js?v=146';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=146';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=146';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=146';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=146';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=147';
+import { renderIcon } from './icons.js?v=147';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=147';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=147';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=147';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=147';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -562,11 +562,11 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
           </div>
 
           <div class="pokedex-card-badge-row">
-            <span class="pokedex-spec-pill ${specialtyClass}" style="display:inline-flex; align-items:center; gap:4px;">
-              ${stats.specialty === 'Berries' ? `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'Ingredients' ? `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'Skills' ? `<img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'All' ? `<img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" />` : ''}
+            <span class="pokedex-spec-pill ${specialtyClass}" style="display:inline-flex; align-items:center; gap:5px;">
+              ${stats.specialty === 'Berries' ? `<img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'Ingredients' ? `<img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'Skills' ? `<img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'All' ? `<img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" />` : ''}
               <span>${stats.specialty}</span>
             </span>
             <span class="pokedex-sleep-pill ${sleepClass}">${stats.sleep_type}</span>

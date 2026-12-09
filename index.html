@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=146" />
+  <link rel="stylesheet" href="styles.css?v=147" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=146"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=146"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=146"></script>
+  <script type="module" src="src/icons.js?v=147"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=147"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=147"></script>
 </head>
 
 <body>
@@ -337,23 +337,24 @@
               </button>
               <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3.5" data-spec="Berries"
                 data-role="Berries" onclick="window.handleRoleFilterClick('Berries')" title="Berry Specialists">
-                <img src="assets/berries/oran.png" class="w-[22px] h-[22px] object-contain inline-block"
+                <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-lg"
                   alt="Berries" />
               </button>
               <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3.5" data-spec="Ingredients"
                 data-role="Ingredients" onclick="window.handleRoleFilterClick('Ingredients')"
                 title="Ingredient Specialists">
-                <img src="assets/ingredients/fancyapple.png" class="w-[22px] h-[22px] object-contain inline-block"
+                <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-lg"
                   alt="Ingredients" />
               </button>
               <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3.5" data-spec="Skills" data-role="Skills"
                 onclick="window.handleRoleFilterClick('Skills')" title="Skill Specialists">
-                <img src="assets/skills/main_skill.png" class="w-[22px] h-[22px] object-contain inline-block"
+                <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-lg"
                   alt="Skills" />
               </button>
-              <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3" data-spec="AllSpec" data-role="AllSpec"
+              <button type="button" class="mob-spec-pill mob-role-btn py-2 px-3.5" data-spec="AllSpec" data-role="AllSpec"
                 onclick="window.handleRoleFilterClick('AllSpec')" title="All-Specialty Mythicals (Mew / Darkrai)">
-                <span class="font-semibold text-xs">All-Spec</span>
+                <img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-lg"
+                  alt="All Specialty" />
               </button>
             </div>
           </div>
@@ -1008,10 +1009,10 @@
                 class="modal-search-input upf-search-input" autocomplete="off" />
               <div id="team-picker-spec-pills" class="toggle-group mini-toggles upf-spec-group">
                 <button type="button" class="toggle-btn active" data-spec="ALL">All</button>
-                <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /><span>Berries</span></button>
-                <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /><span>Ing</span></button>
-                <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /><span>Skills</span></button>
-                <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /><span>All Spec</span></button>
+                <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /><span>Berries</span></button>
+                <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /><span>Ing</span></button>
+                <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /><span>Skills</span></button>
+                <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /><span>All Spec</span></button>
               </div>
               <div id="team-picker-sub-pills" class="toggle-group mini-toggles upf-sub-group">
                 <button type="button" class="toggle-btn active" data-sub="ALL">Any Sub</button>
@@ -1221,9 +1222,9 @@
               <span class="ctrl-row-label">Focus:</span>
               <div id="comp-focus-toggles" class="toggle-group mini-toggles">
                 <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
-                <button type="button" class="toggle-btn" data-focus="berryOutput"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berry Output</button>
-                <button type="button" class="toggle-btn" data-focus="specificIngredient"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Specific Ingredient</button>
-                <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Main Skill</button>
+                <button type="button" class="toggle-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berry Output</button>
+                <button type="button" class="toggle-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Specific Ingredient</button>
+                <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Main Skill</button>
               </div>
 
               <!-- Compact Single-Click Ingredient Icon Row -->
@@ -1643,10 +1644,10 @@
               <label style="font-size:0.85em; color:#64748b; font-weight:bold;">Evaluation Focus:</label>
               <div id="eval-focus-toggles" class="toggle-group" style="margin-top:5px; width:100%;">
                 <button class="toggle-btn active" data-val="Auto"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
-                <button class="toggle-btn" data-val="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berry</button>
-                <button class="toggle-btn" data-val="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredient</button>
-                <button class="toggle-btn" data-val="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skill</button>
-                <button class="toggle-btn" data-val="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /> All</button>
+                <button class="toggle-btn" data-val="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berry</button>
+                <button class="toggle-btn" data-val="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ingredient</button>
+                <button class="toggle-btn" data-val="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skill</button>
+                <button class="toggle-btn" data-val="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /> All</button>
               </div>
             </div>
 
@@ -1758,10 +1759,10 @@
               <span class="pokedex-group-label">Specialty:</span>
               <div class="pokedex-pill-buttons" id="pokedex-specialty-pills">
                 <button type="button" class="pokedex-filter-pill active" data-specialty="ALL">All</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" /> All</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berries</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ingredients</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skills</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /> All</button>
               </div>
             </div>
 
@@ -2040,10 +2041,10 @@
         <input type="search" id="am-picker-search" class="modal-search-input" style="margin-bottom:0;" placeholder="Quick filter by name or Dex # (e.g. Wartortle, 008)..." autocomplete="off" />
         <div class="toggle-group mini-toggles" id="am-picker-spec-pills">
           <button type="button" class="toggle-btn active" data-spec="ALL">All</button>
-          <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt=""/> Berries</button>
-          <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> Ingredients</button>
-          <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt=""/> Skills</button>
-          <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt=""/> All</button>
+          <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt=""/> Berries</button>
+          <button type="button" class="toggle-btn" data-spec="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt=""/> Ingredients</button>
+          <button type="button" class="toggle-btn" data-spec="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt=""/> Skills</button>
+          <button type="button" class="toggle-btn" data-spec="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt=""/> All</button>
         </div>
         <div id="am-picker-type-pills" class="am-picker-type-pills"></div>
       </div>
@@ -2427,9 +2428,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=146"></script>
-  <script src="candies.js?v=146"></script>
-  <script type="module" src="src/main.js?v=146"></script>
+  <script src="recipes.js?v=147"></script>
+  <script src="candies.js?v=147"></script>
+  <script type="module" src="src/main.js?v=147"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

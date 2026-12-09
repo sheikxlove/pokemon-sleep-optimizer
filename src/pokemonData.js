@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=146';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=147';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1106,7 +1106,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 16,
     "sleep_type": "Snoozing",
     "pity_proc_count": 78,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -4186,7 +4186,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -4282,7 +4282,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 8,
     "sleep_type": "Slumbering",
     "pity_proc_count": 40,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -4330,7 +4330,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Snoozing",
     "pity_proc_count": 40,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -8518,7 +8518,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Transform (Skill Copy)",
+    "main_skill": "Mimic (Skill Copy)",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {

@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=146';
+} from './comparison.js?v=147';
 
 import {
     globalData,
@@ -41,17 +41,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=146';
+} from './state.js?v=147';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=146';
-import { renderIcon } from './icons.js?v=146';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=146';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=147';
+import { renderIcon } from './icons.js?v=147';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=147';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=146';
+} from './rosterFilters.js?v=147';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -61,7 +61,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=146';
+} from './eventPlanner.js?v=147';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -2048,9 +2048,9 @@ function buildScalingCurveSVG(activeCards, analysis) {
 
     const focusTitleMap = {
         totalStrength: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Total Daily Strength Scaling</span></span>`,
-        berryOutput: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Daily Berry Strength Scaling</span></span>`,
-        specificIngredient: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
-        mainSkill: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
+        berryOutput: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> <span>Daily Berry Strength Scaling</span></span>`,
+        specificIngredient: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
+        mainSkill: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
     };
 
     return `
