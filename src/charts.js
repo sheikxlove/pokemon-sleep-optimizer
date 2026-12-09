@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=153';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=153';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=153';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=154';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=154';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=154';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -269,10 +269,20 @@ function buildIsolatedEventConfig(opts, globalEventConfig) {
   return {
     ...baseCfg,
     _period: 'daily',
-    _goodCamp: !!opts.goodCamp,
+    isGoodCamp: !!opts.goodCamp,
     _energyMode: opts.energyMode === 'decay' ? 'decay' : 'max',
     _overrideEnergyFactor: opts.energyMode === 'decay' ? undefined : 2.2222222222222223
   };
+}
+
+function getActiveRefKinds(opts) {
+  if (opts.referenceMode === 'both') return ['base', 'optimal'];
+  if (opts.referenceMode === 'optimal') return ['optimal'];
+  return ['base'];
+}
+
+function getBuildForKind(stats, opts, refKind) {
+  return getBuildForSpecies(stats, { ...opts, referenceMode: refKind === 'optimal' ? 'optimal' : 'base' });
 }
 
 function getAllUniqueSpecies() {
@@ -397,14 +407,14 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
     });
   });
 
-  // Evaluate Reference Species (Base Preset OR Optimal Ceiling)
+  // Evaluate Reference Species (Base, Optimal, or Both)
   if (opts.boxMode !== 'box_only') {
+    const refKinds = getActiveRefKinds(opts);
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
       const track = tracksByBerry.get(stats.berry);
       if (!track) return;
 
-      const build = getBuildForSpecies(stats, opts);
       const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
       const ingA = lvl1Opt?.name || 'Fancy Apple';
       const ingB = stats.ingredients?.lvl30?.[0]?.name || ingA;
@@ -413,34 +423,40 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
       const favBerries = opts.favored2x ? [stats.berry] : [];
 
-      const prod = calcProduction(
-        stats.name, opts.level, build.nature, build.subskills,
-        ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-        favBerries, 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
-      );
-      if (!prod || prod.error) return;
+      refKinds.forEach(refKind => {
+        const build = getBuildForKind(stats, opts, refKind);
+        const prod = calcProduction(
+          stats.name, opts.level, build.nature, build.subskills,
+          ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+          favBerries, 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+        );
+        if (!prod || prod.error) return;
 
-      const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
-      baseBySpecies.set(stats.name, val);
-      track.points.push({
-        id: `base_${stats.name}`,
-        species: stats.name,
-        dex: stats.dex || stats.id || 25,
-        specialty: stats.specialty,
-        berry: stats.berry,
-        value: val,
-        shortValue: formatCompactNum(val, 1),
-        formatted: val.toLocaleString(),
-        isUserMon: false,
-        hasRibbon: sleepHrs >= 2000,
-        buildSummary: `Lv.${opts.level} ${build.label}${sleepHrs >= 2000 ? ' (2000h)' : ''}${sneakyGainPct > 0 ? ` • Sneaky +${sneakyGainPct}%` : ''}`,
-        dailyBerryStrength: effBerryStr,
-        totalStrength: Math.round(prod.totalStrength || 0),
-        berriesPerDay: effBerries.toFixed(1),
-        berryPerHelp: prod.berryPerHelp || 1,
-        frequencyFormatted: prod.frequencyFormatted || '--',
-        helpsPerDay: prod.helpsPerDay || '--',
-        ingRate: prod.ingRate || '--'
+        const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
+        if (refKind === 'base' || !baseBySpecies.has(stats.name)) {
+          baseBySpecies.set(stats.name, val);
+        }
+        track.points.push({
+          id: `${refKind}_${stats.name}`,
+          refKind,
+          species: stats.name,
+          dex: stats.dex || stats.id || 25,
+          specialty: stats.specialty,
+          berry: stats.berry,
+          value: val,
+          shortValue: formatCompactNum(val, 1),
+          formatted: val.toLocaleString(),
+          isUserMon: false,
+          hasRibbon: sleepHrs >= 2000,
+          buildSummary: `Lv.${opts.level} ${build.label}${sleepHrs >= 2000 ? ' (2000h)' : ''}${sneakyGainPct > 0 ? ` • Sneaky +${sneakyGainPct}%` : ''}`,
+          dailyBerryStrength: effBerryStr,
+          totalStrength: Math.round(prod.totalStrength || 0),
+          berriesPerDay: effBerries.toFixed(1),
+          berryPerHelp: prod.berryPerHelp || 1,
+          frequencyFormatted: prod.frequencyFormatted || '--',
+          helpsPerDay: prod.helpsPerDay || '--',
+          ingRate: prod.ingRate || '--'
+        });
       });
     });
   }
@@ -450,7 +466,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
     userRoster.forEach(mon => {
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
-      if (opts.specialty && opts.specialty !== 'ALL' && u.stats.specialty !== opts.specialty) return;
+      if (!passesSpeciesFilters(u.stats, opts)) return;
       const track = tracksByBerry.get(u.stats.berry);
       if (!track) return;
       const favBerries = opts.favored2x ? [u.stats.berry] : [];
@@ -465,6 +481,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const pctVsBase = baseVal > 0 ? Math.round(((val - baseVal) / baseVal) * 100) : null;
       track.points.push({
         id: `user_${mon.id || u.nickname}_${u.stats.name}`,
+        refKind: 'user',
         species: u.stats.name,
         nickname: u.nickname,
         dex: u.stats.dex || u.stats.id || 25,
@@ -538,9 +555,9 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
   });
 
   if (opts.boxMode !== 'box_only') {
+    const refKinds = getActiveRefKinds(opts);
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
-      const build = getBuildForSpecies(stats, opts);
       const lvl1Opts = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1 : [stats.ingredients?.lvl1].filter(Boolean);
       const lvl30Opts = stats.ingredients?.lvl30 || [];
       const lvl60Opts = stats.ingredients?.lvl60 || [];
@@ -548,104 +565,106 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
       const isNfe = (Number(stats.stage_to_final) || 0) > 0;
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
-      // Determine all unique ingredients this species can drop
       const possibleIngs = new Set([ingA]);
       if (opts.level >= 30) lvl30Opts.forEach(o => possibleIngs.add(o.name));
       if (opts.level >= 60) lvl60Opts.forEach(o => possibleIngs.add(o.name));
 
-      possibleIngs.forEach(targetIng => {
-        const track = tracksByIng.get(targetIng);
-        if (!track) return;
+      refKinds.forEach(refKind => {
+        const build = getBuildForKind(stats, opts, refKind);
+        possibleIngs.forEach(targetIng => {
+          const track = tracksByIng.get(targetIng);
+          if (!track) return;
 
-        // Build candidate spreads for this target ingredient
-        const bCandidates = (opts.level >= 30 && lvl30Opts.length) ? lvl30Opts : [{ name: ingA }];
-        const cCandidates = (opts.level >= 60 && lvl60Opts.length) ? lvl60Opts : [{ name: bCandidates[0]?.name || ingA }];
+          const bCandidates = (opts.level >= 30 && lvl30Opts.length) ? lvl30Opts : [{ name: ingA }];
+          const cCandidates = (opts.level >= 60 && lvl60Opts.length) ? lvl60Opts : [{ name: bCandidates[0]?.name || ingA }];
 
-        const spreadResults = [];
-        const seenCombo = new Set();
+          const spreadResults = [];
+          const seenCombo = new Set();
 
-        bCandidates.forEach(bOpt => {
-          cCandidates.forEach(cOpt => {
-            const bName = bOpt?.name || ingA;
-            const cName = cOpt?.name || bName;
-            // Only evaluate combos that actually contain targetIng at an unlocked slot
-            const hasTarget = (ingA === targetIng) || (opts.level >= 30 && bName === targetIng) || (opts.level >= 60 && cName === targetIng);
-            if (!hasTarget) return;
+          bCandidates.forEach(bOpt => {
+            cCandidates.forEach(cOpt => {
+              const bName = bOpt?.name || ingA;
+              const cName = cOpt?.name || bName;
+              const hasTarget = (ingA === targetIng) || (opts.level >= 30 && bName === targetIng) || (opts.level >= 60 && cName === targetIng);
+              if (!hasTarget) return;
 
-            const spreadCode = computeSpreadCode(ingA, bName, cName);
-            if (opts.ingSpreadMode === 'aaa') {
-              if (!(ingA === targetIng && (opts.level < 30 || bName === targetIng) && (opts.level < 60 || cName === targetIng))) return;
-            } else if (opts.ingSpreadMode === 'abb') {
-              if (!(ingA !== targetIng && opts.level >= 30 && bName === targetIng && (opts.level < 60 || cName === targetIng))) return;
-            }
+              const spreadCode = computeSpreadCode(ingA, bName, cName);
+              if (opts.ingSpreadMode === 'aaa') {
+                if (!(ingA === targetIng && (opts.level < 30 || bName === targetIng) && (opts.level < 60 || cName === targetIng))) return;
+              } else if (opts.ingSpreadMode === 'abb') {
+                if (!(ingA !== targetIng && opts.level >= 30 && bName === targetIng && (opts.level < 60 || cName === targetIng))) return;
+              }
 
-            const comboKey = `${ingA}|${bName}|${cName}`;
-            if (seenCombo.has(comboKey)) return;
-            seenCombo.add(comboKey);
+              const comboKey = `${ingA}|${bName}|${cName}`;
+              if (seenCombo.has(comboKey)) return;
+              seenCombo.add(comboKey);
 
-            const prod = calcProduction(
-              stats.name, opts.level, build.nature, build.subskills,
-              bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-              [], 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
-            );
-            if (!prod || prod.error) return;
-            let count = Number(prod.ingYields?.[targetIng] || 0);
-            if (Array.isArray(prod.skillYields)) {
-              prod.skillYields.forEach(sy => {
-                if (Array.isArray(sy.pool) && sy.pool.includes(targetIng) && Number.isFinite(sy.drawShare)) {
-                  count += sy.drawShare;
-                }
+              const prod = calcProduction(
+                stats.name, opts.level, build.nature, build.subskills,
+                bName, cName, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+                [], 0, !!build.maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+              );
+              if (!prod || prod.error) return;
+              let count = Number(prod.ingYields?.[targetIng] || 0);
+              if (Array.isArray(prod.skillYields)) {
+                prod.skillYields.forEach(sy => {
+                  if (Array.isArray(sy.pool) && sy.pool.includes(targetIng) && Number.isFinite(sy.drawShare)) {
+                    count += sy.drawShare;
+                  }
+                });
+              }
+              if (count <= 0) return;
+
+              spreadResults.push({
+                ingA, ingB: bName, ingC: cName,
+                spreadCode,
+                value: Math.round(count * 10) / 10,
+                frequencyFormatted: prod.frequencyFormatted || '--',
+                helpsPerDay: prod.helpsPerDay || '--',
+                ingRate: prod.ingRate || '--'
               });
-            }
-            if (count <= 0) return;
-
-            spreadResults.push({
-              ingA, ingB: bName, ingC: cName,
-              spreadCode,
-              value: Math.round(count * 10) / 10,
-              frequencyFormatted: prod.frequencyFormatted || '--',
-              helpsPerDay: prod.helpsPerDay || '--',
-              ingRate: prod.ingRate || '--'
             });
           });
-        });
 
-        if (!spreadResults.length) return;
-        spreadResults.sort((a, b) => b.value - a.value);
-        baseBestBySpeciesIng.set(`${stats.name}::${targetIng}`, spreadResults[0].value);
-
-        // Deduplicate identical yield tiers (e.g. AAB vs AAC both have identical A yield)
-        const distinctByYield = [];
-        const seenYields = new Set();
-        spreadResults.forEach(sr => {
-          const yKey = sr.value.toFixed(1);
-          if (!seenYields.has(yKey)) {
-            seenYields.add(yKey);
-            distinctByYield.push(sr);
+          if (!spreadResults.length) return;
+          spreadResults.sort((a, b) => b.value - a.value);
+          if (refKind === 'base' || !baseBestBySpeciesIng.has(`${stats.name}::${targetIng}`)) {
+            baseBestBySpeciesIng.set(`${stats.name}::${targetIng}`, spreadResults[0].value);
           }
-        });
 
-        const toEmit = opts.ingSpreadMode === 'all' ? distinctByYield.slice(0, 3) : [distinctByYield[0]];
-        toEmit.forEach((sr, sIdx) => {
-          const minCut = targetIng === 'Slowpoke Tail' ? 1 : 15;
-          if (sr.value < minCut) return;
-          track.points.push({
-            id: `base_${stats.name}_${targetIng}_${sr.spreadCode}_${sIdx}`,
-            species: stats.name,
-            dex: stats.dex || stats.id || 25,
-            specialty: stats.specialty,
-            ingredient: targetIng,
-            spread: [sr.ingA, sr.ingB, sr.ingC],
-            spreadCode: sr.spreadCode,
-            value: sr.value,
-            shortValue: String(Math.round(sr.value)),
-            formatted: `${sr.value.toFixed(1)}/d`,
-            isUserMon: false,
-            hasRibbon: sleepHrs >= 2000,
-            frequencyFormatted: sr.frequencyFormatted,
-            helpsPerDay: sr.helpsPerDay,
-            ingRate: sr.ingRate,
-            buildSummary: `Lv.${opts.level} ${build.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
+          const distinctByYield = [];
+          const seenYields = new Set();
+          spreadResults.forEach(sr => {
+            const yKey = sr.value.toFixed(1);
+            if (!seenYields.has(yKey)) {
+              seenYields.add(yKey);
+              distinctByYield.push(sr);
+            }
+          });
+
+          const toEmit = opts.ingSpreadMode === 'all' ? distinctByYield.slice(0, 3) : [distinctByYield[0]];
+          toEmit.forEach((sr, sIdx) => {
+            const minCut = targetIng === 'Slowpoke Tail' ? 1 : 15;
+            if (sr.value < minCut) return;
+            track.points.push({
+              id: `${refKind}_${stats.name}_${targetIng}_${sr.spreadCode}_${sIdx}`,
+              refKind,
+              species: stats.name,
+              dex: stats.dex || stats.id || 25,
+              specialty: stats.specialty,
+              ingredient: targetIng,
+              spread: [sr.ingA, sr.ingB, sr.ingC],
+              spreadCode: sr.spreadCode,
+              value: sr.value,
+              shortValue: String(Math.round(sr.value)),
+              formatted: `${sr.value.toFixed(1)}/d`,
+              isUserMon: false,
+              hasRibbon: sleepHrs >= 2000,
+              frequencyFormatted: sr.frequencyFormatted,
+              helpsPerDay: sr.helpsPerDay,
+              ingRate: sr.ingRate,
+              buildSummary: `Lv.${opts.level} ${build.label} • ${sr.spreadCode} (${sr.ingA} / ${sr.ingB} / ${sr.ingC})`
+            });
           });
         });
       });
@@ -657,7 +676,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
     userRoster.forEach(mon => {
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
-      if (opts.specialty && opts.specialty !== 'ALL' && u.stats.specialty !== opts.specialty) return;
+      if (!passesSpeciesFilters(u.stats, opts)) return;
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
@@ -688,6 +707,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
         const pctVsBase = baseVal > 0 ? Math.round(((val - baseVal) / baseVal) * 100) : null;
         track.points.push({
           id: `user_${mon.id || u.nickname}_${ingName}`,
+          refKind: 'user',
           species: u.stats.name,
           nickname: u.nickname,
           dex: u.stats.dex || u.stats.id || 25,
@@ -786,9 +806,9 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
   };
 
   if (opts.boxMode !== 'box_only') {
+    const refKinds = getActiveRefKinds(opts);
     allSpecies.forEach(stats => {
       if (!passesSpeciesFilters(stats, opts)) return;
-      const build = getBuildForSpecies(stats, opts);
       const skName = typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || 'Charge Strength S');
       const track = ensureSkillTrack(skName);
       const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
@@ -798,31 +818,37 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const isNfe = (Number(stats.stage_to_final) || 0) > 0;
       const sleepHrs = (opts.ribbon2000h && isNfe) ? 2000 : 0;
 
-      const prod = calcProduction(
-        stats.name, opts.level, build.nature, build.subskills,
-        ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-        [], 0, !!(build.maxSkill || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
-      );
-      if (!prod || prod.error) return;
-      const m = extractSkillMetric(prod);
-      baseBySpecies.set(stats.name, m.val);
-      track.points.push({
-        id: `base_${stats.name}`,
-        species: stats.name,
-        dex: stats.dex || stats.id || 25,
-        specialty: stats.specialty,
-        mainSkill: skName,
-        value: m.val,
-        shortValue: opts.skillMetric === 'output' ? formatCompactNum(m.val, 1) : m.val.toFixed(1),
-        formatted: m.fmt,
-        procsPerDay: Number(prod.expectedSkills || 0).toFixed(2),
-        skillStrength: Math.round(prod.dailySkillStrength || 0),
-        frequencyFormatted: prod.frequencyFormatted || '--',
-        helpsPerDay: prod.helpsPerDay || '--',
-        ingRate: prod.ingRate || '--',
-        isUserMon: false,
-        hasRibbon: sleepHrs >= 2000,
-        buildSummary: `Lv.${opts.level} ${build.label}`
+      refKinds.forEach(refKind => {
+        const build = getBuildForKind(stats, opts, refKind);
+        const prod = calcProduction(
+          stats.name, opts.level, build.nature, build.subskills,
+          ingB, ingC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
+          [], 0, !!(build.maxSkill || opts.skillMetric === 'output'), {}, null, isoEvent, null, ingA, sleepHrs
+        );
+        if (!prod || prod.error) return;
+        const m = extractSkillMetric(prod);
+        if (refKind === 'base' || !baseBySpecies.has(stats.name)) {
+          baseBySpecies.set(stats.name, m.val);
+        }
+        track.points.push({
+          id: `${refKind}_${stats.name}`,
+          refKind,
+          species: stats.name,
+          dex: stats.dex || stats.id || 25,
+          specialty: stats.specialty,
+          mainSkill: skName,
+          value: m.val,
+          shortValue: opts.skillMetric === 'output' ? formatCompactNum(m.val, 1) : m.val.toFixed(1),
+          formatted: m.fmt,
+          procsPerDay: Number(prod.expectedSkills || 0).toFixed(2),
+          skillStrength: Math.round(prod.dailySkillStrength || 0),
+          frequencyFormatted: prod.frequencyFormatted || '--',
+          helpsPerDay: prod.helpsPerDay || '--',
+          ingRate: prod.ingRate || '--',
+          isUserMon: false,
+          hasRibbon: sleepHrs >= 2000,
+          buildSummary: `Lv.${opts.level} ${build.label}`
+        });
       });
     });
   }
@@ -831,7 +857,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
     userRoster.forEach(mon => {
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
-      if (opts.specialty && opts.specialty !== 'ALL' && u.stats.specialty !== opts.specialty) return;
+      if (!passesSpeciesFilters(u.stats, opts)) return;
       const skName = u.stats.name === 'Mew'
         ? 'Versatile (Metronome)'
         : (typeof u.stats.main_skill === 'object' ? u.stats.main_skill.name : (u.stats.main_skill || 'Charge Strength S'));
@@ -847,6 +873,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const pctVsBase = baseVal > 0 ? Math.round(((m.val - baseVal) / baseVal) * 100) : null;
       track.points.push({
         id: `user_${mon.id || u.nickname}_${u.stats.name}`,
+        refKind: 'user',
         species: u.stats.name,
         nickname: u.nickname,
         dex: u.stats.dex || u.stats.id || 25,

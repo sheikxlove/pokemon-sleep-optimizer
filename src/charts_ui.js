@@ -11,11 +11,11 @@ import {
   buildIngredientChartData,
   buildMainSkillChartData,
   BASE_BUILD_PRESETS
-} from './charts.js?v=153';
-import { globalData } from './state.js?v=153';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=153';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=153';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=153';
+} from './charts.js?v=154';
+import { globalData } from './state.js?v=154';
+import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=154';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=154';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=154';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
@@ -41,16 +41,24 @@ function getActiveRoster() {
   return r.length > 0 ? r : (Array.isArray(globalData) ? globalData : []);
 }
 
+function resolveSpeciesSprite(speciesName, dex) {
+  if (typeof getSpriteFromMonData === 'function' && speciesName) {
+    const resolved = getSpriteFromMonData({ Pokemon: speciesName });
+    if (resolved) return resolved;
+  }
+  const dexStr = String(dex || 25).padStart(3, '0');
+  return `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+}
+
 function renderSpritePinHtml(pt, chartType, searchLower) {
-  const dexStr = String(pt.dex || 25).padStart(3, '0');
-  const spriteSrc = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+  const spriteSrc = resolveSpeciesSprite(pt.species, pt.dex);
   const isSearchHit = searchLower && (
     (pt.species || '').toLowerCase().includes(searchLower) ||
     (pt.nickname || '').toLowerCase().includes(searchLower)
   );
   const isDimmed = searchLower && !isSearchHit;
   const tierCls = pt.tier === 1 ? 'tier-1' : 'tier-0';
-  const userCls = pt.isUserMon ? 'is-user-mon' : '';
+  const refCls = pt.isUserMon ? 'is-user-mon' : (pt.refKind === 'optimal' ? 'is-optimal-ref' : 'is-base-ref');
   const hitCls = isSearchHit ? 'is-search-hit' : (isDimmed ? 'is-dimmed' : '');
 
   // Mini 3-icon A/B/C ingredient stack for Ingredient chart (bottom-to-top: A -> B -> C)
@@ -67,16 +75,16 @@ function renderSpritePinHtml(pt, chartType, searchLower) {
   }
 
   const tooltipLines = [
-    pt.isUserMon ? `YOUR ${pt.nickname} (${pt.species})` : pt.species,
+    pt.isUserMon ? `YOUR ${pt.nickname} (${pt.species})` : `${pt.refKind === 'optimal' ? '[OPT] ' : ''}${pt.species}`,
     `${pt.formatted} | ${pt.buildSummary}`,
     pt.pctVsBase !== null && pt.pctVsBase !== undefined
-      ? `${pt.pctVsBase >= 0 ? '+' : ''}${pt.pctVsBase}% vs Base Neutral`
+      ? `${pt.pctVsBase >= 0 ? '+' : ''}${pt.pctVsBase}% vs Base`
       : ''
   ].filter(Boolean).join(' — ');
 
   return `
     <button type="button"
-      class="chart-pin ${tierCls} ${userCls} ${hitCls}"
+      class="chart-pin ${tierCls} ${refCls} ${hitCls}"
       style="left: ${pt.pct.toFixed(2)}%;"
       data-pin-id="${escapeHtml(pt.id)}"
       data-species="${escapeHtml(pt.species)}"
@@ -88,12 +96,28 @@ function renderSpritePinHtml(pt, chartType, searchLower) {
           <img src="${spriteSrc}" class="chart-pin-sprite" alt="${escapeHtml(pt.species)}" loading="lazy" onerror="this.src='assets/pokemon/025.png'" />
           <span class="chart-spec-dot ${getSpecDotClass(pt.specialty)}"></span>
           ${pt.hasRibbon ? `<span class="chart-ribbon-pip" title="Good-Night Ribbon">R</span>` : ''}
-          ${chartsState.showNumbers && pt.shortValue ? `<span class="chart-pin-num-badge ${pt.isUserMon ? 'user' : ''}">${escapeHtml(pt.shortValue)}</span>` : ''}
+          ${chartsState.showNumbers && pt.shortValue ? `<span class="chart-pin-num-badge ${pt.isUserMon ? 'user' : (pt.refKind === 'optimal' ? 'optimal' : '')}">${escapeHtml(pt.shortValue)}</span>` : ''}
         </span>
         ${pt.isUserMon ? `<span class="chart-user-tag">${escapeHtml(pt.nickname.slice(0, 10))}</span>` : ''}
       </span>
     </button>
   `;
+}
+
+function renderPosterRingLegend() {
+  const parts = [];
+  if (chartsState.boxMode !== 'box_only') {
+    if (chartsState.referenceMode === 'base' || chartsState.referenceMode === 'both') {
+      parts.push(`<span class="chart-leg-item"><span class="chart-leg-ring base"></span>Base</span>`);
+    }
+    if (chartsState.referenceMode === 'optimal' || chartsState.referenceMode === 'both') {
+      parts.push(`<span class="chart-leg-item"><span class="chart-leg-ring optimal"></span>Optimal</span>`);
+    }
+  }
+  if (chartsState.boxMode !== 'base') {
+    parts.push(`<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>`);
+  }
+  return parts.join('');
 }
 
 function renderAxisHeaderHtml(ticks, axisMin, axisMax) {
@@ -121,11 +145,12 @@ function renderGridlinesHtml(ticks, axisMin, axisMax) {
 }
 
 function renderBerryPosterHtml(data, searchLower) {
-  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
   const isTotal = data.chartType === 'total';
-  const refLabel = chartsState.referenceMode === 'optimal'
-    ? 'Optimal Build'
-    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const refLabel = chartsState.referenceMode === 'both'
+    ? 'Base + Optimal'
+    : (chartsState.referenceMode === 'optimal'
+      ? 'Optimal Build'
+      : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label);
   return `
     <div class="chart-poster ${isTotal ? 'total-poster' : 'berry-poster'}">
       <div class="chart-poster-header">
@@ -133,18 +158,16 @@ function renderBerryPosterHtml(data, searchLower) {
           ${isTotal
             ? `<img src="assets/icons/Sleep_Strength_Icon_S.png" style="width:20px;height:20px;object-fit:contain;" alt="" />`
             : `<img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="" />`}
-          <span>Lv.${chartsState.level} ${isTotal ? 'Total Daily Strength' : 'Berry Strength'} (${refLabel}${!isTotal && chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
+          <span>Lv.${chartsState.level} ${isTotal ? 'Total Daily Strength' : 'Berry Strength'} (${refLabel}${!isTotal && chartsState.sneakySnacking ? ' • Sneaky Snacking' : ''}${chartsState.favored2x ? ' • 2x Favored' : ''}${chartsState.goodCamp ? ' • Good Camp' : ''}${chartsState.ribbon2000h ? ' • 2000h Ribbon' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
-          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ingredients</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ing</span>
           <span class="chart-leg-item"><span class="chart-spec-dot dot-skill"></span>Skills</span>
           <span class="chart-leg-item"><span class="chart-spec-dot dot-all"></span>All-Spec</span>
-          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+          ${renderPosterRingLegend()}
         </div>
       </div>
-
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
 
       <div class="chart-groups-stack">
         ${data.groups.map(grp => `
@@ -163,7 +186,6 @@ function renderBerryPosterHtml(data, searchLower) {
                     </div>
                   </div>
                   <div class="chart-track-lane">
-                    ${gridHtml}
                     <div class="chart-track-bar" style="background:${grp.color};"></div>
                     ${track.points.map(pt => renderSpritePinHtml(pt, 'berry', searchLower)).join('')}
                   </div>
@@ -173,8 +195,6 @@ function renderBerryPosterHtml(data, searchLower) {
           </div>
         `).join('')}
       </div>
-
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
 
       <!-- Multiplier Reference Legend (Inspired by Community Berry Poster) -->
       <div class="chart-mult-ref-card">
@@ -193,27 +213,25 @@ function renderBerryPosterHtml(data, searchLower) {
 }
 
 function renderIngredientPosterHtml(data, searchLower) {
-  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
-  const presetLabel = chartsState.referenceMode === 'optimal'
-    ? 'Optimal Build'
-    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const presetLabel = chartsState.referenceMode === 'both'
+    ? 'Base + Optimal'
+    : (chartsState.referenceMode === 'optimal'
+      ? 'Optimal Build'
+      : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label);
   const tail = data.tailTrack;
-  const tailGridHtml = tail ? renderGridlinesHtml(tail.ticks, tail.axisMin, tail.axisMax) : '';
 
   return `
     <div class="chart-poster ingredient-poster">
       <div class="chart-poster-header">
         <div class="chart-poster-title-pill ing-pill">
           <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} Daily Ingredient Count (${presetLabel} • ${chartsState.ingSpreadMode === 'aaa' ? 'AAA Only' : chartsState.ingSpreadMode === 'abb' ? 'ABB Only' : chartsState.ingSpreadMode === 'all' ? 'All Spreads' : 'Top / Species'})</span>
+          <span>Lv.${chartsState.level} Daily Ingredient Count (${presetLabel} • ${chartsState.ingSpreadMode === 'aaa' ? 'AAA Only' : chartsState.ingSpreadMode === 'abb' ? 'ABB Only' : chartsState.ingSpreadMode === 'all' ? 'All Spreads' : 'Top / Species'}${chartsState.goodCamp ? ' • Good Camp' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item">A/B/C Stack: Lv.60 (top) &bull; Lv.30 (mid) &bull; Lv.1 (bot)</span>
-          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+          ${renderPosterRingLegend()}
         </div>
       </div>
-
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
 
       <div class="chart-flat-tracks">
         ${data.tracks.map(track => `
@@ -226,7 +244,6 @@ function renderIngredientPosterHtml(data, searchLower) {
               </div>
             </div>
             <div class="chart-track-lane">
-              ${gridHtml}
               <div class="chart-track-bar ing-bar"></div>
               ${track.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower)).join('')}
             </div>
@@ -234,15 +251,12 @@ function renderIngredientPosterHtml(data, searchLower) {
         `).join('')}
       </div>
 
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
-
       ${tail ? `
         <div class="chart-tail-inset">
           <div class="chart-tail-inset-title">
             <img src="assets/ingredients/slowpoketail.png" class="chart-track-icon" style="width:20px;height:20px;" alt="Slowpoke Tail" />
-            <strong>Slowpoke Tail Inset (0 &ndash; ${tail.axisMax} / day)</strong>
+            <strong>Slowpoke Tail Inset</strong>
           </div>
-          ${renderAxisHeaderHtml(tail.ticks, tail.axisMin, tail.axisMax)}
           <div class="chart-track-row ing-row">
             <div class="chart-track-meta">
               <img src="assets/ingredients/slowpoketail.png" class="chart-track-icon" alt="Slowpoke Tail" />
@@ -252,7 +266,6 @@ function renderIngredientPosterHtml(data, searchLower) {
               </div>
             </div>
             <div class="chart-track-lane">
-              ${tailGridHtml}
               <div class="chart-track-bar ing-bar"></div>
               ${tail.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower)).join('')}
             </div>
@@ -264,28 +277,27 @@ function renderIngredientPosterHtml(data, searchLower) {
 }
 
 function renderMainSkillPosterHtml(data, searchLower) {
-  const gridHtml = renderGridlinesHtml(data.ticks, data.axisMin, data.axisMax);
-  const presetLabel = chartsState.referenceMode === 'optimal'
-    ? 'Optimal Build'
-    : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label;
+  const presetLabel = chartsState.referenceMode === 'both'
+    ? 'Base + Optimal'
+    : (chartsState.referenceMode === 'optimal'
+      ? 'Optimal Build'
+      : (BASE_BUILD_PRESETS[chartsState.preset] || BASE_BUILD_PRESETS.neutral).label);
 
   return `
     <div class="chart-poster skill-poster">
       <div class="chart-poster-header">
         <div class="chart-poster-title-pill skill-pill">
           <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-md" alt="" />
-          <span>Lv.${chartsState.level} Main Skill ${chartsState.skillMetric === 'output' ? 'Daily Output' : 'Daily Triggers (Procs/d)'} (${presetLabel})</span>
+          <span>Lv.${chartsState.level} Main Skill ${chartsState.skillMetric === 'output' ? 'Daily Output' : 'Daily Triggers (Procs/d)'} (${presetLabel}${chartsState.goodCamp ? ' • Good Camp' : ''})</span>
         </div>
         <div class="chart-poster-legend">
           <span class="chart-leg-item"><span class="chart-spec-dot dot-berry"></span>Berries</span>
-          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ingredients</span>
+          <span class="chart-leg-item"><span class="chart-spec-dot dot-ing"></span>Ing</span>
           <span class="chart-leg-item"><span class="chart-spec-dot dot-skill"></span>Skills</span>
           <span class="chart-leg-item"><span class="chart-spec-dot dot-all"></span>All-Spec</span>
-          ${chartsState.boxMode !== 'base' ? `<span class="chart-leg-item user-leg"><span class="chart-leg-ring"></span>Your Box</span>` : ''}
+          ${renderPosterRingLegend()}
         </div>
       </div>
-
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
 
       <div class="chart-flat-tracks">
         ${data.tracks.map(track => `
@@ -298,15 +310,12 @@ function renderMainSkillPosterHtml(data, searchLower) {
               </div>
             </div>
             <div class="chart-track-lane">
-              ${gridHtml}
               <div class="chart-track-bar skill-bar"></div>
               ${track.points.map(pt => renderSpritePinHtml(pt, 'mainskill', searchLower)).join('')}
             </div>
           </div>
         `).join('')}
       </div>
-
-      ${renderAxisHeaderHtml(data.ticks, data.axisMin, data.axisMax)}
     </div>
   `;
 }
@@ -382,7 +391,8 @@ export function renderChartsView() {
             <span class="ctrl-row-label">Reference:</span>
             <div class="toggle-group mini-toggles" id="charts-refmode-pills">
               <button type="button" class="toggle-btn ${chartsState.referenceMode === 'base' ? 'active' : ''}" data-rmode="base">Base</button>
-              <button type="button" class="toggle-btn ${chartsState.referenceMode === 'optimal' ? 'active' : ''}" data-rmode="optimal" title="Role-optimal Nature, Subskills &amp; Max Skill Seeds for every species">Optimal Build</button>
+              <button type="button" class="toggle-btn ${chartsState.referenceMode === 'optimal' ? 'active' : ''}" data-rmode="optimal" title="Role-optimal Nature, Subskills &amp; Max Skill Seeds for every species">Optimal</button>
+              <button type="button" class="toggle-btn ${chartsState.referenceMode === 'both' ? 'active' : ''}" data-rmode="both" title="Plot both Base (slate ring) and Optimal Build (purple ring) side-by-side">Both</button>
             </div>
           </div>
 
@@ -416,7 +426,7 @@ export function renderChartsView() {
             </div>
           </div>
 
-          ${chartsState.referenceMode === 'base' ? `
+          ${chartsState.referenceMode !== 'optimal' ? `
             <div class="ctrl-subgroup">
               <span class="ctrl-row-label">Preset:</span>
               <div class="toggle-group mini-toggles" id="charts-preset-pills">
@@ -649,14 +659,14 @@ function attachChartsListeners(mount) {
       if (!inspBar) return;
       const pt = pointById.get(pin.dataset.pinId);
       if (!pt) return;
-      const dexStr = String(pt.dex || 25).padStart(3, '0');
+      const spriteSrc = resolveSpeciesSprite(pt.species, pt.dex);
       const unitLbl = lastRenderedData?.unit || '';
       const pctBadge = (pt.pctVsBase !== null && pt.pctVsBase !== undefined)
         ? `<span class="charts-insp-chip ${pt.pctVsBase >= 0 ? 'pos' : 'neg'}">${pt.pctVsBase >= 0 ? '+' : ''}${pt.pctVsBase}% vs Base</span>`
         : '';
       inspBar.innerHTML = `
-        <img src="assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}" class="charts-insp-sprite" alt="" />
-        <strong class="charts-insp-name">${pt.isUserMon ? `YOUR ${escapeHtml(pt.nickname)} (${escapeHtml(pt.species)})` : escapeHtml(pt.species)}</strong>
+        <img src="${spriteSrc}" class="charts-insp-sprite" alt="" onerror="this.src='assets/pokemon/025.png'" />
+        <strong class="charts-insp-name">${pt.isUserMon ? `YOUR ${escapeHtml(pt.nickname)} (${escapeHtml(pt.species)})` : `${pt.refKind === 'optimal' ? '[Optimal] ' : ''}${escapeHtml(pt.species)}`}</strong>
         ${renderSpecialtyIcon(pt.specialty, { size: 'xs' })}
         <span class="charts-insp-chip val">${escapeHtml(pt.formatted)} ${escapeHtml(unitLbl)}</span>
         ${pt.spreadCode ? `<span class="charts-insp-chip">${escapeHtml(pt.spreadCode)}</span>` : ''}

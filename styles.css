@@ -24393,3 +24393,33 @@ padding: 1px 5px;
   border-color: #2563eb;
   color: #1e3a8a;
 }
+
+/* v154: Distinct Ring Highlighting for Base vs Optimal vs Your Box */
+.chart-pin.is-base-ref .chart-pin-sprite-wrap {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(148, 163, 184, 0.75);
+}
+.chart-pin.is-optimal-ref {
+  z-index: 6;
+}
+.chart-pin.is-optimal-ref .chart-pin-sprite-wrap {
+  background: rgba(237, 233, 254, 0.92);
+  border: 2.2px solid #7c3aed;
+  box-shadow: 0 2px 7px rgba(124, 58, 237, 0.32);
+}
+.chart-pin.is-optimal-ref .chart-pin-stem {
+  background: #7c3aed;
+}
+.chart-pin-num-badge.optimal {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #8b5cf6;
+}
+.chart-leg-ring.base {
+  border-color: #94a3b8;
+  background: #ffffff;
+}
+.chart-leg-ring.optimal {
+  border-color: #7c3aed;
+  background: #ede9fe;
+}
