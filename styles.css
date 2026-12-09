@@ -22959,16 +22959,18 @@ padding: 1px 5px;
 
 .official-events-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  align-items: stretch;
 }
 
 .official-event-btn {
   display: flex;
   flex-direction: column;
+  height: 100%;
   padding: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   border: 1.5px solid #cbd5e1;
   background: #ffffff;
   text-align: left;
@@ -22992,9 +22994,10 @@ padding: 1px 5px;
 .official-ev-banner {
   position: relative;
   width: 100%;
-  height: 76px;
+  height: 64px;
   background: #0f172a;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .official-ev-banner img {
@@ -23006,30 +23009,31 @@ padding: 1px 5px;
 
 .official-ev-badge.overlay {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 5px;
+  left: 5px;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
 }
 
 .official-ev-body {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 4px;
-  padding: 8px 10px;
+  padding: 6px 8px 7px 8px;
 }
 
 .official-ev-top {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.68rem;
+  gap: 5px;
+  font-size: 0.65rem;
 }
 
 .official-ev-badge {
   padding: 1px 6px;
   border-radius: 999px;
   font-weight: 800;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   letter-spacing: 0.03em;
 }
 
@@ -23064,16 +23068,21 @@ padding: 1px 5px;
 }
 
 .official-ev-name {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #0f172a;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .official-ev-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
+  align-content: flex-start;
+  margin-top: 1px;
 }
 
 .official-ev-chip {
@@ -23082,11 +23091,18 @@ padding: 1px 5px;
   gap: 3px;
   font-size: 0.66rem;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 5px;
   background: #eff6ff;
   color: #1d4ed8;
   border: 1px solid #bfdbfe;
+  line-height: 1.1;
+}
+
+.official-ev-chip.compact {
+  padding: 2px 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
 }
 
 .official-ev-chip.muted {

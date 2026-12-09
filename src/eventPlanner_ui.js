@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=137';
+} from './eventPlanner.js?v=138';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=137';
-import { renderIcon } from './icons.js?v=137';
+} from './state.js?v=138';
+import { renderIcon } from './icons.js?v=138';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -180,9 +180,30 @@ function getEventChipIconsHtml(text) {
   ).join('');
 }
 
-function renderEventChipHtml(text, chipCls = 'official-ev-chip') {
+function getCompactChipLabel(text) {
+  const raw = String(text || '').trim();
+  // Strip target prefix (e.g. "Skills/All: ", "Ghost: ", "Ingredients/All: ") since the icon already shows it
+  const body = raw.includes(':') ? raw.slice(raw.indexOf(':') + 1).trim() : raw;
+  const low = body.toLowerCase();
+
+  // Named ingredient chip (e.g. "Snackable Nuts") -> icon alone is enough!
+  for (const ingName of Object.keys(INGREDIENT_CHIP_SLUG_MAP)) {
+    if (low === ingName) return '';
+  }
+  if (low === 'all dishes') return 'All';
+  if (low.endsWith(' fav')) return 'Fav';
+
+  // Extract compact numeric multiplier or flat bonus ("1.5x", "+3", "+10", "+30")
+  const m = body.match(/([+-]?\d+(?:\.\d+)?x|[+-]\d+)/i);
+  if (m) return m[1];
+  return body;
+}
+
+function renderEventChipHtml(text, chipCls = 'official-ev-chip', compact = false) {
   const iconsHtml = getEventChipIconsHtml(text);
-  return `<span class="${chipCls}">${iconsHtml}<span>${text}</span></span>`;
+  const label = compact ? getCompactChipLabel(text) : text;
+  const labelHtml = label ? `<span>${label}</span>` : '';
+  return `<span class="${chipCls}${compact ? ' compact' : ''}" title="${String(text || '').replace(/"/g, '&quot;')}">${iconsHtml}${labelHtml}</span>`;
 }
 
 function renderOfficialEventsPanel() {
@@ -219,8 +240,8 @@ function renderOfficialEventsPanel() {
         const badgeCls = ev.status === 'live' ? 'live' : (ev.status === 'upcoming' ? 'upcoming' : 'ended');
         const badgeTxt = ev.status === 'live' ? 'LIVE' : (ev.status === 'upcoming' ? 'UPCOMING' : 'RECENT');
         const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
-          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip')).join('')
-          : `<span class="official-ev-chip muted">Research / Spawn Event</span>`;
+          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('')
+          : `<span class="official-ev-chip muted compact" title="Research / Spawn Event">Research</span>`;
         const bannerHtml = ev.imageUrl
           ? `<div class="official-ev-banner"><img src="${ev.imageUrl}" alt="${ev.title}" loading="lazy" onerror="this.parentElement.style.display='none'" /><span class="official-ev-badge overlay ${badgeCls}">${badgeTxt}</span></div>`
           : '';

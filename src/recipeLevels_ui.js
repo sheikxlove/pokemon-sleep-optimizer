@@ -10,8 +10,8 @@ import {
   activeAccount,
   loadRecipeLevels,
   notifyRecipeLevelsChanged
-} from './state.js?v=137';
-import { slugify } from './excelParser.js?v=137';
+} from './state.js?v=138';
+import { slugify } from './excelParser.js?v=138';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';
