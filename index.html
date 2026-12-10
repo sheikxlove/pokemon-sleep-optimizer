@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=161" />
+  <link rel="stylesheet" href="styles.css?v=162" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=161"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=161"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=161"></script>
+  <script type="module" src="src/icons.js?v=162"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=162"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=162"></script>
 </head>
 
 <body>
@@ -510,70 +510,6 @@
         <!-- Active Filter Badges -->
         <div id="active-filter-badges"
           style="display:none; flex-wrap:wrap; gap:6px; padding:8px 12px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; margin-bottom:8px;">
-        </div>
-
-        <!-- Filter Modal -->
-        <div id="filter-modal" class="modal-overlay"
-          onclick="if(event.target===this) closeFilterModal()"
-          style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10040; align-items:center; justify-content:center;">
-          <div class="modal-content"
-            style="background:white; border-radius:16px; padding:24px; max-width:680px; width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-              <h3 style="margin:0; font-size:1.1rem; color:#1e293b;">Filter Roster</h3>
-              <button type="button" onclick="closeFilterModal()" class="modal-close-btn" aria-label="Close">&times;</button>
-            </div>
-
-            <div style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Ingredient</div>
-              <div id="filter-ing-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Main Skill</div>
-              <div id="filter-skill-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Type</div>
-              <div id="filter-type-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Specialty</div>
-              <div id="filter-specialty-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Subskill</div>
-              <div id="filter-subskill-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div id="filter-tag-section" style="margin-bottom:16px;">
-              <div
-                style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
-                By Tag</div>
-              <div id="filter-tag-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-            </div>
-
-            <div
-              style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0;">
-              <button onclick="resetAllFilters(); closeFilterModal();"
-                style="padding:8px 16px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; font-weight:bold;">Reset
-                All</button>
-              <button onclick="closeFilterModal();"
-                style="padding:8px 20px; border-radius:8px; border:none; background:#3b82f6; color:white; cursor:pointer; font-weight:bold;">Close</button>
-            </div>
-          </div>
         </div>
 
         <table class="roster-table">
@@ -2437,9 +2373,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=161"></script>
-  <script src="candies.js?v=161"></script>
-  <script type="module" src="src/main.js?v=161"></script>
+  <script src="recipes.js?v=162"></script>
+  <script src="candies.js?v=162"></script>
+  <script type="module" src="src/main.js?v=162"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
@@ -2510,6 +2446,70 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Global Filter Roster Modal (Top-level so it works on Dashboard, Infographics & Meal Planner) -->
+  <div id="filter-modal" class="modal-overlay"
+    onclick="if(event.target===this) closeFilterModal()"
+    style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10040; align-items:center; justify-content:center;">
+    <div class="modal-content"
+      style="background:white; border-radius:16px; padding:24px; max-width:680px; width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0; font-size:1.1rem; color:#1e293b;">Filter Roster</h3>
+        <button type="button" onclick="closeFilterModal()" class="modal-close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Ingredient</div>
+        <div id="filter-ing-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Main Skill</div>
+        <div id="filter-skill-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Type</div>
+        <div id="filter-type-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Specialty</div>
+        <div id="filter-specialty-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Subskill</div>
+        <div id="filter-subskill-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div id="filter-tag-section" style="margin-bottom:16px;">
+        <div
+          style="font-size:0.8rem; font-weight:bold; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">
+          By Tag</div>
+        <div id="filter-tag-grid" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div
+        style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0;">
+        <button onclick="resetAllFilters(); closeFilterModal();"
+          style="padding:8px 16px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; font-weight:bold;">Reset
+          All</button>
+        <button onclick="closeFilterModal();"
+          style="padding:8px 20px; border-radius:8px; border:none; background:#3b82f6; color:white; cursor:pointer; font-weight:bold;">Close</button>
       </div>
     </div>
   </div>

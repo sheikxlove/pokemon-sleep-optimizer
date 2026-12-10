@@ -4,10 +4,10 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=161';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=161';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=161';
-import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=161';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=162';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=162';
+import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=162';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -422,11 +422,29 @@ function isPreEvolutionSpecies(stats) {
   return false;
 }
 
+const BERRY_TO_TYPE = {
+  Belue: 'Steel', Bluk: 'Ghost', Cheri: 'Fighting', Chesto: 'Poison',
+  Durin: 'Grass', Figy: 'Ground', Grepa: 'Electric', Leppa: 'Fire',
+  Lum: 'Bug', Mago: 'Psychic', Oran: 'Water', Pamtre: 'Flying',
+  Pecha: 'Fairy', Persim: 'Normal', Rawst: 'Ice', Sitrus: 'Rock',
+  Wiki: 'Dark', Yache: 'Dragon'
+};
+
+function parseChartMonTags(mon) {
+  if (!mon) return [];
+  if (Array.isArray(mon.tags)) return mon.tags.map(t => String(t).trim()).filter(Boolean);
+  if (typeof mon.tags === 'string') return mon.tags.split(',').map(t => t.trim()).filter(Boolean);
+  const raw = getVal(mon, 'Tags');
+  if (Array.isArray(raw)) return raw.map(t => String(t).trim()).filter(Boolean);
+  if (typeof raw === 'string') return raw.split(',').map(t => t.trim()).filter(Boolean);
+  return [];
+}
+
 function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = null, userMon = null) {
   if (!stats) return false;
   if (Array.isArray(opts.filterTypes) && opts.filterTypes.length > 0) {
-    const t = String(stats.type || '').toLowerCase();
-    if (!opts.filterTypes.some(ft => String(ft).toLowerCase() === t)) return false;
+    const resolvedType = (BERRY_TO_TYPE[stats.berry] || stats.type || '').toLowerCase();
+    if (!opts.filterTypes.some(ft => String(ft).toLowerCase() === resolvedType)) return false;
   }
   if (Array.isArray(opts.filterSpecialties) && opts.filterSpecialties.length > 0) {
     const sp = String(stats.specialty || '').toLowerCase();
@@ -452,15 +470,17 @@ function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = n
     const anyMatch = opts.filterIngredients.some(f => pool.includes(f));
     if (!anyMatch) return false;
   }
-  if (Array.isArray(opts.filterSubskills) && opts.filterSubskills.length > 0 && Array.isArray(userSubskills)) {
+  if (Array.isArray(opts.filterSubskills) && opts.filterSubskills.length > 0) {
+    if (!Array.isArray(userSubskills)) return false;
     const names = userSubskills.map(s => s?.name).filter(Boolean);
     if (!opts.filterSubskills.some(req => names.includes(req))) return false;
   } else if (opts.filterSubskill && opts.filterSubskill !== 'ALL' && Array.isArray(userSubskills)) {
     const hasSub = userSubskills.some(s => s && s.name === opts.filterSubskill);
     if (!hasSub) return false;
   }
-  if (Array.isArray(opts.filterTags) && opts.filterTags.length > 0 && userMon) {
-    const mTags = Array.isArray(userMon.tags) ? userMon.tags : [];
+  if (Array.isArray(opts.filterTags) && opts.filterTags.length > 0) {
+    if (!userMon) return false;
+    const mTags = parseChartMonTags(userMon);
     if (!opts.filterTags.some(tg => mTags.includes(tg))) return false;
   }
   return true;

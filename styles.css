@@ -24884,24 +24884,26 @@ padding: 1px 5px;
 .eval-bench-delta.behind { color: #dc2626; }
 .eval-bench-delta.tied { color: #2563eb; }
 
-/* 2. Infographics Compact 2-Row Bar & Meal Trigger */
-.charts-ctrl-row-compact {
-  gap: 6px !important;
-  padding-top: 4px;
+/* 2. Infographics Consistent Controls Bar */
+.charts-controls-panel.dashboard-controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.charts-ctrl-row-secondary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 6px;
   border-top: 1px solid #f1f5f9;
 }
 .charts-meal-subgroup {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.charts-meal-subgroup .compact-meal-card {
-  padding: 2px 6px !important;
-  min-height: 30px;
-}
-.charts-meal-subgroup .meal-slot-icon-box {
-  width: 24px !important;
-  height: 24px !important;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* 3. Meal & Recipe Planner Compact Filter Toolbar */
