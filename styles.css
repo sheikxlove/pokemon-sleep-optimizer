@@ -24626,3 +24626,362 @@ padding: 1px 5px;
   gap: 8px !important;
   margin-top: 8px !important;
 }
+
+
+/* ============================================================================
+   v161: COMPACT IMPORT EVALUATOR, INFOGRAPHICS 2-ROW, MEAL FILTER BAR & ING POPOVER
+   ============================================================================ */
+
+/* 1. Compact Import Evaluator Report */
+.eval-report-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.eval-report-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eval-report-title-group h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.eval-add-compact-btn {
+  padding: 5px 12px !important;
+  font-size: 0.78rem !important;
+}
+.eval-focus-inline {
+  margin-top: 4px !important;
+  margin-bottom: 6px !important;
+}
+.eval-focus-inline .toggle-group .toggle-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 4px 6px;
+  font-size: 0.74rem;
+}
+.eval-verdict-row .verdict-banner {
+  margin: 4px 0 6px 0 !important;
+  padding: 6px 10px !important;
+  font-size: 0.82rem !important;
+}
+.eval-tags-details {
+  margin-bottom: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.eval-tags-summary {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+}
+.eval-tags-details .tags-container {
+  margin-top: 5px;
+}
+.eval-grid-compact {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+}
+.eval-box-tight {
+  padding: 7px 9px !important;
+  margin: 0 !important;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.eval-box-hdr {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 5px;
+}
+.eval-kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.eval-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.76rem;
+  color: #0f172a;
+}
+.eval-kpi-chip.total {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+.eval-kpi-ico {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+.eval-kpi-ico-sm {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+.eval-kpi-sub {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.eval-kpi-ings {
+  gap: 5px;
+}
+.eval-kpi-ing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.eval-ceil-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.eval-ceil-row {
+  display: grid;
+  grid-template-columns: 18px 66px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+}
+.eval-ceil-ico {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+.eval-ceil-nums {
+  color: #0f172a;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.eval-ceil-nums span {
+  color: #64748b;
+  font-size: 0.68rem;
+}
+.eval-ceil-bar-track {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.eval-ceil-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.eval-ceil-pct {
+  text-align: right;
+  font-weight: 800;
+  font-size: 0.72rem;
+}
+.eval-bench-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eval-bench-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 0.74rem;
+  min-width: 0;
+}
+.eval-bench-row.is-first {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.eval-bench-cat-ico {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.eval-bench-rank {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  flex-shrink: 0;
+}
+.eval-bench-rank.ahead {
+  background: #dcfce7;
+  color: #15803d;
+}
+.eval-bench-leader {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.eval-bench-sprite {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.eval-bench-lname {
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90px;
+}
+.eval-bench-lval {
+  color: #0284c7;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.eval-bench-vs {
+  color: #94a3b8;
+  font-size: 0.66rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.eval-bench-cval {
+  color: #0f172a;
+  flex-shrink: 0;
+}
+.eval-bench-delta {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.eval-bench-delta.ahead { color: #16a34a; }
+.eval-bench-delta.behind { color: #dc2626; }
+.eval-bench-delta.tied { color: #2563eb; }
+
+/* 2. Infographics Compact 2-Row Bar & Meal Trigger */
+.charts-ctrl-row-compact {
+  gap: 6px !important;
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+}
+.charts-meal-subgroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.charts-meal-subgroup .compact-meal-card {
+  padding: 2px 6px !important;
+  min-height: 30px;
+}
+.charts-meal-subgroup .meal-slot-icon-box {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* 3. Meal & Recipe Planner Compact Filter Toolbar */
+.meal-compact-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.meal-compact-filter-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.meal-pool-count-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+/* 4. Visual Dashboard Anchored 4x5 Ingredient Sort Popover */
+.dashboard-sort-bar {
+  position: relative;
+}
+.dash-sort-ing-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 950;
+  width: 232px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+.dash-ing-pop-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.dash-ing-pop-all {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dash-ing-pop-all.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+.dash-ing-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.dash-ing-pop-grid .dash-ing-sort-btn {
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}

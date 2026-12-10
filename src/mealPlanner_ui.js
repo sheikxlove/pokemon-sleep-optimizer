@@ -27,28 +27,28 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=160';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=160';
-import { getPokemonStats } from './pokemonData.js?v=160';
-import { BERRY_DATA } from './berryData.js?v=160';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=160';
+} from './state.js?v=161';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=161';
+import { getPokemonStats } from './pokemonData.js?v=161';
+import { BERRY_DATA } from './berryData.js?v=161';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=161';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=160';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=160';
-import { recipeSlugify, escapeHtml } from './ui.js?v=160';
-import { renderIcon } from './icons.js?v=160';
+} from './eventPlanner.js?v=161';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=161';
+import { recipeSlugify, escapeHtml } from './ui.js?v=161';
+import { renderIcon } from './icons.js?v=161';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=160';
+} from './rosterFilters.js?v=161';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -402,9 +402,63 @@ export function invalidateYieldCache() {
   lastSimCacheSig = '';
 }
 
+// Shared Filter Roster modal state for Meal & Recipe Planner
+const mealFilterSets = {
+  ingredients: new Set(),
+  skills: new Set(),
+  types: new Set(),
+  specialties: new Set(),
+  subskills: new Set(),
+  tags: new Set()
+};
+
+function getMealActiveFilterCount() {
+  return mealFilterSets.ingredients.size + mealFilterSets.skills.size + mealFilterSets.types.size +
+    mealFilterSets.specialties.size + mealFilterSets.subskills.size + mealFilterSets.tags.size;
+}
+
+function clearMealFilterSets() {
+  Object.values(mealFilterSets).forEach(s => s.clear());
+  plannerState.filterTypeOrIsland = 'ALL';
+  plannerState.filterCustomTag = 'ALL';
+  persistentSimCache.clear();
+}
+
 // Helper: Check if mon matches the active filter
 export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
   if (plannerState.excludedMonIds.includes(mon.id)) return false;
+
+  const species = mon.Pokemon || mon.name || mon.species;
+  const stats = getPokemonStats(species);
+
+  // Shared Filter Roster modal checks (OR within each category, AND across categories)
+  if (mealFilterSets.types.size > 0) {
+    const bKey = (stats?.berry || '').toLowerCase();
+    const mType = BERRY_DATA[bKey] ? BERRY_DATA[bKey].type : (mon.Type || '');
+    if (![...mealFilterSets.types].some(t => t.toLowerCase() === String(mType).toLowerCase())) return false;
+  }
+  if (mealFilterSets.specialties.size > 0) {
+    const sp = mon.Specialty || stats?.specialty || '';
+    if (![...mealFilterSets.specialties].some(s => s.toLowerCase() === String(sp).toLowerCase())) return false;
+  }
+  if (mealFilterSets.ingredients.size > 0) {
+    const mIngs = [mon['Ingredient A'], mon['Ingredient B'], mon['Ingredient C']].filter(Boolean);
+    if (![...mealFilterSets.ingredients].some(i => mIngs.includes(i))) return false;
+  }
+  if (mealFilterSets.skills.size > 0) {
+    const sk = String(mon['Main Skill'] || (typeof stats?.main_skill === 'object' ? stats.main_skill.name : stats?.main_skill) || '').toLowerCase();
+    if (![...mealFilterSets.skills].some(f => sk.includes(f.toLowerCase()))) return false;
+  }
+  if (mealFilterSets.subskills.size > 0) {
+    let subs = [];
+    try { subs = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []); } catch (e) { subs = []; }
+    const sNames = subs.map(s => s?.name).filter(Boolean);
+    if (![...mealFilterSets.subskills].some(req => sNames.includes(req))) return false;
+  }
+  if (mealFilterSets.tags.size > 0) {
+    const tags = Array.isArray(mon.tags) ? mon.tags : [];
+    if (![...mealFilterSets.tags].some(t => tags.includes(t))) return false;
+  }
 
   // Custom tag check
   if (filterCustomTag && filterCustomTag !== 'ALL') {
@@ -414,9 +468,6 @@ export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
 
   // Type or Island check
   if (!filterTypeOrIsland || filterTypeOrIsland === 'ALL') return true;
-
-  const species = mon.Pokemon || mon.name || mon.species;
-  const stats = getPokemonStats(species);
   if (!stats) return false;
 
   const berryName = stats.berry || '';
@@ -1072,54 +1123,34 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      <!-- Controls Row 3: Island & Type Pills Bar (Zero Dropdowns) -->
-      <div class="meal-pills-filter-section">
-        <!-- Island Pills -->
-        <div class="meal-pill-row">
-          <span class="meal-pill-row-label">Island:</span>
-          ${ISLAND_FILTER_PILLS.map(p => `
-            <button type="button" class="meal-filter-pill ${plannerState.filterTypeOrIsland === p.value ? 'active' : ''}" data-filter-type="island" data-val="${p.value}">
-              ${p.label}
-            </button>
-          `).join('')}
+      <!-- Compact Pool Filter Toolbar (Replaces bulky Island / Types / Tags box) -->
+      <div class="meal-compact-filter-bar">
+        <div class="meal-compact-filter-left">
+          ${(() => {
+            const fCount = getMealActiveFilterCount();
+            return `
+              <button type="button" id="meal-filter-modal-btn" class="dashboard-filter-btn ${fCount > 0 ? 'active' : ''}">
+                Filter Roster${fCount > 0 ? ` (${fCount})` : ''}
+              </button>
+              ${fCount > 0 ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
+            `;
+          })()}
+          <span class="meal-pool-count-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
         </div>
 
-        <!-- Single Type Pills (Icon-Only Official Type Icons) -->
-        <div class="meal-pill-row types-row">
-          <span class="meal-pill-row-label">Types:</span>
-          ${TYPE_FILTER_PILLS.map(t => `
-            <button type="button" class="meal-filter-pill meal-type-icon-pill ${plannerState.filterTypeOrIsland === t ? 'active' : ''}" data-filter-type="type" data-val="${t}" title="${t} Type">
-              <img src="assets/icons/120px-${t}_icon_Sleep.png" class="meal-type-icon-img" alt="${t}" onerror="this.style.display='none'" />
-            </button>
-          `).join('')}
-        </div>
-
-        <!-- Row 4: Custom Tags & Bypass Actions -->
-        <div class="meal-pill-row tags-row">
-          <span class="meal-pill-row-label">Tags:</span>
-          <button type="button" class="meal-filter-pill tag-pill ${plannerState.filterCustomTag === 'ALL' ? 'active' : ''}" data-filter-type="tag" data-val="ALL">
-            All Tags
+        <div class="meal-action-group">
+          <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Lock specific Pokémon onto team">
+            Pin (${plannerState.pinnedMonIds.length})
           </button>
-          ${customTagsList.map(t => `
-            <button type="button" class="meal-filter-pill tag-pill ${plannerState.filterCustomTag === t ? 'active' : ''}" data-filter-type="tag" data-val="${t}">
-              #${t}
-            </button>
-          `).join('')}
-
-          <div class="meal-action-group">
-            <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Lock specific Pokémon onto team">
-              Pin (${plannerState.pinnedMonIds.length})
-            </button>
-            <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
-              Exclude (${plannerState.excludedMonIds.length})
-            </button>
-            ${(plannerState.pinnedMonIds.length > 0 || plannerState.excludedMonIds.length > 0) ? `
-              <button id="meal-clear-pins-btn" class="meal-reset-link">Reset Pins</button>
-            ` : ''}
-            <button type="button" id="meal-bypass-toggle-btn" class="meal-bypass-btn ${plannerState.allowOffTypeBypass ? 'enabled' : 'disabled'}">
-              ${plannerState.allowOffTypeBypass ? 'Allow 1–2 Off-Filter Helpers' : 'Strict Filter Only'}
-            </button>
-          </div>
+          <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
+            Exclude (${plannerState.excludedMonIds.length})
+          </button>
+          ${(plannerState.pinnedMonIds.length > 0 || plannerState.excludedMonIds.length > 0) ? `
+            <button id="meal-clear-pins-btn" class="meal-reset-link">Reset Pins</button>
+          ` : ''}
+          <button type="button" id="meal-bypass-toggle-btn" class="meal-bypass-btn ${plannerState.allowOffTypeBypass ? 'enabled' : 'disabled'}">
+            ${plannerState.allowOffTypeBypass ? 'Allow 1–2 Off-Filter Helpers' : 'Strict Filter Only'}
+          </button>
         </div>
       </div>
 
@@ -1693,23 +1724,33 @@ function bindEvents(container, currentRoster) {
     });
   }
 
-  // Island & Type Filter Pills (keep cachedMonYields warm; solverSig auto-refreshes team combos)
-  container.querySelectorAll('.meal-filter-pill[data-filter-type="island"], .meal-filter-pill[data-filter-type="type"]').forEach(pill => {
-    pill.addEventListener('click', (e) => {
-      const val = e.currentTarget.dataset.val;
-      plannerState.filterTypeOrIsland = (plannerState.filterTypeOrIsland === val && val !== 'ALL') ? 'ALL' : val;
+  // Shared Filter Roster Modal button for Meal Pool
+  const filterModalBtn = container.querySelector('#meal-filter-modal-btn');
+  if (filterModalBtn) {
+    filterModalBtn.addEventListener('click', () => {
+      if (typeof window.openFilterModal === 'function') {
+        window.openFilterModal({
+          title: 'Filter Meal Pool',
+          filters: mealFilterSets,
+          onChange: () => {
+            persistentSimCache.clear();
+            renderMealRecipePlannerTab();
+          },
+          onReset: () => {
+            clearMealFilterSets();
+            renderMealRecipePlannerTab();
+          }
+        });
+      }
+    });
+  }
+  const filterResetBtn = container.querySelector('#meal-filter-reset-btn');
+  if (filterResetBtn) {
+    filterResetBtn.addEventListener('click', () => {
+      clearMealFilterSets();
       renderMealRecipePlannerTab();
     });
-  });
-
-  // Tag Filter Pills
-  container.querySelectorAll('.meal-filter-pill[data-filter-type="tag"]').forEach(pill => {
-    pill.addEventListener('click', (e) => {
-      const val = e.currentTarget.dataset.val;
-      plannerState.filterCustomTag = (plannerState.filterCustomTag === val && val !== 'ALL') ? 'ALL' : val;
-      renderMealRecipePlannerTab();
-    });
-  });
+  }
 
   // Hybrid off-type bypass toggle
   const bypassBtn = container.querySelector('#meal-bypass-toggle-btn');

@@ -4,9 +4,10 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=160';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=160';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=160';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=161';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=161';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=161';
+import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=161';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -113,7 +114,13 @@ export function createDefaultChartsState() {
     showNumbers: true,
     layoutMode: 'ranked', // 'ranked' (zero-overlap even spacing) | 'proportional' (relaxed numeric)
     topN: 8, // 8 | 12 | 0 (all)
+    bestRecipeMatch: false, // Value each ingredient at highest-power matching recipe (using saved Recipe Levels)
     filterIngredients: [], // OR-matched ingredient names
+    filterTypes: [], // OR-matched pokemon types
+    filterSpecialties: [], // OR-matched specialties
+    filterSkills: [], // OR-matched main skills
+    filterSubskills: [], // OR-matched box subskills
+    filterTags: [], // OR-matched box tags
     filterSkill: 'ALL',
     filterSubskill: 'ALL',
     energyMode: 'max', // 'max' | 'decay'
@@ -159,6 +166,43 @@ const OPTIMAL_NATURES_POOL = ['Adamant', 'Brave', 'Quiet', 'Careful', 'Sassy'];
 const UNLOCK_LEVELS = [10, 25, 50, 70, 80];
 const dynamicOptimalCache = new Map();
 
+export function buildBestRecipeMealMap() {
+  const recipes = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+  const map = {};
+  recipes.forEach(recipe => {
+    const ings = recipe?.ingredients || {};
+    let totalIngStr = 0;
+    Object.entries(ings).forEach(([name, count]) => {
+      totalIngStr += (Number(count) || 0) * (INGREDIENT_BASE_STRENGTH[name] || 90);
+    });
+    const effPower = Number(getRecipeEffectivePower(recipe)) || Number(recipe.basePower) || 0;
+    const rawMult = (totalIngStr > 0 && effPower > 0) ? (effPower / totalIngStr) : 1;
+    const mult = Number.isFinite(rawMult) ? rawMult : 1;
+    Object.entries(ings).forEach(([ing, count]) => {
+      const cnt = Number(count) || 0;
+      if (cnt <= 0) return;
+      if (!map[ing] || mult > map[ing].multiplier || (mult === map[ing].multiplier && effPower > map[ing].recipePower)) {
+        map[ing] = { target: 999, multiplier: mult, recipeName: recipe.name, recipePower: effPower };
+      }
+    });
+  });
+  return map;
+}
+
+export function resolveChartMealMap(opts) {
+  if (opts?.bestRecipeMatch) {
+    return buildBestRecipeMealMap();
+  }
+  return activeMealIngredients || {};
+}
+
+function getMealMapSig(mealMap, bestRecipeMatch) {
+  if (bestRecipeMatch) return 'best_recipe';
+  const keys = Object.keys(mealMap || {}).sort();
+  if (keys.length === 0) return 'none';
+  return keys.map(k => `${k}:${Number(mealMap[k]?.multiplier || 1).toFixed(2)}:${Math.round(mealMap[k]?.target || 0)}`).join(',');
+}
+
 function pickBestPowerIng(optsList, fallbackName) {
   if (!Array.isArray(optsList) || optsList.length === 0) return fallbackName;
   let best = optsList[0];
@@ -177,12 +221,13 @@ function pickBestPowerIng(optsList, fallbackName) {
  * Dynamically solves the true optimal (Nature + Unlocked Subskills) build for any species
  * at the active Benchmark Level & chart objective using calcProduction() directly.
  */
-function solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, ingB, ingC, favBerries, sleepHrs, targetIng = null) {
+function solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, ingB, ingC, favBerries, sleepHrs, targetIng = null, mealMap = {}) {
   const maxSkill = !!(opts.maxSkillSeeds || opts.chartType === 'total' || opts.chartType === 'mainskill');
+  const mealSig = getMealMapSig(mealMap, opts.bestRecipeMatch);
   const cacheKey = [
     stats.name, opts.level, opts.chartType, opts.skillMetric, opts.sneakySnacking ? 1 : 0,
     favBerries.length ? 1 : 0, opts.goodCamp ? 1 : 0, opts.energyMode, maxSkill ? 1 : 0,
-    sleepHrs, ingA, ingB, ingC, targetIng || ''
+    sleepHrs, ingA, ingB, ingC, targetIng || '', mealSig
   ].join('|');
   if (dynamicOptimalCache.has(cacheKey)) {
     return dynamicOptimalCache.get(cacheKey);
@@ -223,7 +268,7 @@ function solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, ingB, ingC, favBe
     const prod = calcProduction(
       stats.name, opts.level, nature, subs,
       ingB, ingC, evoCount, 0,
-      favBerries, 0, maxSkill, {}, null, isoEvent, null, ingA, sleepHrs
+      favBerries, 0, maxSkill, mealMap || {}, null, isoEvent, null, ingA, sleepHrs
     );
     return { score: scoreProd(prod), prod };
   };
@@ -377,9 +422,20 @@ function isPreEvolutionSpecies(stats) {
   return false;
 }
 
-function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = null) {
+function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = null, userMon = null) {
   if (!stats) return false;
-  if (opts.filterSkill && opts.filterSkill !== 'ALL') {
+  if (Array.isArray(opts.filterTypes) && opts.filterTypes.length > 0) {
+    const t = String(stats.type || '').toLowerCase();
+    if (!opts.filterTypes.some(ft => String(ft).toLowerCase() === t)) return false;
+  }
+  if (Array.isArray(opts.filterSpecialties) && opts.filterSpecialties.length > 0) {
+    const sp = String(stats.specialty || '').toLowerCase();
+    if (!opts.filterSpecialties.some(fs => String(fs).toLowerCase() === sp)) return false;
+  }
+  if (Array.isArray(opts.filterSkills) && opts.filterSkills.length > 0) {
+    const sk = (typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || '')).toLowerCase();
+    if (!opts.filterSkills.some(f => sk.includes(String(f).toLowerCase()))) return false;
+  } else if (opts.filterSkill && opts.filterSkill !== 'ALL') {
     const sk = typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || '');
     if (!sk.toLowerCase().includes(opts.filterSkill.toLowerCase())) return false;
   }
@@ -396,9 +452,16 @@ function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = n
     const anyMatch = opts.filterIngredients.some(f => pool.includes(f));
     if (!anyMatch) return false;
   }
-  if (opts.filterSubskill && opts.filterSubskill !== 'ALL' && Array.isArray(userSubskills)) {
+  if (Array.isArray(opts.filterSubskills) && opts.filterSubskills.length > 0 && Array.isArray(userSubskills)) {
+    const names = userSubskills.map(s => s?.name).filter(Boolean);
+    if (!opts.filterSubskills.some(req => names.includes(req))) return false;
+  } else if (opts.filterSubskill && opts.filterSubskill !== 'ALL' && Array.isArray(userSubskills)) {
     const hasSub = userSubskills.some(s => s && s.name === opts.filterSubskill);
     if (!hasSub) return false;
+  }
+  if (Array.isArray(opts.filterTags) && opts.filterTags.length > 0 && userMon) {
+    const mTags = Array.isArray(userMon.tags) ? userMon.tags : [];
+    if (!opts.filterTags.some(tg => mTags.includes(tg))) return false;
   }
   return true;
 }
@@ -531,6 +594,7 @@ export function assignTwoTierOffsets(points, minVal, maxVal, opts = {}) {
 // ============================================================================
 export function buildBerryChartData(opts, userRoster = [], globalEventConfig = null) {
   const isoEvent = buildIsolatedEventConfig(opts, globalEventConfig);
+  const mealMap = resolveChartMealMap(opts);
   const allSpecies = getAllUniqueSpecies();
   const baseBySpecies = new Map();
   const tracksByBerry = new Map();
@@ -574,14 +638,14 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
         let build;
         let prod;
         if (refKind === 'optimal') {
-          build = solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, useB, useC, favBerries, sleepHrs, null);
+          build = solveDynamicOptimalBuild(stats, opts, isoEvent, ingA, useB, useC, favBerries, sleepHrs, null, mealMap);
           prod = build.prod;
         } else {
           build = getBuildForKind(stats, opts, refKind);
           prod = calcProduction(
             stats.name, opts.level, build.nature, build.subskills,
             useB, useC, Math.max(0, (stats.evo_stage || 1) - 1), 0,
-            favBerries, 0, !!(build.maxSkill || opts.maxSkillSeeds), {}, null, isoEvent, null, ingA, sleepHrs
+            favBerries, 0, !!(build.maxSkill || opts.maxSkillSeeds), mealMap, null, isoEvent, null, ingA, sleepHrs
           );
         }
         if (!prod || prod.error) return;
@@ -621,14 +685,14 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
-      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC], u.mon)) return;
       const track = tracksByBerry.get(u.stats.berry);
       if (!track) return;
       const favBerries = opts.favored2x ? [u.stats.berry] : [];
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        favBerries, 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        favBerries, 0, !!opts.maxSkillSeeds, mealMap, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const { val, effBerryStr, effBerries, sneakyGainPct } = computeBerryDisplayValue(prod, opts);
@@ -841,11 +905,11 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
-      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC], u.mon)) return;
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        [], 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        [], 0, !!opts.maxSkillSeeds, resolveChartMealMap(opts), null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const yields = { ...(prod.ingYields || {}) };
@@ -1030,7 +1094,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
-      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC], u.mon)) return;
       const skName = u.stats.name === 'Mew'
         ? 'Versatile (Metronome)'
         : (typeof u.stats.main_skill === 'object' ? u.stats.main_skill.name : (u.stats.main_skill || 'Charge Strength S'));
@@ -1038,7 +1102,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
-        [], 0, !!opts.maxSkillSeeds, {}, null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
+        [], 0, !!opts.maxSkillSeeds, resolveChartMealMap(opts), null, isoEvent, u.mainSkill, u.ingA, u.sleepHours
       );
       if (!prod || prod.error) return;
       const m = extractSkillMetric(prod);

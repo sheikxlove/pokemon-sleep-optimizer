@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=160';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=160';
+} from './state.js?v=161';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=161';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=160';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=160";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=160";
-import { renderIcon } from './icons.js?v=160';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=160';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=160';
-import { renderComparisonTab } from './comparison_ui.js?v=160';
-import { renderPokedexTab } from './pokedex_ui.js?v=160';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=160';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=160';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=160';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=160';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=161';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=161";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=161";
+import { renderIcon } from './icons.js?v=161';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=161';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=161';
+import { renderComparisonTab } from './comparison_ui.js?v=161';
+import { renderPokedexTab } from './pokedex_ui.js?v=161';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=161';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=161';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=161';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=161';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=160';
+} from './rosterFilters.js?v=161';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -140,7 +140,10 @@ export function refreshActiveTab() {
   else if (activeTabId === 'team-analysis-tab') renderTeamAnalysisTab();
   else if (activeTabId === 'comparison-tab') renderComparisonTab();
   else if (activeTabId === 'evaluator-tab') renderEvaluatorTab();
-  else if (activeTabId === 'pokedex-tab') renderPokedexTab();
+  else if (activeTabId === 'pokedex-tab') {
+    renderPokedexTab();
+    if (typeof window.renderChartsView === 'function') window.renderChartsView();
+  }
   else if (activeTabId === 'bag-tab') renderCandyBagTab();
   else if (activeTabId === 'investment-seed-tab') renderInvestmentSeedTab();
   else if (activeTabId === 'meal-recipe-tab') renderMealRecipePlannerTab();
@@ -3054,6 +3057,7 @@ const SORT_COLUMN_LABELS = {
 };
 
 let dashboardSortIngredient = 'ALL';
+let dashSortIngPopoverOpen = false;
 
 function getRowSpecificIngYield(row, ingName) {
   if (!row || !ingName || ingName === 'ALL') return row?.ingredientCount || 0;
@@ -3068,28 +3072,62 @@ function getRowSpecificIngYield(row, ingName) {
   return total;
 }
 
-function renderDashboardSortIngStrip() {
-  const strip = document.getElementById('dash-sort-ing-strip');
-  if (!strip) return;
-  if ((sortColumn || 'totalStr') !== 'ingredientCount') {
-    strip.style.display = 'none';
+function updateIngSortPillIcon() {
+  const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+  if (!ingBtn) return;
+  if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+    ingBtn.innerHTML = `<img src="assets/ingredients/${slugify(dashboardSortIngredient)}.png" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'" /> <span>Ingredients</span>`;
+    ingBtn.title = `Sorting by ${dashboardSortIngredient} (click to change ingredient)`;
+  } else {
+    ingBtn.textContent = 'Ingredients';
+    ingBtn.title = 'Sort by Ingredient Yield (click to pick a specific ingredient)';
+  }
+}
+
+function closeDashSortIngPopover() {
+  dashSortIngPopoverOpen = false;
+  const pop = document.getElementById('dash-sort-ing-popover');
+  if (pop) pop.style.display = 'none';
+}
+
+function renderDashboardSortIngStrip(openPopover = false) {
+  const pop = document.getElementById('dash-sort-ing-popover');
+  updateIngSortPillIcon();
+  if (!pop) return;
+  if (!openPopover || (sortColumn || 'totalStr') !== 'ingredientCount') {
+    closeDashSortIngPopover();
     return;
   }
+  dashSortIngPopoverOpen = true;
   const allIngs = Object.keys(INGREDIENT_BASE_STRENGTH || {}).sort();
-  strip.style.display = 'flex';
-  strip.innerHTML = `
-    <span class="ctrl-row-label" style="margin-right:2px;">Ing Sort:</span>
-    <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === 'ALL' ? 'active' : ''}" data-dsort-ing="ALL" title="Sort by total mixed daily ingredients">All</button>
-    ${allIngs.map(ing => `
-      <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === ing ? 'active' : ''}" data-dsort-ing="${escapeHtml(ing)}" title="Sort by daily ${escapeHtml(ing)} yield">
-        <img src="assets/ingredients/${slugify(ing)}.png" style="width:18px;height:18px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" />
-      </button>
-    `).join('')}
+  pop.innerHTML = `
+    <div class="dash-ing-pop-hdr">
+      <span>Sort by Ingredient</span>
+      <button type="button" class="dash-ing-pop-all ${dashboardSortIngredient === 'ALL' ? 'active' : ''}" data-dsort-ing="ALL">All (Total)</button>
+    </div>
+    <div class="dash-ing-pop-grid">
+      ${allIngs.map(ing => `
+        <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === ing ? 'active' : ''}" data-dsort-ing="${escapeHtml(ing)}" title="${escapeHtml(ing)}">
+          <img src="assets/ingredients/${slugify(ing)}.png" style="width:22px;height:22px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" />
+        </button>
+      `).join('')}
+    </div>
   `;
-  strip.querySelectorAll('[data-dsort-ing]').forEach(btn => {
-    btn.addEventListener('click', () => {
+  pop.style.display = 'block';
+  const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+  const bar = document.querySelector('.dashboard-sort-bar');
+  if (ingBtn && bar) {
+    const bRect = bar.getBoundingClientRect();
+    const tRect = ingBtn.getBoundingClientRect();
+    const leftPx = Math.max(8, Math.min(bRect.width - 240, tRect.left - bRect.left));
+    pop.style.left = `${leftPx}px`;
+  }
+  pop.querySelectorAll('[data-dsort-ing]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       dashboardSortIngredient = btn.dataset.dsortIng || 'ALL';
-      renderDashboardSortIngStrip();
+      updateIngSortPillIcon();
+      closeDashSortIngPopover();
       renderApp();
     });
   });
@@ -3101,19 +3139,40 @@ export function setupTableSortListeners() {
 
   if (pillsWrap) {
     pillsWrap.querySelectorAll('[data-sort]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const val = btn.dataset.sort || 'totalStr';
+        const alreadyIng = (val === 'ingredientCount' && sortColumn === 'ingredientCount');
         setSortColumn(val);
         pillsWrap.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
         document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
           p.classList.toggle('active', p.dataset.col === val);
         });
-        renderDashboardSortIngStrip();
+        if (val === 'ingredientCount') {
+          renderDashboardSortIngStrip(alreadyIng ? !dashSortIngPopoverOpen : true);
+        } else {
+          closeDashSortIngPopover();
+        }
         updateActiveSortLabel();
         renderApp();
       });
     });
   }
+
+  document.addEventListener('click', (e) => {
+    if (!dashSortIngPopoverOpen) return;
+    const pop = document.getElementById('dash-sort-ing-popover');
+    const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+    if (pop && !pop.contains(e.target) && (!ingBtn || !ingBtn.contains(e.target))) {
+      closeDashSortIngPopover();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dashSortIngPopoverOpen) {
+      closeDashSortIngPopover();
+    }
+  });
 
   if (dirBtn) {
     dirBtn.addEventListener('click', () => {
@@ -3167,14 +3226,22 @@ const BERRY_SLEEP_TYPE = {
 };
 
 let activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+let externalFilterContext = null;
+
+function getModalFilterTarget() {
+  return (externalFilterContext && externalFilterContext.filters) ? externalFilterContext.filters : activeFilters;
+}
 
 function hasActiveFilters() {
   return activeFilters.ingredients.size > 0 || activeFilters.skills.size > 0 || activeFilters.types.size > 0 || activeFilters.specialties.size > 0 || (activeFilters.subskills && activeFilters.subskills.size > 0) || (activeFilters.tags && activeFilters.tags.size > 0);
 }
 
-export function openFilterModal() {
+export function openFilterModal(extCtx = null) {
+  externalFilterContext = (extCtx && extCtx.filters) ? extCtx : null;
   const modal = document.getElementById('filter-modal');
   if (!modal) return;
+  const hdr = modal.querySelector('h3');
+  if (hdr) hdr.textContent = externalFilterContext?.title || 'Filter Roster';
   modal.style.display = 'flex';
   populateFilterModal();
 }
@@ -3182,17 +3249,20 @@ export function openFilterModal() {
 export function closeFilterModal() {
   const modal = document.getElementById('filter-modal');
   if (modal) modal.style.display = 'none';
+  externalFilterContext = null;
 }
 
 function populateFilterModal() {
   const data = globalData;
   if (!data) return;
+  const targetF = getModalFilterTarget();
 
-  // Collect distinct values from roster
-  const allIngs = new Set(), allTypes = new Set(), allSpecialties = new Set();
+  // Collect distinct values from roster + all canonical ingredients/types/specialties
+  const allIngs = new Set(Object.keys(INGREDIENT_BASE_STRENGTH || {}));
+  const allTypes = new Set(Object.values(BERRY_SLEEP_TYPE || {}));
+  const allSpecialties = new Set(['Berries', 'Ingredients', 'Skills', 'All']);
   data.forEach(mon => {
     ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(k => { const v = getVal(mon, k); if (v) allIngs.add(v); });
-    // Berry-based Sleep type from pokemonData
     const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');
     if (stats && stats.berry) {
       const t = BERRY_SLEEP_TYPE[stats.berry];
@@ -3209,8 +3279,8 @@ function populateFilterModal() {
   const ingGrid = document.getElementById('filter-ing-grid');
   if (ingGrid) {
     ingGrid.innerHTML = [...allIngs].sort().map(ing => {
-      const active = activeFilters.ingredients.has(ing);
-      return `<div onclick="toggleFilter('ingredients','${ing}',this)" title="${ing}" style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;border:2px solid ${active ? '#3b82f6' : '#e2e8f0'};background:${active ? '#eff6ff' : 'white'};cursor:pointer;transition:all 0.15s;box-shadow:${active ? '0 0 0 3px #93c5fd' : 'none'};">
+      const active = targetF.ingredients && targetF.ingredients.has(ing);
+      return `<div onclick="toggleFilter('ingredients','${ing.replace(/'/g, "\\'")}',this)" title="${ing}" style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;border:2px solid ${active ? '#3b82f6' : '#e2e8f0'};background:${active ? '#eff6ff' : 'white'};cursor:pointer;transition:all 0.15s;box-shadow:${active ? '0 0 0 3px #93c5fd' : 'none'};">
         <img src="assets/ingredients/${slugify(ing)}.png" style="width:30px;height:30px;" draggable="false">
       </div>`;
     }).join('');
@@ -3224,7 +3294,7 @@ function populateFilterModal() {
     skillGrid.style.gap = '10px';
     skillGrid.innerHTML = SKILL_FILTER_CATEGORIES.map(cat => {
       const pillsHtml = cat.skills.map(skill => {
-        const active = activeFilters.skills.has(skill);
+        const active = targetF.skills && targetF.skills.has(skill);
         const sIcon = getMainSkillIconPath(skill);
         return `<div onclick="toggleFilter('skills','${skill.replace(/'/g, "\\'")}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:2px solid ${active ? '#0ea5e9' : '#e2e8f0'};background:${active ? '#f0f9ff' : '#f8fafc'};color:${active ? '#0369a1' : '#475569'};cursor:pointer;font-size:0.78rem;font-weight:${active ? '700' : '600'};transition:all 0.15s;white-space:nowrap;"><img src="${sIcon}" style="width:18px;height:18px;object-fit:contain;" alt="" onerror="this.style.display='none'"/><span>${skill}</span></div>`;
       }).join('');
@@ -3243,7 +3313,7 @@ function populateFilterModal() {
   const typeGrid = document.getElementById('filter-type-grid');
   if (typeGrid) {
     typeGrid.innerHTML = [...allTypes].sort().map(type => {
-      const active = activeFilters.types.has(type);
+      const active = targetF.types && targetF.types.has(type);
       const bg = TYPE_COLORS[type] || '#94a3b8';
       return `<div onclick="toggleFilter('types','${type}',this)" title="${type} Type" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;"><img src="assets/icons/120px-${type}_icon_Sleep.png" style="width:26px;height:26px;object-fit:contain;" alt="${type}" onerror="this.style.display='none'"/><span>${type}</span></div>`;
     }).join('');
@@ -3260,7 +3330,7 @@ function populateFilterModal() {
       All: { src: 'assets/icons/All Speciality Icon.webp', cls: 'spec-all' }
     };
     specGrid.innerHTML = [...allSpecialties].sort().map(spec => {
-      const active = activeFilters.specialties.has(spec);
+      const active = targetF.specialties && targetF.specialties.has(spec);
       const bg = specColors[spec] || '#64748b';
       const ic = specIcons[spec];
       return `<div onclick="toggleFilter('specialties','${spec}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 8px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${ic ? `<img src="${ic.src}" class="spec-badge-icon ${ic.cls} spec-size-sm" alt=""/>` : ''}<span>${spec}</span></div>`;
@@ -3275,7 +3345,7 @@ function populateFilterModal() {
     subGrid.style.gap = '8px';
     subGrid.innerHTML = SUBSKILL_FILTER_TIERS.map(cat => {
       const pillsHtml = cat.skills.map(sk => {
-        const active = activeFilters.subskills && activeFilters.subskills.has(sk);
+        const active = targetF.subskills && targetF.subskills.has(sk);
         const abbrev = SUBSKILL_FILTER_ABBREVS[sk] || sk;
         const bg = active ? cat.activeBg : cat.baseBg;
         const color = active ? cat.activeColor : cat.baseColor;
@@ -3309,7 +3379,7 @@ function populateFilterModal() {
       tagGrid.innerHTML = '<span style="font-size:0.75rem; color:#94a3b8; font-style:italic;">No custom tags created yet.</span>';
     } else {
       tagGrid.innerHTML = [...allRosterTags].sort().map(t => {
-        const active = activeFilters.tags && activeFilters.tags.has(t);
+        const active = targetF.tags && targetF.tags.has(t);
         const bg = active ? '#db2777' : '#fdf2f8';
         const color = active ? '#ffffff' : '#be185d';
         const border = active ? '2px solid #be185d' : '1px solid #fbcfe8';
@@ -3323,16 +3393,20 @@ function populateFilterModal() {
 }
 
 export function toggleFilter(category, value, el) {
-  if (!activeFilters[category]) activeFilters[category] = new Set();
-  if (activeFilters[category].has(value)) {
-    activeFilters[category].delete(value);
+  const targetF = getModalFilterTarget();
+  if (!targetF[category]) targetF[category] = new Set();
+  if (targetF[category].has(value)) {
+    targetF[category].delete(value);
   } else {
-    activeFilters[category].add(value);
+    targetF[category].add(value);
   }
-  // Re-populate to get consistent styling
   populateFilterModal();
-
-  // Auto-apply filters when toggled
+  if (externalFilterContext) {
+    if (typeof externalFilterContext.onChange === 'function') {
+      externalFilterContext.onChange(targetF);
+    }
+    return;
+  }
   applyFilters();
 }
 
@@ -3342,7 +3416,19 @@ export function applyFilters() {
 }
 
 export function resetAllFilters() {
-  activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+  if (externalFilterContext && externalFilterContext.filters) {
+    ['ingredients', 'skills', 'types', 'specialties', 'subskills', 'tags'].forEach(k => {
+      if (externalFilterContext.filters[k] instanceof Set) externalFilterContext.filters[k].clear();
+    });
+    populateFilterModal();
+    if (typeof externalFilterContext.onReset === 'function') {
+      externalFilterContext.onReset(externalFilterContext.filters);
+    } else if (typeof externalFilterContext.onChange === 'function') {
+      externalFilterContext.onChange(externalFilterContext.filters);
+    }
+    return;
+  }
+  activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
   mobileRosterSearchQuery = '';
   mobileQuickSpecialty = 'ALL';
   const searchInp = document.getElementById('roster-search-input');
@@ -3389,6 +3475,7 @@ export function getActiveFilters() { return activeFilters; }
 if (typeof window !== 'undefined') {
   window.openFilterModal = openFilterModal;
   window.closeFilterModal = closeFilterModal;
+  window.updateMealTriggerCard = updateMealTriggerCard;
   window.toggleFilter = toggleFilter;
   window.applyFilters = applyFilters;
   window.resetAllFilters = resetAllFilters;

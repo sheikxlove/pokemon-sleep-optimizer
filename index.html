@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=160" />
+  <link rel="stylesheet" href="styles.css?v=161" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=160"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=160"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=160"></script>
+  <script type="module" src="src/icons.js?v=161"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=161"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=161"></script>
 </head>
 
 <body>
@@ -504,8 +504,8 @@
             </div>
             <button id="sort-dir-btn" class="dashboard-sort-dir-btn" title="Toggle Sort Direction (High to Low / Low to High)">Desc</button>
           </div>
+          <div id="dash-sort-ing-popover" class="dash-sort-ing-popover" style="display:none;"></div>
         </div>
-        <div id="dash-sort-ing-strip" class="dash-sort-ing-strip" style="display:none;"></div>
 
         <!-- Active Filter Badges -->
         <div id="active-filter-badges"
@@ -1184,7 +1184,7 @@
             </div>
           </div>
 
-          <!-- Row 2: Target Island Button + Comparison Focus Ribbon -->
+          <!-- Row 2: Target Island + Meal Plan + Comparison Focus Ribbon -->
           <div class="dashboard-ctrl-row-2">
             <div class="ctrl-subgroup island-subgroup">
               <span class="ctrl-row-label">Target Island:</span>
@@ -1195,6 +1195,30 @@
                 <div class="island-info">
                   <span id="comp-active-island-name" class="active-island-name">Greengrass Isle</span>
                   <div id="comp-island-berry-slots" class="island-berry-slots"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctrl-subgroup meal-subgroup">
+              <span class="ctrl-row-label">Meal Plan:</span>
+              <div id="comp-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+                onclick="openMealModal()" title="Click to plan meals (adjusts Ingredient &amp; Total Strength)">
+                <div class="meal-info">
+                  <div id="comp-active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
+                    <div class="meal-slot-icon-box preview-slot-1" id="comp-preview-slot-1" data-slot="1"></div>
+                    <div class="meal-slot-icon-box preview-slot-2" id="comp-preview-slot-2" data-slot="2"></div>
+                    <div class="meal-slot-icon-box preview-slot-3" id="comp-preview-slot-3" data-slot="3"></div>
+                  </div>
+                  <button type="button" class="meal-card-clear-btn"
+                    onclick="event.stopPropagation(); window.clearAllPlannedMeals();" title="Clear all planned meals"
+                    aria-label="Clear all planned meals">
+                    <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                      stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                      aria-hidden="true">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1607,49 +1631,50 @@
           </div>
 
           <div id="eval-report-pane" class="eval-output-card card eval-report-pane">
-            <div class="eval-header flex-row justify-between align-center">
-              <h2>Evaluation Report</h2>
-              <button id="eval-add-btn" class="primary-btn">Add to Box</button>
+            <div class="eval-header eval-report-topbar">
+              <div class="eval-report-title-group">
+                <h2>Report</h2>
+                <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold" title="OFF (Recommended): Individual output without HB inflation. ON: Applies +20% HB team speed credit to Verdict and Ceiling bars.">
+                  <span class="pill-track">
+                    <span class="pill-check-icon">ON</span>
+                    <span class="pill-thumb"></span>
+                  </span>
+                  <span class="pill-label">HB +20%</span>
+                </button>
+              </div>
+              <button id="eval-add-btn" class="primary-btn eval-add-compact-btn">Add to Box</button>
             </div>
 
-            <!-- Helping Bonus Verdict & Ceiling Credit Toggle (Default OFF — Recommended) -->
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:6px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; flex-wrap:wrap;">
-              <span style="font-size:0.75rem; font-weight:700; color:#475569;">Helping Bonus Team Credit (+20%): <span style="font-weight:500; color:#64748b;">(Recommended OFF)</span></span>
-              <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold" title="OFF (Recommended): Compares individual output accurately without HB inflation. ON: Applies +20% HB team speed credit identically to both Verdict and Ceiling bars.">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">HB +20%</span>
-              </button>
-            </div>
-
-            <!-- Focus Toggles -->
-            <div class="focus-toggles-container" style="margin-top:10px;">
-              <label style="font-size:0.85em; color:#64748b; font-weight:bold;">Evaluation Focus:</label>
-              <div id="eval-focus-toggles" class="toggle-group" style="margin-top:5px; width:100%;">
-                <button class="toggle-btn active" data-val="Auto"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
-                <button class="toggle-btn" data-val="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berries</button>
-                <button class="toggle-btn" data-val="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ingredients</button>
-                <button class="toggle-btn" data-val="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skills</button>
-                <button class="toggle-btn" data-val="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /> All-Spec</button>
+            <!-- Compact Focus Toggles -->
+            <div class="focus-toggles-container eval-focus-inline">
+              <div id="eval-focus-toggles" class="toggle-group mini-toggles" style="width:100%;">
+                <button class="toggle-btn active" data-val="Auto" title="Auto Specialty Focus"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
+                <button class="toggle-btn" data-val="Berries" title="Berry Focus"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
+                <button class="toggle-btn" data-val="Ingredients" title="Ingredient Focus"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
+                <button class="toggle-btn" data-val="Skills" title="Skill Focus"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
+                <button class="toggle-btn" data-val="All" title="All-Specialty Focus"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" /> All</button>
               </div>
             </div>
 
-            <div id="eval-verdict-container" class="verdict-banner"></div>
-            <div id="eval-tags-container" class="tags-container"></div>
+            <div class="eval-verdict-row">
+              <div id="eval-verdict-container" class="verdict-banner"></div>
+            </div>
+            <details id="eval-tags-details" class="eval-tags-details" style="display:none;">
+              <summary class="eval-tags-summary">Traits &amp; Hybrid Notes (<span id="eval-tags-count">0</span>)</summary>
+              <div id="eval-tags-container" class="tags-container"></div>
+            </details>
 
-            <div class="eval-grid">
-              <div class="eval-box">
-                <h3>3-Track Production (Daily)</h3>
+            <div class="eval-grid eval-grid-compact">
+              <div class="eval-box full-width eval-box-tight">
+                <div class="eval-box-hdr"><span>Daily Output</span></div>
                 <div id="eval-production-stats"></div>
               </div>
-              <div class="eval-box">
-                <h3>Theoretical Ceiling</h3>
+              <div class="eval-box full-width eval-box-tight">
+                <div class="eval-box-hdr"><span>Species Ceiling</span></div>
                 <div id="eval-ceiling-stats"></div>
               </div>
-              <div class="eval-box full-width">
-                <h3>Box Benchmarking (vs Active Roster)</h3>
+              <div class="eval-box full-width eval-box-tight">
+                <div class="eval-box-hdr"><span>Box Rank</span></div>
                 <div id="eval-benchmarks"></div>
               </div>
             </div>
@@ -2412,9 +2437,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=160"></script>
-  <script src="candies.js?v=160"></script>
-  <script type="module" src="src/main.js?v=160"></script>
+  <script src="recipes.js?v=161"></script>
+  <script src="candies.js?v=161"></script>
+  <script type="module" src="src/main.js?v=161"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

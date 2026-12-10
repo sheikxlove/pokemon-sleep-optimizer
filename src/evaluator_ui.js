@@ -1,11 +1,11 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=160';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=160';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=160';
-import { renderApp } from './ui.js?v=160';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS } from './pokemonData.js?v=160';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=160';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=160';
-import { renderIcon } from './icons.js?v=160';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=161';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=161';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=161';
+import { renderApp } from './ui.js?v=161';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=161';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=161';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=161';
+import { renderIcon } from './icons.js?v=161';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -111,6 +111,8 @@ export function wipeEvaluatorReport(msg = "Please select a valid candidate Poké
 
   const tags = document.getElementById('eval-tags-container');
   if (tags) tags.innerHTML = '';
+  const tagsDetails = document.getElementById('eval-tags-details');
+  if (tagsDetails) tagsDetails.style.display = 'none';
 
   const mobBadge = document.getElementById('eval-mob-verdict-badge');
   if (mobBadge) {
@@ -755,51 +757,47 @@ export function renderEvaluatorTab() {
   const ingStr = Math.floor(prod.dailyIngredientStrength || 0);
   const dispMainSkill = formState.mainSkill || spData.main_skill || 'Main Skill';
 
+  const skillIconSrc = getMainSkillIconPath(dispMainSkill) || 'assets/main_skill_seed.png';
+  const totalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
+
   const prodHtml = `
-    <div style="display:flex; flex-direction:column; gap:8px;">
-      <!-- Berry Row -->
-      <div style="display:flex; align-items:center; gap:8px;">
-        <img src="assets/items/${slugify(spData.berry)}berry.png" alt="${spData.berry}" style="width:22px; height:22px; object-fit:contain;" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
-        <span style="font-size:0.92rem; color:#1e293b;">
-          <strong>Berry:</strong> ${berryCount} berries/day (+${berryStr.toLocaleString()} Str)
-        </span>
+    <div class="eval-kpi-strip">
+      <div class="eval-kpi-chip total" title="Total Daily Strength">
+        <img src="assets/icons/Sleep_Strength_Icon_S.png" class="eval-kpi-ico" alt="Str" />
+        <strong>${totalDayStr.toLocaleString()}</strong>
       </div>
-
-      <!-- Skill Row -->
-      <div style="display:flex; align-items:center; gap:8px;">
-        <img src="assets/main_skill_seed.png" alt="Skill" style="width:22px; height:22px; object-fit:contain;" onerror="this.style.display='none'">
-        <span style="font-size:0.92rem; color:#1e293b;">
-          <strong>Skills:</strong> ${skillCount} procs/day <span style="color:#64748b; font-size:0.82rem;">(${dispMainSkill})</span>
-        </span>
+      <div class="eval-kpi-chip" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
+        <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-kpi-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
+        <strong>${berryCount}</strong>
+        <span class="eval-kpi-sub">+${berryStr.toLocaleString()}</span>
       </div>
-
-      <!-- Ingredients Row Header & Itemized List -->
-      <div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <img src="assets/ingredients/${slugify(ingYieldsList[0]?.name || 'fancyapple')}.png" alt="Ingredients" style="width:22px; height:22px; object-fit:contain;" onerror="this.style.display='none'">
-          <span style="font-size:0.92rem; color:#1e293b;">
-            <strong>Ingredients:</strong> ${ingCount} ings/day (+${ingStr.toLocaleString()} Str)
+      <div class="eval-kpi-chip" title="${dispMainSkill} (Lv.${prod.skillLevel || 1}): ${skillCount} procs/day">
+        <img src="${skillIconSrc}" class="eval-kpi-ico" alt="Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
+        <strong>${skillCount}</strong>
+        <span class="eval-kpi-sub">Lv.${prod.skillLevel || 1}</span>
+      </div>
+      <div class="eval-kpi-chip eval-kpi-ings" title="Daily Ingredients: ${ingCount}/day (+${ingStr.toLocaleString()} Str)">
+        ${ingYieldsList.length > 0 ? ingYieldsList.map(ing => `
+          <span class="eval-kpi-ing-pill" title="${ing.name}: ${ing.amount.toFixed(1)}/d (+${Math.round(ing.strength).toLocaleString()} Str)">
+            <img src="assets/ingredients/${slugify(ing.name)}.png" class="eval-kpi-ico-sm" alt="${ing.name}" />
+            <strong>${ing.amount.toFixed(1)}</strong>
           </span>
-        </div>
-        ${ingYieldsList.length > 0 ? `
-          <div style="margin-left:30px; display:flex; flex-direction:column; gap:4px; margin-top:4px;">
-            ${ingYieldsList.map(ing => `
-              <div style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:#334155;">
-                <img src="assets/ingredients/${slugify(ing.name)}.png" alt="${ing.name}" style="width:18px; height:18px; object-fit:contain;" />
-                <span>${ing.name}: <strong>${ing.amount.toFixed(1)}/day</strong> (+${Math.round(ing.strength).toLocaleString()} str)</span>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
+        `).join('') : '<span class="eval-kpi-sub">--</span>'}
+        <span class="eval-kpi-sub">+${ingStr.toLocaleString()}</span>
       </div>
     </div>
   `;
   document.getElementById('eval-production-stats').innerHTML = prodHtml;
 
-  // 3. Hybrid / Specialist Detection Tags
+  // 3. Hybrid / Specialist Detection Tags (inside collapsible <details>)
   const subNames = subskills.map(s => s.name);
   const tags = detectHybrids(formState.nature, subNames, spData.specialty);
-  document.getElementById('eval-tags-container').innerHTML = tags.map(t => `<span class="tag ${t.type}">${t.label}</span>`).join('');
+  const tagsEl = document.getElementById('eval-tags-container');
+  const tagsDetails = document.getElementById('eval-tags-details');
+  const tagsCount = document.getElementById('eval-tags-count');
+  if (tagsEl) tagsEl.innerHTML = tags.map(t => `<span class="tag ${t.type}">${t.label}</span>`).join('');
+  if (tagsCount) tagsCount.textContent = String(tags.length);
+  if (tagsDetails) tagsDetails.style.display = tags.length > 0 ? 'block' : 'none';
 
   // 4. Theoretical Species Ceiling & Verdict
   const evalFocus = formState.focus === "Auto" ? spData.specialty : formState.focus;
@@ -875,141 +873,72 @@ export function renderEvaluatorTab() {
     const grad = getGradient(itemPct);
 
     ingCeilingsHtml += `
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; margin-bottom:3px;">
-          <span style="font-weight:bold; color:#1e293b; display:flex; align-items:center; gap:6px;">
-            <img src="assets/ingredients/${slugify(ingName)}.png" style="width:18px; height:18px; object-fit:contain;" onerror="this.style.display='none'">
-            ${ingName} Potential
-          </span>
-          <span style="font-weight:bold; color:${color}; font-size:0.85rem;">
-            ${itemPct.toFixed(1)}% of Peak
-          </span>
-        </div>
-        <div style="font-size:0.8rem; color:#475569; margin-bottom:4px;">
-          Candidate: <strong>${candYield.toFixed(1)}</strong> / ${peakYield.toFixed(1)} items/day (${itemPct.toFixed(1)}% of Build Peak)
-        </div>
-        <div style="width:100%; background:#e2e8f0; border-radius:9999px; height:6px; overflow:hidden;">
-          <div style="width:${itemPct.toFixed(1)}%; background:${grad}; height:100%; border-radius:9999px; transition:width 0.3s ease;"></div>
-        </div>
+      <div class="eval-ceil-row" title="${ingName}: ${candYield.toFixed(1)} / ${peakYield.toFixed(1)} per day (${itemPct.toFixed(1)}% of Species Peak)">
+        <img src="assets/ingredients/${slugify(ingName)}.png" class="eval-ceil-ico" alt="${ingName}" onerror="this.style.display='none'">
+        <span class="eval-ceil-nums"><strong>${candYield.toFixed(1)}</strong><span>/${peakYield.toFixed(1)}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${itemPct.toFixed(1)}%; background:${grad};"></div></div>
+        <span class="eval-ceil-pct" style="color:${color};">${itemPct.toFixed(0)}%</span>
       </div>
     `;
   });
 
   document.getElementById('eval-ceiling-stats').innerHTML = `
-    <div style="display:flex; flex-direction:column; gap:12px;">
-      <!-- Berry Ceiling -->
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; margin-bottom:3px;">
-          <span style="font-weight:bold; color:#1e293b; display:flex; align-items:center; gap:6px;">
-            <img src="assets/items/${slugify(spData.berry)}berry.png" style="width:18px; height:18px; object-fit:contain;" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
-            Berry Ceiling
-          </span>
-          <span style="font-weight:bold; color:${getColor(bPct)}; font-size:0.85rem;">
-            ${bPct.toFixed(1)}% of Peak
-          </span>
-        </div>
-        <div style="font-size:0.8rem; color:#475569; margin-bottom:4px;">
-          Candidate: <strong>${candBerry.toFixed(1)}</strong> / ${peakBerryVal.toFixed(1)} berries/day
-        </div>
-        <div style="width:100%; background:#e2e8f0; border-radius:9999px; height:6px; overflow:hidden;">
-          <div style="width:${bPct.toFixed(1)}%; background:linear-gradient(90deg, #f59e0b, #ef4444); height:100%; border-radius:9999px; transition:width 0.3s ease;"></div>
-        </div>
+    <div class="eval-ceil-list">
+      <div class="eval-ceil-row" title="${spData.berry} Berry: ${candBerry.toFixed(1)} / ${peakBerryVal.toFixed(1)} per day (${bPct.toFixed(1)}% of Peak)">
+        <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-ceil-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
+        <span class="eval-ceil-nums"><strong>${candBerry.toFixed(1)}</strong><span>/${peakBerryVal.toFixed(1)}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${bPct.toFixed(1)}%; background:linear-gradient(90deg, #f59e0b, #ef4444);"></div></div>
+        <span class="eval-ceil-pct" style="color:${getColor(bPct)};">${bPct.toFixed(0)}%</span>
       </div>
-
-      <!-- Itemized Per-Ingredient Ceilings -->
       ${ingCeilingsHtml}
-
-      <!-- Skill Trigger Ceiling -->
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; margin-bottom:3px;">
-          <span style="font-weight:bold; color:#1e293b; display:flex; align-items:center; gap:6px;">
-            <img src="assets/main_skill_seed.png" style="width:18px; height:18px; object-fit:contain;" onerror="this.style.display='none'">
-            Skill Trigger Ceiling
-          </span>
-          <span style="font-weight:bold; color:${getColor(sPct)}; font-size:0.85rem;">
-            ${sPct.toFixed(1)}% of Peak
-          </span>
-        </div>
-        <div style="font-size:0.8rem; color:#475569; margin-bottom:4px;">
-          Candidate: <strong>${candSkill.toFixed(2)}</strong> / ${peakSkillVal.toFixed(2)} procs/day
-        </div>
-        <div style="width:100%; background:#e2e8f0; border-radius:9999px; height:6px; overflow:hidden;">
-          <div style="width:${sPct.toFixed(1)}%; background:linear-gradient(90deg, #3b82f6, #6366f1); height:100%; border-radius:9999px; transition:width 0.3s ease;"></div>
-        </div>
+      <div class="eval-ceil-row" title="${dispMainSkill}: ${candSkill.toFixed(2)} / ${peakSkillVal.toFixed(2)} procs/day (${sPct.toFixed(1)}% of Peak)">
+        <img src="${skillIconSrc}" class="eval-ceil-ico" alt="Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
+        <span class="eval-ceil-nums"><strong>${candSkill.toFixed(2)}</strong><span>/${peakSkillVal.toFixed(2)}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${sPct.toFixed(1)}%; background:linear-gradient(90deg, #3b82f6, #6366f1);"></div></div>
+        <span class="eval-ceil-pct" style="color:${getColor(sPct)};">${sPct.toFixed(0)}%</span>
       </div>
     </div>
   `;
 
-  // 5. Box Benchmarking
+  // 5. Box Benchmarking (Compact Single-Row Tiles)
   const benches = generateBoxBenchmarks(prod, spData, benchmarkLevel, evalFocus, evalEventCfg);
   if (benches.length === 0) {
-    document.getElementById('eval-benchmarks').innerHTML = '<p style="color:#64748b;">No comparable Pokémon in active box.</p>';
+    document.getElementById('eval-benchmarks').innerHTML = '<div style="color:#64748b; font-size:0.78rem; padding:4px 0;">No comparable Pokémon in active box.</div>';
   } else {
-    document.getElementById('eval-benchmarks').innerHTML = benches.map(b => {
+    document.getElementById('eval-benchmarks').innerHTML = `<div class="eval-bench-list">${benches.map(b => {
       const dec = b.unit === 'procs' ? 2 : 1;
       const diffFormatted = b.diff >= 0 ? `+${b.diff.toFixed(dec)}` : `${b.diff.toFixed(dec)}`;
-      const pctFormatted = `${b.pctOfLeader.toFixed(1)}%`;
-      
-      let deltaColor = '#dc2626'; // Red if behind leader
-      let deltaBadge = `${diffFormatted} / ${pctFormatted} of Leader`;
-      if (b.diff > 0) {
-        deltaColor = '#16a34a'; // Green if ahead of leader
-        deltaBadge = `${diffFormatted} / ${pctFormatted} of Leader (${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-amber' })} New #1!)`;
-      } else if (b.diff === 0) {
-        deltaColor = '#2563eb'; // Blue if tied
-        deltaBadge = `Tied with Leader (${pctFormatted})`;
+      const pctFormatted = `${b.pctOfLeader.toFixed(0)}%`;
+      const isNewLeader = b.diff > 0;
+      const isTied = b.diff === 0;
+      const deltaCls = isNewLeader ? 'ahead' : (isTied ? 'tied' : 'behind');
+
+      if (!b.leader) {
+        return `
+          <div class="eval-bench-row is-first" title="${b.label}: First producer in your box">
+            <img src="${b.icon}" class="eval-bench-cat-ico" alt="${b.label}" onerror="this.style.display='none'">
+            <span class="eval-bench-rank ahead">#1/1</span>
+            <span class="eval-bench-vals"><strong>${b.candidateVal.toFixed(dec)}</strong>/${b.unit === 'procs' ? 'd' : 'd'}</span>
+            <span class="eval-bench-delta ahead">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} First</span>
+          </div>
+        `;
       }
 
       return `
-        <div class="benchmark-comparison-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:8px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
-          <!-- Category Header & Rank -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #f1f5f9; padding-bottom:5px;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <img src="${b.icon}" style="width:20px; height:20px; object-fit:contain;" onerror="this.style.display='none'">
-              <span style="font-weight:bold; font-size:0.85rem; color:#1e293b;">${b.label}</span>
-            </div>
-            <span style="font-size:0.75rem; font-weight:bold; padding:2px 8px; border-radius:12px; background:#f1f5f9; color:#475569;">
-              Rank #${b.rank} of ${b.totalProducers}
-            </span>
+        <div class="eval-bench-row" title="${b.label} — Leader: ${b.leader.nickname} (Lv.${b.leader.level}, ${b.leader.val.toFixed(dec)} ${b.unit}/d) vs Candidate: ${b.candidateVal.toFixed(dec)} ${b.unit}/d (${diffFormatted}, ${pctFormatted})">
+          <img src="${b.icon}" class="eval-bench-cat-ico" alt="${b.label}" onerror="this.style.display='none'">
+          <span class="eval-bench-rank ${isNewLeader ? 'ahead' : ''}">#${b.rank}/${b.totalProducers}</span>
+          <div class="eval-bench-leader">
+            <img src="${b.leader.sprite}" class="eval-bench-sprite" alt="${b.leader.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+            <span class="eval-bench-lname">${b.leader.nickname}</span>
+            <span class="eval-bench-lval">${b.leader.val.toFixed(dec)}</span>
           </div>
-
-          ${b.leader ? `
-            <!-- Leader Row -->
-            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:6px 10px; border-radius:6px; margin-bottom:6px;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <img src="${b.leader.sprite}" style="width:28px; height:28px; object-fit:contain; border-radius:4px;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-                <div style="font-size:0.82rem; color:#0f172a;">
-                  <span style="color:#64748b; font-size:0.72rem; font-weight:600; text-transform:uppercase;">Leader:</span>
-                  <strong>${b.leader.nickname}</strong>
-                  <span style="color:#64748b; font-size:0.78rem;">(Lv. ${b.leader.level})</span>
-                </div>
-              </div>
-              <div style="font-weight:bold; color:#0284c7; font-size:0.85rem;">
-                ${b.leader.val.toFixed(dec)} ${b.unit}/day
-              </div>
-            </div>
-
-            <!-- Candidate Row & Direct Delta Comparison -->
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:2px 4px; font-size:0.82rem;">
-              <div style="color:#334155;">
-                <span style="color:#64748b; font-weight:600;">Candidate:</span>
-                <strong>${b.candidateVal.toFixed(dec)} ${b.unit}/day</strong>
-              </div>
-              <div style="font-weight:bold; color:${deltaColor}; font-size:0.8rem;">
-                (${deltaBadge})
-              </div>
-            </div>
-          ` : `
-            <!-- First producer in box -->
-            <div style="padding:6px 10px; font-size:0.82rem; color:#16a34a; background:#f0fdf4; border-radius:6px;">
-              <span style="color:#64748b; font-weight:600;">Candidate:</span>
-              <strong>${b.candidateVal.toFixed(dec)} ${b.unit}/day</strong>
-              <span style="margin-left:6px; font-weight:bold;">(${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-amber' })} First in Box — Category Leader!)</span>
-            </div>
-          `}
+          <span class="eval-bench-vs">vs</span>
+          <strong class="eval-bench-cval">${b.candidateVal.toFixed(dec)}</strong>
+          <span class="eval-bench-delta ${deltaCls}">${isNewLeader ? renderIcon('star', { size: 10, className: 'w-3 h-3 icon-amber' }) + ' ' : ''}${diffFormatted} (${pctFormatted})</span>
         </div>
       `;
-    }).join('');
+    }).join('')}</div>`;
   }
 }
 
