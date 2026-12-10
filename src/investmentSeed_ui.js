@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=145';
-import { calcProduction } from './calculator.js?v=145';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=145';
-import { BERRY_DATA } from './berryData.js?v=145';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=145';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=145';
-import { renderIcon } from './icons.js?v=145';
+} from './state.js?v=162';
+import { calcProduction } from './calculator.js?v=162';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=162';
+import { BERRY_DATA } from './berryData.js?v=162';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=162';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=162';
+import { renderIcon } from './icons.js?v=162';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1195,8 +1195,8 @@ const INV_ISLAND_SHORT_NAMES = {
 };
 
 const SKILL_ROLE_ICONS = [
-  { id: 'all', label: 'All Skills', icon: 'assets/skills/main_skill.png' },
-  { id: 'team_energy', label: 'Team Energy (E4E / Heal Pulse)', icon: 'assets/icons/120px-Sleep_Icon_Energy.png' },
+  { id: 'all', label: 'All Skills', icon: 'assets/icons/Skill Icon.webp' },
+  { id: 'team_energy', label: 'Team Energy (E4E / Heal Pulse)', icon: 'assets/icons/Sleep_Energy_Icon_S.png' },
   { id: 'strength', label: 'Charge Strength', icon: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png' },
   { id: 'berry_burst', label: 'Berry Burst', icon: 'assets/icons/120px-Sleep_Skill_Berry_Burst.png' },
   { id: 'berry_zone', label: 'Berry Zone (Psystrike)', icon: 'assets/icons/120px-Sleep_Skill_Berry_Zone.png' },
@@ -1581,9 +1581,9 @@ export function renderInvestmentSeedTab() {
       <!-- Segmented Focus Selector Ribbon -->
       <div class="inv-focus-ribbon">
         <button class="inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
-        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredients</button>
-        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> Berries (Islands)</button>
-        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> Skills (Levels &amp; Seeds)</button>
+        <button class="inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ingredients</button>
+        <button class="inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berries (Islands)</button>
+        <button class="inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skills (Levels &amp; Seeds)</button>
       </div>
 
       <!-- Icon-Only Context Sub-Bar -->
@@ -1810,7 +1810,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <!-- CARD 3: BEST SUBSKILL SEED ROI -->
     <div class="inv-summary-card purple-border">
       <div class="inv-sc-header">
-        <span class="inv-sc-badge inline-flex items-center gap-1"><img src="assets/sub_skill_seed.png" class="ta-dock-icon" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Subskill Seed ROI</span>
+        <span class="inv-sc-badge inline-flex items-center gap-1"><img src="assets/items/subskillseed.png" class="ta-dock-icon" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Subskill Seed ROI</span>
       </div>
       <div class="inv-sc-body">
         <img src="${sSprite}" class="inv-sc-sprite" alt="${sName}" onerror="this.src='assets/pokemon/default.png'"/>

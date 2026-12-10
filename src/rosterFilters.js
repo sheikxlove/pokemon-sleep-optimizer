@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=145';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=145';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=162';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=162';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -233,7 +233,10 @@ export function matchesMultiFactorFilters(mon, filters) {
   if (!filters) return true;
   const ingA = getVal(mon, 'Ingredient A'), ingB = getVal(mon, 'Ingredient B'), ingC = getVal(mon, 'Ingredient C');
   if (filters.ingredients && filters.ingredients.size > 0) {
-    const hasIng = [...filters.ingredients].every(f => ingA === f || ingB === f || ingC === f);
+    const useAll = filters.ingredientMatchMode === 'AND';
+    const hasIng = useAll
+      ? [...filters.ingredients].every(f => ingA === f || ingB === f || ingC === f)
+      : [...filters.ingredients].some(f => ingA === f || ingB === f || ingC === f);
     if (!hasIng) return false;
   }
   const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');
@@ -394,11 +397,11 @@ export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
   const st = state || createUnifiedPickerState();
   const hasActive = st.search || st.specialty !== 'ALL' || st.type !== 'ALL' || st.sleepType !== 'ALL' || st.subskill !== 'ALL' || st.ingredient !== 'ALL' || (st.skill && st.skill !== 'ALL');
   const specBtns = [
-    { val: 'ALL', label: 'All', icon: '' },
-    { val: 'Berries', label: 'Berries', icon: 'assets/icons/Sleep_Berry_Icon_S.png' },
-    { val: 'Ingredients', label: 'Ing', icon: 'assets/icons/Sleep_Ingredient_Icon_S.png' },
-    { val: 'Skills', label: 'Skills', icon: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png' },
-    { val: 'All', label: 'All Spec', icon: 'assets/icons/120px-Sleep_Skill_Metronome.png' }
+    { val: 'ALL', label: 'All', icon: '', cls: '' },
+    { val: 'Berries', label: 'Berries', icon: 'assets/icons/Berry Icon.webp', cls: 'spec-badge-icon spec-berry spec-size-sm' },
+    { val: 'Ingredients', label: 'Ingredients', icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-badge-icon spec-ing spec-size-sm' },
+    { val: 'Skills', label: 'Skills', icon: 'assets/icons/Skill Icon.webp', cls: 'spec-badge-icon spec-skill spec-size-sm' },
+    { val: 'All', label: 'All-Spec', icon: 'assets/icons/All Speciality Icon.webp', cls: 'spec-badge-icon spec-all spec-size-sm' }
   ];
 
   let drawerHtml = '';
@@ -453,7 +456,7 @@ export function renderUnifiedRosterFilterBar(prefix, state, options = {}) {
         <div class="toggle-group mini-toggles upf-spec-group">
           ${specBtns.map(b => `
             <button type="button" class="toggle-btn ${st.specialty === b.val ? 'active' : ''}" data-upf-spec="${b.val}">
-              ${b.icon ? `<img src="${b.icon}" class="ta-dock-icon" alt=""/>` : ''}<span>${b.label}</span>
+              ${b.icon ? `<img src="${b.icon}" class="${b.cls || 'ta-dock-icon'}" alt=""/>` : ''}<span>${b.label}</span>
             </button>
           `).join('')}
         </div>

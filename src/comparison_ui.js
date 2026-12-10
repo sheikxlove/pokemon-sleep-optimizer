@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=145';
+} from './comparison.js?v=162';
 
 import {
     globalData,
@@ -41,17 +41,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=145';
+} from './state.js?v=162';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=145';
-import { renderIcon } from './icons.js?v=145';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=145';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=162';
+import { renderIcon } from './icons.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=162';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=145';
+} from './rosterFilters.js?v=162';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -61,7 +61,7 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=162';
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -763,95 +763,17 @@ export function renderComparisonTab() {
     renderLevelScalingMatrixSection(analysis);
 }
 
-function renderCompSubBars(analysis) {
-    // 1. Spotlight Type quick strip when presetId === 'type_spotlight'
+function renderCompSubBars() {
+    // Event targeting & berry pinning are managed centrally via the Global Event Planner modal.
     const spotBar = document.getElementById('comp-spotlight-strip');
     if (spotBar) {
-        if (compState.eventConfig?.presetId === 'type_spotlight') {
-            spotBar.style.display = 'flex';
-            const selected = compState.eventConfig.spotlightTypes || ['Ghost'];
-            spotBar.innerHTML = `<span class="event-inline-label">Spotlight Type(s):</span>` +
-                TYPE_BERRY_LIST.map(entry => {
-                    const active = selected.includes(entry.type);
-                    return `<button type="button" class="event-type-chip mini ${active ? 'active' : ''}" data-stype="${entry.type}">
-            <img src="assets/items/${slugify(entry.berry)}berry.png" class="event-chip-berry-img" onerror="this.style.display='none'">
-            <span>${entry.emoji} ${entry.type}</span>
-          </button>`;
-                }).join('');
-            spotBar.querySelectorAll('.event-type-chip').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const t = btn.dataset.stype;
-                    let cur = [...(compState.eventConfig.spotlightTypes || ['Ghost'])];
-                    if (cur.includes(t)) {
-                        if (cur.length > 1) cur = cur.filter(x => x !== t);
-                    } else {
-                        cur.push(t);
-                    }
-                    compState.eventConfig.spotlightTypes = cur;
-                    compState.eventConfig = buildPresetEventConfig('type_spotlight', compState.eventConfig, loadSavedEventPresets());
-                    saveComparisonState();
-                    renderComparisonTab();
-                });
-            });
-        } else {
-            spotBar.style.display = 'none';
-            spotBar.innerHTML = '';
-        }
+        spotBar.style.display = 'none';
+        spotBar.innerHTML = '';
     }
-
-    // 2. Optional Custom Berry Pinning Strip
-    const pinBtn = document.getElementById('comp-berry-pin-btn');
     const pinStrip = document.getElementById('comp-berry-pin-strip');
-    const ov = compState.eventConfig?.berryOverride;
-    if (pinBtn) {
-        pinBtn.classList.toggle('active', !!(ov && ov.enabled) || berryPinStripOpen);
-    }
     if (pinStrip) {
-        if (!berryPinStripOpen) {
-            pinStrip.style.display = 'none';
-            pinStrip.innerHTML = '';
-        } else {
-            pinStrip.style.display = 'flex';
-            const pinned = ov?.pinnedBerries || [];
-            pinStrip.innerHTML = `
-        <span class="event-inline-label">Pin Favorite Berries (2.0x):</span>
-        <div class="event-type-chip-grid compact">
-          ${TYPE_BERRY_LIST.map(entry => {
-                const isSel = ov?.enabled && pinned.includes(entry.berry);
-                return `<button type="button" class="event-type-chip mini ${isSel ? 'active' : ''}" data-pberry="${entry.berry}">
-              <img src="assets/items/${slugify(entry.berry)}berry.png" class="event-chip-berry-img" onerror="this.style.display='none'">
-              <span>${entry.berry}</span>
-            </button>`;
-            }).join('')}
-        </div>
-        <button type="button" id="comp-berry-pin-clear-inline" class="event-mini-btn">Clear Pins</button>
-      `;
-            pinStrip.querySelectorAll('[data-pberry]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const b = btn.dataset.pberry;
-                    const bo = compState.eventConfig.berryOverride;
-                    bo.enabled = true;
-                    bo.pinnedBerries = Array.isArray(bo.pinnedBerries) ? bo.pinnedBerries : [];
-                    if (bo.pinnedBerries.includes(b)) {
-                        bo.pinnedBerries = bo.pinnedBerries.filter(x => x !== b);
-                        if (bo.pinnedBerries.length === 0) bo.enabled = false;
-                    } else {
-                        bo.pinnedBerries.push(b);
-                    }
-                    saveComparisonState();
-                    renderComparisonTab();
-                });
-            });
-            const clr = pinStrip.querySelector('#comp-berry-pin-clear-inline');
-            if (clr) {
-                clr.addEventListener('click', () => {
-                    compState.eventConfig.berryOverride.enabled = false;
-                    compState.eventConfig.berryOverride.pinnedBerries = [];
-                    saveComparisonState();
-                    renderComparisonTab();
-                });
-            }
-        }
+        pinStrip.style.display = 'none';
+        pinStrip.innerHTML = '';
     }
 }
 
@@ -1105,6 +1027,16 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
                 }
                 return;
             }
+            if (sy.type === 'item_proc_str') {
+                // Already rendered alongside item_proc_items above (prevents duplicate Heal Pulse strength chip)
+                return;
+            }
+            // 9B. Skillful Help S (Hisuian Growlithe / Arcanine teammate skill activation rolls)
+            if (sy.type === 'skill_activation_rolls') {
+                const rolls = Number(sy.dailyYield || 0).toFixed(2);
+                skillChipsArr.push(`<span class="rx-val-chip helps" title="${rawText}"><img src="assets/icons/120px-Sleep_Skill_Extra_Helpful_S.png" class="ta-chip-icon" alt="Skillful Help" />+${rolls} Skill Procs</span>`);
+                return;
+            }
             // 10. Charge Strength / Fallback
             if (sy.type === 'strength' || sy.type === 'strength_random' || rawText.includes('Str')) {
                 const m = rawText.match(/([+-]?[\d,.]+)/);
@@ -1130,7 +1062,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
         ? `<div class="comp-bp-mini-pill ${stopClass}" title="${bp.stoppingWarning.text}">${bp.stoppingWarning.shortText}</div>`
         : '';
 
-    const hbStacks = compState.externalHBStacks || 0;
+    const hbStacks = Number(analysis?.baselineEnv?.externalHBStacks) || 0;
 
     card.innerHTML = `
     <!-- Slot Action Toolbar & Leader Badge Strip -->
@@ -1369,14 +1301,23 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
     </div>
 
     <div class="comp-editor-section">
-      <label class="comp-ed-label">Nature</label>
-      <select class="team-select comp-ed-nature-select" style="width:100%; font-size:0.75rem; padding:4px 6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <label class="comp-ed-label" style="margin:0;">Nature</label>
+        <button type="button" class="comp-ed-nature-toggle-btn" title="Click to choose Nature">
+          <strong>${slot.nature || 'Hardy'}</strong>
+          <span style="color:#64748b; font-weight:600;">${NATURES_INFO[slot.nature] || '(Neutral)'}</span>
+        </button>
+      </div>
+      <div class="comp-ed-nature-matrix" style="display:none;">
         ${Object.entries(NATURE_GROUPS).map(([grp, list]) => `
-          <optgroup label="${grp}">
-            ${list.map(n => `<option value="${n}" ${slot.nature === n ? 'selected' : ''}>${n} ${NATURES_INFO[n] || '(Neutral)'}</option>`).join('')}
-          </optgroup>
+          <div class="comp-ed-nat-grp">
+            <span class="comp-ed-nat-grp-lbl">${grp}</span>
+            <div class="comp-ed-nat-pills">
+              ${list.map(n => `<button type="button" class="comp-ed-nat-pill ${slot.nature === n ? 'active' : ''}" data-nat="${n}" title="${n} ${NATURES_INFO[n] || '(Neutral)'}">${n}</button>`).join('')}
+            </div>
+          </div>
         `).join('')}
-      </select>
+      </div>
     </div>
 
     <div class="comp-editor-section">
@@ -1418,18 +1359,19 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
       </div>
     </div>
 
-    ${stats.name === 'Mew' ? `
+    ${stats.name === 'Mew' ? (() => {
+      const curMewName = (slot.mainSkill || 'Versatile (Metronome)').replace(/^Versatile\s*\((.+)\)$/i, '$1').trim();
+      const curMewObj = MEW_VERSATILE_SKILLS.find(sk => sk.name === curMewName) || MEW_VERSATILE_SKILLS[0];
+      const curMewIcon = getMainSkillIconPath(curMewObj.name) || 'assets/icons/Skill Icon.webp';
+      return `
       <div class="comp-editor-section">
         <label class="comp-ed-label">Mimicked Skill (Versatile)</label>
-        <select class="team-select comp-ed-mew-skill-select" style="width:100%; font-size:0.75rem; padding:4px 6px;">
-          ${MEW_VERSATILE_SKILLS.map(sk => `
-            <option value="${sk.name}" ${(slot.mainSkill || 'Metronome').includes(sk.name) ? 'selected' : ''}>
-              ${sk.label} (${(sk.rate * 100).toFixed(2)}%)
-            </option>
-          `).join('')}
-        </select>
-      </div>
-    ` : ''}
+        <button type="button" class="comp-ed-mew-skill-btn" title="Click to choose Mew's Versatile mimicked skill">
+          <img src="${curMewIcon}" style="width:18px;height:18px;object-fit:contain;" alt="" />
+          <span><strong>${curMewObj.label}</strong> (${(curMewObj.rate * 100).toFixed(2)}%)</span>
+        </button>
+      </div>`;
+    })() : ''}
 
     <div class="comp-editor-section">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1569,13 +1511,22 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
         });
     });
 
-    // Nature select
-    wrap.querySelector('.comp-ed-nature-select').addEventListener('change', (e) => {
-        slot.nature = e.target.value;
-        slot.sourceType = 'custom';
-        saveComparisonState();
-        renderComparisonTab();
-    });
+    // Nature Matrix toggle & pill buttons (zero <select>)
+    const natToggleBtn = wrap.querySelector('.comp-ed-nature-toggle-btn');
+    const natMatrix = wrap.querySelector('.comp-ed-nature-matrix');
+    if (natToggleBtn && natMatrix) {
+        natToggleBtn.addEventListener('click', () => {
+            natMatrix.style.display = natMatrix.style.display === 'none' ? 'flex' : 'none';
+        });
+        natMatrix.querySelectorAll('.comp-ed-nat-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                slot.nature = btn.dataset.nat;
+                slot.sourceType = 'custom';
+                saveComparisonState();
+                renderComparisonTab();
+            });
+        });
+    }
 
     // Ingredient A / B / C buttons
     wrap.querySelectorAll('.comp-ed-ing-btn').forEach(btn => {
@@ -1591,14 +1542,19 @@ function buildInlineQuickEditor(slot, idx, currentEffectiveLevel) {
         });
     });
 
-    // Mew Versatile Skill select
-    const mewSkillSel = wrap.querySelector('.comp-ed-mew-skill-select');
-    if (mewSkillSel) {
-        mewSkillSel.addEventListener('change', (e) => {
-            slot.mainSkill = `Versatile (${e.target.value})`;
-            slot.sourceType = 'custom';
-            saveComparisonState();
-            renderComparisonTab();
+    // Mew Versatile Skill Picker Modal button (zero <select>)
+    const mewSkillBtn = wrap.querySelector('.comp-ed-mew-skill-btn');
+    if (mewSkillBtn) {
+        mewSkillBtn.addEventListener('click', () => {
+            const curMewName = (slot.mainSkill || 'Versatile (Metronome)').replace(/^Versatile\s*\((.+)\)$/i, '$1').trim();
+            if (typeof window.openMewSkillPickerModal === 'function') {
+                window.openMewSkillPickerModal(curMewName, (pickedName) => {
+                    slot.mainSkill = `Versatile (${pickedName})`;
+                    slot.sourceType = 'custom';
+                    saveComparisonState();
+                    renderComparisonTab();
+                });
+            }
         });
     }
 
@@ -1823,12 +1779,12 @@ function renderLevelScalingMatrixSection(analysis) {
                         return `<td class="comp-mat-td ceiling-cell non-match"><div class="comp-mat-val-row" style="color:#94a3b8; font-size:0.73rem;">— (${sc.slot.species})</div></td>`;
                     }
                     const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
-                    const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : (sc.speciesCeilingPct || 100);
+                    const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
                     return `
             <td class="comp-mat-td ceiling-cell">
               <div class="comp-mat-val-row compact-mat-line">
                 <strong style="color:#b45309;" class="comp-mat-num">${m80 ? m80.shortFormatted : '0'}</strong>
-                <span class="comp-step-delta pos" title="Build Lv.80 output as % of species absolute Lv.80 ceiling">${pct80.toFixed(1)}% of Max</span>
+                <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}" title="Build Lv.80 output as % of species absolute Lv.80 ceiling">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}% of Max` : 'N/A'}</span>
                 <span class="comp-mat-unlock-chip ceiling-unlock-chip" title="${ceil.ceilingDesc}">${ceil.ceilingDesc}</span>
               </div>
             </td>
@@ -2048,9 +2004,9 @@ function buildScalingCurveSVG(activeCards, analysis) {
 
     const focusTitleMap = {
         totalStrength: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Total Daily Strength Scaling</span></span>`,
-        berryOutput: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" /> <span>Daily Berry Strength Scaling</span></span>`,
-        specificIngredient: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
-        mainSkill: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" /> <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
+        berryOutput: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> <span>Daily Berry Strength Scaling</span></span>`,
+        specificIngredient: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> <span>${analysis.focusIngredient} / Day Scaling</span></span>`,
+        mainSkill: `<span class="inline-flex items-center gap-1.5"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> <span>Main Skill (${analysis.skillDesc.unit}) Scaling</span></span>`
     };
 
     return `
@@ -2293,7 +2249,8 @@ function renderCompPickerGrid() {
         islandName: compState.island,
         islandInfo,
         defaultFavBerries,
-        expertBonus: compState.expertBonus,
+        expertSettings: getExpertSettings(),
+        expertBonus: expertWeeklyBonus || 'none',
         eventConfig: effectiveEventConfig
     });
 
@@ -2351,9 +2308,14 @@ function renderCompPickerGrid() {
         grid.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 28px 14px; color: #64748b; font-size: 0.88rem;">
         No box Pokémon match your active icon filters or search.
-        <br><button type="button" class="secondary-btn" style="margin-top: 8px; font-size: 0.78rem;" onclick="document.getElementById('comp-picker-reset-btn')?.click();">Reset Filters</button>
+        <br><button type="button" id="comp-picker-empty-reset-btn" class="secondary-btn" style="margin-top: 8px; font-size: 0.78rem;">Reset Filters</button>
       </div>
     `;
+        grid.querySelector('#comp-picker-empty-reset-btn')?.addEventListener('click', () => {
+            Object.assign(compUnifiedFilterState, createUnifiedPickerState());
+            renderCompPickerUnifiedBar();
+            renderCompPickerGrid();
+        });
         return;
     }
 
@@ -2402,8 +2364,22 @@ function renderCompPickerGrid() {
     });
 }
 
+export function addCompSlot() {
+    if (compState.slots.length < 5) {
+        compState.slots.push(createEmptyComparisonSlot());
+        saveComparisonState();
+        renderComparisonTab();
+    }
+    const targetIdx = compState.slots.findIndex(s => !s || s.isEmpty);
+    if (targetIdx >= 0) {
+        openCompPickerModal(targetIdx);
+    }
+}
+
 if (typeof window !== 'undefined') {
     window.openCompPickerModal = openCompPickerModal;
+    window.addCompSlot = addCompSlot;
 } else if (typeof globalThis !== 'undefined') {
     globalThis.openCompPickerModal = openCompPickerModal;
+    globalThis.addCompSlot = addCompSlot;
 }

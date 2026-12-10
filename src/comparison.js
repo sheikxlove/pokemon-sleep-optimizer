@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=145';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=145';
-import { getVal } from './excelParser.js?v=145';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=145';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=162';
+import { getVal } from './excelParser.js?v=162';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=162';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=162';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -152,8 +152,9 @@ export function importMonToComparisonSlot(mon) {
       }
     });
   } else if (rawSubs && typeof rawSubs === 'object') {
-    [10, 25, 50, 70, 80].forEach(lvl => {
-      if (rawSubs[lvl]) subskills[lvl] = String(rawSubs[lvl]).trim();
+    const legacyPairs = [[10, 10], [25, 25], [50, 50], [70, 70], [75, 70], [80, 80], [100, 80]];
+    legacyPairs.forEach(([srcKey, dstKey]) => {
+      if (!subskills[dstKey] && rawSubs[srcKey]) subskills[dstKey] = String(rawSubs[srcKey]).trim();
     });
   }
 
@@ -164,6 +165,7 @@ export function importMonToComparisonSlot(mon) {
   const ingC = getVal(mon, 'Ingredient C') || mon.ingredients?.ing60 || stats.ingredients?.lvl60?.[0]?.name || ingB;
   const evolutions = Math.max(0, parseInt(getVal(mon, 'Evolutions') || mon.evolutions) || 0);
   const skillSeeds = Math.max(0, parseInt(getVal(mon, 'Skill Seeds') || mon.skillSeeds) || 0);
+  const sleepHours = Math.max(0, parseInt(getVal(mon, 'Sleep Hours') ?? mon.sleepHours) || 0);
 
   return normalizeComparisonSlot({
     slotId: `cslot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -181,6 +183,7 @@ export function importMonToComparisonSlot(mon) {
     subskills,
     evolutions,
     skillSeeds,
+    sleepHours,
     mainSkill: getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null
   });
 }
@@ -204,8 +207,11 @@ export function normalizeComparisonSlot(raw) {
 
   const normSubs = { 10: null, 25: null, 50: null, 70: null, 80: null };
   if (raw.subskills && typeof raw.subskills === 'object') {
-    [10, 25, 50, 70, 80].forEach(lvl => {
-      normSubs[lvl] = raw.subskills[lvl] ? String(raw.subskills[lvl]).trim() : null;
+    const legacyPairs = [[10, 10], [25, 25], [50, 50], [70, 70], [75, 70], [80, 80], [100, 80]];
+    legacyPairs.forEach(([srcKey, dstKey]) => {
+      if (!normSubs[dstKey] && raw.subskills[srcKey]) {
+        normSubs[dstKey] = String(raw.subskills[srcKey]).trim();
+      }
     });
   }
 
@@ -229,7 +235,8 @@ export function normalizeComparisonSlot(raw) {
     ingC: validC,
     subskills: normSubs,
     evolutions: Math.max(0, Math.min(2, parseInt(raw.evolutions) || 0)),
-    skillSeeds: Math.max(0, Math.min(6, parseInt(raw.skillSeeds) || 0)),
+    skillSeeds: Math.max(0, Math.min(7, parseInt(raw.skillSeeds) || 0)),
+    sleepHours: Math.max(0, parseInt(raw.sleepHours) || 0),
     mainSkill: stats.name === 'Mew'
       ? (raw.mainSkill || 'Versatile (Metronome)')
       : (typeof stats.main_skill === 'object' ? stats.main_skill.name : stats.main_skill)
@@ -275,7 +282,7 @@ export function createDefaultComparisonState() {
  * Builds a theoretical optimal ceiling candidate for a species under current Comparison Focus.
  * Used as a species potential benchmark curve to show the absolute performance ceiling.
  */
-export function buildSpeciesIdealCandidate(species, focusMode = 'totalStrength', focusIngredient = null) {
+export function buildSpeciesIdealCandidate(species, focusMode = 'totalStrength', focusIngredient = null, mainSkillOverride = null) {
   const stats = getPokemonStats(species);
   if (!stats) return null;
 
@@ -390,8 +397,9 @@ export function buildSpeciesIdealCandidate(species, focusMode = 'totalStrength',
     ingB,
     ingC,
     evolutions: 2,
-    skillSeeds: 5,
-    actualLevel: 80
+    skillSeeds: 7,
+    actualLevel: 80,
+    mainSkill: (stats.name === 'Mew' && mainSkillOverride) ? mainSkillOverride : undefined
   });
   cand.ceilingDesc = ceilingDesc;
   return cand;
@@ -499,7 +507,8 @@ export function evaluateSlotAtLevel(slot, evalLevel, baselineEnv) {
     baselineEnv.expertSettings || null,
     isolatedEventCfg,
     slot.mainSkill || null,
-    slot.ingA || null
+    slot.ingA || null,
+    slot.sleepHours || 0
   );
 
   if (!prod || prod.error) return null;
@@ -1044,11 +1053,19 @@ export function analyzeComparisonWorkspace(compState, globalHelpers = {}) {
     };
   });
 
-  // 3. Compute Species Absolute Potential Ceiling for each unique species in comparison
+  // 3. Compute Species Absolute Potential Ceiling for each unique species (keyed by species + Mew skill)
   const activeSlots = slots.filter(s => s && !s.isEmpty && s.species);
-  const uniqueSpecies = Array.from(new Set(activeSlots.map(s => s.species)));
-  const speciesCeilings = uniqueSpecies.map(sp => {
-    const idealSlot = buildSpeciesIdealCandidate(sp, focusMode, focusIngredient);
+  const ceilingKeys = [];
+  const seenCeilKeys = new Set();
+  activeSlots.forEach(s => {
+    const key = s.species === 'Mew' ? `Mew::${s.mainSkill || 'Versatile (Metronome)'}` : s.species;
+    if (!seenCeilKeys.has(key)) {
+      seenCeilKeys.add(key);
+      ceilingKeys.push({ key, species: s.species, mainSkill: s.species === 'Mew' ? s.mainSkill : null });
+    }
+  });
+  const speciesCeilings = ceilingKeys.map(ck => {
+    const idealSlot = buildSpeciesIdealCandidate(ck.species, focusMode, focusIngredient, ck.mainSkill);
     if (!idealSlot) return null;
 
     const curveEvaluations = {};
@@ -1065,7 +1082,8 @@ export function analyzeComparisonWorkspace(compState, globalHelpers = {}) {
     });
 
     return {
-      species: sp,
+      key: ck.key,
+      species: ck.species,
       idealSlot,
       curveEvaluations,
       matrixEvaluations,
@@ -1076,13 +1094,18 @@ export function analyzeComparisonWorkspace(compState, globalHelpers = {}) {
   // Compute % of Species Potential Ceiling for each active slot card
   slotCards.forEach(sc => {
     if (sc.isEmpty || !sc.slot?.species) return;
-    const matchCeil = speciesCeilings.find(c => c.species === sc.slot.species);
+    const key = sc.slot.species === 'Mew' ? `Mew::${sc.slot.mainSkill || 'Versatile (Metronome)'}` : sc.slot.species;
+    const matchCeil = speciesCeilings.find(c => c.key === key) || speciesCeilings.find(c => c.species === sc.slot.species);
     if (matchCeil) {
       const effLvl = resolveEffectiveSlotLevel(sc.slot, compState.benchmarkLevel);
       const ceilEv = evaluateSlotAtLevel(matchCeil.idealSlot, effLvl, { ...baselineEnv, isMaxSkillInvestment: true });
       const ceilFm = extractFocusMetricValue(ceilEv, focusMode, focusIngredient, skillDesc);
-      const pct = ceilFm?.value > 0 ? ((sc.focusMetric?.value || 0) / ceilFm.value) * 100 : 100;
-      sc.speciesCeilingPct = Math.min(100, Math.round(pct * 10) / 10);
+      if (ceilFm?.value > 0) {
+        const pct = ((sc.focusMetric?.value || 0) / ceilFm.value) * 100;
+        sc.speciesCeilingPct = Math.min(100, Math.round(pct * 10) / 10);
+      } else {
+        sc.speciesCeilingPct = null;
+      }
       sc.speciesCeilingVal = ceilFm?.shortFormatted || '';
       sc.speciesCeilingDesc = matchCeil.ceilingDesc;
     }

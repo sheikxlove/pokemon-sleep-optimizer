@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=145';
+} from './teamOptimizer.js?v=162';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=145';
+} from './weeklyOptimizer.js?v=162';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=145';
+} from './intraDayOptimizer.js?v=162';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=145';
+} from './excelParser.js?v=162';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,23 +43,23 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=145';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=145';
-import { renderIcon } from './icons.js?v=145';
-import { escapeHtml, recipeSlugify } from './ui.js?v=145';
+} from './state.js?v=162';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=162';
+import { renderIcon } from './icons.js?v=162';
+import { escapeHtml, recipeSlugify } from './ui.js?v=162';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=145';
-import { simulateTeam } from './teamAnalysis.js?v=145';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=145';
+} from './teamAnalysis_ui.js?v=162';
+import { simulateTeam } from './teamAnalysis.js?v=162';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=162';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=145';
+} from './rosterFilters.js?v=162';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -68,7 +68,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=162';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -711,9 +711,9 @@ export function renderTeamOptimizer() {
               <span class="pill-label">Morning Trigger Bank</span>
             </button>
 
-            <button type="button" class="pill-switch pill-switch-gold ${optState.forceMaxEnergy ? 'active' : ''}" id="opt-force-max-btn" title="Locks team at permanent 150% energy (2.22x speed) ignoring decay">
+            <button type="button" class="pill-switch pill-solo-energy ${optState.forceMaxEnergy ? 'active' : ''}" id="opt-force-max-btn" title="Locks team at permanent 150% energy (2.22x speed) ignoring decay">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-              <span class="pill-label">Force Max Energy</span>
+              <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Max Energy" /> Max Energy</span>
             </button>
           </div>
         </div>
@@ -729,6 +729,15 @@ export function renderTeamOptimizer() {
                   <span class="active-island-name">${targetIsland} (+${targetBonus}%)</span>
                   <div class="island-berry-slots">
                     ${(expertCtx.favBerries || effectiveFavBerries).map(b => `<span class="island-berry-pill" title="${b} Berry"><img src="assets/berries/${slugify(b)}.png" alt="${b}"><span>${b}</span></span>`).join('')}
+                    ${expertCtx.isExpertMode && optState.expertBonus && optState.expertBonus !== 'none' ? (() => {
+                      const bMap = {
+                        berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', txt: '2.4x' },
+                        ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', txt: '+1/+2' },
+                        skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', txt: '1.25x' }
+                      };
+                      const bm = bMap[optState.expertBonus];
+                      return bm ? `<span class="island-bonus-pill-clean active" style="display:inline-flex;align-items:center;gap:3px;"><img src="${bm.icon}" class="spec-badge-icon ${bm.cls} spec-size-xs" alt="" /><span>${bm.txt}</span></span>` : '';
+                    })() : ''}
                   </div>
                 </div>
               </div>
@@ -738,9 +747,9 @@ export function renderTeamOptimizer() {
               <span class="ctrl-row-label">EXPERT BONUS:</span>
               <div class="toggle-group mini-toggles expert-bonus-pills" id="opt-expert-bonus-pills">
                 <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'none' ? 'active' : ''}" data-expert="none" aria-pressed="${optState.expertBonus === 'none'}">None</button>
-                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'berry' ? 'active' : ''}" data-expert="berry" aria-pressed="${optState.expertBonus === 'berry'}"><img src="assets/berries/oran.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Berry (2.4x)</button>
-                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'ingredient' ? 'active' : ''}" data-expert="ingredient" aria-pressed="${optState.expertBonus === 'ingredient'}"><img src="assets/ingredients/fancyapple.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Ingredient (+1/+2)</button>
-                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'skill' ? 'active' : ''}" data-expert="skill" aria-pressed="${optState.expertBonus === 'skill'}"><img src="assets/main_skill_seed.png" style="width:18px;height:18px;object-fit:contain;" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Skill (1.25x)</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'berry' ? 'active' : ''}" data-expert="berry" aria-pressed="${optState.expertBonus === 'berry'}" title="Berry Bonus (2.4x)"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> 2.4x</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'ingredient' ? 'active' : ''}" data-expert="ingredient" aria-pressed="${optState.expertBonus === 'ingredient'}" title="Ingredient Bonus (+1/+2)"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> +1/+2</button>
+                <button type="button" class="toggle-btn expert-bonus-pill ${optState.expertBonus === 'skill' ? 'active' : ''}" data-expert="skill" aria-pressed="${optState.expertBonus === 'skill'}" title="Skill Bonus (1.25x)"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> 1.25x</button>
               </div>
               <span class="opt-expert-status" id="opt-expert-status">${renderExpertStatusText(expertCtx)}</span>
             </div>` : ''}
@@ -810,7 +819,7 @@ export function renderTeamOptimizer() {
               ${isWeeklyMode ? `<button type="button" class="toggle-btn opt-frontload-pill ${optState.objective === 'drowsy_frontload' ? 'active' : ''}" data-obj="drowsy_frontload" title="Compounding 7-Night Drowsy Power: Monday counts 7x, Tuesday 6x, ..., Sunday 1x. Fires prepped bag &amp; crits early in the week!">Front-Load (7x&rarr;1x)</button>` : ''}
               <button type="button" class="toggle-btn ${optState.objective === 'cooking' ? 'active' : ''}" data-obj="cooking">Cooking</button>
               <button type="button" class="toggle-btn ${optState.objective === 'berry_skill' ? 'active' : ''}" data-obj="berry_skill">Berry &amp; Skill</button>
-              <button type="button" class="toggle-btn ${optState.objective === 'dream_shards' ? 'active' : ''}" data-obj="dream_shards"><img src="assets/dream_shard.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Dream Shards</button>
+              <button type="button" class="toggle-btn ${optState.objective === 'dream_shards' ? 'active' : ''}" data-obj="dream_shards"><img src="assets/items/dreamshard.png" class="opt-pill-icon" alt="" onerror="this.style.display='none'"/> Dream Shards</button>
             </div>
           </div>
 
@@ -1062,7 +1071,7 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
         </span>
         ${showDreamShards ? `
           <span class="opt-breakdown-chip shards">
-            <img src="assets/dream_shard.png" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;" alt="" onerror="this.style.display='none'"/><strong>${Math.round(team.dreamShards || 0).toLocaleString()}</strong> Shards/d
+            <img src="assets/items/dreamshard.png" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;" alt="" onerror="this.style.display='none'"/><strong>${Math.round(team.dreamShards || 0).toLocaleString()}</strong> Shards/d
           </span>
         ` : ''}
         <span class="team-energy-badge-pill ${team.isReadyForSleepSwap ? 'ready' : (team.bedtimeEnergy >= 100 ? 'good' : 'warning')}">

@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=162';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=145';
-import { renderIcon } from './icons.js?v=145';
+} from './state.js?v=162';
+import { renderIcon } from './icons.js?v=162';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -49,17 +49,52 @@ let pendingEventNotifyMeta = null;
 let officialEventNewsCache = null; // { fetchedAtIso, events: [...] }
 let officialEventNewsLoading = false;
 
+const OFFICIAL_EVENTS_LS_KEY = 'pkmn_sleep_official_events_cache';
+
 async function fetchOfficialEventNews(force = false) {
   if (officialEventNewsLoading) return officialEventNewsCache;
   officialEventNewsLoading = true;
+  if (!officialEventNewsCache && typeof localStorage !== 'undefined') {
+    try {
+      const saved = localStorage.getItem(OFFICIAL_EVENTS_LS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0) {
+          officialEventNewsCache = parsed;
+        }
+      }
+    } catch (e) {}
+  }
   try {
-    const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
-    const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
-    if (resp.ok) {
-      officialEventNewsCache = await resp.json();
+    let loaded = null;
+    // 1. Try live local server.py API first
+    try {
+      const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
+      const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json && Array.isArray(json.events)) loaded = json;
+      }
+    } catch (e) {}
+
+    // 2. Static fallback for GitHub Pages / mobile PWA (data/officialEvents.json, auto-updated daily via GitHub Actions)
+    if (!loaded) {
+      const cacheBust = force ? Date.now() : Math.floor(Date.now() / 3600000);
+      const staticResp = await fetch(`./data/officialEvents.json?t=${cacheBust}`);
+      if (staticResp.ok) {
+        const json = await staticResp.json();
+        if (json && Array.isArray(json.events)) loaded = json;
+      }
+    }
+
+    if (loaded) {
+      officialEventNewsCache = loaded;
+      if (typeof localStorage !== 'undefined') {
+        try { localStorage.setItem(OFFICIAL_EVENTS_LS_KEY, JSON.stringify(loaded)); } catch (e) {}
+      }
     }
   } catch (e) {
-    // Offline or non-server mode: silently skip
+    // Offline: retain localStorage cache if present
   } finally {
     officialEventNewsLoading = false;
     renderOfficialEventsPanel();
@@ -340,6 +375,7 @@ function scheduleGlobalEventNotify(meta = {}) {
     const finalMeta = pendingEventNotifyMeta || {};
     pendingEventNotifyMeta = null;
     notifyGlobalEventChanges(finalMeta);
+    pushStateToServer();
   }, 40);
 }
 
@@ -390,9 +426,19 @@ export function initGlobalEventPlannerUI() {
   // Background daily check (server caches for 24h; never overwrites user's active event config)
   fetchOfficialEventNews(false);
 
-  // Expose global window helpers for inline onclick handlers
+  // Expose global window helpers for inline onclick handlers & cross-device server sync
   window.openEventPlannerModal = openEventPlannerModal;
   window.closeEventPlannerModal = closeEventPlannerModal;
+  window.reloadGlobalEventPlannerUI = () => {
+    loadGlobalEventState();
+    renderHeaderEventButton();
+    renderAllEventStatusBanners();
+    const modal = document.getElementById('global-event-modal');
+    if (modal && modal.style.display !== 'none' && !modal.classList.contains('hidden')) {
+      renderModalBody();
+    }
+    notifyGlobalEventChanges({ reason: 'serverPull' });
+  };
   window.setTabEventEnabled = (tabKey, enabled) => {
     commitTabScopeUpdate(tabKey, enabled, { source: 'tabToggle' }, false);
   };
@@ -616,26 +662,51 @@ function renderModalBody() {
   const overrides = getTabEventOverrides();
   const savedPresets = loadSavedEventPresets();
 
-  // 1. Preset Dropdown
-  const presetSelect = document.getElementById('modal-event-preset-select');
-  if (presetSelect) {
+  // 1. Clean 3-Mode Switcher: Standard | Current Event | Custom (+ saved presets if any)
+  const presetPills = document.getElementById('modal-event-preset-pills');
+  if (presetPills) {
+    const allOfficial = officialEventNewsCache?.events || [];
+    const currentOfficial = allOfficial.find(ev => ev.status === 'live' && ev.hasGameplayBonus)
+      || allOfficial.find(ev => ev.status === 'live')
+      || allOfficial.find(ev => ev.hasGameplayBonus)
+      || allOfficial[0]
+      || null;
+    const isStandard = !isEventActive(cfg) || cfg.presetId === 'standard';
+    const isOfficialActive = !isStandard && !!getActiveOfficialEvent(cfg);
+    const isCustomActive = !isStandard && !isOfficialActive && !String(cfg.presetId || '').startsWith('saved:');
+
     let html = `
-      <option value="standard" ${cfg.presetId === 'standard' ? 'selected' : ''}>Standard Week (No Event)</option>
-      <option value="type_spotlight" ${cfg.presetId === 'type_spotlight' ? 'selected' : ''}>Type Spotlight Event (Halloween / Type Week)</option>
-      <option value="cooking_week" ${cfg.presetId === 'cooking_week' ? 'selected' : ''}>Cooking Week (Packed Portions)</option>
-      <option value="all_skill_week" ${cfg.presetId === 'all_skill_week' ? 'selected' : ''}>Collaboration / All-Skill Week</option>
-      <option value="custom" ${cfg.presetId === 'custom' ? 'selected' : ''}>Custom Event Builder</option>
+      <button type="button" class="toggle-btn ${isStandard ? 'active' : ''}" data-ep-mode="standard" title="No event modifiers active">Standard</button>
+      <button type="button" class="toggle-btn ${isOfficialActive ? 'active' : ''}" data-ep-mode="current" title="${currentOfficial ? `Enable ${String(currentOfficial.title || 'Current Event').replace(/"/g, '&quot;')}` : 'Enable current official event'}">Current Event</button>
+      <button type="button" class="toggle-btn ${isCustomActive ? 'active' : ''}" data-ep-mode="custom" title="Configure custom event modifiers below">Custom</button>
     `;
     if (savedPresets.length > 0) {
-      html += `<optgroup label="Saved Custom Presets">`;
-      savedPresets.forEach(p => {
+      html += savedPresets.map(p => {
         const val = `saved:${p.id}`;
-        html += `<option value="${val}" ${cfg.presetId === val ? 'selected' : ''}>${p.name}</option>`;
-      });
-      html += `</optgroup>`;
+        return `<button type="button" class="toggle-btn ${cfg.presetId === val ? 'active' : ''}" data-ep-preset="${val}">${p.name}</button>`;
+      }).join('');
     }
-    presetSelect.innerHTML = html;
-    presetSelect.onchange = (e) => handlePresetSelection(e.target.value);
+    presetPills.innerHTML = html;
+    presetPills.querySelectorAll('[data-ep-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.epMode;
+        if (mode === 'standard') {
+          commitEventConfigUpdate(createDefaultEventConfig(), { presetId: 'standard' }, true);
+        } else if (mode === 'current') {
+          if (currentOfficial && currentOfficial.config) {
+            const nextCfg = normalizeEventConfig(currentOfficial.config);
+            commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
+          } else {
+            fetchOfficialEventsNews(true).then(() => renderModalBody());
+          }
+        } else if (mode === 'custom') {
+          handlePresetSelection('custom');
+        }
+      });
+    });
+    presetPills.querySelectorAll('[data-ep-preset]').forEach(btn => {
+      btn.addEventListener('click', () => handlePresetSelection(btn.dataset.epPreset));
+    });
   }
 
   // 2. Preset summary chip preview in modal header

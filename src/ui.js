@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=145';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=145';
+} from './state.js?v=162';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=162';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=145';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=145";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=145";
-import { renderIcon } from './icons.js?v=145';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=145';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=145';
-import { renderComparisonTab } from './comparison_ui.js?v=145';
-import { renderPokedexTab } from './pokedex_ui.js?v=145';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=145';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=145';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=145';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=145';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=162';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=162";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=162";
+import { renderIcon } from './icons.js?v=162';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=162';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=162';
+import { renderComparisonTab } from './comparison_ui.js?v=162';
+import { renderPokedexTab } from './pokedex_ui.js?v=162';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=162';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=162';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=162';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=162';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=145';
+} from './rosterFilters.js?v=162';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -140,7 +140,10 @@ export function refreshActiveTab() {
   else if (activeTabId === 'team-analysis-tab') renderTeamAnalysisTab();
   else if (activeTabId === 'comparison-tab') renderComparisonTab();
   else if (activeTabId === 'evaluator-tab') renderEvaluatorTab();
-  else if (activeTabId === 'pokedex-tab') renderPokedexTab();
+  else if (activeTabId === 'pokedex-tab') {
+    renderPokedexTab();
+    if (typeof window.renderChartsView === 'function') window.renderChartsView();
+  }
   else if (activeTabId === 'bag-tab') renderCandyBagTab();
   else if (activeTabId === 'investment-seed-tab') renderInvestmentSeedTab();
   else if (activeTabId === 'meal-recipe-tab') renderMealRecipePlannerTab();
@@ -550,17 +553,18 @@ function buildIslandBerryPillsHtml(favBerries, expertSettings) {
   });
 
   if (isExpert && bType && bType !== 'none') {
-    const labelMap = {
-      berry: 'Berry (2.4x)',
-      ingredient: 'Ingredient (+1/+2)',
-      skill: 'Skill (1.25x)'
+    const badgeMap = {
+      berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', text: '2.4x', title: 'Expert Berry Bonus (2.4x)' },
+      ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', text: '+1/+2', title: 'Expert Ingredient Bonus (+1/+2)' },
+      skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', text: '1.25x', title: 'Expert Skill Bonus (1.25x)' }
     };
-    const bLabel = labelMap[bType] || bType;
-    html += `
-      <span class="island-bonus-pill-clean active" title="Active Weekly Bonus">
-        ${bLabel}
+    const meta = badgeMap[bType];
+    html += meta ? `
+      <span class="island-bonus-pill-clean active" style="display:inline-flex;align-items:center;gap:4px;" title="${meta.title}">
+        <img src="${meta.icon}" class="spec-badge-icon ${meta.cls} spec-size-xs" alt="" />
+        <span>${meta.text}</span>
       </span>
-    `;
+    ` : `<span class="island-bonus-pill-clean active" title="Active Weekly Bonus">${bType}</span>`;
   }
   return html;
 }
@@ -1616,49 +1620,7 @@ function updateMealRecipeVisibility() {
   });
 }
 
-function renderIslandBerrySlots() {
-  const container = document.getElementById('island-berry-slots');
-  if (!container) return;
-
-  container.innerHTML = '';
-  const island = ISLAND_DB[currentIsland];
-  if (!island) return;
-
-  if (island.type === 'fixed') {
-    island.berries.forEach(b => {
-      container.innerHTML += `<img src="assets/items/${slugify(b)}berry.png" style="width:24px;height:24px;background:#f1f5f9;border-radius:50%;padding:2px;" title="${b} Berry">`;
-    });
-  } else {
-    const allBerries = [...new Set(Object.values(POKEMON_BASE_STATS).map(p => p.berry).filter(Boolean))].sort();
-
-    for (let i = 0; i < 3; i++) {
-      const selectHtml = document.createElement('select');
-      selectHtml.style.cssText = "width:32px; height:32px; border-radius:50%; border:1px solid #cbd5e1; background:white; cursor:pointer; color:transparent; -webkit-appearance:none; padding:0;";
-
-      selectHtml.style.backgroundImage = `url('assets/items/${slugify(customFavoriteBerries[i])}berry.png')`;
-      selectHtml.style.backgroundPosition = 'center';
-      selectHtml.style.backgroundSize = '22px';
-      selectHtml.style.backgroundRepeat = 'no-repeat';
-
-      allBerries.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b;
-        opt.textContent = b;
-        opt.style.color = 'black';
-        if (b === customFavoriteBerries[i]) opt.selected = true;
-        selectHtml.appendChild(opt);
-      });
-
-      selectHtml.addEventListener('change', (e) => {
-        setCustomFavoriteBerry(i, e.target.value);
-        selectHtml.style.backgroundImage = `url('assets/items/${slugify(e.target.value)}berry.png')`;
-        renderApp();
-      });
-
-      container.appendChild(selectHtml);
-    }
-  }
-}
+// (Legacy renderIslandBerrySlots removed in v149 — replaced by Island Selector modal)
 
 export function getToggleVal(groupId) {
   const group = document.getElementById(groupId);
@@ -1994,7 +1956,6 @@ if (typeof window !== 'undefined') {
   window.setMobileSpecialtyQuickFilter = window.handleRoleFilterClick;
 
   window.setMobileSort = function (col) {
-    const select = document.getElementById('sort-select');
     const dirBtn = document.getElementById('sort-dir-btn');
     if (sortColumn === col) {
       setSortDirection(sortDirection === 'desc' ? 'asc' : 'desc');
@@ -2002,7 +1963,9 @@ if (typeof window !== 'undefined') {
       setSortColumn(col);
       setSortDirection(col === 'dex' || col === 'species' ? 'asc' : 'desc');
     }
-    if (select) select.value = sortColumn;
+    document.querySelectorAll('#sort-pills-group [data-sort]').forEach(p => {
+      p.classList.toggle('active', p.dataset.sort === sortColumn);
+    });
     if (dirBtn) dirBtn.textContent = sortDirection === 'desc' ? 'Desc' : 'Asc';
     document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill[data-col], #mobile-sort-pills .mob-sort-pill[data-col]').forEach(p => {
       const isAct = p.dataset.col === sortColumn;
@@ -2492,8 +2455,7 @@ export function renderRosterTable(data) {
     };
   });
 
-  const sortSelectEl = document.getElementById('sort-select');
-  const activeSortCol = sortSelectEl ? sortSelectEl.value : sortColumn;
+  const activeSortCol = sortColumn || 'totalStr';
   const sortDirBtnEl = document.getElementById('sort-dir-btn');
   const activeSortDir = (sortDirBtnEl && typeof sortDirBtnEl.textContent === 'string') ? (sortDirBtnEl.textContent.includes('Asc') ? 'asc' : 'desc') : sortDirection;
 
@@ -2518,7 +2480,15 @@ export function renderRosterTable(data) {
         case 'berries': valA = a.dailyBerryStr; valB = b.dailyBerryStr; break;
         case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
         case 'totalStr': valA = a.strNum; valB = b.strNum; break;
-        case 'ingredientCount': valA = a.ingredientCount; valB = b.ingredientCount; break;
+        case 'ingredientCount':
+          if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+            valA = getRowSpecificIngYield(a, dashboardSortIngredient);
+            valB = getRowSpecificIngYield(b, dashboardSortIngredient);
+          } else {
+            valA = a.ingredientCount;
+            valB = b.ingredientCount;
+          }
+          break;
         default: valA = a.dex; valB = b.dex;
       }
     }
@@ -3076,20 +3046,133 @@ export function renderRosterTable(data) {
   }
 }
 
-export function setupTableSortListeners() {
-  const select = document.getElementById('sort-select');
-  const dirBtn = document.getElementById('sort-dir-btn');
+const SORT_COLUMN_LABELS = {
+  totalStr: 'Total Strength',
+  berries: 'Berry Strength',
+  ingredientCount: 'Ingredient Yield',
+  skills: 'Main Skill Procs',
+  level: 'Level',
+  dex: 'Dex #',
+  species: 'Nickname / Species'
+};
 
-  if (select) {
-    select.addEventListener('change', (e) => {
-      setSortColumn(e.target.value);
-      document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.col === e.target.value);
-      });
-      updateActiveSortLabel();
-      renderApp();
+let dashboardSortIngredient = 'ALL';
+let dashSortIngPopoverOpen = false;
+
+function getRowSpecificIngYield(row, ingName) {
+  if (!row || !ingName || ingName === 'ALL') return row?.ingredientCount || 0;
+  let total = Number(row.sim?.ingYields?.[ingName] || 0);
+  if (Array.isArray(row.sim?.skillYields)) {
+    row.sim.skillYields.forEach(sy => {
+      if (Array.isArray(sy.pool) && sy.pool.includes(ingName) && Number.isFinite(sy.drawShare)) {
+        total += sy.drawShare;
+      }
     });
   }
+  return total;
+}
+
+function updateIngSortPillIcon() {
+  const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+  if (!ingBtn) return;
+  if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+    ingBtn.innerHTML = `<img src="assets/ingredients/${slugify(dashboardSortIngredient)}.png" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'" /> <span>Ingredients</span>`;
+    ingBtn.title = `Sorting by ${dashboardSortIngredient} (click to change ingredient)`;
+  } else {
+    ingBtn.textContent = 'Ingredients';
+    ingBtn.title = 'Sort by Ingredient Yield (click to pick a specific ingredient)';
+  }
+}
+
+function closeDashSortIngPopover() {
+  dashSortIngPopoverOpen = false;
+  const pop = document.getElementById('dash-sort-ing-popover');
+  if (pop) pop.style.display = 'none';
+}
+
+function renderDashboardSortIngStrip(openPopover = false) {
+  const pop = document.getElementById('dash-sort-ing-popover');
+  updateIngSortPillIcon();
+  if (!pop) return;
+  if (!openPopover || (sortColumn || 'totalStr') !== 'ingredientCount') {
+    closeDashSortIngPopover();
+    return;
+  }
+  dashSortIngPopoverOpen = true;
+  const allIngs = Object.keys(INGREDIENT_BASE_STRENGTH || {}).sort();
+  pop.innerHTML = `
+    <div class="dash-ing-pop-hdr">
+      <span>Sort by Ingredient</span>
+      <button type="button" class="dash-ing-pop-all ${dashboardSortIngredient === 'ALL' ? 'active' : ''}" data-dsort-ing="ALL">All (Total)</button>
+    </div>
+    <div class="dash-ing-pop-grid">
+      ${allIngs.map(ing => `
+        <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === ing ? 'active' : ''}" data-dsort-ing="${escapeHtml(ing)}" title="${escapeHtml(ing)}">
+          <img src="assets/ingredients/${slugify(ing)}.png" style="width:22px;height:22px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" />
+        </button>
+      `).join('')}
+    </div>
+  `;
+  pop.style.display = 'block';
+  const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+  const bar = document.querySelector('.dashboard-sort-bar');
+  if (ingBtn && bar) {
+    const bRect = bar.getBoundingClientRect();
+    const tRect = ingBtn.getBoundingClientRect();
+    const leftPx = Math.max(8, Math.min(bRect.width - 240, tRect.left - bRect.left));
+    pop.style.left = `${leftPx}px`;
+  }
+  pop.querySelectorAll('[data-dsort-ing]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dashboardSortIngredient = btn.dataset.dsortIng || 'ALL';
+      updateIngSortPillIcon();
+      closeDashSortIngPopover();
+      renderApp();
+    });
+  });
+}
+
+export function setupTableSortListeners() {
+  const pillsWrap = document.getElementById('sort-pills-group');
+  const dirBtn = document.getElementById('sort-dir-btn');
+
+  if (pillsWrap) {
+    pillsWrap.querySelectorAll('[data-sort]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const val = btn.dataset.sort || 'totalStr';
+        const alreadyIng = (val === 'ingredientCount' && sortColumn === 'ingredientCount');
+        setSortColumn(val);
+        pillsWrap.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
+          p.classList.toggle('active', p.dataset.col === val);
+        });
+        if (val === 'ingredientCount') {
+          renderDashboardSortIngStrip(alreadyIng ? !dashSortIngPopoverOpen : true);
+        } else {
+          closeDashSortIngPopover();
+        }
+        updateActiveSortLabel();
+        renderApp();
+      });
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!dashSortIngPopoverOpen) return;
+    const pop = document.getElementById('dash-sort-ing-popover');
+    const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
+    if (pop && !pop.contains(e.target) && (!ingBtn || !ingBtn.contains(e.target))) {
+      closeDashSortIngPopover();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dashSortIngPopoverOpen) {
+      closeDashSortIngPopover();
+    }
+  });
 
   if (dirBtn) {
     dirBtn.addEventListener('click', () => {
@@ -3102,10 +3185,9 @@ export function setupTableSortListeners() {
 }
 
 function updateActiveSortLabel() {
-  const select = document.getElementById('sort-select');
   const label = document.getElementById('active-sort-label');
-  if (!select || !label) return;
-  const colName = select.options[select.selectedIndex].text;
+  if (!label) return;
+  const colName = SORT_COLUMN_LABELS[sortColumn] || 'Total Strength';
   const dirName = sortDirection === 'desc' ? '(High to Low)' : '(Low to High)';
   label.textContent = `Sorted by: ${colName} ${dirName}`;
 }
@@ -3143,15 +3225,23 @@ const BERRY_SLEEP_TYPE = {
   'Yache': 'Dragon'
 };
 
-let activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+let activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+let externalFilterContext = null;
+
+function getModalFilterTarget() {
+  return (externalFilterContext && externalFilterContext.filters) ? externalFilterContext.filters : activeFilters;
+}
 
 function hasActiveFilters() {
   return activeFilters.ingredients.size > 0 || activeFilters.skills.size > 0 || activeFilters.types.size > 0 || activeFilters.specialties.size > 0 || (activeFilters.subskills && activeFilters.subskills.size > 0) || (activeFilters.tags && activeFilters.tags.size > 0);
 }
 
-export function openFilterModal() {
+export function openFilterModal(extCtx = null) {
+  externalFilterContext = (extCtx && extCtx.filters) ? extCtx : null;
   const modal = document.getElementById('filter-modal');
   if (!modal) return;
+  const hdr = modal.querySelector('h3');
+  if (hdr) hdr.textContent = externalFilterContext?.title || 'Filter Roster';
   modal.style.display = 'flex';
   populateFilterModal();
 }
@@ -3159,17 +3249,20 @@ export function openFilterModal() {
 export function closeFilterModal() {
   const modal = document.getElementById('filter-modal');
   if (modal) modal.style.display = 'none';
+  externalFilterContext = null;
 }
 
 function populateFilterModal() {
   const data = globalData;
   if (!data) return;
+  const targetF = getModalFilterTarget();
 
-  // Collect distinct values from roster
-  const allIngs = new Set(), allTypes = new Set(), allSpecialties = new Set();
+  // Collect distinct values from roster + all canonical ingredients/types/specialties
+  const allIngs = new Set(Object.keys(INGREDIENT_BASE_STRENGTH || {}));
+  const allTypes = new Set(Object.values(BERRY_SLEEP_TYPE || {}));
+  const allSpecialties = new Set(['Berries', 'Ingredients', 'Skills', 'All']);
   data.forEach(mon => {
     ['Ingredient A', 'Ingredient B', 'Ingredient C'].forEach(k => { const v = getVal(mon, k); if (v) allIngs.add(v); });
-    // Berry-based Sleep type from pokemonData
     const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');
     if (stats && stats.berry) {
       const t = BERRY_SLEEP_TYPE[stats.berry];
@@ -3186,8 +3279,8 @@ function populateFilterModal() {
   const ingGrid = document.getElementById('filter-ing-grid');
   if (ingGrid) {
     ingGrid.innerHTML = [...allIngs].sort().map(ing => {
-      const active = activeFilters.ingredients.has(ing);
-      return `<div onclick="toggleFilter('ingredients','${ing}',this)" title="${ing}" style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;border:2px solid ${active ? '#3b82f6' : '#e2e8f0'};background:${active ? '#eff6ff' : 'white'};cursor:pointer;transition:all 0.15s;box-shadow:${active ? '0 0 0 3px #93c5fd' : 'none'};">
+      const active = targetF.ingredients && targetF.ingredients.has(ing);
+      return `<div onclick="toggleFilter('ingredients','${ing.replace(/'/g, "\\'")}',this)" title="${ing}" style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;border:2px solid ${active ? '#3b82f6' : '#e2e8f0'};background:${active ? '#eff6ff' : 'white'};cursor:pointer;transition:all 0.15s;box-shadow:${active ? '0 0 0 3px #93c5fd' : 'none'};">
         <img src="assets/ingredients/${slugify(ing)}.png" style="width:30px;height:30px;" draggable="false">
       </div>`;
     }).join('');
@@ -3201,7 +3294,7 @@ function populateFilterModal() {
     skillGrid.style.gap = '10px';
     skillGrid.innerHTML = SKILL_FILTER_CATEGORIES.map(cat => {
       const pillsHtml = cat.skills.map(skill => {
-        const active = activeFilters.skills.has(skill);
+        const active = targetF.skills && targetF.skills.has(skill);
         const sIcon = getMainSkillIconPath(skill);
         return `<div onclick="toggleFilter('skills','${skill.replace(/'/g, "\\'")}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:2px solid ${active ? '#0ea5e9' : '#e2e8f0'};background:${active ? '#f0f9ff' : '#f8fafc'};color:${active ? '#0369a1' : '#475569'};cursor:pointer;font-size:0.78rem;font-weight:${active ? '700' : '600'};transition:all 0.15s;white-space:nowrap;"><img src="${sIcon}" style="width:18px;height:18px;object-fit:contain;" alt="" onerror="this.style.display='none'"/><span>${skill}</span></div>`;
       }).join('');
@@ -3220,27 +3313,27 @@ function populateFilterModal() {
   const typeGrid = document.getElementById('filter-type-grid');
   if (typeGrid) {
     typeGrid.innerHTML = [...allTypes].sort().map(type => {
-      const active = activeFilters.types.has(type);
+      const active = targetF.types && targetF.types.has(type);
       const bg = TYPE_COLORS[type] || '#94a3b8';
       return `<div onclick="toggleFilter('types','${type}',this)" title="${type} Type" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;"><img src="assets/icons/120px-${type}_icon_Sleep.png" style="width:26px;height:26px;object-fit:contain;" alt="${type}" onerror="this.style.display='none'"/><span>${type}</span></div>`;
     }).join('');
   }
 
-  // Specialty chips with official Sleep specialty icons
+  // Specialty chips with unified circular WebP specialty icons
   const specGrid = document.getElementById('filter-specialty-grid');
   if (specGrid) {
-    const specColors = { Berries: '#16a34a', Ingredients: '#d97706', Skills: '#0ea5e9', All: '#8b5cf6' };
+    const specColors = { Berries: '#16a34a', Ingredients: '#d97706', Skills: '#2563eb', All: '#7c3aed' };
     const specIcons = {
-      Berries: 'assets/icons/Sleep_Berry_Icon_S.png',
-      Ingredients: 'assets/icons/Sleep_Ingredient_Icon_S.png',
-      Skills: 'assets/icons/120px-Sleep_Skill_Charge_Strength_S.png',
-      All: 'assets/icons/120px-Sleep_Skill_Metronome.png'
+      Berries: { src: 'assets/icons/Berry Icon.webp', cls: 'spec-berry' },
+      Ingredients: { src: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing' },
+      Skills: { src: 'assets/icons/Skill Icon.webp', cls: 'spec-skill' },
+      All: { src: 'assets/icons/All Speciality Icon.webp', cls: 'spec-all' }
     };
     specGrid.innerHTML = [...allSpecialties].sort().map(spec => {
-      const active = activeFilters.specialties.has(spec);
+      const active = targetF.specialties && targetF.specialties.has(spec);
       const bg = specColors[spec] || '#64748b';
-      const ic = specIcons[spec] || '';
-      return `<div onclick="toggleFilter('specialties','${spec}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 8px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${ic ? `<img src="${ic}" style="width:18px;height:18px;object-fit:contain;" alt=""/>` : ''}<span>${spec}</span></div>`;
+      const ic = specIcons[spec];
+      return `<div onclick="toggleFilter('specialties','${spec}',this)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 8px;border-radius:20px;background:${active ? bg : '#ffffff'};color:${active ? 'white' : '#1e293b'};border:2px solid ${bg};cursor:pointer;font-size:0.78rem;font-weight:700;transition:all 0.15s;">${ic ? `<img src="${ic.src}" class="spec-badge-icon ${ic.cls} spec-size-sm" alt=""/>` : ''}<span>${spec}</span></div>`;
     }).join('');
   }
 
@@ -3252,7 +3345,7 @@ function populateFilterModal() {
     subGrid.style.gap = '8px';
     subGrid.innerHTML = SUBSKILL_FILTER_TIERS.map(cat => {
       const pillsHtml = cat.skills.map(sk => {
-        const active = activeFilters.subskills && activeFilters.subskills.has(sk);
+        const active = targetF.subskills && targetF.subskills.has(sk);
         const abbrev = SUBSKILL_FILTER_ABBREVS[sk] || sk;
         const bg = active ? cat.activeBg : cat.baseBg;
         const color = active ? cat.activeColor : cat.baseColor;
@@ -3286,7 +3379,7 @@ function populateFilterModal() {
       tagGrid.innerHTML = '<span style="font-size:0.75rem; color:#94a3b8; font-style:italic;">No custom tags created yet.</span>';
     } else {
       tagGrid.innerHTML = [...allRosterTags].sort().map(t => {
-        const active = activeFilters.tags && activeFilters.tags.has(t);
+        const active = targetF.tags && targetF.tags.has(t);
         const bg = active ? '#db2777' : '#fdf2f8';
         const color = active ? '#ffffff' : '#be185d';
         const border = active ? '2px solid #be185d' : '1px solid #fbcfe8';
@@ -3300,16 +3393,20 @@ function populateFilterModal() {
 }
 
 export function toggleFilter(category, value, el) {
-  if (!activeFilters[category]) activeFilters[category] = new Set();
-  if (activeFilters[category].has(value)) {
-    activeFilters[category].delete(value);
+  const targetF = getModalFilterTarget();
+  if (!targetF[category]) targetF[category] = new Set();
+  if (targetF[category].has(value)) {
+    targetF[category].delete(value);
   } else {
-    activeFilters[category].add(value);
+    targetF[category].add(value);
   }
-  // Re-populate to get consistent styling
   populateFilterModal();
-
-  // Auto-apply filters when toggled
+  if (externalFilterContext) {
+    if (typeof externalFilterContext.onChange === 'function') {
+      externalFilterContext.onChange(targetF);
+    }
+    return;
+  }
   applyFilters();
 }
 
@@ -3319,7 +3416,19 @@ export function applyFilters() {
 }
 
 export function resetAllFilters() {
-  activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+  if (externalFilterContext && externalFilterContext.filters) {
+    ['ingredients', 'skills', 'types', 'specialties', 'subskills', 'tags'].forEach(k => {
+      if (externalFilterContext.filters[k] instanceof Set) externalFilterContext.filters[k].clear();
+    });
+    populateFilterModal();
+    if (typeof externalFilterContext.onReset === 'function') {
+      externalFilterContext.onReset(externalFilterContext.filters);
+    } else if (typeof externalFilterContext.onChange === 'function') {
+      externalFilterContext.onChange(externalFilterContext.filters);
+    }
+    return;
+  }
+  activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
   mobileRosterSearchQuery = '';
   mobileQuickSpecialty = 'ALL';
   const searchInp = document.getElementById('roster-search-input');
@@ -3366,6 +3475,7 @@ export function getActiveFilters() { return activeFilters; }
 if (typeof window !== 'undefined') {
   window.openFilterModal = openFilterModal;
   window.closeFilterModal = closeFilterModal;
+  window.updateMealTriggerCard = updateMealTriggerCard;
   window.toggleFilter = toggleFilter;
   window.applyFilters = applyFilters;
   window.resetAllFilters = resetAllFilters;
@@ -3719,12 +3829,15 @@ function updateMewSkillBarUI() {
   if (lblEl) lblEl.textContent = disp;
 }
 
-function openMewSkillPickerModal() {
+function openMewSkillPickerModal(currentSkillOverride = null, onSelectOverride = null) {
   const modal = document.getElementById('mew-skill-picker-modal');
   const grid = document.getElementById('mew-skill-picker-grid');
   if (!modal || !grid) return;
+  const activeSkillName = (typeof currentSkillOverride === 'string' && currentSkillOverride)
+    ? currentSkillOverride
+    : selectedMewSkill;
   grid.innerHTML = MEW_VERSATILE_SKILLS.map(sk => {
-    const isAct = sk.name === selectedMewSkill;
+    const isAct = sk.name === activeSkillName;
     const icon = getMainSkillIconPath(sk.name);
     return `
       <button type="button" class="mew-skill-card ${isAct ? 'active' : ''}" data-skill="${escapeHtml(sk.name)}">
@@ -3735,13 +3848,21 @@ function openMewSkillPickerModal() {
   }).join('');
   grid.querySelectorAll('.mew-skill-card').forEach(btn => {
     btn.addEventListener('click', () => {
-      selectedMewSkill = btn.dataset.skill || 'Metronome';
-      updateMewSkillBarUI();
+      const picked = btn.dataset.skill || 'Metronome';
       closeMewSkillPickerModal();
-      updateAddMonPreview();
+      if (typeof onSelectOverride === 'function') {
+        onSelectOverride(picked);
+      } else {
+        selectedMewSkill = picked;
+        updateMewSkillBarUI();
+        updateAddMonPreview();
+      }
     });
   });
   modal.style.display = 'flex';
+}
+if (typeof window !== 'undefined') {
+  window.openMewSkillPickerModal = openMewSkillPickerModal;
 }
 
 function closeMewSkillPickerModal() {
@@ -4175,24 +4296,7 @@ const NATURE_CATEGORIES = {
 
 let natureDomBuilt = false;
 export function buildNatureGridAndSelect() {
-  const selectEl = document.getElementById('add-mon-nature-select');
   const nGrid = document.getElementById('add-mon-nature-grid');
-
-  if (selectEl && (!selectEl.options || selectEl.options.length === 0)) {
-    selectEl.innerHTML = '';
-    Object.entries(NATURE_CATEGORIES).forEach(([cat, names]) => {
-      const optGroup = document.createElement('optgroup');
-      optGroup.label = cat;
-      names.forEach(n => {
-        const eff = NATURES[n];
-        const opt = document.createElement('option');
-        opt.value = n;
-        opt.textContent = `${n} ${eff ? eff : '(Neutral)'}`;
-        optGroup.appendChild(opt);
-      });
-      selectEl.appendChild(optGroup);
-    });
-  }
 
   if (nGrid && !natureDomBuilt) {
     nGrid.innerHTML = '';
@@ -4233,11 +4337,7 @@ export function setAddMonNature(n) {
   const eff = NATURES[selectedNature] || "";
   const labelEl = document.getElementById('add-mon-nature-label');
   if (labelEl) {
-    labelEl.innerHTML = `<strong>${selectedNature}</strong>${eff ? ` <span style="font-size:0.8rem; color:#64748b;">${eff}</span>` : ''}`;
-  }
-  const selectEl = document.getElementById('add-mon-nature-select');
-  if (selectEl && selectEl.value !== selectedNature) {
-    selectEl.value = selectedNature;
+    labelEl.innerHTML = `<strong>${selectedNature}</strong>${eff ? ` <span style="font-size:0.78rem; color:#64748b;">${eff}</span>` : ' <span style="font-size:0.78rem; color:#64748b;">(Neutral)</span>'}`;
   }
   const nGrid = document.getElementById('add-mon-nature-grid');
   if (nGrid) {
@@ -4259,14 +4359,6 @@ export function setupAddMonModal() {
 
   if (addMonModalListenersBound) return;
   addMonModalListenersBound = true;
-
-  const selectEl = document.getElementById('add-mon-nature-select');
-  if (selectEl) {
-    selectEl.addEventListener('change', (e) => {
-      setAddMonNature(e.target.value);
-      updateAddMonPreview();
-    });
-  }
 
   const toggleBtn = document.getElementById('add-mon-nature-toggle');
   const nGrid = document.getElementById('add-mon-nature-grid');
@@ -4330,6 +4422,17 @@ export function setupAddMonModal() {
       return;
     }
 
+    const SIZE_SORT_ORDER = { small: 1, medium: 2, large: 3, jumbo: 4 };
+    entries.sort(([, a], [, b]) => {
+      const da = parseInt(String(a.dex || a.id || '0').split('-')[0], 10) || 0;
+      const db = parseInt(String(b.dex || b.id || '0').split('-')[0], 10) || 0;
+      if (da !== db) return da - db;
+      const fa = (a.name || '').match(/\(([^)]+)\)/)?.[1]?.toLowerCase() || '';
+      const fb = (b.name || '').match(/\(([^)]+)\)/)?.[1]?.toLowerCase() || '';
+      if (SIZE_SORT_ORDER[fa] && SIZE_SORT_ORDER[fb]) return SIZE_SORT_ORDER[fa] - SIZE_SORT_ORDER[fb];
+      return (a.name || '').localeCompare(b.name || '');
+    });
+
     const currentVal = (document.getElementById('add-mon-species')?.value || '').trim().toLowerCase();
     grid.innerHTML = entries.map(([k, st]) => {
       const dexRaw = String(st.dex || st.id || '0');
@@ -4337,11 +4440,16 @@ export function setupAddMonModal() {
       const dexDisp = dexRaw.split('-')[0].padStart(3, '0');
       const sprite = `assets/pokemon/${dexFile}.png?v=${SPRITE_CACHE_V}`;
       const bSlug = slugify(st.berry || 'grepa');
-      const isSelected = currentVal && (st.name || '').toLowerCase() === currentVal;
+      const fullName = st.name || k;
+      const formMatch = fullName.match(/^(.+?)\s*\(([^)]+)\)$/);
+      const baseName = formMatch ? formMatch[1].trim() : fullName;
+      const formLabel = formMatch ? formMatch[2].trim() : '';
+      const isSelected = currentVal && fullName.toLowerCase() === currentVal;
       return `
-        <button type="button" class="am-picker-tile ${isSelected ? 'selected' : ''}" data-pick-species="${escapeHtml(st.name || k)}" title="${escapeHtml(st.name || k)} (#${dexDisp}) - ${escapeHtml(st.specialty || '')}">
-          <img src="${sprite}" alt="${escapeHtml(st.name || k)}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
-          <span class="am-picker-tile-name">${escapeHtml(st.name || k)}</span>
+        <button type="button" class="am-picker-tile ${isSelected ? 'selected' : ''}" data-pick-species="${escapeHtml(fullName)}" title="${escapeHtml(fullName)} (#${dexDisp}) - ${escapeHtml(st.specialty || '')}">
+          <img src="${sprite}" alt="${escapeHtml(fullName)}" loading="lazy" onerror="this.onerror=null; this.src='assets/pokemon/default.png'"/>
+          <span class="am-picker-tile-name">${escapeHtml(baseName)}</span>
+          ${formLabel ? `<span class="am-picker-form-badge">${escapeHtml(formLabel)}</span>` : ''}
           <span class="am-picker-tile-meta"><img src="assets/berries/${bSlug}.png" alt="" onerror="this.style.display='none'"/>#${dexDisp}</span>
         </button>
       `;

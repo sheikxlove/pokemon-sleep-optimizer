@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=145';
+import { simulateTeam } from './teamAnalysis.js?v=162';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=145';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=145';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=145';
-import { renderIcon } from './icons.js?v=145';
-import { calcProduction } from './calculator.js?v=145';
+} from './state.js?v=162';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=162';
+import { renderIcon } from './icons.js?v=162';
+import { calcProduction } from './calculator.js?v=162';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -52,10 +52,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=145';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=145';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=145';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=145';
+} from './eventPlanner.js?v=162';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=162';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=162';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=162';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -69,7 +69,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=145';
+} from './rosterFilters.js?v=162';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -209,17 +209,18 @@ export function updateTeamIslandTriggerCard() {
       `;
     });
     if (isExpertMode && activeBonus && activeBonus !== 'none') {
-      const labelMap = {
-        berry: 'Berry (2.4x)',
-        ingredient: 'Ingredient (+1/+2)',
-        skill: 'Skill (1.25x)'
+      const badgeMap = {
+        berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', text: '2.4x', title: 'Expert Berry Bonus (2.4x)' },
+        ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', text: '+1/+2', title: 'Expert Ingredient Bonus (+1/+2)' },
+        skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', text: '1.25x', title: 'Expert Skill Bonus (1.25x)' }
       };
-      const bLabel = labelMap[activeBonus] || activeBonus;
-      bHtml += `
-        <span class="island-bonus-pill-clean active" title="Active Weekly Bonus">
-          ${bLabel}
+      const meta = badgeMap[activeBonus];
+      bHtml += meta ? `
+        <span class="island-bonus-pill-clean active" style="display:inline-flex;align-items:center;gap:4px;" title="${meta.title}">
+          <img src="${meta.icon}" class="spec-badge-icon ${meta.cls} spec-size-xs" alt="" />
+          <span>${meta.text}</span>
         </span>
-      `;
+      ` : `<span class="island-bonus-pill-clean active" title="Active Weekly Bonus">${activeBonus}</span>`;
     }
     berrySlotsEl.innerHTML = bHtml;
   }
@@ -1385,12 +1386,12 @@ function renderEventRulesList(cfg) {
           ${rule.enabled ? 'ON' : 'OFF'}
         </button>
         <span class="event-rule-idx">Rule #${idx + 1}:</span>
-        <select class="team-select event-rule-mode-select">
-          <option value="all" ${rule.targetMode === 'all' ? 'selected' : ''}>All Helper Pokémon</option>
-          <option value="berry_type" ${rule.targetMode === 'berry_type' ? 'selected' : ''}>By Berry / Type</option>
-          <option value="specialty" ${rule.targetMode === 'specialty' ? 'selected' : ''}>By Specialty</option>
-          <option value="skill_effect" ${rule.targetMode === 'skill_effect' ? 'selected' : ''}>By Main Skill Effect</option>
-        </select>
+        <div class="toggle-group mini-toggles event-rule-mode-pills">
+          <button type="button" class="toggle-btn ${rule.targetMode === 'all' ? 'active' : ''}" data-rmode="all">All</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'berry_type' ? 'active' : ''}" data-rmode="berry_type">Type</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'specialty' ? 'active' : ''}" data-rmode="specialty">Specialty</button>
+          <button type="button" class="toggle-btn ${rule.targetMode === 'skill_effect' ? 'active' : ''}" data-rmode="skill_effect">Skill</button>
+        </div>
       </div>
       <button type="button" class="event-rule-del-btn" title="Remove rule">&times;</button>
     `;
@@ -1401,19 +1402,21 @@ function renderEventRulesList(cfg) {
       refreshLiveAfterEventEdit();
     });
 
-    header.querySelector('.event-rule-mode-select').addEventListener('change', (e) => {
-      rule.targetMode = e.target.value;
-      if (rule.targetMode === 'berry_type' && (!rule.berries || rule.berries.length === 0)) {
-        rule.berries = ['Bluk'];
-      }
-      if (rule.targetMode === 'specialty' && (!rule.specialties || rule.specialties.length === 0)) {
-        rule.specialties = ['Ingredients'];
-      }
-      if (rule.targetMode === 'skill_effect' && (!rule.skillEffects || rule.skillEffects.length === 0)) {
-        rule.skillEffects = ['ingredients'];
-      }
-      promoteToCustomIfBuiltIn();
-      refreshLiveAfterEventEdit();
+    header.querySelectorAll('[data-rmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rule.targetMode = btn.dataset.rmode;
+        if (rule.targetMode === 'berry_type' && (!rule.berries || rule.berries.length === 0)) {
+          rule.berries = ['Bluk'];
+        }
+        if (rule.targetMode === 'specialty' && (!rule.specialties || rule.specialties.length === 0)) {
+          rule.specialties = ['Ingredients'];
+        }
+        if (rule.targetMode === 'skill_effect' && (!rule.skillEffects || rule.skillEffects.length === 0)) {
+          rule.skillEffects = ['ingredients'];
+        }
+        promoteToCustomIfBuiltIn();
+        refreshLiveAfterEventEdit();
+      });
     });
 
     header.querySelector('.event-rule-del-btn').addEventListener('click', () => {
@@ -1580,18 +1583,20 @@ function renderEventRulesList(cfg) {
     effTitleRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;';
     effTitleRow.innerHTML = `<span class="event-mod-label">Skill Effect Output Mult:</span>`;
 
-    const effTargetSelect = document.createElement('select');
-    effTargetSelect.className = 'team-select event-eff-target-select';
-    effTargetSelect.innerHTML = `
-      <option value="all" ${rule.skillEffectTarget === 'all' ? 'selected' : ''}>Target: All Skill Effects</option>
-      ${SKILL_EFFECT_OPTIONS.map(o => `<option value="${o.id}" ${rule.skillEffectTarget === o.id ? 'selected' : ''}>Only: ${SKILL_EFFECT_SHORT_LABELS[o.id] || o.id}</option>`).join('')}
+    const effTargetPills = document.createElement('div');
+    effTargetPills.className = 'toggle-group mini-toggles';
+    effTargetPills.innerHTML = `
+      <button type="button" class="toggle-btn ${rule.skillEffectTarget === 'all' ? 'active' : ''}" data-eff-tgt="all">All</button>
+      ${SKILL_EFFECT_OPTIONS.map(o => `<button type="button" class="toggle-btn ${rule.skillEffectTarget === o.id ? 'active' : ''}" data-eff-tgt="${o.id}">${SKILL_EFFECT_SHORT_LABELS[o.id] || o.id}</button>`).join('')}
     `;
-    effTargetSelect.addEventListener('change', (e) => {
-      rule.skillEffectTarget = e.target.value;
-      promoteToCustomIfBuiltIn();
-      refreshLiveAfterEventEdit();
+    effTargetPills.querySelectorAll('[data-eff-tgt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rule.skillEffectTarget = btn.dataset.effTgt;
+        promoteToCustomIfBuiltIn();
+        refreshLiveAfterEventEdit();
+      });
     });
-    effTitleRow.appendChild(effTargetSelect);
+    effTitleRow.appendChild(effTargetPills);
     effGroup.appendChild(effTitleRow);
 
     const effBtns = document.createElement('div');

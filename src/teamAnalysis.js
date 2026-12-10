@@ -16,17 +16,17 @@ import {
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
   SECONDS_IN_DAY
-} from './calculator.js?v=145';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=145';
-import { getBerryStrength } from './berryData.js?v=145';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=145';
-import { renderIcon } from './icons.js?v=145';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=145';
+} from './calculator.js?v=162';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=162';
+import { getBerryStrength } from './berryData.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=162';
+import { renderIcon } from './icons.js?v=162';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=162';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=145';
+} from './eventPlanner.js?v=162';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1785,7 +1785,7 @@ export function simulateTeam(teamSlots, options = {}) {
         skillBreakdown.push({
           type: 'dream_shards',
           dailyYield: copyShardsDaily * periodMultiplier,
-          formatted: `<img src="assets/dream_shard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(copyShardsDaily * periodMultiplier).toLocaleString()} Shards (Copied)`
+          formatted: `<img src="assets/items/dreamshard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(copyShardsDaily * periodMultiplier).toLocaleString()} Shards (Copied)`
         });
       }
       if (skillBreakdown.length === 0) {
@@ -2023,7 +2023,7 @@ export function simulateTeam(teamSlots, options = {}) {
           sim.skillYields.push({
             type: 'dream_shards',
             dailyYield: nuzzleShardsDaily,
-            formatted: `<img src="assets/dream_shard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(nuzzleShardsDaily * periodMultiplier).toLocaleString()} Shards (Nuzzle)`
+            formatted: `<img src="assets/items/dreamshard.png" class="ta-chip-icon" alt="Shards"/> +${Math.round(nuzzleShardsDaily * periodMultiplier).toLocaleString()} Shards (Nuzzle)`
           });
         }
       }

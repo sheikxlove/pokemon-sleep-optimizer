@@ -16,7 +16,9 @@ import urllib.request
 from datetime import datetime, date
 
 NEWS_INDEX_URL = "https://www.pokemonsleep.net/en/news/"
-CACHE_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eventNewsCache.json")
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE_FILE = os.path.join(ROOT_DIR, "eventNewsCache.json")
+STATIC_FEED_FILE = os.path.join(ROOT_DIR, "data", "officialEvents.json")
 CACHE_TTL_SEC = 86400  # 24 hours (once per day)
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
@@ -551,6 +553,12 @@ def sync_official_events(force=False):
     }
     try:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+    except Exception:
+        pass
+    try:
+        os.makedirs(os.path.dirname(STATIC_FEED_FILE), exist_ok=True)
+        with open(STATIC_FEED_FILE, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
     except Exception:
         pass

@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=145';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=162';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -812,7 +812,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_captain": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-captain",
     "name": "Pikachu (Captain)",
     "specialty": "Berries",
     "berry": "Grepa",
@@ -860,7 +860,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_halloween": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-halloween",
     "name": "Pikachu (Halloween)",
     "specialty": "Berries",
     "berry": "Grepa",
@@ -908,7 +908,7 @@ export const POKEMON_BASE_STATS = {
   },
   "pikachu_holiday": {
     "id": 25,
-    "dex": 25,
+    "dex": "025-holiday",
     "name": "Pikachu (Holiday)",
     "specialty": "Skills",
     "berry": "Grepa",
@@ -1106,7 +1106,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 16,
     "sleep_type": "Snoozing",
     "pity_proc_count": 78,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -3168,7 +3168,7 @@ export const POKEMON_BASE_STATS = {
   },
   "eevee_halloween": {
     "id": 133,
-    "dex": 133,
+    "dex": "133-halloween2026",
     "name": "Eevee (Halloween)",
     "specialty": "Skills",
     "berry": "Persim",
@@ -3216,7 +3216,7 @@ export const POKEMON_BASE_STATS = {
   },
   "eevee_holiday": {
     "id": 133,
-    "dex": 133,
+    "dex": "133-holiday",
     "name": "Eevee (Holiday)",
     "specialty": "Berries",
     "berry": "Persim",
@@ -4186,7 +4186,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -4282,7 +4282,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 8,
     "sleep_type": "Slumbering",
     "pity_proc_count": 40,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -4330,7 +4330,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Snoozing",
     "pity_proc_count": 40,
-    "main_skill": "Type Boost S",
+    "main_skill": "Metronome",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -8518,7 +8518,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Transform (Skill Copy)",
+    "main_skill": "Mimic (Skill Copy)",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -10073,7 +10073,7 @@ export const POKEMON_BASE_STATS = {
   "pumpkaboo": {
     "id": 710,
     "dex": 710,
-    "name": "Pumpkaboo",
+    "name": "Pumpkaboo (Medium)",
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 5400,
@@ -10265,7 +10265,7 @@ export const POKEMON_BASE_STATS = {
   "gourgeist": {
     "id": 711,
     "dex": 711,
-    "name": "Gourgeist",
+    "name": "Gourgeist (Medium)",
     "specialty": "Ingredients",
     "berry": "Bluk",
     "base_freq_s": 3200,
@@ -12284,13 +12284,14 @@ const ONE_EVO_LEFT_SPECIES = new Set([
   'magneton', 'lairon', 'shelgon', 'vibrava', 'graveler', 'weepinbell',
   'flaaffy', 'bayleef', 'quilava', 'croconaw', 'metapod', 'grotle',
   'monferno', 'prinplup', 'luxio', 'floragato', 'crocalor', 'quaxwell',
-  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix',
-  'wooper', 'paldeanwooper', 'slowpoke', 'diglett', 'meowth', 'psyduck',
-  'growlithe', 'doduo', 'cubone', 'ekans', 'rattata', 'natu', 'bonsly',
-  'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
-  'foongus', 'pumpkaboo', 'noibat', 'grubbin', 'charjabug', 'cutiefly',
-  'stufful', 'cetoddle', 'toxel', 'croagunk', 'snover', 'drifloon',
-  'misdreavus', 'murkrow', 'munna'
+  'pawmo', 'tinkatuff', 'clefairy', 'jigglypuff', 'vulpix', 'alolanvulpix', 'vulpixalolan',
+  'wooper', 'paldeanwooper', 'wooperpaldean', 'slowpoke', 'diglett', 'meowth', 'psyduck',
+  'growlithe', 'hisuiangrowlithe', 'growlithehisuian', 'doduo', 'cubone', 'ekans', 'rattata',
+  'natu', 'bonsly', 'wynaut', 'gulpin', 'wailmer', 'rufflet', 'tyrunt', 'cottonee', 'dwebble',
+  'foongus', 'pumpkaboo', 'pumpkaboomedium', 'pumpkaboojumbo', 'pumpkaboolarge', 'pumpkaboosmall',
+  'noibat', 'grubbin', 'charjabug', 'cutiefly', 'stufful', 'cetoddle', 'toxel',
+  'croagunk', 'snover', 'drifloon', 'misdreavus', 'murkrow', 'munna',
+  'mimejr', 'grovyle', 'marshtomp', 'mankey', 'sandshrew', 'spearow'
 ]);
 
 const TWO_EVOS_LEFT_SPECIES = new Set([
@@ -12305,7 +12306,7 @@ const TWO_EVOS_LEFT_SPECIES = new Set([
 export function getRemainingEvolutions(speciesName) {
   if (!speciesName) return 0;
   const raw = String(speciesName).toLowerCase();
-  if (raw.includes('holiday') || raw.includes('halloween')) return 0;
+  if (raw.includes('holiday') || raw.includes('halloween') || raw.includes('captain')) return 0;
   const clean = raw.replace(/[^a-z0-9]/g, '');
   if (TWO_EVOS_LEFT_SPECIES.has(clean)) return 2;
   if (ONE_EVO_LEFT_SPECIES.has(clean)) return 1;
@@ -12405,5 +12406,5 @@ export function getMainSkillIconPath(skillName) {
   if (s.includes('dream shard') || s.includes('aura sphere')) return 'assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png';
   if (s.includes('skill copy') || s.includes('transform') || s.includes('mimic')) return 'assets/icons/120px-Sleep_Skill_Skill_Copy.png';
   if (s.includes('metronome') || s.includes('versatile')) return 'assets/icons/120px-Sleep_Skill_Metronome.png';
-  return 'assets/skills/main_skill.png';
+  return 'assets/icons/Skill Icon.webp';
 }

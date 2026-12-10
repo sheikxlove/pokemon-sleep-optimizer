@@ -3,12 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=145';
-import { renderIcon } from './icons.js?v=145';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=145';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=145';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=145';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=145';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=162';
+import { renderIcon } from './icons.js?v=162';
+import { renderChartsView } from './charts_ui.js?v=162';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=162';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=162';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=162';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=162';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -517,7 +518,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
       <!-- Mew Versatile Learnable Skills & Dynamic Trigger Rates Box -->
       <div class="pokedex-stat-cell pokedex-stat-cell-wide" style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:8px; padding:10px; margin-top:2px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-          <strong style="color:#7e22ce; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">${renderIcon('orbit', { className: 'icon-purple' })} <span>Versatile Learnable Main Skills & Dynamic Trigger Rates</span></strong>
+          <strong style="color:#7e22ce; font-size:0.85rem; display:inline-flex; align-items:center; gap:5px;"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="All Specialty" /> <span>Versatile Learnable Main Skills &amp; Dynamic Trigger Rates</span></strong>
           <span style="font-size:0.72rem; color:#a855f7; font-weight:700;">Base Rate Dynamically Adapts</span>
         </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:6px;">
@@ -562,11 +563,11 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
           </div>
 
           <div class="pokedex-card-badge-row">
-            <span class="pokedex-spec-pill ${specialtyClass}" style="display:inline-flex; align-items:center; gap:4px;">
-              ${stats.specialty === 'Berries' ? `<img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'Ingredients' ? `<img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'Skills' ? `<img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt="" />` : ''}
-              ${stats.specialty === 'All' ? `<img src="assets/icons/120px-Sleep_Skill_Metronome.png" class="ta-dock-icon" alt="" />` : ''}
+            <span class="pokedex-spec-pill ${specialtyClass}" style="display:inline-flex; align-items:center; gap:5px;">
+              ${stats.specialty === 'Berries' ? `<img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'Ingredients' ? `<img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'Skills' ? `<img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" />` : ''}
+              ${stats.specialty === 'All' ? `<img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" />` : ''}
               <span>${stats.specialty}</span>
             </span>
             <span class="pokedex-sleep-pill ${sleepClass}">${stats.sleep_type}</span>
@@ -834,14 +835,21 @@ export function renderResearchAreasView() {
 export function renderPokedexTab() {
   const speciesView = document.getElementById('pokedex-species-view');
   const areasView = document.getElementById('pokedex-research-areas-view');
+  const chartsView = document.getElementById('pokedex-charts-view');
   const isAreas = pokedexFilterState.view === 'areas';
-  if (speciesView) speciesView.style.display = isAreas ? 'none' : '';
+  const isCharts = pokedexFilterState.view === 'charts';
+  if (speciesView) speciesView.style.display = (isAreas || isCharts) ? 'none' : '';
   if (areasView) areasView.style.display = isAreas ? '' : 'none';
+  if (chartsView) chartsView.style.display = isCharts ? '' : 'none';
   document.querySelectorAll('#pokedex-subview-toggle button').forEach(b => {
     b.classList.toggle('active', b.dataset.pdxView === pokedexFilterState.view);
   });
   if (isAreas) {
     renderResearchAreasView();
+    return;
+  }
+  if (isCharts) {
+    renderChartsView();
     return;
   }
 
@@ -917,7 +925,7 @@ export function renderPokedexTab() {
 
     // Evolution Stage filter (final vs pre-evolutions)
     if (pokedexFilterState.stage && pokedexFilterState.stage !== 'ALL') {
-      const isPreEvo = (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0);
+      const isPreEvo = getRemainingEvolutions(stats.name) > 0 || (typeof stats.stage_to_final === 'number' && stats.stage_to_final > 0);
       if (pokedexFilterState.stage === 'final' && isPreEvo) return false;
       if (pokedexFilterState.stage === 'pre' && !isPreEvo) return false;
     }
