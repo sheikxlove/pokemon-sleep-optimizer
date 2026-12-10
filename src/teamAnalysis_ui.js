@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=159';
+import { simulateTeam } from './teamAnalysis.js?v=160';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=159';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=159';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=159';
-import { renderIcon } from './icons.js?v=159';
-import { calcProduction } from './calculator.js?v=159';
+} from './state.js?v=160';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=160';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=160';
+import { renderIcon } from './icons.js?v=160';
+import { calcProduction } from './calculator.js?v=160';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -52,10 +52,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=159';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=159';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=159';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=159';
+} from './eventPlanner.js?v=160';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=160';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=160';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=160';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -69,7 +69,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=159';
+} from './rosterFilters.js?v=160';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -209,17 +209,18 @@ export function updateTeamIslandTriggerCard() {
       `;
     });
     if (isExpertMode && activeBonus && activeBonus !== 'none') {
-      const labelMap = {
-        berry: 'Berry (2.4x)',
-        ingredient: 'Ingredient (+1/+2)',
-        skill: 'Skill (1.25x)'
+      const badgeMap = {
+        berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', text: '2.4x', title: 'Expert Berry Bonus (2.4x)' },
+        ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', text: '+1/+2', title: 'Expert Ingredient Bonus (+1/+2)' },
+        skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', text: '1.25x', title: 'Expert Skill Bonus (1.25x)' }
       };
-      const bLabel = labelMap[activeBonus] || activeBonus;
-      bHtml += `
-        <span class="island-bonus-pill-clean active" title="Active Weekly Bonus">
-          ${bLabel}
+      const meta = badgeMap[activeBonus];
+      bHtml += meta ? `
+        <span class="island-bonus-pill-clean active" style="display:inline-flex;align-items:center;gap:4px;" title="${meta.title}">
+          <img src="${meta.icon}" class="spec-badge-icon ${meta.cls} spec-size-xs" alt="" />
+          <span>${meta.text}</span>
         </span>
-      `;
+      ` : `<span class="island-bonus-pill-clean active" title="Active Weekly Bonus">${activeBonus}</span>`;
     }
     berrySlotsEl.innerHTML = bHtml;
   }

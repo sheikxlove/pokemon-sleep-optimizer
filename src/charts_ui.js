@@ -10,15 +10,17 @@ import {
   buildBerryChartData,
   buildIngredientChartData,
   buildMainSkillChartData,
-  BASE_BUILD_PRESETS
-} from './charts.js?v=159';
-import { globalData } from './state.js?v=159';
-import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=159';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=159';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=159';
+  BASE_BUILD_PRESETS,
+  CHART_INGREDIENTS_ORDER
+} from './charts.js?v=160';
+import { globalData } from './state.js?v=160';
+import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=160';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=160';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=160';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
+let chartsFilterDrawerOpen = false;
 
 function slugify(str) {
   return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -50,7 +52,7 @@ function resolveSpeciesSprite(speciesName, dex) {
   return `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
 }
 
-function renderSpritePinHtml(pt, chartType, searchLower) {
+function renderSpritePinHtml(pt, chartType, searchLower, denseTrack = false) {
   const spriteSrc = resolveSpeciesSprite(pt.species, pt.dex);
   const isSearchHit = searchLower && (
     (pt.species || '').toLowerCase().includes(searchLower) ||
@@ -60,6 +62,7 @@ function renderSpritePinHtml(pt, chartType, searchLower) {
   const tierCls = pt.tier === 1 ? 'tier-1' : 'tier-0';
   const refCls = pt.isUserMon ? 'is-user-mon' : (pt.refKind === 'optimal' ? 'is-optimal-ref' : 'is-base-ref');
   const hitCls = isSearchHit ? 'is-search-hit' : (isDimmed ? 'is-dimmed' : '');
+  const denseCls = denseTrack ? 'is-dense-track' : '';
 
   // Mini 3-icon A/B/C ingredient stack for Ingredient chart (bottom-to-top: A -> B -> C)
   let spreadStackHtml = '';
@@ -84,7 +87,7 @@ function renderSpritePinHtml(pt, chartType, searchLower) {
 
   return `
     <button type="button"
-      class="chart-pin ${tierCls} ${refCls} ${hitCls}"
+      class="chart-pin ${tierCls} ${refCls} ${hitCls} ${denseCls}"
       style="left: ${pt.pct.toFixed(2)}%;"
       data-pin-id="${escapeHtml(pt.id)}"
       data-species="${escapeHtml(pt.species)}"
@@ -187,7 +190,7 @@ function renderBerryPosterHtml(data, searchLower) {
                   </div>
                   <div class="chart-track-lane">
                     <div class="chart-track-bar" style="background:${grp.color};"></div>
-                    ${track.points.map(pt => renderSpritePinHtml(pt, 'berry', searchLower)).join('')}
+                    ${track.points.map(pt => renderSpritePinHtml(pt, 'berry', searchLower, track.points.length > 8)).join('')}
                   </div>
                 </div>
               `).join('')}
@@ -245,7 +248,7 @@ function renderIngredientPosterHtml(data, searchLower) {
             </div>
             <div class="chart-track-lane">
               <div class="chart-track-bar ing-bar"></div>
-              ${track.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower)).join('')}
+              ${track.points.map(pt => renderSpritePinHtml(pt, 'ingredient', searchLower, track.points.length > 8)).join('')}
             </div>
           </div>
         `).join('')}
@@ -311,7 +314,7 @@ function renderMainSkillPosterHtml(data, searchLower) {
             </div>
             <div class="chart-track-lane">
               <div class="chart-track-bar skill-bar"></div>
-              ${track.points.map(pt => renderSpritePinHtml(pt, 'mainskill', searchLower)).join('')}
+              ${track.points.map(pt => renderSpritePinHtml(pt, 'mainskill', searchLower, track.points.length > 8)).join('')}
             </div>
           </div>
         `).join('')}
@@ -514,10 +517,53 @@ export function renderChartsView() {
             </button>
           </div>
 
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Layout:</span>
+            <div class="toggle-group mini-toggles" id="charts-layout-pills">
+              <button type="button" class="toggle-btn ${chartsState.layoutMode === 'ranked' ? 'active' : ''}" data-clayout="ranked" title="Evenly spaced left-to-right (zero overlap)">Ranked</button>
+              <button type="button" class="toggle-btn ${chartsState.layoutMode === 'proportional' ? 'active' : ''}" data-clayout="proportional" title="Proportional numeric scale with collision relaxation">Proportional</button>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup">
+            <span class="ctrl-row-label">Show:</span>
+            <div class="toggle-group mini-toggles" id="charts-topn-pills">
+              <button type="button" class="toggle-btn ${chartsState.topN === 8 ? 'active' : ''}" data-ctopn="8">Top 8</button>
+              <button type="button" class="toggle-btn ${chartsState.topN === 12 ? 'active' : ''}" data-ctopn="12">Top 12</button>
+              <button type="button" class="toggle-btn ${chartsState.topN === 0 ? 'active' : ''}" data-ctopn="0">All</button>
+            </div>
+          </div>
+
           <div class="ctrl-subgroup" style="margin-left:auto; gap:6px;">
+            ${(() => {
+              const fCount = (chartsState.filterIngredients?.length || 0) + (chartsState.filterSkill !== 'ALL' ? 1 : 0) + (chartsState.filterSubskill !== 'ALL' ? 1 : 0);
+              return `<button type="button" id="charts-filter-toggle-btn" class="dashboard-filter-btn ${chartsFilterDrawerOpen || fCount > 0 ? 'active' : ''}">Filter${fCount > 0 ? ` (${fCount})` : ''}</button>`;
+            })()}
             <input type="search" id="charts-search-input" class="charts-search-input" value="${escapeHtml(chartsState.search)}" placeholder="Spotlight Pokémon..." autocomplete="off" />
           </div>
         </div>
+        ${chartsFilterDrawerOpen ? `
+          <div class="charts-filter-drawer">
+            <div class="charts-fd-row">
+              <span class="ctrl-row-label">Ingredients (OR):</span>
+              <div class="charts-fd-ing-grid">
+                ${CHART_INGREDIENTS_ORDER.map(ing => {
+                  const act = (chartsState.filterIngredients || []).includes(ing);
+                  return `<button type="button" class="dash-ing-sort-btn ${act ? 'active' : ''}" data-cf-ing="${escapeHtml(ing)}" title="${escapeHtml(ing)}"><img src="assets/ingredients/${slugify(ing)}.png" style="width:18px;height:18px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" /></button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="charts-fd-row">
+              <span class="ctrl-row-label">Box Subskill:</span>
+              <div class="toggle-group mini-toggles">
+                ${['ALL', 'Berry Finding S', 'Helping Bonus', 'Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M'].map(sub => `
+                  <button type="button" class="toggle-btn ${chartsState.filterSubskill === sub ? 'active' : ''}" data-cf-sub="${escapeHtml(sub)}">${sub === 'ALL' ? 'Any' : sub.replace('Berry Finding S', 'BFS').replace('Helping Bonus', 'HB').replace('Helping Speed M', 'HSM').replace('Ingredient Finder M', 'IFM').replace('Skill Trigger M', 'STM')}</button>
+                `).join('')}
+              </div>
+              <button type="button" id="charts-filter-clear-btn" class="dashboard-reset-btn" style="margin-left:auto;">Reset Filters</button>
+            </div>
+          </div>
+        ` : ''}
       </div>
 
       <!-- 1B. LIVE HOVER INSPECTOR BAR -->
@@ -601,6 +647,44 @@ function attachChartsListeners(mount) {
       chartsState.specialty = btn.dataset.cspec;
       renderChartsView();
     });
+  });
+
+  mount.querySelectorAll('#charts-layout-pills [data-clayout]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.layoutMode = btn.dataset.clayout;
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('#charts-topn-pills [data-ctopn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.topN = parseInt(btn.dataset.ctopn, 10) || 0;
+      renderChartsView();
+    });
+  });
+  mount.querySelector('#charts-filter-toggle-btn')?.addEventListener('click', () => {
+    chartsFilterDrawerOpen = !chartsFilterDrawerOpen;
+    renderChartsView();
+  });
+  mount.querySelectorAll('[data-cf-ing]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ing = btn.dataset.cfIng;
+      const cur = new Set(chartsState.filterIngredients || []);
+      if (cur.has(ing)) cur.delete(ing); else cur.add(ing);
+      chartsState.filterIngredients = Array.from(cur);
+      renderChartsView();
+    });
+  });
+  mount.querySelectorAll('[data-cf-sub]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartsState.filterSubskill = btn.dataset.cfSub || 'ALL';
+      renderChartsView();
+    });
+  });
+  mount.querySelector('#charts-filter-clear-btn')?.addEventListener('click', () => {
+    chartsState.filterIngredients = [];
+    chartsState.filterSkill = 'ALL';
+    chartsState.filterSubskill = 'ALL';
+    renderChartsView();
   });
 
   mount.querySelector('#charts-energy-btn')?.addEventListener('click', () => {

@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=159';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=159';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=160';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=160';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -233,7 +233,10 @@ export function matchesMultiFactorFilters(mon, filters) {
   if (!filters) return true;
   const ingA = getVal(mon, 'Ingredient A'), ingB = getVal(mon, 'Ingredient B'), ingC = getVal(mon, 'Ingredient C');
   if (filters.ingredients && filters.ingredients.size > 0) {
-    const hasIng = [...filters.ingredients].every(f => ingA === f || ingB === f || ingC === f);
+    const useAll = filters.ingredientMatchMode === 'AND';
+    const hasIng = useAll
+      ? [...filters.ingredients].every(f => ingA === f || ingB === f || ingC === f)
+      : [...filters.ingredients].some(f => ingA === f || ingB === f || ingC === f);
     if (!hasIng) return false;
   }
   const stats = getPokemonStats(getVal(mon, 'Pokemon') || '');

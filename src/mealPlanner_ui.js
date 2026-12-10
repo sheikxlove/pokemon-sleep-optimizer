@@ -27,28 +27,28 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=159';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=159';
-import { getPokemonStats } from './pokemonData.js?v=159';
-import { BERRY_DATA } from './berryData.js?v=159';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=159';
+} from './state.js?v=160';
+import { calcProduction, isSubskillUnlocked } from './calculator.js?v=160';
+import { getPokemonStats } from './pokemonData.js?v=160';
+import { BERRY_DATA } from './berryData.js?v=160';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=160';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=159';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=159';
-import { recipeSlugify, escapeHtml } from './ui.js?v=159';
-import { renderIcon } from './icons.js?v=159';
+} from './eventPlanner.js?v=160';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=160';
+import { recipeSlugify, escapeHtml } from './ui.js?v=160';
+import { renderIcon } from './icons.js?v=160';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=159';
+} from './rosterFilters.js?v=160';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -993,68 +993,66 @@ export function renderMealRecipePlannerTab() {
   const activeBench = getBenchmarkLevel();
   const benchMetaLabel = (activeBench && activeBench !== 'current' && activeBench !== 'C') ? `Lv.${activeBench} Benchmark` : 'Current Levels';
 
-  // Build HTML Markup
+  // Build HTML Markup (Standardized dashboard-controls-bar parity)
   const html = `
-    <!-- TOP CONTROL & FILTER PANEL (ZERO DROPDOWNS) -->
-    <div class="meal-header-card">
-      <div class="meal-title-strip">
-        <div>
-          <h2 class="meal-main-title">Meal &amp; Recipe Planner</h2>
-          <p class="meal-sub-title">Auto-sorted by Highest Dish Power, live available ingredient pool, and instant team slot solver.</p>
-        </div>
-        <div class="meal-top-meta">
-          <span class="meal-meta-pill">${filteredRoster.length} / ${currentRoster.length} Mons Filtered</span>
-          <span class="meal-meta-pill">${benchMetaLabel}</span>
-          <span class="meal-meta-pill">${allRecipes.length} Official Dishes</span>
-          ${activeGlobalEventName ? `<span class="meal-meta-pill" style="background:#eef2ff;color:#4338ca;border-color:#c7d2fe;">Event: ${escapeHtml(activeGlobalEventName)}</span>` : ''}
-          <span class="meal-meta-pill" onclick="window.openIslandModal('meal-recipe-tab')" style="cursor:pointer;" title="Click to change Active Island"><img src="${activeIslandArt}" style="width:14px;height:14px;border-radius:3px;object-fit:cover;vertical-align:middle;margin-right:3px;" alt="" onerror="this.src='assets/Islands/Greengrass_Isle.png'"/> ${currentIsland} (+${currentAreaBonus || 0}%)</span>
-        </div>
-      </div>
-
-      <!-- Controls Row 1: Pot Capacity, Farming Window, Strategy -->
-      <div class="meal-controls-grid">
-        <!-- Base Pot Capacity (21–87 adjustable + quick presets) -->
-        <div class="meal-ctrl-group">
-          <label class="meal-ctrl-label" for="meal-base-pot-input">Base Pot (21–87): ${effectivePot !== plannerState.potCapacity ? `<span style="color:#9333ea; font-weight:800;">(Effective: ${effectivePot})</span>` : ''}</label>
-          <div class="meal-btn-group" id="pot-capacity-toggles" style="align-items:center; gap:6px;">
-            <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" style="width:62px; padding:5px 7px; border-radius:8px; border:1px solid #cbd5e1; font-weight:800; font-size:0.84rem; text-align:center; background:#fff; color:#0f172a;" title="Base Pot Capacity before Good Camp or Event multipliers (21–87)" />
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 21 ? 'active' : ''}" data-val="21">21</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69</button>
-            <button class="meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87 Max</button>
+    <div id="mealPlanner-event-banner" class="tab-event-status-banner" style="display: none;"></div>
+    <!-- TOP CONTROL & FILTER PANEL (UNIFIED CONTROLS BAR) -->
+    <div class="controls-bar dashboard-controls-bar meal-header-card">
+      <div class="dashboard-ctrl-row-1" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="ctrl-subgroup island-subgroup">
+          <span class="ctrl-row-label">Target Island:</span>
+          <div class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('meal-recipe-tab')" title="Click to change Active Island">
+            <img class="compact-island-art active-island-art" src="${activeIslandArt}" alt="${currentIsland}" onerror="this.src='assets/Islands/Greengrass_Isle.png'" />
+            <div class="island-info">
+              <span class="active-island-name">${currentIsland} (+${currentAreaBonus || 0}%)</span>
+              <div class="island-berry-slots">
+                <span class="meal-meta-pill">${benchMetaLabel}</span>
+                <span class="meal-meta-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
+                ${activeGlobalEventName ? `<span class="meal-meta-pill" style="background:#eef2ff;color:#4338ca;border-color:#c7d2fe;">${escapeHtml(activeGlobalEventName)}</span>` : ''}
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Farming Window -->
-        <div class="meal-ctrl-group">
-          <label class="meal-ctrl-label">Target Farming Window:</label>
-          <div class="meal-btn-group" id="farming-window-toggles">
-            <button class="meal-toggle-btn ${plannerState.targetFarmingWindow === 1 ? 'active' : ''}" data-val="1">1 Cook (~8h)</button>
-            <button class="meal-toggle-btn ${plannerState.targetFarmingWindow === 3 ? 'active' : ''}" data-val="3">3 Cooks / 1 Day</button>
-            <button class="meal-toggle-btn ${plannerState.targetFarmingWindow === 21 ? 'active' : ''}" data-val="21">21 Cooks / 1 Wk</button>
+        <div class="ctrl-subgroup" style="gap:6px;">
+          <label class="ctrl-row-label" for="meal-base-pot-input">Pot${effectivePot !== plannerState.potCapacity ? ` (${effectivePot})` : ''}:</label>
+          <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" style="width:52px; padding:3px 6px; border-radius:6px; border:1px solid #cbd5e1; font-weight:800; font-size:0.78rem; text-align:center; background:#fff; color:#0f172a;" title="Base Pot Capacity (21–87)" />
+          <div class="toggle-group mini-toggles" id="pot-capacity-toggles">
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 21 ? 'active' : ''}" data-val="21">21</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87</button>
           </div>
         </div>
 
-        <!-- Strategy & Sorting -->
-        <div class="meal-ctrl-group">
-          <label class="meal-ctrl-label">Rank Recipes By:</label>
-          <div class="meal-btn-group" id="strategy-toggles">
-            <button class="meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power">Highest Power</button>
-            <button class="meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed">Fastest Speed</button>
-            <button class="meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency">Fewest Slots</button>
+        <div class="ctrl-subgroup" style="gap:6px;">
+          <span class="ctrl-row-label">Window:</span>
+          <div class="toggle-group mini-toggles" id="farming-window-toggles">
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 1 ? 'active' : ''}" data-val="1">1 Cook</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 3 ? 'active' : ''}" data-val="3">1 Day</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 21 ? 'active' : ''}" data-val="21">1 Wk</button>
+          </div>
+        </div>
+
+        <div class="ctrl-subgroup" style="gap:6px;">
+          <span class="ctrl-row-label">Rank:</span>
+          <div class="toggle-group mini-toggles" id="strategy-toggles">
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power">Power</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed">Speed</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency">Slots</button>
           </div>
         </div>
       </div>
 
       <!-- Controls Row 2: Event & Expert Mode Bonuses Bar -->
       <div class="meal-event-bonus-bar">
-        <span class="meal-bonus-title">Event &amp; Expert Bonuses:</span>
+        <span class="meal-bonus-title">Bonuses:</span>
         <div class="meal-bonus-chips">
           <button type="button" id="bonus-extra-ing-btn" class="meal-bonus-pill ${plannerState.bonusExtraIng ? 'active' : ''}">
-            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> +1 Bonus Ing (Event/Expert)
+            <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt=""/> +1 Ing
           </button>
           <button type="button" id="bonus-skill-rate-btn" class="meal-bonus-pill ${plannerState.bonusSkillRate ? 'active' : ''}">
-            <img src="assets/icons/120px-Sleep_Skill_Charge_Strength_S.png" class="ta-dock-icon" alt=""/> 1.5x Skill Rate
+            <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt=""/> 1.5x Skill
           </button>
           <button type="button" id="bonus-skill-level-btn" class="meal-bonus-pill ${plannerState.bonusSkillLevel > 0 ? 'active' : ''}">
             ${plannerState.bonusSkillLevel > 0 ? `+${plannerState.bonusSkillLevel} Skill Lv.` : '+Skill Lv. (Off)'}

@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=159';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=159';
+} from './state.js?v=160';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=160';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=159';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=159";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=159";
-import { renderIcon } from './icons.js?v=159';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=159';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=159';
-import { renderComparisonTab } from './comparison_ui.js?v=159';
-import { renderPokedexTab } from './pokedex_ui.js?v=159';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=159';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=159';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=159';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=159';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=160';
+import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=160";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=160";
+import { renderIcon } from './icons.js?v=160';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=160';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=160';
+import { renderComparisonTab } from './comparison_ui.js?v=160';
+import { renderPokedexTab } from './pokedex_ui.js?v=160';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=160';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=160';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=160';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=160';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=159';
+} from './rosterFilters.js?v=160';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -550,17 +550,18 @@ function buildIslandBerryPillsHtml(favBerries, expertSettings) {
   });
 
   if (isExpert && bType && bType !== 'none') {
-    const labelMap = {
-      berry: 'Berry (2.4x)',
-      ingredient: 'Ingredient (+1/+2)',
-      skill: 'Skill (1.25x)'
+    const badgeMap = {
+      berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', text: '2.4x', title: 'Expert Berry Bonus (2.4x)' },
+      ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', text: '+1/+2', title: 'Expert Ingredient Bonus (+1/+2)' },
+      skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', text: '1.25x', title: 'Expert Skill Bonus (1.25x)' }
     };
-    const bLabel = labelMap[bType] || bType;
-    html += `
-      <span class="island-bonus-pill-clean active" title="Active Weekly Bonus">
-        ${bLabel}
+    const meta = badgeMap[bType];
+    html += meta ? `
+      <span class="island-bonus-pill-clean active" style="display:inline-flex;align-items:center;gap:4px;" title="${meta.title}">
+        <img src="${meta.icon}" class="spec-badge-icon ${meta.cls} spec-size-xs" alt="" />
+        <span>${meta.text}</span>
       </span>
-    `;
+    ` : `<span class="island-bonus-pill-clean active" title="Active Weekly Bonus">${bType}</span>`;
   }
   return html;
 }
@@ -2476,7 +2477,15 @@ export function renderRosterTable(data) {
         case 'berries': valA = a.dailyBerryStr; valB = b.dailyBerryStr; break;
         case 'skills': valA = a.calcSkills; valB = b.calcSkills; break;
         case 'totalStr': valA = a.strNum; valB = b.strNum; break;
-        case 'ingredientCount': valA = a.ingredientCount; valB = b.ingredientCount; break;
+        case 'ingredientCount':
+          if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+            valA = getRowSpecificIngYield(a, dashboardSortIngredient);
+            valB = getRowSpecificIngYield(b, dashboardSortIngredient);
+          } else {
+            valA = a.ingredientCount;
+            valB = b.ingredientCount;
+          }
+          break;
         default: valA = a.dex; valB = b.dex;
       }
     }
@@ -3044,6 +3053,48 @@ const SORT_COLUMN_LABELS = {
   species: 'Nickname / Species'
 };
 
+let dashboardSortIngredient = 'ALL';
+
+function getRowSpecificIngYield(row, ingName) {
+  if (!row || !ingName || ingName === 'ALL') return row?.ingredientCount || 0;
+  let total = Number(row.sim?.ingYields?.[ingName] || 0);
+  if (Array.isArray(row.sim?.skillYields)) {
+    row.sim.skillYields.forEach(sy => {
+      if (Array.isArray(sy.pool) && sy.pool.includes(ingName) && Number.isFinite(sy.drawShare)) {
+        total += sy.drawShare;
+      }
+    });
+  }
+  return total;
+}
+
+function renderDashboardSortIngStrip() {
+  const strip = document.getElementById('dash-sort-ing-strip');
+  if (!strip) return;
+  if ((sortColumn || 'totalStr') !== 'ingredientCount') {
+    strip.style.display = 'none';
+    return;
+  }
+  const allIngs = Object.keys(INGREDIENT_BASE_STRENGTH || {}).sort();
+  strip.style.display = 'flex';
+  strip.innerHTML = `
+    <span class="ctrl-row-label" style="margin-right:2px;">Ing Sort:</span>
+    <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === 'ALL' ? 'active' : ''}" data-dsort-ing="ALL" title="Sort by total mixed daily ingredients">All</button>
+    ${allIngs.map(ing => `
+      <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === ing ? 'active' : ''}" data-dsort-ing="${escapeHtml(ing)}" title="Sort by daily ${escapeHtml(ing)} yield">
+        <img src="assets/ingredients/${slugify(ing)}.png" style="width:18px;height:18px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" />
+      </button>
+    `).join('')}
+  `;
+  strip.querySelectorAll('[data-dsort-ing]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dashboardSortIngredient = btn.dataset.dsortIng || 'ALL';
+      renderDashboardSortIngStrip();
+      renderApp();
+    });
+  });
+}
+
 export function setupTableSortListeners() {
   const pillsWrap = document.getElementById('sort-pills-group');
   const dirBtn = document.getElementById('sort-dir-btn');
@@ -3057,6 +3108,7 @@ export function setupTableSortListeners() {
         document.querySelectorAll('#mobile-quick-sort-strip .mob-sort-pill, #mobile-sort-pills .mob-sort-pill').forEach(p => {
           p.classList.toggle('active', p.dataset.col === val);
         });
+        renderDashboardSortIngStrip();
         updateActiveSortLabel();
         renderApp();
       });
@@ -3114,7 +3166,7 @@ const BERRY_SLEEP_TYPE = {
   'Yache': 'Dragon'
 };
 
-let activeFilters = { ingredients: new Set(), skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+let activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
 
 function hasActiveFilters() {
   return activeFilters.ingredients.size > 0 || activeFilters.skills.size > 0 || activeFilters.types.size > 0 || activeFilters.specialties.size > 0 || (activeFilters.subskills && activeFilters.subskills.size > 0) || (activeFilters.tags && activeFilters.tags.size > 0);

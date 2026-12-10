@@ -12,11 +12,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=159" />
+  <link rel="stylesheet" href="styles.css?v=160" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=159"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=159"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=159"></script>
+  <script type="module" src="src/icons.js?v=160"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=160"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=160"></script>
 </head>
 
 <body>
@@ -505,6 +505,7 @@
             <button id="sort-dir-btn" class="dashboard-sort-dir-btn" title="Toggle Sort Direction (High to Low / Low to High)">Desc</button>
           </div>
         </div>
+        <div id="dash-sort-ing-strip" class="dash-sort-ing-strip" style="display:none;"></div>
 
         <!-- Active Filter Badges -->
         <div id="active-filter-badges"
@@ -2411,9 +2412,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=159"></script>
-  <script src="candies.js?v=159"></script>
-  <script type="module" src="src/main.js?v=159"></script>
+  <script src="recipes.js?v=160"></script>
+  <script src="candies.js?v=160"></script>
+  <script type="module" src="src/main.js?v=160"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
@@ -2465,13 +2466,22 @@
             <div
               style="font-size:0.75rem; font-weight:bold; color:#475569; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em;">
               Weekly Bonus</div>
-            <div style="display:flex; gap:8px;">
-              <button type="button" id="btn-bonus-berry" class="expert-bonus-pill"
-                onclick="window.selectExpertBonus('berry')">Berry (2.4x)</button>
-              <button type="button" id="btn-bonus-ingredient" class="expert-bonus-pill"
-                onclick="window.selectExpertBonus('ingredient')">Ingredient (+1/+2)</button>
-              <button type="button" id="btn-bonus-skill" class="expert-bonus-pill"
-                onclick="window.selectExpertBonus('skill')">Skill (1.25x)</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-bonus-berry" class="expert-bonus-pill" style="display:inline-flex;align-items:center;gap:5px;"
+                onclick="window.selectExpertBonus('berry')" title="Berry Bonus (2.4x Favored Berry Strength)">
+                <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="Berry" />
+                <span>2.4x</span>
+              </button>
+              <button type="button" id="btn-bonus-ingredient" class="expert-bonus-pill" style="display:inline-flex;align-items:center;gap:5px;"
+                onclick="window.selectExpertBonus('ingredient')" title="Ingredient Bonus (+1/+2 Ingredients)">
+                <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="Ingredient" />
+                <span>+1/+2</span>
+              </button>
+              <button type="button" id="btn-bonus-skill" class="expert-bonus-pill" style="display:inline-flex;align-items:center;gap:5px;"
+                onclick="window.selectExpertBonus('skill')" title="Skill Bonus (1.25x Skill Trigger Rate)">
+                <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="Skill" />
+                <span>1.25x</span>
+              </button>
             </div>
           </div>
         </div>

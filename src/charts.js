@@ -4,9 +4,9 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=159';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=159';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=159';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=160';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=160';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=160';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -111,6 +111,11 @@ export function createDefaultChartsState() {
     favored2x: false,
     sneakySnacking: false,
     showNumbers: true,
+    layoutMode: 'ranked', // 'ranked' (zero-overlap even spacing) | 'proportional' (relaxed numeric)
+    topN: 8, // 8 | 12 | 0 (all)
+    filterIngredients: [], // OR-matched ingredient names
+    filterSkill: 'ALL',
+    filterSubskill: 'ALL',
     energyMode: 'max', // 'max' | 'decay'
     goodCamp: false,
     maxSkillSeeds: false,
@@ -372,6 +377,32 @@ function isPreEvolutionSpecies(stats) {
   return false;
 }
 
+function passesExtraChartFilters(stats, opts, userSubskills = null, userIngs = null) {
+  if (!stats) return false;
+  if (opts.filterSkill && opts.filterSkill !== 'ALL') {
+    const sk = typeof stats.main_skill === 'object' ? stats.main_skill.name : (stats.main_skill || '');
+    if (!sk.toLowerCase().includes(opts.filterSkill.toLowerCase())) return false;
+  }
+  if (Array.isArray(opts.filterIngredients) && opts.filterIngredients.length > 0) {
+    let pool;
+    if (Array.isArray(userIngs)) {
+      pool = userIngs;
+    } else {
+      const l1 = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1 : [stats.ingredients?.lvl1].filter(Boolean);
+      const l30 = stats.ingredients?.lvl30 || [];
+      const l60 = stats.ingredients?.lvl60 || [];
+      pool = [...l1, ...l30, ...l60].map(o => o?.name).filter(Boolean);
+    }
+    const anyMatch = opts.filterIngredients.some(f => pool.includes(f));
+    if (!anyMatch) return false;
+  }
+  if (opts.filterSubskill && opts.filterSubskill !== 'ALL' && Array.isArray(userSubskills)) {
+    const hasSub = userSubskills.some(s => s && s.name === opts.filterSubskill);
+    if (!hasSub) return false;
+  }
+  return true;
+}
+
 function passesSpeciesFilters(stats, opts) {
   if (!stats) return false;
   if (opts.stageScope === 'final' && isPreEvolutionSpecies(stats)) {
@@ -380,6 +411,7 @@ function passesSpeciesFilters(stats, opts) {
   if (opts.specialty && opts.specialty !== 'ALL' && stats.specialty !== opts.specialty) {
     return false;
   }
+  if (!passesExtraChartFilters(stats, opts, null, null)) return false;
   return true;
 }
 
@@ -430,33 +462,68 @@ function getUserMonEvalParams(mon, opts) {
 }
 
 /**
- * Assigns 2-tier vertical lollipop offsets (tier 0 = baseline, tier 1 = raised)
- * whenever adjacent points on a track are closer than ~3.5% of the axis span.
+ * Applies Top-N capping (always preserving all User Box Pokémon!) and positions pins
+ * using either 'ranked' (guaranteed zero-overlap even spacing) or 'proportional'
+ * (numeric scale with collision-relaxation + 2-tier lollipop stagger).
  */
-export function assignTwoTierOffsets(points, minVal, maxVal) {
-  const span = Math.max(1e-6, maxVal - minVal);
-  const sorted = [...points].sort((a, b) => a.value - b.value || (a.isUserMon ? 1 : -1));
+export function assignTwoTierOffsets(points, minVal, maxVal, opts = {}) {
+  let list = [...points].sort((a, b) => a.value - b.value || (a.isUserMon ? 1 : -1));
+  const topN = Number(opts.topN) || 0;
+  if (topN > 0 && list.length > topN) {
+    const userPts = list.filter(p => p.isUserMon);
+    const refPts = list.filter(p => !p.isUserMon);
+    const keepRef = refPts.slice(-topN);
+    list = [...keepRef, ...userPts].sort((a, b) => a.value - b.value || (a.isUserMon ? 1 : -1));
+  }
+
+  const n = list.length;
+  if (n === 0) return [];
+
+  if ((opts.layoutMode || 'ranked') === 'ranked') {
+    list.forEach((pt, idx) => {
+      pt.pct = n === 1 ? 50 : 4 + (idx / (n - 1)) * 92;
+      pt.tier = (n > 9 && idx % 2 === 1) ? 1 : 0;
+    });
+    return list;
+  }
+
+  const vals = list.map(p => p.value);
+  const localMin = Math.min(...vals, minVal);
+  const localMax = Math.max(...vals, maxVal);
+  const span = Math.max(1e-6, localMax - localMin);
+  list.forEach(pt => {
+    pt.pct = 3 + Math.max(0, Math.min(1, (pt.value - localMin) / span)) * 94;
+  });
+
+  const minGap = 3.8;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < n; i++) {
+      const diff = list[i].pct - list[i - 1].pct;
+      if (diff < minGap) {
+        const push = (minGap - diff) / 2;
+        list[i - 1].pct = Math.max(2, list[i - 1].pct - push);
+        list[i].pct = Math.min(98, list[i].pct + push);
+      }
+    }
+  }
+
   let lastTier0Pct = -999;
   let lastTier1Pct = -999;
-  const thresholdPct = 3.4;
-
-  sorted.forEach(pt => {
-    const pct = Math.max(0, Math.min(100, ((pt.value - minVal) / span) * 100));
-    pt.pct = pct;
-    if (pct - lastTier0Pct >= thresholdPct) {
+  const thresholdPct = 4.6;
+  list.forEach(pt => {
+    if (pt.pct - lastTier0Pct >= thresholdPct) {
       pt.tier = 0;
-      lastTier0Pct = pct;
-    } else if (pct - lastTier1Pct >= thresholdPct) {
+      lastTier0Pct = pt.pct;
+    } else if (pt.pct - lastTier1Pct >= thresholdPct) {
       pt.tier = 1;
-      lastTier1Pct = pct;
+      lastTier1Pct = pt.pct;
     } else {
-      // Alternate cleanly if very dense cluster
-      pt.tier = (pct - lastTier0Pct >= pct - lastTier1Pct) ? 0 : 1;
-      if (pt.tier === 0) lastTier0Pct = pct;
-      else lastTier1Pct = pct;
+      pt.tier = (pt.pct - lastTier0Pct >= pt.pct - lastTier1Pct) ? 0 : 1;
+      if (pt.tier === 0) lastTier0Pct = pt.pct;
+      else lastTier1Pct = pt.pct;
     }
   });
-  return sorted;
+  return list;
 }
 
 // ============================================================================
@@ -554,6 +621,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
       const track = tracksByBerry.get(u.stats.berry);
       if (!track) return;
       const favBerries = opts.favored2x ? [u.stats.berry] : [];
@@ -606,7 +674,7 @@ export function buildBerryChartData(opts, userRoster = [], globalEventConfig = n
     ...grp,
     tracks: grp.berries.map(b => {
       const t = tracksByBerry.get(b);
-      t.points = assignTwoTierOffsets(t.points, axisMin, axisMax);
+      t.points = assignTwoTierOffsets(t.points, axisMin, axisMax, opts);
       return t;
     })
   }));
@@ -773,6 +841,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
       const prod = calcProduction(
         u.stats.name, u.evalLevel, u.nature, u.subskills,
         u.ingB, u.ingC, u.evolutions, u.skillSeeds,
@@ -845,7 +914,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
   for (let v = axisMin; v <= axisMax; v += 10) ticks.push(v);
 
   mainTracks.forEach(t => {
-    t.points = assignTwoTierOffsets(t.points, axisMin, axisMax);
+    t.points = assignTwoTierOffsets(t.points, axisMin, axisMax, opts);
   });
 
   if (tailTrack) {
@@ -854,7 +923,7 @@ export function buildIngredientChartData(opts, userRoster = [], globalEventConfi
     tailTrack.axisMax = tailMax;
     tailTrack.ticks = [];
     for (let v = 0; v <= tailMax; v += 5) tailTrack.ticks.push(v);
-    tailTrack.points = assignTwoTierOffsets(tailTrack.points, 0, tailMax);
+    tailTrack.points = assignTwoTierOffsets(tailTrack.points, 0, tailMax, opts);
   }
 
   return {
@@ -961,6 +1030,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
       const u = getUserMonEvalParams(mon, opts);
       if (!u) return;
       if (!passesSpeciesFilters(u.stats, opts)) return;
+      if (!passesExtraChartFilters(u.stats, opts, u.subskills, [u.ingA, u.ingB, u.ingC])) return;
       const skName = u.stats.name === 'Mew'
         ? 'Versatile (Metronome)'
         : (typeof u.stats.main_skill === 'object' ? u.stats.main_skill.name : (u.stats.main_skill || 'Charge Strength S'));
@@ -1018,7 +1088,7 @@ export function buildMainSkillChartData(opts, userRoster = [], globalEventConfig
   for (let v = axisMin; v <= axisMax; v += step) ticks.push(v);
 
   tracks.forEach(t => {
-    t.points = assignTwoTierOffsets(t.points, axisMin, axisMax);
+    t.points = assignTwoTierOffsets(t.points, axisMin, axisMax, opts);
   });
 
   return {

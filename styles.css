@@ -24521,3 +24521,108 @@ padding: 1px 5px;
     margin-left: 0;
   }
 }
+
+/* ============================================================================
+   v160: Specific-Ing Sort Strip, Infographics Filter Drawer, Zero-Overlap Dense
+   Tracks, and Compact Import Evaluator
+   ============================================================================ */
+.dash-sort-ing-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  margin-top: -4px;
+  margin-bottom: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.dash-ing-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.dash-ing-sort-btn:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+.dash-ing-sort-btn.active {
+  border-color: #2563eb;
+  background: #dbeafe;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+/* Infographics Filter Drawer & Dense-Track Nickname Cleanliness */
+.charts-filter-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px dashed #cbd5e1;
+}
+.charts-fd-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.charts-fd-ing-grid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chart-pin.is-dense-track .chart-user-tag {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.chart-pin.is-dense-track:hover .chart-user-tag,
+.chart-pin.is-dense-track.is-search-hit .chart-user-tag {
+  opacity: 1;
+}
+
+/* Compact Import Evaluator Layout */
+#evaluator-tab .eval-container,
+#evaluator-tab .eval-layout-grid {
+  gap: 12px !important;
+}
+#evaluator-tab .eval-card,
+#evaluator-tab .card {
+  padding: 12px 14px !important;
+}
+#evaluator-tab h2 {
+  font-size: 1.02rem !important;
+}
+#evaluator-tab h3 {
+  font-size: 0.86rem !important;
+  margin: 0 0 6px 0 !important;
+}
+#evaluator-tab .eval-form-columns {
+  gap: 12px !important;
+}
+#evaluator-tab .eval-box {
+  padding: 8px 10px !important;
+}
+#evaluator-tab .verdict-banner {
+  padding: 8px 12px !important;
+  margin-top: 6px !important;
+  font-size: 0.85rem !important;
+}
+#evaluator-tab .eval-grid {
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
