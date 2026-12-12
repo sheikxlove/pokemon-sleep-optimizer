@@ -7920,14 +7920,10 @@ main {
   background: #15803d;
 }
 
-/* Event Boosted Row & Mobile Card Accents */
-.event-boosted-row {
-  background: linear-gradient(90deg, rgba(250, 245, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%) !important;
-}
-
+/* Event Boosted Row & Mobile Card Accents (Disabled per user preference — individual buff chips remain) */
+.event-boosted-row,
 .mob-event-boosted-card {
-  border-color: #c4b5fd !important;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.08) !important;
+  /* Intentionally neutral so full rows are not highlighted when an event is active */
 }
 
 /* ============================================================================
@@ -26512,4 +26508,23 @@ html[data-theme="dark"] .tag-c-8 { background: #1a2e05 !important; color: #bef26
 html[data-theme="dark"] .tag-c-9 { background: #4a044e !important; color: #f0abfc !important; border: 1px solid #e879f9 !important; }
 html[data-theme="dark"] .filter-tag-pill.is-selected {
   box-shadow: 0 0 0 2.5px #60a5fa !important;
+}
+
+
+/* ============================================================================
+   v178: BRIGHT DARK-MODE HELPING BONUS PURPLE & CLEAN EVENT ROWS
+   ============================================================================ */
+
+html[data-theme="dark"] .hb-team-aura-badge-total,
+html[data-theme="dark"] .hb-team-aura-badge {
+  background: #2e1065 !important;
+  border-color: #a78bfa !important;
+  color: #e9d5ff !important;
+}
+html[data-theme="dark"] .mob-hb-mini-tag {
+  color: #e9d5ff !important;
+}
+html[data-theme="dark"] .icon-purple {
+  color: #d8b4fe !important;
+  stroke: #d8b4fe !important;
 }
