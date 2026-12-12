@@ -4,10 +4,10 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO, isMonMinted, resolveEffectiveNature } from './calculator.js?v=188';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=188';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=188';
-import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=188';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO, isMonMinted, resolveEffectiveNature } from './calculator.js?v=189';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=189';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=189';
+import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=189';
 
 export const ISLAND_BERRY_GROUPS = [
   {

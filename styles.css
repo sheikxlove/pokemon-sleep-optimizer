@@ -28533,6 +28533,514 @@ html[data-theme="dark"] .picker-roster-card .mob-card-str-val {
   }
 }
 
+/* ==========================================================================
+   v189: Auto Team Generator — Compact Parity Controls & Team Analysis Cards
+   ========================================================================== */
+.team-opt-ctrl-bar.controls-card {
+  margin-bottom: 10px;
+}
+
+.team-opt-ctrl-bar .opt-ctrl-row-1 {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.team-opt-ctrl-bar .opt-ctrl-row-2 {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.team-opt-ctrl-bar .opt-bench-group {
+  flex-shrink: 0;
+}
+
+.team-opt-ctrl-bar .opt-island-meal-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+#teamOptimizer-event-banner.dashboard-row1-event-card {
+  margin-left: auto;
+  flex: 1 1 250px;
+  max-width: 440px;
+  min-width: 220px;
+}
+
+.team-opt-ctrl-bar .opt-row2-toggles {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.team-opt-ctrl-bar .opt-pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.team-opt-ctrl-bar .opt-pill-toggle:hover {
+  border-color: var(--accent-blue);
+  color: var(--text-primary);
+}
+
+.team-opt-ctrl-bar .opt-pill-toggle.active {
+  background: var(--bg-tint-green);
+  border-color: #22c55e;
+  color: var(--accent-green-text);
+}
+
+html[data-theme="dark"] .team-opt-ctrl-bar .opt-pill-toggle.active {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: #4ade80;
+  color: #86efac;
+}
+
+.team-opt-ctrl-bar .opt-pot-group {
+  gap: 5px;
+}
+
+.team-opt-ctrl-bar .opt-dishes-group {
+  gap: 5px;
+}
+
+/* Separate Compact Strategy, Constraints & Run Workspace Bar */
+.opt-workspace-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.opt-workspace-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.opt-workspace-bar .opt-mode-switcher {
+  margin: 0;
+  padding: 3px;
+  gap: 3px;
+}
+
+.opt-workspace-bar .opt-mode-tab {
+  padding: 5px 10px;
+  font-size: 0.76rem;
+}
+
+.opt-workspace-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.opt-workspace-actions .opt-pill {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.opt-params-toggle-btn.active {
+  background: var(--bg-tint-blue);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue-text);
+}
+
+.opt-inline-run-btn {
+  height: 32px;
+  padding: 0 14px !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  border-radius: 9px !important;
+  white-space: nowrap;
+}
+
+.opt-mode-subrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-default);
+}
+
+/* Result Cards — Team Analysis Header Parity */
+.opt-card-header-ta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.opt-card-header-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.opt-hero-str-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opt-hero-flame-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-hero-daily {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--accent-blue-text);
+  line-height: 1.1;
+}
+
+.opt-hero-daily strong {
+  font-weight: 900;
+}
+
+html[data-theme="dark"] .opt-hero-daily {
+  color: #38bdf8;
+}
+
+.opt-hero-weekly {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.opt-card-header-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.opt-header-load-btn {
+  padding: 7px 14px !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  border-radius: 9px !important;
+  white-space: nowrap;
+}
+
+/* Result Cards — Concise Icon-First Stat Strip (Replaces Verbose Breakdown + APPLIED Box) */
+.opt-icon-stats-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.opt-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.opt-stat-chip strong {
+  font-weight: 800;
+}
+
+.opt-stat-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-stat-item-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.opt-stat-dish-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.opt-stat-dish-icon {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opt-stat-chip.berry {
+  background: var(--bg-tint-red);
+  border-color: rgba(239, 68, 68, 0.28);
+  color: var(--accent-red-text);
+}
+
+.opt-stat-chip.meal {
+  background: var(--bg-tint-amber);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: var(--accent-amber-text);
+}
+
+.opt-stat-chip.skill {
+  background: var(--bg-tint-blue);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: var(--accent-blue-text);
+}
+
+.opt-stat-chip.pot {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.opt-stat-chip.hb {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(234, 179, 8, 0.45);
+  color: #a16207;
+}
+
+.opt-stat-chip.tasty {
+  background: rgba(244, 63, 94, 0.1);
+  border-color: rgba(244, 63, 94, 0.35);
+  color: #be123c;
+}
+
+.opt-stat-chip.energy.ready,
+.opt-stat-chip.energy.good {
+  background: var(--bg-tint-green);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--accent-green-text);
+}
+
+.opt-stat-chip.energy.warning {
+  background: var(--bg-tint-amber);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: var(--accent-amber-text);
+}
+
+.opt-stat-chip.berry-juice {
+  background: rgba(180, 83, 9, 0.12);
+  border-color: rgba(217, 119, 6, 0.38);
+  color: #92400e;
+}
+
+.opt-stat-chip.candy {
+  background: rgba(147, 51, 234, 0.12);
+  border-color: rgba(168, 85, 247, 0.38);
+  color: #7e22ce;
+}
+
+.opt-stat-chip.shards {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.35);
+  color: #6d28d9;
+}
+
+html[data-theme="dark"] .opt-stat-chip.berry {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .opt-stat-chip.meal {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .opt-stat-chip.skill {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.42);
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .opt-stat-chip.hb {
+  background: rgba(234, 179, 8, 0.18);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+html[data-theme="dark"] .opt-stat-chip.tasty {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.42);
+  color: #fda4af;
+}
+
+html[data-theme="dark"] .opt-stat-chip.energy.ready,
+html[data-theme="dark"] .opt-stat-chip.energy.good {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #86efac;
+}
+
+html[data-theme="dark"] .opt-stat-chip.energy.warning {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
+}
+
+html[data-theme="dark"] .opt-stat-chip.berry-juice {
+  background: rgba(217, 119, 6, 0.2);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .opt-stat-chip.candy {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+}
+
+html[data-theme="dark"] .opt-stat-chip.shards {
+  background: rgba(139, 92, 246, 0.2);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
+}
+
+/* Member Card Header Parity (Lv + Boxed Nature Pill) & Non-Clipping Berry/Ing Cells */
+.opt-ta-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.opt-ta-meta-row .ta-nature-pill {
+  font-size: 0.66rem;
+  padding: 1px 6px;
+}
+
+.opt-compact-bi-grid .opt-bi-cell {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.opt-compact-bi-grid .opt-bi-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.opt-compact-bi-grid .opt-bi-top span {
+  white-space: nowrap;
+}
+
+.opt-compact-bi-grid .opt-bi-ings {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .team-opt-ctrl-bar .opt-bench-group {
+    width: 100%;
+  }
+
+  .team-opt-ctrl-bar .opt-bench-group .toggle-group {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  #teamOptimizer-event-banner.dashboard-row1-event-card {
+    margin-left: 0;
+    max-width: 100%;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .opt-workspace-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .opt-workspace-bar .opt-mode-switcher {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .opt-workspace-bar .opt-mode-tab {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .opt-workspace-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .opt-inline-run-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .opt-card-header-ta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .opt-card-header-right,
+  .opt-header-load-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
 
 
 

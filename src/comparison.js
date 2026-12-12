@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature } from './calculator.js?v=188';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=188';
-import { getVal } from './excelParser.js?v=188';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=188';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature } from './calculator.js?v=189';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=189';
+import { getVal } from './excelParser.js?v=189';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=189';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=188';
+} from './eventPlanner.js?v=189';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];

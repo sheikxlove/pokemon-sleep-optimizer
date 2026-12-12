@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=188';
+} from './eventPlanner.js?v=189';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=188';
-import { renderIcon } from './icons.js?v=188';
+} from './state.js?v=189';
+import { renderIcon } from './icons.js?v=189';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -574,7 +574,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const cfg = getGlobalEventConfig();
   const active = isEventActive(cfg);
 
-  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis';
+  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis' || tabKey === 'teamOptimizer';
   if (!active) {
     if (isDashInline) {
       bannerEl.style.display = 'flex';
