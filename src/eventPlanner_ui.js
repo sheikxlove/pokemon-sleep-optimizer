@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=174';
+} from './eventPlanner.js?v=175';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=174';
-import { renderIcon } from './icons.js?v=174';
+} from './state.js?v=175';
+import { renderIcon } from './icons.js?v=175';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -566,7 +566,28 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const cfg = getGlobalEventConfig();
   const active = isEventActive(cfg);
 
+  const isDashInline = tabKey === 'dashboard';
   if (!active) {
+    if (isDashInline) {
+      bannerEl.style.display = 'flex';
+      bannerEl.className = 'tab-event-status-banner dashboard-row1-event-card standard-state';
+      bannerEl.innerHTML = `
+        <div class="ev-r1-top">
+          <div class="ev-r1-title" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="Standard Week (no event bonuses). Click to configure an event.">
+            ${renderIcon('calendar', { size: 14, className: 'w-3.5 h-3.5 text-slate-400' })}
+            <span class="ev-badge-name">Standard Week</span>
+          </div>
+          <div class="ev-banner-actions">
+            <div class="ev-segmented-toggle" title="Switch between Standard Week and Event Week">
+              <button type="button" class="ev-seg-btn active" onclick="window.openEventPlannerModal('${tabKey}')">Standard</button>
+              <button type="button" class="ev-seg-btn" onclick="window.openEventPlannerModal('${tabKey}')">Event Week</button>
+            </div>
+          </div>
+        </div>
+        <div class="ev-r1-sub">Baseline simulation &bull; No event bonuses active</div>
+      `;
+      return;
+    }
     bannerEl.style.display = 'none';
     bannerEl.innerHTML = '';
     bannerEl.className = 'tab-event-status-banner hidden';
@@ -583,7 +604,6 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
     : renderIcon('sparkles', { size: 14, className: 'icon-purple mr-1.5' });
   const tabLabel = TAB_LABELS[tabKey] || tabKey;
 
-  const isDashInline = tabKey === 'dashboard';
   const extraCls = isDashInline ? ' dashboard-row1-event-card' : '';
 
   if (isEnabled) {
@@ -637,18 +657,19 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
     bannerEl.className = `tab-event-status-banner paused-state${extraCls}`;
     if (isDashInline) {
       bannerEl.innerHTML = `
-        <div class="ev-banner-left">
-          <div class="ev-banner-badge paused" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} paused on Dashboard. Click to configure.">
+        <div class="ev-r1-top">
+          <div class="ev-r1-title" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} paused on Dashboard. Click to configure.">
             ${thumbHtml}
             <span class="ev-badge-paused-text">${presetName}</span>
           </div>
+          <div class="ev-banner-actions">
+            <button type="button" class="ev-banner-apply-btn" onclick="window.setTabEventEnabled('${tabKey}', true)">Apply</button>
+            <button type="button" class="ev-banner-config-btn" onclick="window.openEventPlannerModal('${tabKey}')" title="Configure Global Event Rules" aria-label="Configure Event Rules">
+              ${renderIcon('sliders', { size: 13, className: 'w-3.5 h-3.5' })}
+            </button>
+          </div>
         </div>
-        <div class="ev-banner-actions">
-          <button type="button" class="ev-banner-apply-btn" onclick="window.setTabEventEnabled('${tabKey}', true)">Apply</button>
-          <button type="button" class="ev-banner-config-btn" onclick="window.openEventPlannerModal('${tabKey}')" title="Configure Global Event Rules" aria-label="Configure Event Rules">
-            ${renderIcon('sliders', { size: 13, className: 'w-3.5 h-3.5' })}
-          </button>
-        </div>
+        <div class="ev-r1-sub">Paused &bull; Showing Standard baseline</div>
       `;
       return;
     }

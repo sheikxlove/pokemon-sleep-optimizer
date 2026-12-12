@@ -26381,3 +26381,36 @@ html[data-theme="dark"] .desk-hb-control-pill .mob-hb-mode-btn.active .mob-hb-ba
 #dashboard-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
   padding: 3px 6px !important;
 }
+
+
+/* ============================================================================
+   v175: STACKED BENCHMARK LEVEL & ALWAYS-VISIBLE STANDARD/EVENT WEEK CARD
+   ============================================================================ */
+
+.dashboard-controls-bar .dash-bench-stacked {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+}
+.dash-bench-top-lbl {
+  font-size: 0.68rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted) !important;
+  padding-left: 2px;
+}
+
+#dashboard-event-banner.dashboard-row1-event-card.standard-state {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-left: 3px solid var(--border-strong) !important;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-r1-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
