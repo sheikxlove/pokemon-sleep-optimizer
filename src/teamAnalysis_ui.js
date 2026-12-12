@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=184';
+import { simulateTeam } from './teamAnalysis.js?v=185';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=184';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=184';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=184';
-import { renderIcon } from './icons.js?v=184';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=184';
+} from './state.js?v=185';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=185';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=185';
+import { renderIcon } from './icons.js?v=185';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=185';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=184';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=184';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=184';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=184';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=184';
+} from './eventPlanner.js?v=185';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=185';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=185';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=185';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=185';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=184';
+} from './rosterFilters.js?v=185';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3872,7 +3872,7 @@ function updateTeamAggregateDock(sim) {
       buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip juice" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Shuckle Berry Juice (18.5% chance/proc)"><img src="assets/items/berryjuice.png" class="ta-dock-icon" alt="Berry Juice" /> +${sim.totalTeamBerryJuice.toFixed(2)} Berry Juice${periodLabel}</span>`;
     }
     if (sim.totalTeamCandies > 0.01) {
-      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip candy" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Team Bonus Candies (Mew Versatile / Delibird Present)"><img src="assets/items/handy_candy_s.png" class="ta-dock-icon" alt="Candy" /> +${sim.totalTeamCandies.toFixed(1)} Candy${periodLabel}</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip candy" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Team Bonus Candies (Mew Versatile / Delibird Present)"><img src="assets/items/handycandys.png" class="ta-dock-icon" alt="Candy" /> +${sim.totalTeamCandies.toFixed(1)} Candy${periodLabel}</span>`;
     }
     if (sim.cookingSummary) {
       const cs = sim.cookingSummary;

@@ -75,16 +75,16 @@ import {
   getMewBaseSkillRate,
   getMewVersatileCandiesPerProc,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=184';
-import { renderIcon } from './icons.js?v=184';
-import { getBerryStrength } from './berryData.js?v=184';
+} from './pokemonData.js?v=185';
+import { renderIcon } from './icons.js?v=185';
+import { getBerryStrength } from './berryData.js?v=185';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=184';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=184';
+} from './eventPlanner.js?v=185';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=185';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -794,7 +794,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * (1 / 3); // 33.33% canonical Present candy chance
              compDailyYield = expectedCandies;
-             compFormatted = `<span class="inline-flex items-center gap-1" title="Present Bonus Candies (33.33% chance for 4 candies/proc)"><img src="assets/items/handy_candy_s.png" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)} Candy</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1" title="Present Bonus Candies (33.33% chance for 4 candies/proc)"><img src="assets/items/handycandys.png" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)} Candy</span>`;
            } else {
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
@@ -845,7 +845,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       name: 'Versatile Team Candies',
       value: mewCandiesPerProc,
       dailyYield: mewDailyCandies,
-      formatted: `<span class="inline-flex items-center gap-1" title="Mew Versatile Bonus: +${mewCandiesPerProc} Team Candy/proc at Skill Lv.${finalSkillLevel}"><img src="assets/items/handy_candy_s.png" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${mewDailyCandies.toFixed(2)} Candy</span>`,
+      formatted: `<span class="inline-flex items-center gap-1" title="Mew Versatile Bonus: +${mewCandiesPerProc} Team Candy/proc at Skill Lv.${finalSkillLevel}"><img src="assets/items/handycandys.png" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${mewDailyCandies.toFixed(2)} Candy</span>`,
       targetLabel: null,
       rawStr: 0
     });
