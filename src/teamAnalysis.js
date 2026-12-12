@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=181';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=181';
-import { getBerryStrength } from './berryData.js?v=181';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=181';
-import { renderIcon } from './icons.js?v=181';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=181';
+} from './calculator.js?v=182';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=182';
+import { getBerryStrength } from './berryData.js?v=182';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=182';
+import { renderIcon } from './icons.js?v=182';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=182';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=181';
+} from './eventPlanner.js?v=182';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -1125,10 +1125,12 @@ export function simulateTeam(teamSlots, options = {}) {
         if (baseE > 0 && !cleanSkillName.includes('Bad Dreams')) {
           const perMemberE = expectedSkills * baseE * periodMultiplier;
           if (!berryBurstComp) {
+            const isBerryJuice = cleanSkillName === 'Berry Juice' || cleanSkillName.includes('Berry Juice') || (stats?.name === 'Shuckle');
             skillPanelDetailArr[idx] = {
               kind: 'e4e',
               energyAll: Math.round(perMemberE),
-              perProcE: Math.round(baseE)
+              perProcE: Math.round(baseE),
+              berryJuiceCount: isBerryJuice ? (expectedSkills * 0.185 * periodMultiplier) : 0
             };
           }
           synergyOutgoingMap[idx].push({
@@ -2430,6 +2432,8 @@ export function simulateTeam(teamSlots, options = {}) {
 
   // Compute Helping Bonus Aura Outgoing & Incoming + Eon Duo Incoming + Finalize Direct Production
   const hbMembers = activeMembersBase.filter(bm => bm && bm.hasOwnHB);
+  let totalTeamBerryJuice = 0;
+  let totalTeamCandies = 0;
   membersResult.forEach((m, mIdx) => {
     if (!m) return;
     const baseMon = activeMembersBase[mIdx];
@@ -2512,6 +2516,10 @@ export function simulateTeam(teamSlots, options = {}) {
       }
     } else if (detail && detail.kind === 'e4e') {
       baseSkillChips.push(`<span class="rx-val-chip en">${enTeamIcon}+${detail.energyAll} En/${pUnit}</span>`);
+      if (detail.berryJuiceCount > 0) {
+        totalTeamBerryJuice += detail.berryJuiceCount;
+        baseSkillChips.push(`<span class="rx-val-chip juice" title="Berry Juice (18.5% chance/proc): +${detail.berryJuiceCount.toFixed(2)} Berry Juice/${pUnit}"><img src="assets/items/berryjuice.png" class="ta-chip-icon" alt="Berry Juice" onerror="this.style.display='none'" />+${detail.berryJuiceCount.toFixed(2)} Berry Juice/${pUnit}</span>`);
+      }
       if (m.skillStrength > 0) {
         baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${m.skillStrength.toLocaleString()}</span>`);
       }
@@ -2577,6 +2585,28 @@ export function simulateTeam(teamSlots, options = {}) {
       }
     }
 
+    // Bonus Candy Production: Delibird Present (33.33% x 4 candies/proc) & Mew Versatile (Lv.1-5: 1, Lv.6: 2, Lv.7: 3, Lv.8: 4)
+    const procsScaled = parseFloat(m.expectedSkills) || 0;
+    const isMewMember = baseMon?.cfg?.stats?.name === 'Mew';
+    const isPresentSkill = (m.skillName || '').toLowerCase().includes('present') || (baseMon?.cfg?.stats?.name === 'Delibird');
+    let memberCandies = 0;
+    let candyTooltip = '';
+    if (isMewMember && procsScaled > 0) {
+      const perProcC = getMewVersatileCandiesPerProc(m.skillLevel || 1);
+      memberCandies += procsScaled * perProcC;
+      candyTooltip = `Mew Versatile Bonus (+${perProcC} Team Candy/proc at Lv.${m.skillLevel || 1})`;
+    }
+    if (isPresentSkill && procsScaled > 0) {
+      memberCandies += procsScaled * 4 * (1 / 3);
+      candyTooltip = candyTooltip
+        ? `${candyTooltip} + Present (33.33% for 4 candies/proc)`
+        : `Present Bonus Candies (33.33% chance for 4 candies/proc)`;
+    }
+    if (memberCandies > 0.01) {
+      totalTeamCandies += memberCandies;
+      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)} Candy/${pUnit}"><img src="assets/items/handy_candy_s.png" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)} Candy/${pUnit}</span>`);
+    }
+
     const incomingChipsHtml = (synergyIncomingMap[mIdx] || [])
       .map(inc => inc.badgeHtml)
       .filter(Boolean)
@@ -2626,6 +2656,8 @@ export function simulateTeam(teamSlots, options = {}) {
     totalDailySkills: totalDailySkills.toFixed(2),
     totalPotExpansion: totalTeamPotExpansion * periodMultiplier,
     totalTastyChance: totalTeamTastyChance * periodMultiplier,
+    totalTeamBerryJuice,
+    totalTeamCandies,
     cookingSummary: fullCookingSummary,
     potUsed: potUsed * periodMultiplier,
     dailyMaxPotSlots: dailyMaxPotSlots * periodMultiplier,

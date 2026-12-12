@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=181';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=182';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -12271,6 +12271,16 @@ export function getMewBaseSkillRate(skillName) {
     return 0.0284;
   }
   return 0.0400;
+}
+
+/**
+ * Canonical Mew Versatile Candy Scaling per Trigger (Lv.1-8):
+ * Lv.1-5: 1 candy/proc | Lv.6: 2 candies/proc | Lv.7: 3 candies/proc | Lv.8: 4 candies/proc
+ */
+export function getMewVersatileCandiesPerProc(skillLevel) {
+  const lvl = Math.max(1, Math.min(8, Math.round(Number(skillLevel) || 1)));
+  const tbl = [0, 1, 1, 1, 1, 1, 2, 3, 4];
+  return tbl[lvl] || 1;
 }
 
 

@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=181" />
+  <link rel="stylesheet" href="styles.css?v=182" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=181"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=181"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=181"></script>
+  <script type="module" src="src/icons.js?v=182"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=182"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=182"></script>
 </head>
 
 <body>
@@ -579,14 +579,10 @@
 
         <!-- Upgraded Native Team Analysis Control Bar (Visual Dashboard Parity 2-Row Design) -->
         <div id="team-controls-bar" class="controls-bar dashboard-controls-bar team-compact-controls" data-tab="team">
-          <!-- ROW 1: Stacked Benchmark (+ Sync), Island (Icon-Only), Meals, Always-Visible 2-Line Event Card -->
+          <!-- ROW 1: Stacked Benchmark, Island (Icon-Only), Meals, Always-Visible 2-Line Event Card -->
           <div class="dashboard-ctrl-row-1">
             <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
-              <div class="team-bench-top-row">
-                <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Level</span>
-                <button type="button" id="team-sync-benchmarks-btn" class="team-sync-mini-btn"
-                  title="Sync all Pokémon to selected benchmark">Sync</button>
-              </div>
+              <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Level</span>
               <div id="team-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
                 <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
                 <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
@@ -639,7 +635,7 @@
             <div id="team-event-banner" class="tab-event-status-banner dashboard-row1-event-card" style="display: none;"></div>
           </div>
 
-          <!-- ROW 2: Shared Simulation Toggles + Team Sessions, Pot, Period & Metrics -->
+          <!-- ROW 2: Exact Visual Dashboard Simulation Toggles + Pot & Period -->
           <div class="dashboard-ctrl-row-2">
             <div class="ctrl-subgroup toggles-subgroup team-dashboard-toggles">
               <button type="button" class="pill-switch pill-max-skills has-large-icon" id="team-pill-max-skills"
@@ -679,16 +675,6 @@
               </button>
             </div>
 
-            <div class="ctrl-subgroup sessions-trigger-subgroup">
-              <span class="ctrl-row-label">Team:</span>
-              <button type="button" id="team-open-sessions-modal-btn" class="team-sessions-open-btn"
-                title="Open Saved Team Sessions &amp; Comparison Popup">
-                <span class="sessions-btn-name" id="team-active-session-name">Team 1</span>
-                <span class="sessions-btn-str" id="team-active-session-str">0 Str/d</span>
-                <span class="sessions-btn-count" id="team-sessions-count-badge">1</span>
-              </button>
-            </div>
-
             <div class="ctrl-subgroup cooking-pot-dish-subgroup">
               <label for="team-base-pot-input" class="ctrl-row-label">Pot:</label>
               <input type="number" id="team-base-pot-input" class="team-pot-input" min="21" max="87" step="3" value="87"
@@ -701,17 +687,30 @@
                 <button type="button" class="toggle-btn" data-val="weekly">Weekly</button>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div class="ctrl-subgroup team-metrics-subgroup">
-              <span class="ctrl-row-label">Metrics:</span>
-              <div class="team-metric-pills-bar" id="team-metric-pills-bar">
-                <button type="button" id="toggle-metric-total" class="team-pill-btn active">Total</button>
-                <button type="button" id="toggle-metric-berry" class="team-pill-btn active">Berry</button>
-                <button type="button" id="toggle-metric-ing" class="team-pill-btn active">Ing</button>
-                <button type="button" id="toggle-metric-skill" class="team-pill-btn active">Skill</button>
-                <button type="button" id="toggle-metric-freq" class="team-pill-btn active">Freq</button>
-                <button type="button" id="toggle-metric-energy" class="team-pill-btn active">Energy</button>
-              </div>
+        <!-- Separate Team Sessions & Metrics Toolbar (Mirrors Visual Dashboard's Sort/Filter Bar) -->
+        <div id="team-workspace-bar" class="team-workspace-bar">
+          <div class="team-workspace-left">
+            <span class="ctrl-row-label">Team:</span>
+            <button type="button" id="team-open-sessions-modal-btn" class="team-sessions-open-btn"
+              title="Open Saved Team Sessions &amp; Comparison Popup">
+              <span class="sessions-btn-name" id="team-active-session-name">Team 1</span>
+              <span class="sessions-btn-str" id="team-active-session-str">0 Str/d</span>
+              <span class="sessions-btn-count" id="team-sessions-count-badge">1</span>
+            </button>
+          </div>
+
+          <div class="team-workspace-right">
+            <span class="ctrl-row-label">Metrics:</span>
+            <div class="team-metric-pills-bar" id="team-metric-pills-bar">
+              <button type="button" id="toggle-metric-total" class="team-pill-btn active">Total</button>
+              <button type="button" id="toggle-metric-berry" class="team-pill-btn active">Berry</button>
+              <button type="button" id="toggle-metric-ing" class="team-pill-btn active">Ing</button>
+              <button type="button" id="toggle-metric-skill" class="team-pill-btn active">Skill</button>
+              <button type="button" id="toggle-metric-freq" class="team-pill-btn active">Freq</button>
+              <button type="button" id="toggle-metric-energy" class="team-pill-btn active">Energy</button>
             </div>
           </div>
         </div>
@@ -906,10 +905,10 @@
       </div>
     </div>
 
-    <!-- Team Slot Member Picker Modal (Two-Column Popover Filter & Compact List) -->
+    <!-- Team Slot Member Picker Modal (Visual Dashboard Consistent Layout) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
-      <div class="modal-content bottom-sheet-content team-picker-dialog"
-        style="max-width: 960px; width: 95%; height: min(86vh, 720px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+      <div class="modal-content bottom-sheet-content team-picker-dialog picker-dashboard-dialog"
+        style="max-width: 1120px; width: 96%; height: min(88vh, 780px); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
         <div class="bottom-sheet-drag-handle mob-only-block"></div>
         <div class="modal-header team-picker-modal-header">
           <div style="min-width:0; flex:1;">
@@ -917,6 +916,7 @@
               <h3 id="team-picker-title" style="margin: 0;">Select Pokémon for Slot</h3>
               <span id="team-picker-island-ctx"
                 style="font-size: 0.76rem; color: #2563eb; font-weight: 700;"></span>
+              <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
             </div>
             <div id="team-picker-meal-ctx" class="team-picker-meal-ctx" style="display:none;"></div>
           </div>
@@ -927,13 +927,42 @@
           </div>
         </div>
 
-        <!-- Unified Zero-Dropdown Icon-First Filter Bar + Full-Width Pokemon List -->
+        <!-- Visual Dashboard Consistent Search, Filter Toggle & Sort Toolbar -->
         <div class="team-picker-unified-body" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;">
-          <div id="team-picker-unified-bar" class="unified-picker-filters">
-            <div class="upf-row-top">
+          <div class="sorting-toolbar dashboard-sort-bar team-picker-toolbar" style="position:relative;">
+            <div class="dashboard-sort-left picker-toolbar-left">
               <input type="search" id="team-picker-search"
-                placeholder="Search Pok&eacute;mon, nickname, nature, BFS, skill, or tag..."
-                class="modal-search-input upf-search-input" autocomplete="off" />
+                placeholder="Search Pok&eacute;mon, nickname, nature, skill, tag..."
+                class="modal-search-input picker-toolbar-search" autocomplete="off" />
+              <button type="button" id="team-picker-filter-toggle-btn" class="dashboard-filter-btn">
+                <span>Filter Roster</span>
+                <span id="team-picker-filter-badge" class="pill-badge" style="display:none; margin-left:4px;">0</span>
+              </button>
+              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle" style="display:inline-flex;align-items:center;gap:4px;">
+                <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
+                <span>Fav Berry</span>
+              </button>
+              <button type="button" id="team-picker-filter-reset-btn" class="dashboard-reset-btn" style="display:none;">Reset</button>
+            </div>
+            <div class="dashboard-sort-right picker-toolbar-right">
+              <span class="ctrl-row-label">Sort:</span>
+              <div id="team-picker-sort-pills" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn picker-sort-btn active" data-sort="totalStr">Strength</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="berryStr">Berries</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="ingYield">Ingredients</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="skillProcs">Skills</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="level">Level</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="dex">Dex #</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="species">A&ndash;Z</button>
+              </div>
+              <button type="button" id="team-picker-sort-dir-btn" class="dashboard-sort-dir-btn" title="Toggle Sort Direction">Desc</button>
+            </div>
+            <div id="team-picker-sort-ing-popover" class="dash-sort-ing-popover" style="display:none;"></div>
+          </div>
+
+          <!-- Collapsible Multi-Factor Filter Drawer (Hidden by Default for Clean Visual Dashboard Look) -->
+          <div id="team-picker-unified-bar" class="unified-picker-filters picker-collapsible-drawer" style="display:none;">
+            <div class="upf-row-top">
               <div id="team-picker-spec-pills" class="toggle-group mini-toggles upf-spec-group">
                 <button type="button" class="toggle-btn active" data-spec="ALL">All</button>
                 <button type="button" class="toggle-btn" data-spec="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /><span>Berries</span></button>
@@ -949,17 +978,10 @@
                 <button type="button" class="toggle-btn" data-sub="Ingredient Finder M" title="Ingredient Finder M">IFM</button>
                 <button type="button" class="toggle-btn" data-sub="Skill Trigger M" title="Skill Trigger M">STM</button>
               </div>
-              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle" style="display:inline-flex;align-items:center;gap:4px;">
-                <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
-                <span>Fav Berry</span>
-              </button>
-              <button type="button" id="team-picker-filter-reset-btn" class="secondary-btn upf-clear-btn" style="display:none;">Reset</button>
             </div>
 
-            <!-- Inline 18 Official Type Icons (26px) -->
             <div id="team-picker-type-icons" class="upf-type-row"></div>
 
-            <!-- Compact Extra Filters Row: Ingredients, Main Skills, Sleep Type & Tags -->
             <div class="upf-extra-row" id="team-picker-extra-row">
               <button type="button" class="upf-drawer-toggle-btn" data-drawer="ingredients">
                 <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" />
@@ -977,30 +999,26 @@
               <div id="picker-filter-tag-grid" class="picker-filter-chip-row" style="margin-left:auto;"></div>
             </div>
 
-            <!-- Expandable Inline Drawer for Ingredients / Main Skills (no floating dropdowns) -->
             <div id="team-picker-inline-drawer" class="upf-inline-drawer" style="display:none;"></div>
           </div>
 
-          <!-- Sort / Display Header + Scrollable Full-Width Pokemon List -->
-          <div class="team-picker-right-col" style="flex:1; min-height:0; border-left:none;">
-            <div class="picker-right-controls">
-              <div class="picker-right-ctrl-row">
-                <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
-                <div class="picker-sort-pills-bar" id="team-picker-sort-pills">
-                  <span class="picker-sort-lbl">SORT:</span>
-                  <button type="button" class="picker-sort-btn active" data-sort="totalStr">Strength</button>
-                  <button type="button" class="picker-sort-btn" data-sort="berryStr">Berry Strength</button>
-                  <button type="button" class="picker-sort-btn" data-sort="ingYield">Ingredient Yield</button>
-                  <button type="button" class="picker-sort-btn" data-sort="skillProcs">Skill Count</button>
-                </div>
-              </div>
-              <!-- Optional Specific-Ingredient Yield Sort Sub-Bar (shown when sorting by Ingredient Yield) -->
-              <div id="team-picker-sort-ing-target" class="picker-sort-ing-target" style="display:none;"></div>
-            </div>
-
-            <div id="team-picker-grid" class="team-picker-list">
-              <!-- Injected via JS -->
-            </div>
+          <!-- Visual Dashboard 5-Column Roster Table (Desktop) + Mobile Card View -->
+          <div class="team-picker-right-col picker-table-scroll-wrap" style="flex:1; min-height:0; overflow-y:auto;">
+            <table class="roster-table picker-roster-table">
+              <thead>
+                <tr>
+                  <th class="th-species">Species / Build</th>
+                  <th class="th-berry">Berry</th>
+                  <th class="th-ings">Ingredients</th>
+                  <th class="th-skill">Main Skill</th>
+                  <th class="th-total">Total Strength</th>
+                </tr>
+              </thead>
+              <tbody id="team-picker-grid">
+                <!-- Visual Dashboard rows injected via teamAnalysis_ui.js -->
+              </tbody>
+            </table>
+            <div id="team-picker-mobile-cards" class="mobile-roster-cards picker-mobile-cards"></div>
           </div>
         </div>
       </div>
@@ -2406,9 +2424,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=181"></script>
-  <script src="candies.js?v=181"></script>
-  <script type="module" src="src/main.js?v=181"></script>
+  <script src="recipes.js?v=182"></script>
+  <script src="candies.js?v=182"></script>
+  <script type="module" src="src/main.js?v=182"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

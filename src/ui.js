@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=181';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=181';
+} from './state.js?v=182';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=182';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=181';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=181";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=181";
-import { renderIcon } from './icons.js?v=181';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=181';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=181';
-import { renderComparisonTab } from './comparison_ui.js?v=181';
-import { renderPokedexTab } from './pokedex_ui.js?v=181';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=181';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=181';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=181';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=181';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=182';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=182";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=182";
+import { renderIcon } from './icons.js?v=182';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=182';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=182';
+import { renderComparisonTab } from './comparison_ui.js?v=182';
+import { renderPokedexTab } from './pokedex_ui.js?v=182';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=182';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=182';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=182';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=182';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=181';
+} from './rosterFilters.js?v=182';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2648,6 +2648,7 @@ export function renderRosterTable(data) {
         if (sy.formatted.includes('Pot')) color = '#ef4444';
         if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
         if (sy.formatted.includes('Berry Juice')) color = '#ea580c';
+        if (sy.formatted.includes('Candy')) color = '#a855f7';
         const inlineDelta = (idx === 0) ? deltaSkillOutputHtml : '';
         const targetLabelHtml = sy.targetLabel ? `<div style="font-size:0.72rem; color:#64748b; font-weight:600; line-height:1.2;">${sy.targetLabel}</div>` : '';
         return `${targetLabelHtml}<div class="box-skill-yield-item" style="display:inline-flex; align-items:center; font-size:0.78rem; color:${color}; font-weight:700; white-space:nowrap;"><span>${sy.formatted}</span>${inlineDelta}</div>`;
@@ -2662,6 +2663,7 @@ export function renderRosterTable(data) {
         if (sy.formatted.includes('Pot')) color = '#ef4444';
         if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
         if (sy.formatted.includes('Berry Juice')) color = '#ea580c';
+        if (sy.formatted.includes('Candy')) color = '#a855f7';
         const inlineDelta = (idx === 0) ? deltaSkillOutputHtml : '';
         const targetLabelHtml = sy.targetLabel ? `<span style="font-size:0.72rem; color:#64748b; font-weight:600; margin-right:4px;">${sy.targetLabel}</span>` : '';
         const cleanFmt = String(sy.formatted || '').replace(/<br\s*\/?>/gi, ' · ');

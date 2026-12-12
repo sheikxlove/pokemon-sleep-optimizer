@@ -15880,12 +15880,6 @@ padding: 1px 5px;
   font-size: 0.75rem;
 }
 
-#team-controls-bar.team-compact-controls .pill-switch {
-  padding: 4px 10px 4px 5px;
-  min-height: 30px;
-  font-size: 0.78rem;
-}
-
 .team-sessions-bar {
   display: flex;
   align-items: center;
@@ -20307,27 +20301,8 @@ padding: 1px 5px;
 
 
 /* ==========================================================================
-   Team Analysis Settings & Card Redesign (v117 -> Aligned with Dashboard v181)
+   Team Analysis Settings & Card Redesign (v182: Inherit exact Dashboard .pill-switch sizing)
    ========================================================================== */
-#team-controls-bar .team-dashboard-toggles .pill-switch {
-  padding: 4px 11px 4px 6px !important;
-  min-height: 32px !important;
-  font-size: 0.8rem !important;
-  gap: 6px !important;
-}
-
-#team-controls-bar .team-dashboard-toggles .pill-label {
-  font-size: 0.8rem !important;
-  font-weight: 700 !important;
-  gap: 5px !important;
-}
-
-#team-controls-bar .team-dashboard-toggles .pill-label-icon {
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  object-fit: contain;
-}
 
 .team-edit-btn {
   padding: 2px 8px;
@@ -27416,4 +27391,540 @@ html[data-theme="dark"] .ev-seg-btn.active {
     flex-wrap: wrap !important;
   }
 }
+
+
+/* ============================================================================
+   v182: TEAM ANALYSIS WORKSPACE BAR, BIGGER MASTER RANK, CIRCULAR TOP-HALF
+         MEAL HIGHLIGHT, BOXED NATURE, BERRY JUICE / CANDY CHIPS,
+         VISUAL DASHBOARD SLOT PICKER & MOBILE SETTINGS OVERHAUL
+   ============================================================================ */
+
+/* 1. Separate Team Sessions & Metrics Toolbar (Mirrors Visual Dashboard Sort Bar) */
+.team-workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 7px 12px;
+  margin-bottom: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.team-workspace-left,
+.team-workspace-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 2. Prominent Snorlax Rank Pill (e.g. Master 19) */
+.snorlax-rank-pill.hero-rank-lg {
+  padding: 4px 12px !important;
+  font-size: 0.96rem !important;
+  font-weight: 900 !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.32) !important;
+  letter-spacing: 0.015em;
+  vertical-align: middle;
+}
+
+.snorlax-rank-pill.hero-rank-lg .snorlax-rank-icon {
+  width: 23px !important;
+  height: 23px !important;
+}
+
+/* 3. Card Header Actions (Edit | Swap | Clear) & Boxed Nature Pill */
+.ta-slot-actions-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+}
+
+.ta-nature-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.3;
+  background: var(--bg-elevated);
+  color: var(--text-body);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.ta-nature-pill.is-minted {
+  background: #ecfeff;
+  color: #0e7490;
+  border-color: #67e8f9;
+}
+
+html[data-theme="dark"] .ta-nature-pill {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .ta-nature-pill.is-minted {
+  background: #083344;
+  color: #67e8f9;
+  border-color: #22d3ee;
+}
+
+/* 4. Circular Meal-Match Highlight ONLY on Top-Half Ingredient Icons */
+.ta-ing-sub-item.meal-matched-circle img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f59e0b, 0 0 7px rgba(245, 158, 11, 0.55);
+  background: rgba(254, 243, 199, 0.55);
+  padding: 1px;
+}
+
+html[data-theme="dark"] .ta-ing-sub-item.meal-matched-circle img {
+  box-shadow: 0 0 0 2px #fbbf24, 0 0 8px rgba(251, 191, 36, 0.55);
+  background: rgba(120, 53, 15, 0.55);
+}
+
+/* 5. Shuckle Berry Juice & Mew/Delibird Candy Skill Chips */
+.rx-val-chip.juice {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+
+.rx-val-chip.candy {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #d8b4fe;
+}
+
+html[data-theme="dark"] .rx-val-chip.juice {
+  background: #431407;
+  color: #fdba74;
+  border-color: #fb923c;
+}
+
+html[data-theme="dark"] .rx-val-chip.candy {
+  background: #2e1065;
+  color: #e9d5ff;
+  border-color: #a78bfa;
+}
+
+.ta-mob-pill.juice {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fdba74;
+}
+
+.ta-mob-pill.candy {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #d8b4fe;
+}
+
+html[data-theme="dark"] .ta-mob-pill.juice {
+  background: #431407;
+  color: #fdba74;
+  border-color: #fb923c;
+}
+
+html[data-theme="dark"] .ta-mob-pill.candy {
+  background: #2e1065;
+  color: #e9d5ff;
+  border-color: #a78bfa;
+}
+
+/* 6. Visual Dashboard-Style Slot Picker Modal */
+.team-picker-toolbar {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  padding: 8px 14px !important;
+  gap: 8px !important;
+  flex-shrink: 0;
+}
+
+.picker-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1 1 280px;
+}
+
+.picker-toolbar-search {
+  max-width: 240px;
+  min-width: 150px;
+  flex: 1 1 160px;
+  height: 32px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+
+.picker-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.picker-collapsible-drawer {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.picker-table-scroll-wrap {
+  background: var(--bg-card);
+  padding: 0;
+}
+
+.picker-roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+.picker-roster-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  font-size: 0.74rem;
+  padding: 8px 10px;
+}
+
+.picker-dash-tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.picker-dash-tr:hover {
+  background: var(--bg-tint-blue) !important;
+}
+
+.picker-dash-tr.is-active-slot-mon {
+  background: rgba(37, 99, 235, 0.1) !important;
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+.picker-dash-tr.is-special-blocked {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.picker-dash-nick {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.picker-dash-lvl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.picker-dash-ing-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.picker-dash-ing-slots img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.picker-dash-berry-cell {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+}
+
+.picker-dash-berry-ico {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.picker-dash-berry-str {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+html[data-theme="dark"] .picker-dash-berry-str {
+  color: #4ade80;
+}
+
+.picker-dash-skill-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.picker-dash-skill-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.picker-dash-skill-yield {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.picker-dash-total-str {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #15803d;
+}
+
+html[data-theme="dark"] .picker-dash-total-str {
+  color: #4ade80;
+}
+
+.picker-dash-gauge {
+  display: flex;
+  width: 82px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-muted);
+}
+
+.picker-status-pill {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.picker-status-pill.in-slot {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+}
+
+.picker-status-pill.blocked {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+html[data-theme="dark"] .picker-status-pill.in-slot {
+  background: #1e3a8a;
+  color: #bfdbfe;
+  border-color: #3b82f6;
+}
+
+html[data-theme="dark"] .picker-status-pill.blocked {
+  background: #450a0a;
+  color: #fca5a5;
+  border-color: #ef4444;
+}
+
+.picker-mobile-cards {
+  display: none;
+  padding: 8px;
+  gap: 8px;
+  flex-direction: column;
+}
+
+.picker-mob-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.picker-mob-card.is-active-slot-mon {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.picker-mob-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picker-mob-sprite {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.picker-mob-ident {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-mob-metrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.picker-mob-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 7. Clean Mobile Team Analysis Settings Drawer & Workspace Bar (<= 768px) */
+@media (max-width: 768px) {
+  .picker-roster-table {
+    display: none !important;
+  }
+
+  .picker-mobile-cards {
+    display: flex !important;
+  }
+
+  .team-picker-toolbar {
+    padding: 8px 10px !important;
+  }
+
+  .picker-toolbar-right {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+  }
+
+  .picker-toolbar-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Hide desktop event banner inside mobile settings drawer (already shown at top of mobile topbar) */
+  #team-controls-bar.mob-controls-open #team-event-banner {
+    display: none !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    border-radius: 12px !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-strong) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
+    margin-bottom: 8px !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .dashboard-ctrl-row-1,
+  #team-controls-bar.team-compact-controls.mob-controls-open .dashboard-ctrl-row-2 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .ctrl-subgroup {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .benchmark-subgroup {
+    align-items: stretch !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open #team-benchmark-bar {
+    display: grid !important;
+    grid-template-columns: repeat(7, 1fr) !important;
+    width: 100% !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open #team-island-trigger-card,
+  #team-controls-bar.team-compact-controls.mob-controls-open #team-meal-trigger-card {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .team-dashboard-toggles {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .pill-switch.has-large-icon {
+    height: 34px !important;
+    padding: 2px 10px 2px 5px !important;
+    flex: 0 1 auto;
+  }
+
+  #team-controls-bar.team-compact-controls.mob-controls-open .cooking-pot-dish-subgroup,
+  #team-controls-bar.team-compact-controls.mob-controls-open .team-period-subgroup {
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .team-workspace-bar {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+
+  .team-workspace-left {
+    display: none !important;
+  }
+
+  .team-workspace-right {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .team-workspace-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .team-workspace-right .team-metric-pills-bar {
+    flex-wrap: nowrap !important;
+  }
+
+  .snorlax-rank-pill.hero-rank-lg {
+    padding: 2px 9px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .snorlax-rank-pill.hero-rank-lg .snorlax-rank-icon {
+    width: 17px !important;
+    height: 17px !important;
+  }
+}
+
 
