@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=175';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=175';
+} from './state.js?v=176';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=176';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=175';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=175";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=175";
-import { renderIcon } from './icons.js?v=175';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=175';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=175';
-import { renderComparisonTab } from './comparison_ui.js?v=175';
-import { renderPokedexTab } from './pokedex_ui.js?v=175';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=175';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=175';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=175';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=175';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=176';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=176";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=176";
+import { renderIcon } from './icons.js?v=176';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=176';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=176';
+import { renderComparisonTab } from './comparison_ui.js?v=176';
+import { renderPokedexTab } from './pokedex_ui.js?v=176';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=176';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=176';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=176';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=176';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=175';
+} from './rosterFilters.js?v=176';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2734,7 +2734,7 @@ export function renderRosterTable(data) {
     if (Object.keys(aggIngs).length > 0) {
       Object.entries(aggIngs).forEach(([iName, iData]) => {
         const isMatched = !!activeMealIngredients[iName];
-        const glowStyle = isMatched ? `box-shadow: 0 0 6px 2px rgba(16,185,129,0.4); background: #ecfdf5; border-color: #34d399;` : `background:#f8fafc; border:1px solid #e2e8f0;`;
+        const pillCls = isMatched ? 'ing-item-pill is-meal-matched' : 'ing-item-pill';
         const valColor = isMatched ? `color:#059669;` : ``;
 
         let deltaIngPill = '';
@@ -2756,7 +2756,7 @@ export function renderRosterTable(data) {
         }
 
         ingHTML += `
-          <div class="ing-item-pill" style="display:inline-flex; align-items:center; gap:4px; font-size:0.8rem; padding:2px 6px; border-radius:6px; width:fit-content; white-space:nowrap; ${glowStyle}">
+          <div class="${pillCls}" style="display:inline-flex; align-items:center; gap:4px; font-size:0.8rem; padding:2px 6px; border-radius:6px; width:fit-content; white-space:nowrap;">
             <img src="assets/ingredients/${slugify(iName)}.png" style="width:20px;height:20px; flex-shrink:0;" />
             <strong style="min-width:24px; ${valColor}">${iData.amount.toFixed(1)}</strong>
             ${deltaIngPill}
