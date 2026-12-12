@@ -27928,3 +27928,296 @@ html[data-theme="dark"] .picker-status-pill.blocked {
 }
 
 
+/* ============================================================================
+   v183: SAVED TEAM SESSION EVENT/STANDARD/LEGACY PILLS & BOX-CARD SLOT PICKER
+   ============================================================================ */
+
+/* 1. Saved Team Sessions Week Badges (Event / Standard / Legacy) */
+.session-week-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-week-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-week-thumb {
+  width: 22px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.session-week-pill.is-event {
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+}
+
+.session-week-pill.is-standard {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.session-week-pill.is-legacy {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px dashed #f59e0b;
+}
+
+html[data-theme="dark"] .session-week-pill.is-event {
+  background: #2e1065;
+  color: #e9d5ff;
+  border-color: #8b5cf6;
+}
+
+html[data-theme="dark"] .session-week-pill.is-standard {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .session-week-pill.is-legacy {
+  background: #451a03;
+  color: #fcd34d;
+  border-color: #d97706;
+}
+
+.session-energy-tag.is-max {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+html[data-theme="dark"] .session-energy-tag.is-max {
+  background: #064e3b;
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+/* 2. Slot Picker Clean 2-Row Toolbar (No Broken Wrapping) */
+.picker-clean-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  flex-shrink: 0;
+}
+
+.picker-tb-row-1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.picker-tb-row-1 .picker-toolbar-search {
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: none;
+  height: 34px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.picker-spec-icon-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.picker-spec-icon-bar .mob-spec-pill {
+  height: 32px;
+  min-width: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.picker-tb-row-2 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.picker-tb-row-2::-webkit-scrollbar {
+  display: none;
+}
+
+.picker-sort-inline-lbl {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.picker-sort-strip-single {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
+}
+
+.picker-sort-dir-inline {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.picker-sort-ing-pop {
+  top: calc(100% + 4px) !important;
+  left: 14px !important;
+  right: auto !important;
+  z-index: 40;
+}
+
+/* 3. Slot Picker Box/Roster Cards Grid (2-Col Desktop, 1-Col Mobile) */
+.picker-cards-scroll-wrap {
+  background: var(--bg-subtle);
+  padding: 10px 12px 14px;
+}
+
+.picker-roster-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.mob-roster-card.picker-roster-card {
+  cursor: pointer;
+  margin: 0 !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mob-roster-card.picker-roster-card:hover {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.14) !important;
+  transform: translateY(-1px);
+}
+
+.mob-roster-card.picker-roster-card.is-active-slot-mon {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3) !important;
+}
+
+.mob-roster-card.picker-roster-card.is-special-blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.mob-roster-card.picker-roster-card .mob-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.picker-card-skill-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.picker-card-skill-yield {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* 4. Dedicated Slot Picker Filter Popup Modal */
+.picker-filter-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.pfm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pfm-section-lbl {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.picker-filter-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .picker-roster-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+
+  .picker-clean-toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .picker-cards-scroll-wrap {
+    padding: 8px 8px 14px;
+  }
+
+  .picker-sort-ing-pop {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+  }
+}
+
+
+

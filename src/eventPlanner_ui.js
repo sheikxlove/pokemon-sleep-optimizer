@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=182';
+} from './eventPlanner.js?v=183';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=182';
-import { renderIcon } from './icons.js?v=182';
+} from './state.js?v=183';
+import { renderIcon } from './icons.js?v=183';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -242,7 +242,7 @@ function renderEventChipHtml(text, chipCls = 'official-ev-chip', compact = false
   return `<span class="${chipCls}${compact ? ' compact' : ''}" title="${String(text || '').replace(/"/g, '&quot;')}">${iconsHtml}${labelHtml}</span>`;
 }
 
-function getActiveOfficialEvent(cfg) {
+export function getActiveOfficialEvent(cfg) {
   if (!cfg || !cfg.presetId || !officialEventNewsCache?.events) return null;
   return officialEventNewsCache.events.find(e => e.id === cfg.presetId) || null;
 }
