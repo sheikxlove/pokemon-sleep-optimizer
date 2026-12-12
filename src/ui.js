@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=176';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=176';
+} from './state.js?v=177';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=177';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=176';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=176";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=176";
-import { renderIcon } from './icons.js?v=176';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=176';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=176';
-import { renderComparisonTab } from './comparison_ui.js?v=176';
-import { renderPokedexTab } from './pokedex_ui.js?v=176';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=176';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=176';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=176';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=176';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=177';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=177";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=177";
+import { renderIcon } from './icons.js?v=177';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=177';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=177';
+import { renderComparisonTab } from './comparison_ui.js?v=177';
+import { renderPokedexTab } from './pokedex_ui.js?v=177';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=177';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=177';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=177';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=177';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=176';
+} from './rosterFilters.js?v=177';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -3451,13 +3451,8 @@ function populateFilterModal() {
     } else {
       tagGrid.innerHTML = [...allRosterTags].sort().map(t => {
         const active = targetF.tags && targetF.tags.has(t);
-        const bg = active ? '#db2777' : '#fdf2f8';
-        const color = active ? '#ffffff' : '#be185d';
-        const border = active ? '2px solid #be185d' : '1px solid #fbcfe8';
-        const shadow = active ? 'box-shadow: 0 0 0 2px #f472b6;' : '';
-        return `<div onclick="toggleFilter('tags','${t.replace(/'/g, "\\'")}',this)" style="padding:4px 10px; border-radius:14px; background:${bg}; color:${color}; border:${border}; cursor:pointer; font-size:0.75rem; font-weight:700; transition:all 0.15s; white-space:nowrap; ${shadow}">
-          #${escapeHtml(t)}
-        </div>`;
+        const colorCls = getTagColorClass(t);
+        return `<div onclick="toggleFilter('tags','${t.replace(/'/g, "\\'")}',this)" class="filter-tag-pill ${colorCls}${active ? ' is-selected' : ''}">#${escapeHtml(t)}</div>`;
       }).join('');
     }
   }
@@ -4151,6 +4146,35 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const SEMANTIC_TAG_COLOR_IDX = {
+  fav: 3, favorite: 3, star: 3, core: 3,
+  invest: 2, level: 2, seed: 2, build: 2,
+  shiny: 5, rare: 5,
+  event: 4, holiday: 4, expert: 4,
+  healer: 0, e4e: 0, energy: 0,
+  cook: 6, meal: 6, pot: 6, tasty: 6,
+  berry: 8, bfs: 8,
+  ing: 1, ingredient: 1,
+  skill: 7, shard: 9, dream: 9
+};
+
+export function getTagColorClass(tagName) {
+  const norm = String(tagName || '').trim().toLowerCase().replace(/^#/, '');
+  if (!norm) return 'tag-c-0';
+  if (SEMANTIC_TAG_COLOR_IDX[norm] !== undefined) {
+    return `tag-c-${SEMANTIC_TAG_COLOR_IDX[norm]}`;
+  }
+  for (const [kw, idx] of Object.entries(SEMANTIC_TAG_COLOR_IDX)) {
+    if (norm.includes(kw)) return `tag-c-${idx}`;
+  }
+  let hash = 0;
+  for (let i = 0; i < norm.length; i++) {
+    hash = ((hash << 5) - hash) + norm.charCodeAt(i);
+    hash |= 0;
+  }
+  return `tag-c-${Math.abs(hash) % 10}`;
+}
+
 let tagModalActiveMonIdx = null;
 
 export function renderRowTagChips(mon, globalIdx) {
@@ -4166,7 +4190,8 @@ export function renderRowTagChips(mon, globalIdx) {
 
   return tags.map(t => {
     const clean = escapeHtml(String(t).trim());
-    return `<span class="row-tag-chip" onclick="openTagModal(${globalIdx}, event);" title="Tag: #${clean}">#${clean}</span>`;
+    const colorCls = getTagColorClass(t);
+    return `<span class="row-tag-chip ${colorCls}" onclick="openTagModal(${globalIdx}, event);" title="Tag: #${clean}">#${clean}</span>`;
   }).join('');
 }
 
@@ -4223,10 +4248,11 @@ export function renderTagModalContent() {
     } else {
       currentContainer.innerHTML = mon.tags.map(t => {
         const safeTag = escapeHtml(t);
+        const colorCls = getTagColorClass(t);
         return `
-          <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:12px; background:#fdf2f8; color:#be185d; border:1px solid #fbcfe8; font-size:0.78rem; font-weight:700;">
+          <span class="tag-modal-chip ${colorCls}">
             #${safeTag}
-            <button type="button" class="tag-modal-remove-btn" data-tag="${safeTag}" style="background:none; border:none; color:#db2777; cursor:pointer; font-size:0.85rem; line-height:1; padding:0 2px; font-weight:bold;" title="Remove tag">&times;</button>
+            <button type="button" class="tag-modal-remove-btn" data-tag="${safeTag}" title="Remove tag">&times;</button>
           </span>
         `;
       }).join('');
@@ -4260,8 +4286,9 @@ export function renderTagModalContent() {
       suggestionsSection.style.display = 'block';
       suggestionsContainer.innerHTML = [...allRosterTags].sort().map(t => {
         const safeTag = escapeHtml(t);
+        const colorCls = getTagColorClass(t);
         return `
-          <button type="button" class="tag-modal-suggest-btn" data-tag="${safeTag}" style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:12px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.15s ease;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">
+          <button type="button" class="tag-modal-suggest-btn ${colorCls}" data-tag="${safeTag}">
             + #${safeTag}
           </button>
         `;
