@@ -25824,3 +25824,104 @@ html[data-theme="dark"] .mobile-roster-drawer {
   border-color: var(--border-default) !important;
   color: var(--text-primary) !important;
 }
+
+
+/* ============================================================================
+   v168: SINGLE-ROW RIGHT-ALIGNED HEADER & ULTRA-COMPACT DASHBOARD CONTROLS
+   ============================================================================ */
+
+/* 1. Single-Row Top Header with Right-Aligned Action Bar */
+@media (min-width: 900px) {
+  .app-header {
+    padding: 12px 20px !important;
+  }
+  .header-content {
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+  .header-content h1.app-title {
+    font-size: 1.18rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+  .header-actions-bar {
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    flex-shrink: 0 !important;
+  }
+  .header-actions-bar #account-switcher {
+    margin-right: 2px !important;
+  }
+  .header-actions-bar #account-switcher .toggle-btn {
+    padding: 5px 9px !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap !important;
+  }
+  .header-actions-bar .header-recipes-btn,
+  .header-actions-bar .header-event-btn,
+  .header-actions-bar .sync-header-btn,
+  .header-actions-bar #add-mon-btn {
+    padding: 6px 11px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* 2. Ultra-Compact Visual Dashboard Controls Bar (Flush-Left, Zero Wasted Space) */
+.dashboard-controls-bar {
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+.dashboard-controls-bar .dashboard-ctrl-row-1,
+.dashboard-controls-bar .dashboard-ctrl-row-2 {
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 10px 14px !important;
+  padding-bottom: 6px !important;
+}
+.dashboard-controls-bar .dashboard-ctrl-row-2 {
+  padding-bottom: 0 !important;
+  padding-top: 0 !important;
+}
+.dashboard-controls-bar .benchmark-subgroup {
+  margin-right: 0 !important;
+}
+
+/* Integrated Event Strip inside Controls Bar */
+.dashboard-integrated-event-bar {
+  margin: 0 0 2px 0 !important;
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  width: 100% !important;
+}
+
+/* Icon-Only Berry Chips on Compact Island Card */
+.island-berry-pill-clean.icon-only {
+  padding: 2px !important;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  border-radius: 9999px;
+}
+.island-berry-pill-clean.icon-only .island-berry-icon-mini {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Inline Meal Plan Card (X Clear Button Side-by-Side, Not Stacked Below) */
+.compact-meal-card .meal-info {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.compact-meal-card .meal-card-clear-btn {
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}

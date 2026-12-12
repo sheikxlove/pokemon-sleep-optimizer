@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=167';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=167';
+} from './state.js?v=168';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=168';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=167';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=167";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=167";
-import { renderIcon } from './icons.js?v=167';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=167';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=167';
-import { renderComparisonTab } from './comparison_ui.js?v=167';
-import { renderPokedexTab } from './pokedex_ui.js?v=167';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=167';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=167';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=167';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=167';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=168';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=168";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=168";
+import { renderIcon } from './icons.js?v=168';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=168';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=168';
+import { renderComparisonTab } from './comparison_ui.js?v=168';
+import { renderPokedexTab } from './pokedex_ui.js?v=168';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=168';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=168';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=168';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=168';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=167';
+} from './rosterFilters.js?v=168';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -545,9 +545,8 @@ function buildIslandBerryPillsHtml(favBerries, expertSettings) {
       }
     }
     html += `
-      <span class="island-berry-pill-clean ${roleClass}" title="${roleText} Berry">
+      <span class="island-berry-pill-clean icon-only ${roleClass}" title="${roleText} Berry">
         <img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}">
-        <span>${roleText}</span>
       </span>
     `;
   });

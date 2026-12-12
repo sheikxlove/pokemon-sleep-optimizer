@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=167" />
+  <link rel="stylesheet" href="styles.css?v=168" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=167"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=167"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=167"></script>
+  <script type="module" src="src/icons.js?v=168"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=168"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=168"></script>
 </head>
 
 <body>
@@ -195,12 +195,13 @@
 
     <!-- TAB 1: VISUAL DASHBOARD -->
     <div id="dashboard-tab" class="tab-content tab-panel active-tab">
-      <!-- Per-Tab Event Status Banner: Visual Dashboard -->
-      <div id="dashboard-event-banner" class="tab-event-status-banner" style="display: none;"></div>
       <div id="benchmark-projection-banner" class="benchmark-projection-banner" style="display: none;"></div>
 
       <div class="controls-bar dashboard-controls-bar" data-tab="dashboard">
-        <!-- ROW 1: Level Benchmark & Target Island (Paired side-by-side) -->
+        <!-- Integrated Per-Tab Event Status Strip -->
+        <div id="dashboard-event-banner" class="tab-event-status-banner dashboard-integrated-event-bar" style="display: none;"></div>
+
+        <!-- ROW 1: Benchmark (Upper-Left) + Island (Icon-Only Berries) + Meal Plan (Inline) -->
         <div class="dashboard-ctrl-row-1">
           <div class="ctrl-subgroup benchmark-subgroup">
             <span class="ctrl-row-label">Benchmark:</span>
@@ -216,7 +217,7 @@
           </div>
 
           <div class="ctrl-subgroup island-subgroup">
-            <span class="ctrl-row-label">Target Island:</span>
+            <span class="ctrl-row-label">Island:</span>
             <div id="island-trigger-card" class="trigger-card compact-island-card island-trigger-card"
               onclick="openIslandModal('dashboard-tab')">
               <img class="compact-island-art active-island-art" src="assets/Islands/Greengrass_Isle.png" alt="Island" />
@@ -225,6 +226,30 @@
                 <div id="island-berry-slots" class="island-berry-slots">
                   <!-- Berries injected here -->
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup meal-subgroup">
+            <span class="ctrl-row-label">Meal Plan:</span>
+            <div id="meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+              onclick="openMealModal()" title="Click to plan meals">
+              <div class="meal-info">
+                <div id="active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
+                  <div class="meal-slot-icon-box preview-slot-1" id="preview-slot-1" data-slot="1"></div>
+                  <div class="meal-slot-icon-box preview-slot-2" id="preview-slot-2" data-slot="2"></div>
+                  <div class="meal-slot-icon-box preview-slot-3" id="preview-slot-3" data-slot="3"></div>
+                </div>
+                <button type="button" class="meal-card-clear-btn" id="meal-card-clear-btn"
+                  onclick="event.stopPropagation(); window.clearAllPlannedMeals();" title="Clear all planned meals"
+                  aria-label="Clear all planned meals">
+                  <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
@@ -308,30 +333,6 @@
                 Max Energy
               </span>
             </button>
-          </div>
-
-          <div class="ctrl-subgroup meal-subgroup">
-            <span class="ctrl-row-label">Meal Plan:</span>
-            <div id="meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
-              onclick="openMealModal()" title="Click to plan meals">
-              <div class="meal-info">
-                <div id="active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
-                  <div class="meal-slot-icon-box preview-slot-1" id="preview-slot-1" data-slot="1"></div>
-                  <div class="meal-slot-icon-box preview-slot-2" id="preview-slot-2" data-slot="2"></div>
-                  <div class="meal-slot-icon-box preview-slot-3" id="preview-slot-3" data-slot="3"></div>
-                </div>
-                <button type="button" class="meal-card-clear-btn" id="meal-card-clear-btn"
-                  onclick="event.stopPropagation(); window.clearAllPlannedMeals();" title="Clear all planned meals"
-                  aria-label="Clear all planned meals">
-                  <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
-                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -2419,9 +2420,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=167"></script>
-  <script src="candies.js?v=167"></script>
-  <script type="module" src="src/main.js?v=167"></script>
+  <script src="recipes.js?v=168"></script>
+  <script src="candies.js?v=168"></script>
+  <script type="module" src="src/main.js?v=168"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
