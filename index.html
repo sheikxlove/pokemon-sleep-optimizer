@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=180" />
+  <link rel="stylesheet" href="styles.css?v=181" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=180"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=180"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=180"></script>
+  <script type="module" src="src/icons.js?v=181"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=181"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=181"></script>
 </head>
 
 <body>
@@ -555,12 +555,10 @@
 
     <!-- TAB: TEAM ANALYSIS -->
     <div id="team-analysis-tab" class="tab-content tab-panel">
-      <!-- Per-Tab Event Status Banner: Team Analysis -->
-      <div id="team-event-banner" class="tab-event-status-banner" style="display: none;"></div>
-
       <div class="team-analysis-container">
         <!-- Mobile Top Bar & Quick Slot Selector (<= 768px) -->
         <div class="team-mobile-topbar mob-only-flex">
+          <div id="mob-team-event-banner" class="tab-event-status-banner dashboard-row1-event-card mob-event-banner" style="display: none;"></div>
           <div
             style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-wrap:wrap;">
             <span id="team-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="openIslandModal('team-analysis-tab')"
@@ -579,22 +577,29 @@
           <div id="team-mobile-slot-bar" class="team-mobile-slot-bar"></div>
         </div>
 
-        <!-- Upgraded Native Team Analysis Control Bar (Compact Popup Session + 2-Row Design) -->
+        <!-- Upgraded Native Team Analysis Control Bar (Visual Dashboard Parity 2-Row Design) -->
         <div id="team-controls-bar" class="controls-bar dashboard-controls-bar team-compact-controls" data-tab="team">
-          <!-- ROW 1: Saved Sessions Modal Button, Target Island, Meal Plan, Benchmark & Period -->
+          <!-- ROW 1: Stacked Benchmark (+ Sync), Island (Icon-Only), Meals, Always-Visible 2-Line Event Card -->
           <div class="dashboard-ctrl-row-1">
-            <div class="ctrl-subgroup sessions-trigger-subgroup">
-              <span class="ctrl-row-label">Team:</span>
-              <button type="button" id="team-open-sessions-modal-btn" class="team-sessions-open-btn"
-                title="Open Saved Team Sessions & Comparison Popup">
-                <span class="sessions-btn-name" id="team-active-session-name">Team 1</span>
-                <span class="sessions-btn-str" id="team-active-session-str">0 Str/d</span>
-                <span class="sessions-btn-count" id="team-sessions-count-badge">1</span>
-              </button>
+            <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
+              <div class="team-bench-top-row">
+                <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Level</span>
+                <button type="button" id="team-sync-benchmarks-btn" class="team-sync-mini-btn"
+                  title="Sync all Pokémon to selected benchmark">Sync</button>
+              </div>
+              <div id="team-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
+                <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30">30</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50">50</button>
+                <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60">60</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70">70</button>
+                <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80">80</button>
+              </div>
             </div>
 
             <div class="ctrl-subgroup island-subgroup">
-              <span class="ctrl-row-label">Target Island:</span>
+              <span class="ctrl-row-label">Island:</span>
               <div id="team-island-trigger-card" class="trigger-card compact-island-card island-trigger-card"
                 onclick="openIslandModal('team-analysis-tab')">
                 <img class="compact-island-art active-island-art" src="assets/Islands/Greengrass_Isle.png"
@@ -607,7 +612,7 @@
             </div>
 
             <div class="ctrl-subgroup meal-subgroup">
-              <span class="ctrl-row-label">Meal Plan:</span>
+              <span class="ctrl-row-label">Meals:</span>
               <div id="team-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
                 onclick="openMealModal()" title="Click to plan meals">
                 <div class="meal-info">
@@ -630,39 +635,11 @@
               </div>
             </div>
 
-            <div class="ctrl-subgroup cooking-pot-dish-subgroup" style="gap:4px;">
-              <label for="team-base-pot-input" class="ctrl-row-label">Pot:</label>
-              <input type="number" id="team-base-pot-input" min="21" max="87" step="3" value="87"
-                style="width:50px; padding:2px 5px; font-size:0.78rem; height:30px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;"
-                title="Base Pot Capacity (21 to 87, before Good Camp / Cooking Power-Up / Event bonuses)" />
-            </div>
-
-            <div class="ctrl-subgroup benchmark-subgroup">
-              <span class="ctrl-row-label">Benchmark:</span>
-              <div id="team-benchmark-bar" class="toggle-group mini-toggles benchmark-toggles">
-                <button type="button" class="toggle-btn benchmark-btn" data-level="C" data-val="C">C</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="25" data-val="25">25</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="30" data-val="30">30</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="50" data-val="50">50</button>
-                <button type="button" class="toggle-btn benchmark-btn active" data-level="60" data-val="60">60</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="70" data-val="70">70</button>
-                <button type="button" class="toggle-btn benchmark-btn" data-level="80" data-val="80">80</button>
-              </div>
-              <button type="button" id="team-sync-benchmarks-btn" class="secondary-btn"
-                style="padding:3px 7px; font-size:0.72rem; white-space:nowrap;"
-                title="Sync all Pokémon to selected benchmark">Sync</button>
-            </div>
-
-            <div class="ctrl-subgroup" style="gap:4px; margin-left:auto;">
-              <span class="ctrl-row-label">Period:</span>
-              <div id="team-period-toggles" class="toggle-group mini-toggles">
-                <button type="button" class="toggle-btn active" data-val="daily">Daily</button>
-                <button type="button" class="toggle-btn" data-val="weekly">Weekly (x7)</button>
-              </div>
-            </div>
+            <!-- Compact 2-Line Event Card Right Next to Meals (Matches Dashboard Row 1) -->
+            <div id="team-event-banner" class="tab-event-status-banner dashboard-row1-event-card" style="display: none;"></div>
           </div>
 
-          <!-- ROW 2: Dashboard-Style Toggles (Max Skill Seeds, Good Camp, Max Energy), Inline Event & Visible Metrics -->
+          <!-- ROW 2: Shared Simulation Toggles + Team Sessions, Pot, Period & Metrics -->
           <div class="dashboard-ctrl-row-2">
             <div class="ctrl-subgroup toggles-subgroup team-dashboard-toggles">
               <button type="button" class="pill-switch pill-max-skills has-large-icon" id="team-pill-max-skills"
@@ -702,15 +679,30 @@
               </button>
             </div>
 
-            <div class="ctrl-subgroup event-inline-subgroup">
-              <button type="button" id="team-open-event-btn" class="header-event-btn"
-                onclick="window.openEventPlannerModal('teamAnalysis')"
-                style="font-size:0.75rem; padding:3px 8px;"
-                title="Configure Global Event Rules">Event Planner</button>
-              <div id="event-active-summary-pills" class="event-summary-strip" style="display:none;"></div>
+            <div class="ctrl-subgroup sessions-trigger-subgroup">
+              <span class="ctrl-row-label">Team:</span>
+              <button type="button" id="team-open-sessions-modal-btn" class="team-sessions-open-btn"
+                title="Open Saved Team Sessions &amp; Comparison Popup">
+                <span class="sessions-btn-name" id="team-active-session-name">Team 1</span>
+                <span class="sessions-btn-str" id="team-active-session-str">0 Str/d</span>
+                <span class="sessions-btn-count" id="team-sessions-count-badge">1</span>
+              </button>
             </div>
 
-            <div class="ctrl-subgroup" style="margin-left:auto;">
+            <div class="ctrl-subgroup cooking-pot-dish-subgroup">
+              <label for="team-base-pot-input" class="ctrl-row-label">Pot:</label>
+              <input type="number" id="team-base-pot-input" class="team-pot-input" min="21" max="87" step="3" value="87"
+                title="Base Pot Capacity (21 to 87, before Good Camp / Cooking Power-Up / Event bonuses)" />
+            </div>
+
+            <div class="ctrl-subgroup team-period-subgroup">
+              <div id="team-period-toggles" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn active" data-val="daily">Daily</button>
+                <button type="button" class="toggle-btn" data-val="weekly">Weekly</button>
+              </div>
+            </div>
+
+            <div class="ctrl-subgroup team-metrics-subgroup">
               <span class="ctrl-row-label">Metrics:</span>
               <div class="team-metric-pills-bar" id="team-metric-pills-bar">
                 <button type="button" id="toggle-metric-total" class="team-pill-btn active">Total</button>
@@ -2414,9 +2406,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=180"></script>
-  <script src="candies.js?v=180"></script>
-  <script type="module" src="src/main.js?v=180"></script>
+  <script src="recipes.js?v=181"></script>
+  <script src="candies.js?v=181"></script>
+  <script type="module" src="src/main.js?v=181"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

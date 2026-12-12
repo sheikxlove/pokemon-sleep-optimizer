@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=180';
+} from './eventPlanner.js?v=181';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=180';
-import { renderIcon } from './icons.js?v=180';
+} from './state.js?v=181';
+import { renderIcon } from './icons.js?v=181';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -560,6 +560,10 @@ export function renderAllEventStatusBanners() {
   if (mobDashBanner) {
     renderEventBannerForTab('dashboard', mobDashBanner);
   }
+  const mobTeamBanner = document.getElementById('mob-team-event-banner');
+  if (mobTeamBanner) {
+    renderEventBannerForTab('teamAnalysis', mobTeamBanner);
+  }
 }
 
 /**
@@ -570,7 +574,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const cfg = getGlobalEventConfig();
   const active = isEventActive(cfg);
 
-  const isDashInline = tabKey === 'dashboard';
+  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis';
   if (!active) {
     if (isDashInline) {
       bannerEl.style.display = 'flex';
@@ -662,7 +666,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
     if (isDashInline) {
       bannerEl.innerHTML = `
         <div class="ev-r1-top">
-          <div class="ev-r1-title" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} paused on Dashboard. Click to configure.">
+          <div class="ev-r1-title" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} paused on ${tabLabel}. Click to configure.">
             ${thumbHtml}
             <span class="ev-badge-paused-text">${presetName}</span>
           </div>
