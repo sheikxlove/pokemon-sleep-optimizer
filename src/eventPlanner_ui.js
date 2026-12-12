@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=196';
+} from './eventPlanner.js?v=197';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=196';
-import { renderIcon } from './icons.js?v=196';
+} from './state.js?v=197';
+import { renderIcon } from './icons.js?v=197';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -568,6 +568,10 @@ export function renderAllEventStatusBanners() {
   if (mobOptBanner) {
     renderEventBannerForTab('teamOptimizer', mobOptBanner);
   }
+  const mobCompBanner = document.getElementById('mob-comp-event-banner');
+  if (mobCompBanner) {
+    renderEventBannerForTab('comparison', mobCompBanner);
+  }
 }
 
 /**
@@ -578,7 +582,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const cfg = getGlobalEventConfig();
   const active = isEventActive(cfg);
 
-  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis' || tabKey === 'teamOptimizer';
+  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis' || tabKey === 'teamOptimizer' || tabKey === 'comparison';
   if (!active) {
     if (isDashInline) {
       bannerEl.style.display = 'flex';

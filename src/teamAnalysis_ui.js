@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=196';
+import { simulateTeam } from './teamAnalysis.js?v=197';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=196';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=196';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=196';
-import { renderIcon } from './icons.js?v=196';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=196';
+} from './state.js?v=197';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=197';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=197';
+import { renderIcon } from './icons.js?v=197';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=197';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=196';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=196';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=196';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=196';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=196';
+} from './eventPlanner.js?v=197';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=197';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=197';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=197';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=197';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=196';
+} from './rosterFilters.js?v=197';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2980,7 +2980,15 @@ function renderPickerMonGrid() {
       if (isCardBlocked) return;
       if (extCfg) {
         if (typeof extCfg.onToggle === 'function') {
-          extCfg.onToggle(item.mon.id);
+          extCfg.onToggle(item.mon.id, item.mon);
+        }
+        if (extCfg.closeOnSelect) {
+          const pickerModal = document.getElementById('team-picker-modal');
+          if (pickerModal) pickerModal.style.display = 'none';
+          const cb = extCfg.onClose;
+          activeExternalPickerConfig = null;
+          if (typeof cb === 'function') cb();
+          return;
         }
         const titleEl = document.getElementById('team-picker-title');
         if (titleEl && typeof extCfg.title === 'function') {
@@ -3306,10 +3314,19 @@ export function renderTeamAnalysisTab() {
       const roleCls = (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) ? (isMain ? 'main-fav' : 'sub-fav') : '';
       return `<span class="island-berry-pill-clean icon-only ${roleCls}" title="${b} Berry"><img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'"></span>`;
     }).join('');
+    const expBonusKey = (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) ? (expertSettings.bonus || 'none') : 'none';
+    const expMap = {
+      berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', txt: '2.4x', tip: 'Expert Berry Bonus (2.4x)' },
+      ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', txt: '+1/+2', tip: 'Expert Ingredient Bonus (+1/+2)' },
+      skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', txt: '1.25x', tip: 'Expert Skill Bonus (1.25x)' }
+    };
+    const expBadge = expMap[expBonusKey]
+      ? `<span class="mob-expert-bonus-pill" title="${expMap[expBonusKey].tip}"><img src="${expMap[expBonusKey].icon}" class="spec-badge-icon ${expMap[expBonusKey].cls} spec-size-xs" alt="" /><span>${expMap[expBonusKey].txt}</span></span>`
+      : '';
     mobCtxPill.innerHTML = `
       <img src="${islandArt}" class="opt-mob-island-thumb" alt="" onerror="this.style.display='none'"/>
       <span class="mob-ctx-island-name">${teamState.island}${teamState.areaBonus ? ` (+${teamState.areaBonus}%)` : ''}</span>
-      <span class="mob-island-berries-inline">${mobBerriesHtml}</span>
+      <span class="mob-island-berries-inline">${mobBerriesHtml}${expBadge}</span>
       <svg class="mob-island-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     `;
   }

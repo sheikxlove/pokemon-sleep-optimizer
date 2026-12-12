@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=196';
+} from './comparison.js?v=197';
 
 import {
     globalData,
@@ -33,6 +33,7 @@ import {
     getActiveFavoriteBerries,
     isMaxSkillInvestment,
     getMaxSkillSeeds,
+    getIsGoodCampActive,
     getExpertSettings,
     expertWeeklyBonus,
     getSoloEnergyMode,
@@ -41,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=196';
+} from './state.js?v=197';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=196';
-import { renderIcon } from './icons.js?v=196';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=196';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=197';
+import { renderIcon } from './icons.js?v=197';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=197';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=196';
+} from './rosterFilters.js?v=197';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -61,7 +62,21 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=196';
+} from './eventPlanner.js?v=197';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=197';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=197';
+
+const COMP_ISLAND_ART_MAP = {
+    "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
+    "Cyan Beach": "assets/Islands/Cyan_Beach.png",
+    "Taupe Hollow": "assets/Islands/Taupe_Hollow.png",
+    "Snowdrop Tundra": "assets/Islands/Snowdrop_Tundra.png",
+    "Lapis Lakeside": "assets/Islands/Lapis_Lakeside.png",
+    "Old Gold Power Plant": "assets/Islands/Old_Gold_Power_Plant.png",
+    "Amber Canyon": "assets/Islands/Amber_Canyon.png",
+    "Greengrass Expert": "assets/Islands/Greengrass_Isle.png",
+    "Cyan Expert": "assets/Islands/Cyan_Beach.png"
+};
 
 const COMP_SLOT_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#e11d48'];
 let compChartYMode = 'zero'; // 'zero' | 'zoom'
@@ -433,10 +448,79 @@ function syncComparisonControlVisuals() {
         b.classList.toggle('active', b.dataset.val === String(compState.benchmarkLevel));
     });
 
+    // Sync always-visible Mobile Settings Strip (v197)
+    const mobMaxBtn = document.getElementById('comp-mob-max-skills-btn');
+    if (mobMaxBtn) mobMaxBtn.classList.toggle('active', !!isMaxSkillInvestment);
+    const mobGctBtn = document.getElementById('comp-mob-gct-btn');
+    if (mobGctBtn) mobGctBtn.classList.toggle('active', !!getIsGoodCampActive());
+    const isMaxEn = getSoloEnergyMode() === 'max';
+    const mobEnBtn = document.getElementById('comp-mob-energy-btn');
+    if (mobEnBtn) mobEnBtn.classList.toggle('active', isMaxEn);
+    const mobEnLbl = document.getElementById('comp-mob-energy-lbl');
+    if (mobEnLbl) mobEnLbl.textContent = isMaxEn ? '150%' : 'Curve';
+    const isHbFull = getHBMode() === 'full';
+    const mobHbBtn = document.getElementById('comp-mob-hb-mode-btn');
+    if (mobHbBtn) mobHbBtn.classList.toggle('active', isHbFull);
+    const mobHbLbl = document.getElementById('comp-mob-hb-mode-lbl');
+    if (mobHbLbl) mobHbLbl.textContent = isHbFull ? 'ON' : 'OFF';
+    const mobHbVal = document.getElementById('comp-mob-hb-count-val');
+    if (mobHbVal) mobHbVal.textContent = `+${getTeammateHBStacks() || 0}`;
+    document.querySelectorAll('#comp-mob-benchmark-bar .opt-mob-lv-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.val === String(compState.benchmarkLevel));
+    });
+    document.querySelectorAll('#comp-mob-focus-pills .opt-mob-dish-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.focus === compState.focusMode);
+    });
+
     populateCompEventPresetDropdown();
 }
 
 function setupComparisonControls() {
+    // 0. Always-Visible Mobile Settings Strip Listeners (v197)
+    const mobMaxBtn = document.getElementById('comp-mob-max-skills-btn');
+    if (mobMaxBtn) mobMaxBtn.addEventListener('click', () => document.getElementById('comp-pill-max-skills')?.click());
+    const mobGctBtn = document.getElementById('comp-mob-gct-btn');
+    if (mobGctBtn) mobGctBtn.addEventListener('click', () => document.getElementById('comp-good-camp-btn')?.click());
+    const mobEnBtn = document.getElementById('comp-mob-energy-btn');
+    if (mobEnBtn) mobEnBtn.addEventListener('click', () => document.getElementById('comp-solo-energy-btn')?.click());
+    const mobHbBtn = document.getElementById('comp-mob-hb-mode-btn');
+    if (mobHbBtn) mobHbBtn.addEventListener('click', () => document.getElementById('comp-hb-mode-btn')?.click());
+    const mobHbMinus = document.getElementById('comp-mob-hb-minus');
+    if (mobHbMinus) {
+        mobHbMinus.addEventListener('click', () => {
+            const cur = getTeammateHBStacks() || 0;
+            if (cur > 0) {
+                setTeammateHBStacks(cur - 1);
+                syncComparisonControlVisuals();
+                renderComparisonTab();
+            }
+        });
+    }
+    const mobHbPlus = document.getElementById('comp-mob-hb-plus');
+    if (mobHbPlus) {
+        mobHbPlus.addEventListener('click', () => {
+            const cur = getTeammateHBStacks() || 0;
+            if (cur < 4) {
+                setTeammateHBStacks(cur + 1);
+                syncComparisonControlVisuals();
+                renderComparisonTab();
+            }
+        });
+    }
+    document.querySelectorAll('#comp-mob-benchmark-bar .opt-mob-lv-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const deskBtn = document.querySelector(`#comp-benchmark-bar .toggle-btn[data-val="${btn.dataset.val}"]`);
+            if (deskBtn) deskBtn.click();
+        });
+    });
+    document.querySelectorAll('#comp-mob-focus-pills .opt-mob-dish-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            compState.focusMode = btn.dataset.focus;
+            saveComparisonState();
+            syncComparisonControlVisuals();
+            renderComparisonTab();
+        });
+    });
     // 1. Comparison Focus Toggles
     document.querySelectorAll('#comp-focus-toggles .toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -732,15 +816,34 @@ export function renderComparisonTab() {
         addSlotBtn.disabled = count >= 5;
     }
 
-    // Mobile context pill & quick slot selector bar
-    const mobCtxPill = document.getElementById('comp-mobile-ctx-pill');
-    if (mobCtxPill) {
-        const focusShort = compState.focusMode === 'specificIngredient'
-            ? `<img src="assets/ingredients/${slugify(analysis.focusIngredient || 'Fancy Apple')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> ${analysis.focusIngredient}`
-            : (compState.focusMode === 'berryOutput' ? 'Berry' : (compState.focusMode === 'mainSkill' ? 'Skill' : 'Strength'));
-        mobCtxPill.innerHTML = `Output: ${focusShort}`;
+    // Mobile Island pill (with berries, Expert Bonus badge & chevron) + quick slot selector bar
+    const mobIslandPill = document.getElementById('comp-mobile-island-pill');
+    if (mobIslandPill) {
+        const { favBerries, expertSettings } = analysis.baselineEnv;
+        const islandArt = COMP_ISLAND_ART_MAP[compState.island] || 'assets/Islands/Greengrass_Isle.png';
+        const mobBerriesHtml = (favBerries || []).map(b => {
+            const isMain = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.mainBerry === b);
+            const roleCls = (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) ? (isMain ? 'main-fav' : 'sub-fav') : '';
+            return `<span class="island-berry-pill-clean icon-only ${roleCls}" title="${b} Berry"><img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'"></span>`;
+        }).join('');
+        const expBonusKey = (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) ? (expertSettings.bonus || 'none') : 'none';
+        const expMap = {
+            berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', txt: '2.4x', tip: 'Expert Berry Bonus (2.4x)' },
+            ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', txt: '+1/+2', tip: 'Expert Ingredient Bonus (+1/+2)' },
+            skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', txt: '1.25x', tip: 'Expert Skill Bonus (1.25x)' }
+        };
+        const expBadge = expMap[expBonusKey]
+            ? `<span class="mob-expert-bonus-pill" title="${expMap[expBonusKey].tip}"><img src="${expMap[expBonusKey].icon}" class="spec-badge-icon ${expMap[expBonusKey].cls} spec-size-xs" alt="" /><span>${expMap[expBonusKey].txt}</span></span>`
+            : '';
+        mobIslandPill.innerHTML = `
+            <img src="${islandArt}" class="opt-mob-island-thumb" alt="" onerror="this.style.display='none'"/>
+            <span class="mob-ctx-island-name">${compState.island}${compState.areaBonus ? ` (+${compState.areaBonus}%)` : ''}</span>
+            <span class="mob-island-berries-inline">${mobBerriesHtml}${expBadge}</span>
+            <svg class="mob-island-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        `;
     }
 
+    renderAllEventStatusBanners();
     renderMobileCompSlotBar(analysis, grid);
 
     // Configure dynamic column count (2 to 5 side-by-side columns on desktop)
@@ -2210,30 +2313,25 @@ function setupCompPickerModal() {
 
 export function openCompPickerModal(slotIndex) {
     activeCompPickerSlotIdx = slotIndex;
-    const modal = document.getElementById('comp-picker-modal');
-    const title = document.getElementById('comp-picker-title');
-    const sub = document.getElementById('comp-picker-ctx');
-    const search = document.getElementById('comp-picker-search');
-
-    if (title) title.textContent = `Load Box Pokémon into Comparison Slot ${slotIndex + 1}`;
-    if (search) {
-        search.value = compPickerFilter.query || '';
-    }
-
-    const focusLabel = compState.focusMode === 'specificIngredient'
-        ? `<img src="assets/ingredients/${slugify(compState.focusIngredient || 'Fancy Apple')}.png" style="width:13px;height:13px;vertical-align:middle;" alt=""/> ${compState.focusIngredient}/day`
-        : (compState.focusMode === 'berryOutput' ? 'Berry Strength' : (compState.focusMode === 'mainSkill' ? 'Main Skill' : 'Total Strength'));
-
-    if (sub) {
-        sub.innerHTML = `${renderIcon('mapPin', { size: 13, className: 'w-3.5 h-3.5 icon-emerald' })} ${compState.island} (+${compState.areaBonus}%) • Active Focus: ${focusLabel}`;
-    }
-
-    // Restore and visually sync persistent filter state
-    renderCompUnifiedFilterBar();
-    syncCompPickerFilterVisuals();
-
-    if (modal) modal.style.display = 'flex';
-    renderCompPickerGrid();
+    const curSlot = compState.slots[slotIndex];
+    const currentId = curSlot?.boxMonId || null;
+    openSharedRosterPickerModal({
+        mode: 'pick',
+        closeOnSelect: true,
+        title: () => `Load Box Pokémon into Slot ${slotIndex + 1}`,
+        getSelectedIds: () => (currentId ? [currentId] : []),
+        checkSpecialLimit: false,
+        onToggle: (monId, monObj) => {
+            const targetMon = monObj || (globalData || []).find(m => m.id === monId);
+            if (!targetMon) return;
+            const imported = importMonToComparisonSlot(targetMon, slotIndex);
+            if (imported) {
+                compState.slots[slotIndex] = imported;
+                saveComparisonState();
+                renderComparisonTab();
+            }
+        }
+    });
 }
 
 function renderCompPickerGrid() {

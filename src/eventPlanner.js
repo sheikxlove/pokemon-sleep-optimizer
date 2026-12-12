@@ -6,7 +6,7 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=196';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=197';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';

@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=196" />
+  <link rel="stylesheet" href="styles.css?v=197" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=196"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=196"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=196"></script>
+  <script type="module" src="src/icons.js?v=197"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=197"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=197"></script>
 </head>
 
 <body>
@@ -1023,31 +1023,69 @@
 
     <!-- TAB: PRODUCTION COMPARISON (2 to 5 Isolated Side-by-Side Slots + Breakpoint Matrix) -->
     <div id="comparison-tab" class="tab-content tab-panel">
-      <!-- Per-Tab Event Status Banner: Production Comparison -->
-      <div id="comparison-event-banner" class="tab-event-status-banner" style="display: none;"></div>
-
       <div class="comp-workspace-wrapper">
-        <!-- Mobile Top Bar & Quick Slot Selector -->
+        <!-- Mobile Top Bar & Always-Visible Settings Strip (<= 768px — Visual Dashboard Parity) -->
         <div class="team-mobile-topbar comp-mobile-topbar mob-only-flex">
-          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-wrap:nowrap;">
-            <button type="button" id="comp-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.toggleMobileCompControls()" title="Tap to configure Comparison Focus &amp; Settings">Output: Strength</button>
-            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-              <button type="button" id="comp-mobile-add-slot-btn" class="mobile-drawer-toggle-btn" onclick="window.addCompSlot && window.addCompSlot()">+ Slot</button>
-              <button type="button" id="comp-mobile-settings-toggle" class="mobile-drawer-toggle-btn"
-                onclick="window.toggleMobileCompControls()">
-                Settings
+          <div id="mob-comp-event-banner" class="tab-event-status-banner dashboard-row1-event-card mob-event-banner" style="display: none;"></div>
+          <div class="opt-mobile-topbar-row">
+            <span id="comp-mobile-island-pill" class="team-mobile-ctx-pill" onclick="openIslandModal('comparison-tab')" style="cursor:pointer;">Greengrass Isle</span>
+            <div class="opt-mobile-topbar-btns">
+              <button type="button" id="comp-mobile-add-slot-btn" class="mobile-drawer-toggle-btn opt-mob-run-btn" onclick="window.addCompSlot && window.addCompSlot()">+ Slot</button>
+            </div>
+          </div>
+          <!-- Always-Visible Visual Dashboard-Style Mobile Settings Strip -->
+          <div id="comp-mob-settings-strip" class="opt-mob-settings-drawer">
+            <div class="opt-mob-chips-row">
+              <button type="button" class="opt-mob-chip" onclick="window.openMealModal && window.openMealModal()">
+                <svg class="lucide-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/></svg>
+                <span>Meals</span>
               </button>
+              <button type="button" class="opt-mob-chip" id="comp-mob-max-skills-btn" title="Max Skill Seeds">
+                <img src="assets/main_skill_seed.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>MAX</span>
+              </button>
+              <button type="button" class="opt-mob-chip" id="comp-mob-gct-btn" title="Good Camp Ticket">
+                <img src="assets/good_camp_ticket.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>GCT</span>
+              </button>
+              <button type="button" class="opt-mob-chip" id="comp-mob-energy-btn" title="Energy Curve vs Permanent 150%">
+                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span id="comp-mob-energy-lbl">150%</span>
+              </button>
+              <div class="mob-hb-control-pill comp-mob-hb-pill" title="Helping Bonus Aura & Teammate HB Stacks">
+                <button type="button" class="mob-hb-mode-btn active" id="comp-mob-hb-mode-btn"><span class="mob-hb-tag">HB</span> <span id="comp-mob-hb-mode-lbl">ON</span></button>
+                <div class="mob-hb-stepper">
+                  <button type="button" class="mob-hb-stepper-btn" id="comp-mob-hb-minus" aria-label="Decrease HB">-</button>
+                  <span id="comp-mob-hb-count-val" class="mob-hb-count">+0</span>
+                  <button type="button" class="mob-hb-stepper-btn" id="comp-mob-hb-plus" aria-label="Increase HB">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="opt-mob-lv-row" id="comp-mob-benchmark-bar">
+              <span class="opt-mob-lv-lbl">Lv:</span>
+              <div class="opt-mob-lv-pills">
+                <button type="button" class="opt-mob-lv-btn active" data-val="Actual">C</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="25">25</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="30">30</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="50">50</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="60">60</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="70">70</button>
+                <button type="button" class="opt-mob-lv-btn" data-val="80">80</button>
+              </div>
+            </div>
+            <div class="opt-mob-dish-row comp-mob-focus-row" id="comp-mob-focus-pills">
+              <button type="button" class="opt-mob-dish-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="opt-mob-dish-icon" alt=""/> Strength</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="opt-mob-dish-icon" alt=""/> Berry</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="opt-mob-dish-icon" alt=""/> Ing</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="opt-mob-dish-icon" alt=""/> Skill</button>
             </div>
           </div>
           <div id="comp-mobile-slot-bar" class="team-mobile-slot-bar"></div>
         </div>
 
-        <!-- Global Baseline & Comparison Focus Control Bar (Tight 2-Row Toolbar) -->
+        <!-- Unified Compact Controls Card (Visual Dashboard & Team Analysis 2-Row Parity) -->
         <div id="comp-controls-bar" class="controls-bar dashboard-controls-bar comp-controls-bar" data-tab="comp">
-          <!-- Row 1: Level Sync, Minimalist Pill-Switches (Max Seeds, Good Camp, External HB), Event Planner, and Add Slot Button -->
+          <!-- Row 1: Stacked Benchmark Level + Island + Meals + Always-Visible 2-Line Event Card -->
           <div class="dashboard-ctrl-row-1">
-            <div class="ctrl-subgroup benchmark-subgroup">
-              <span class="ctrl-row-label">Benchmark:</span>
+            <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
+              <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Level</span>
               <div id="comp-benchmark-bar" class="toggle-group mini-toggles comp-benchmark-toggles">
                 <button type="button" class="toggle-btn active" data-val="Actual">C</button>
                 <button type="button" class="toggle-btn" data-val="25">25</button>
@@ -1057,98 +1095,10 @@
                 <button type="button" class="toggle-btn" data-val="70">70</button>
                 <button type="button" class="toggle-btn" data-val="80">80</button>
               </div>
-              <button type="button" id="comp-sync-levels-btn" class="secondary-btn"
-                style="padding:3px 7px; font-size:0.72rem;"
-                title="Snap all cards back to the selected Global Level">Sync</button>
             </div>
 
-            <div class="ctrl-subgroup toggles-subgroup">
-              <!-- Max Skill Seeds Minimalist Pill Switch (Enlarged 30px Asset) -->
-              <button type="button" class="pill-switch pill-max-skills has-large-icon" id="comp-pill-max-skills"
-                title="Project main skill at natural maximum skill level across all helpers">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">
-                  <img src="assets/main_skill_seed.png" class="pill-label-icon" alt="Max Skill Seeds"
-                    onerror="this.style.display='none'" />
-                  Max Skill Seeds
-                </span>
-              </button>
-
-              <!-- Good Camp Minimalist Pill Switch -->
-              <button type="button" class="pill-switch pill-good-camp has-large-icon" id="comp-good-camp-btn"
-                title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">
-                  <img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="Good Camp"
-                    onerror="this.src='assets/ingredients/fancyapple.png'" />
-                  Good Camp
-                </span>
-              </button>
-
-              <!-- Helping Bonus Mode & Stacks -->
-              <button type="button" class="pill-switch pill-switch-gold pill-hb-mode active" id="comp-hb-mode-btn"
-                title="Helping Bonus: Full Team Aura (~5x Value) speeds up all 4 teammates by 5% each (+22.1% net team output)">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">Helping Bonus</span>
-              </button>
-
-              <div class="hb-stepper-compact teammate-hb-pills" id="comp-teammate-hb-pills"
-                title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
-                <span class="hb-stepper-label">+HB:</span>
-                <div class="hb-stacks-stepper">
-                  <button type="button" class="hb-stack-btn active" data-stacks="0">0</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="1">1</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="2">2</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="3">3</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="4">4</button>
-                </div>
-              </div>
-
-              <!-- Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
-              <button type="button" class="pill-switch pill-solo-energy has-large-icon active" id="comp-solo-energy-btn"
-                title="Max Energy ON: 2.22x peak speed. OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">
-                  <img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Energy"
-                    onerror="this.style.display='none'" />
-                  Max Energy
-                </span>
-              </button>
-
-              <!-- Event Planner Button -->
-              <button type="button" id="comp-open-event-btn" class="header-event-btn"
-                style="font-size:0.75rem; padding:3px 8px;"
-                title="Configure Global Event Rules">Event Planner</button>
-
-              <!-- Add Slot & 1-Click Similar-Pokémon Quick-Fill Buttons -->
-              <button type="button" id="comp-add-slot-btn" class="primary-btn"
-                style="padding:4px 10px; font-size:0.74rem; white-space:nowrap;"
-                title="Add comparison column (up to 5)">Add Slot (3/5)</button>
-              <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn"
-                style="padding:4px 9px; font-size:0.72rem; white-space:nowrap; font-weight:700;"
-                title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's primary or active focus ingredient">+ Same Ing</button>
-              <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn"
-                style="padding:4px 9px; font-size:0.72rem; white-space:nowrap; font-weight:700;"
-                title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's Main Skill">+ Same Skill</button>
-            </div>
-          </div>
-
-          <!-- Row 2: Target Island + Meal Plan + Comparison Focus Ribbon -->
-          <div class="dashboard-ctrl-row-2">
             <div class="ctrl-subgroup island-subgroup">
-              <span class="ctrl-row-label">Target Island:</span>
+              <span class="ctrl-row-label">Island:</span>
               <div id="comp-island-trigger-card" class="trigger-card compact-island-card island-trigger-card"
                 onclick="openIslandModal('comparison-tab')">
                 <img class="compact-island-art active-island-art" src="assets/Islands/Greengrass_Isle.png"
@@ -1161,7 +1111,7 @@
             </div>
 
             <div class="ctrl-subgroup meal-subgroup">
-              <span class="ctrl-row-label">Meal Plan:</span>
+              <span class="ctrl-row-label">Meals:</span>
               <div id="comp-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
                 onclick="openMealModal()" title="Click to plan meals (adjusts Ingredient &amp; Total Strength)">
                 <div class="meal-info">
@@ -1184,26 +1134,70 @@
               </div>
             </div>
 
-            <div class="ctrl-subgroup" style="align-items:center; gap:6px;">
-              <span class="ctrl-row-label">Focus:</span>
-              <div id="comp-focus-toggles" class="toggle-group mini-toggles">
-                <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
-                <button type="button" class="toggle-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berry Output</button>
-                <button type="button" class="toggle-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Specific Ingredient</button>
-                <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Main Skill</button>
-              </div>
+            <!-- Always-Visible 2-Line Event Card (Matches Visual Dashboard, Team Analysis & Auto Team Generator) -->
+            <div id="comparison-event-banner" class="tab-event-status-banner dashboard-row1-event-card" style="display: none;"></div>
+          </div>
 
-              <!-- Compact Single-Click Ingredient Icon Row -->
-              <div id="comp-focus-ing-wrap" class="comp-focus-subwrap" style="display:none;">
-                <span style="font-size:0.68rem; font-weight:800; color:#475569; text-transform:uppercase;">Ing:</span>
-                <div id="comp-focus-ing-bar" class="comp-ing-icon-bar"></div>
-              </div>
+          <!-- Row 2: Shared Visual Dashboard Simulation Toggles + Compact Helping Bonus -->
+          <div class="dashboard-ctrl-row-2 comp-ctrl-row-2">
+            <div class="ctrl-subgroup toggles-subgroup">
+              <button type="button" class="pill-switch pill-max-skills has-large-icon" id="comp-pill-max-skills"
+                title="Project main skill at natural maximum skill level across all helpers">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/main_skill_seed.png" class="pill-label-icon" alt="Max Skill Seeds"
+                    onerror="this.style.display='none'" />
+                  Max Skill Seeds
+                </span>
+              </button>
 
-              <!-- Main Skill Sub-Mode Selector -->
-              <div id="comp-focus-skill-wrap" class="comp-focus-subwrap" style="display:none;">
-                <div id="comp-skill-mode-toggles" class="toggle-group mini-toggles">
-                  <button type="button" class="toggle-btn active" data-smode="output">Output</button>
-                  <button type="button" class="toggle-btn" data-smode="procs">Procs/d</button>
+              <button type="button" class="pill-switch pill-good-camp has-large-icon" id="comp-good-camp-btn"
+                title="Good Camp Ticket: +20% Helping Speed, +20% Carry Limit, 1.5x Pot Size">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="Good Camp"
+                    onerror="this.src='assets/ingredients/fancyapple.png'" />
+                  Good Camp
+                </span>
+              </button>
+
+              <button type="button" class="pill-switch pill-solo-energy has-large-icon active" id="comp-solo-energy-btn"
+                title="Max Energy ON: 2.22x peak speed. OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">
+                  <img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Energy"
+                    onerror="this.style.display='none'" />
+                  Max Energy
+                </span>
+              </button>
+
+              <button type="button" class="pill-switch pill-switch-gold pill-hb-mode active" id="comp-hb-mode-btn"
+                title="Helping Bonus: Full Team Aura (~5x Value) speeds up all 4 teammates by 5% each (+22.1% net team output)">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">Helping Bonus</span>
+              </button>
+
+              <div class="hb-stepper-compact teammate-hb-pills" id="comp-teammate-hb-pills"
+                title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
+                <span class="hb-stepper-label">+HB:</span>
+                <div class="hb-stacks-stepper">
+                  <button type="button" class="hb-stack-btn active" data-stacks="0">0</button>
+                  <button type="button" class="hb-stack-btn" data-stacks="1">1</button>
+                  <button type="button" class="hb-stack-btn" data-stacks="2">2</button>
+                  <button type="button" class="hb-stack-btn" data-stacks="3">3</button>
+                  <button type="button" class="hb-stack-btn" data-stacks="4">4</button>
                 </div>
               </div>
             </div>
@@ -1212,6 +1206,44 @@
           <!-- Optional Spotlight Type Strip & Custom Berry Pin Strip -->
           <div id="comp-spotlight-strip" class="event-spotlight-quick-bar" style="display:none;"></div>
           <div id="comp-berry-pin-strip" class="event-spotlight-quick-bar" style="display:none;"></div>
+        </div>
+
+        <!-- Separate Compact Comparison Focus & Slot Actions Bar (Matches Team Analysis & Auto Team Generator) -->
+        <div class="comp-workspace-bar">
+          <div class="comp-workspace-left">
+            <span class="ctrl-row-label comp-desk-focus-lbl">Focus:</span>
+            <div id="comp-focus-toggles" class="toggle-group mini-toggles comp-desk-focus-toggles">
+              <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
+              <button type="button" class="toggle-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berry Output</button>
+              <button type="button" class="toggle-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Specific Ingredient</button>
+              <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Main Skill</button>
+            </div>
+
+            <!-- Compact Single-Click Ingredient Icon Row -->
+            <div id="comp-focus-ing-wrap" class="comp-focus-subwrap" style="display:none;">
+              <span class="ctrl-row-label" style="font-size:0.7rem;">Ing:</span>
+              <div id="comp-focus-ing-bar" class="comp-ing-icon-bar"></div>
+            </div>
+
+            <!-- Main Skill Sub-Mode Selector -->
+            <div id="comp-focus-skill-wrap" class="comp-focus-subwrap" style="display:none;">
+              <div id="comp-skill-mode-toggles" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn active" data-smode="output">Output</button>
+                <button type="button" class="toggle-btn" data-smode="procs">Procs/d</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="comp-workspace-right">
+            <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn comp-ws-btn"
+              title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's primary or active focus ingredient">+ Same Ing</button>
+            <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn comp-ws-btn"
+              title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's Main Skill">+ Same Skill</button>
+            <button type="button" id="comp-sync-levels-btn" class="secondary-btn comp-ws-btn"
+              title="Snap all cards back to the selected Global Level">Sync Lv</button>
+            <button type="button" id="comp-add-slot-btn" class="primary-btn comp-ws-btn"
+              title="Add comparison column (up to 5)">Add Slot (3/5)</button>
+          </div>
         </div>
 
         <!-- Side-by-Side Isolated Comparison Slots Grid (2 to 5 Columns) -->
@@ -2421,9 +2453,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=196"></script>
-  <script src="candies.js?v=196"></script>
-  <script type="module" src="src/main.js?v=196"></script>
+  <script src="recipes.js?v=197"></script>
+  <script src="candies.js?v=197"></script>
+  <script type="module" src="src/main.js?v=197"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

@@ -27270,9 +27270,10 @@ html[data-theme="dark"] .ev-seg-btn.active {
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 }
 
-/* Shared 2-Line Row-1 Event Card for Team Analysis & Auto Team Generator (Matches Dashboard Row 1) */
+/* Shared 2-Line Row-1 Event Card for Team Analysis, Auto Team Generator & Production Comparison (Matches Dashboard Row 1) */
 #team-event-banner.dashboard-row1-event-card,
-#teamOptimizer-event-banner.dashboard-row1-event-card {
+#teamOptimizer-event-banner.dashboard-row1-event-card,
+#comparison-event-banner.dashboard-row1-event-card {
   display: flex;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -27384,7 +27385,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #mob-team-event-banner.dashboard-row1-event-card,
-#mob-opt-event-banner.dashboard-row1-event-card {
+#mob-opt-event-banner.dashboard-row1-event-card,
+#mob-comp-event-banner.dashboard-row1-event-card {
   display: flex;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -29780,8 +29782,28 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     height: 16px !important;
   }
 
-  .mob-island-berries-inline .island-bonus-pill-clean {
-    display: none !important;
+  .mob-island-berries-inline .island-bonus-pill-clean,
+  .mob-expert-bonus-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    padding: 1px 6px !important;
+    border-radius: 999px !important;
+    background: rgba(34, 197, 94, 0.14) !important;
+    border: 1px solid rgba(34, 197, 94, 0.45) !important;
+    color: var(--accent-green-text) !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  html[data-theme="dark"] .mob-island-berries-inline .island-bonus-pill-clean,
+  html[data-theme="dark"] .mob-expert-bonus-pill {
+    background: rgba(34, 197, 94, 0.2) !important;
+    border-color: rgba(74, 222, 128, 0.5) !important;
+    color: #86efac !important;
   }
 
   .mob-island-chevron {
@@ -29900,6 +29922,181 @@ html[data-theme="dark"] .picker-status-pill.excluded {
   #island-picker-modal #berry-grid .berry-chip-label {
     display: none !important;
   }
+
+  /* v197: Production Comparison Mobile Parity (Always-Visible Strip, No Settings Toggle) */
+  #comparison-tab .comp-mobile-topbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #comp-controls-bar,
+  #comp-controls-bar.mob-controls-open {
+    display: none !important;
+  }
+
+  .comp-workspace-bar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .comp-workspace-bar .comp-desk-focus-lbl,
+  .comp-workspace-bar .comp-desk-focus-toggles {
+    display: none !important;
+  }
+
+  .comp-workspace-bar .comp-workspace-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .comp-workspace-bar #comp-add-slot-btn {
+    display: none !important;
+  }
+
+  #comp-mobile-island-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 4px 8px !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--border-strong) !important;
+    background: var(--bg-subtle) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .comp-mob-hb-pill {
+    height: 34px !important;
+    padding: 0 6px !important;
+    border-radius: 10px !important;
+  }
+}
+
+/* ==========================================================================
+   v197: Production Comparison Desktop 2-Row Parity + Workspace Bar
+   ========================================================================== */
+#comparison-event-banner.dashboard-row1-event-card {
+  margin-left: auto !important;
+  flex: 1 1 250px;
+  max-width: 440px;
+  min-width: 220px;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-r1-top,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-r1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-r1-title,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-r1-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-banner-thumb,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-badge-name,
+#comparison-event-banner.dashboard-row1-event-card .ev-badge-paused-text,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-badge-name,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-r1-chips,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-r1-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-r1-sub,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-r1-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-banner-actions,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-seg-btn,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-seg-btn {
+  padding: 2px 7px !important;
+  font-size: 0.7rem !important;
+}
+
+#comparison-event-banner.dashboard-row1-event-card .ev-banner-config-btn,
+#mob-comp-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
+  padding: 3px 6px !important;
+}
+
+#comp-controls-bar .comp-ctrl-row-2 {
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  gap: 8px 10px !important;
+}
+
+.comp-workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.comp-workspace-left,
+.comp-workspace-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.comp-ws-btn {
+  height: 30px;
+  padding: 0 10px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
 }
 
 
