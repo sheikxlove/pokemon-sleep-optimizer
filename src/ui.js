@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=168';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=168';
+} from './state.js?v=169';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=169';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=168';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=168";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=168";
-import { renderIcon } from './icons.js?v=168';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=168';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=168';
-import { renderComparisonTab } from './comparison_ui.js?v=168';
-import { renderPokedexTab } from './pokedex_ui.js?v=168';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=168';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=168';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=168';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=168';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=169';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=169";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=169";
+import { renderIcon } from './icons.js?v=169';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=169';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=169';
+import { renderComparisonTab } from './comparison_ui.js?v=169';
+import { renderPokedexTab } from './pokedex_ui.js?v=169';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=169';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=169';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=169';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=169';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=168';
+} from './rosterFilters.js?v=169';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -324,14 +324,14 @@ export function syncAllCompactControls() {
     pill.classList.toggle('active', parseInt(pill.dataset.stacks) === stacks);
   });
 
-  const mobHbStatus = document.getElementById('mob-hb-status');
-  if (mobHbStatus) {
-    mobHbStatus.textContent = mode === 'team' ? 'ON' : 'OFF';
-  }
-  const mobHbCountVal = document.getElementById('mob-hb-count-val');
-  if (mobHbCountVal) {
-    mobHbCountVal.textContent = `+${stacks}`;
-  }
+  ['mob-hb-status', 'desk-hb-status'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = mode === 'team' ? 'ON' : 'OFF';
+  });
+  ['mob-hb-count-val', 'desk-hb-count-val'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `+${stacks}`;
+  });
 
   document.querySelectorAll('.pill-level-deltas').forEach(el => {
     el.classList.toggle('active', !!showLevelDeltas);
@@ -432,8 +432,8 @@ export function initGlobalBuffControls() {
         return;
       }
 
-      // Mobile HB Stepper minus/plus
-      const mobMinus = e.target.closest('#mob-hb-minus');
+      // Mobile & Desktop Combined HB Stepper minus/plus
+      const mobMinus = e.target.closest('#mob-hb-minus, #desk-hb-minus');
       if (mobMinus) {
         e.preventDefault();
         const cur = getTeammateHBStacks();
@@ -442,7 +442,7 @@ export function initGlobalBuffControls() {
         refreshActiveTab();
         return;
       }
-      const mobPlus = e.target.closest('#mob-hb-plus');
+      const mobPlus = e.target.closest('#mob-hb-plus, #desk-hb-plus');
       if (mobPlus) {
         e.preventDefault();
         const cur = getTeammateHBStacks();
@@ -1956,7 +1956,11 @@ if (typeof window !== 'undefined') {
 
   window.setMobileSort = function (col) {
     const dirBtn = document.getElementById('sort-dir-btn');
-    if (sortColumn === col) {
+    const wasIng = (col === 'ingredientCount' && sortColumn === 'ingredientCount');
+    if (col === 'ingredientCount') {
+      setSortColumn('ingredientCount');
+      if (!wasIng) setSortDirection('desc');
+    } else if (sortColumn === col) {
       setSortDirection(sortDirection === 'desc' ? 'asc' : 'desc');
     } else {
       setSortColumn(col);
@@ -1970,8 +1974,16 @@ if (typeof window !== 'undefined') {
       const isAct = p.dataset.col === sortColumn;
       p.classList.toggle('active', isAct);
       if (!p.dataset.baseLabel) p.dataset.baseLabel = p.textContent.replace(/\s*[↑↓]$/, '').trim();
-      p.textContent = isAct ? `${p.dataset.baseLabel} ${sortDirection === 'asc' ? '↑' : '↓'}` : p.dataset.baseLabel;
+      if (p.dataset.col !== 'ingredientCount') {
+        p.textContent = isAct ? `${p.dataset.baseLabel} ${sortDirection === 'asc' ? '↑' : '↓'}` : p.dataset.baseLabel;
+      }
     });
+    if (col === 'ingredientCount') {
+      renderMobileSortIngPopover(wasIng ? !mobSortIngPopoverOpen : true);
+    } else {
+      closeDashSortIngPopover();
+    }
+    updateIngSortPillIcon();
     updateActiveSortLabel();
     renderApp();
   };
@@ -3062,6 +3074,7 @@ const SORT_COLUMN_LABELS = {
 
 let dashboardSortIngredient = 'ALL';
 let dashSortIngPopoverOpen = false;
+let mobSortIngPopoverOpen = false;
 
 function getRowSpecificIngYield(row, ingName) {
   if (!row || !ingName || ingName === 'ALL') return row?.ingredientCount || 0;
@@ -3078,20 +3091,68 @@ function getRowSpecificIngYield(row, ingName) {
 
 function updateIngSortPillIcon() {
   const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
-  if (!ingBtn) return;
-  if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
-    ingBtn.innerHTML = `<img src="assets/ingredients/${slugify(dashboardSortIngredient)}.png" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'" /> <span>Ingredients</span>`;
-    ingBtn.title = `Sorting by ${dashboardSortIngredient} (click to change ingredient)`;
-  } else {
-    ingBtn.textContent = 'Ingredients';
-    ingBtn.title = 'Sort by Ingredient Yield (click to pick a specific ingredient)';
+  if (ingBtn) {
+    if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+      ingBtn.innerHTML = `<img src="assets/ingredients/${slugify(dashboardSortIngredient)}.png" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'" /> <span>Ingredients</span>`;
+      ingBtn.title = `Sorting by ${dashboardSortIngredient} (click to change ingredient)`;
+    } else {
+      ingBtn.textContent = 'Ingredients';
+      ingBtn.title = 'Sort by Ingredient Yield (click to pick a specific ingredient)';
+    }
+  }
+  const mobIngBtn = document.querySelector('#mobile-quick-sort-strip .mob-sort-pill[data-col="ingredientCount"]');
+  if (mobIngBtn) {
+    const arrow = sortColumn === 'ingredientCount' ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : '';
+    if (dashboardSortIngredient && dashboardSortIngredient !== 'ALL') {
+      mobIngBtn.innerHTML = `<img src="assets/ingredients/${slugify(dashboardSortIngredient)}.png" style="width:14px;height:14px;object-fit:contain;vertical-align:middle;" alt="" onerror="this.style.display='none'" /><span>Ing${arrow}</span>`;
+    } else {
+      mobIngBtn.textContent = `Ing${arrow}`;
+    }
   }
 }
 
 function closeDashSortIngPopover() {
   dashSortIngPopoverOpen = false;
+  mobSortIngPopoverOpen = false;
   const pop = document.getElementById('dash-sort-ing-popover');
   if (pop) pop.style.display = 'none';
+  const mobPop = document.getElementById('mob-sort-ing-popover');
+  if (mobPop) mobPop.style.display = 'none';
+}
+
+function renderMobileSortIngPopover(openPopover = false) {
+  const pop = document.getElementById('mob-sort-ing-popover');
+  updateIngSortPillIcon();
+  if (!pop) return;
+  if (!openPopover || (sortColumn || 'totalStr') !== 'ingredientCount') {
+    closeDashSortIngPopover();
+    return;
+  }
+  mobSortIngPopoverOpen = true;
+  const allIngs = Object.keys(INGREDIENT_BASE_STRENGTH || {}).sort();
+  pop.innerHTML = `
+    <div class="dash-ing-pop-hdr">
+      <span>Sort by Ingredient</span>
+      <button type="button" class="dash-ing-pop-all ${dashboardSortIngredient === 'ALL' ? 'active' : ''}" data-dsort-ing="ALL">All (Total)</button>
+    </div>
+    <div class="dash-ing-pop-grid">
+      ${allIngs.map(ing => `
+        <button type="button" class="dash-ing-sort-btn ${dashboardSortIngredient === ing ? 'active' : ''}" data-dsort-ing="${escapeHtml(ing)}" title="${escapeHtml(ing)}">
+          <img src="assets/ingredients/${slugify(ing)}.png" style="width:22px;height:22px;object-fit:contain;" alt="${escapeHtml(ing)}" onerror="this.style.display='none'" />
+        </button>
+      `).join('')}
+    </div>
+  `;
+  pop.style.display = 'block';
+  pop.querySelectorAll('[data-dsort-ing]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dashboardSortIngredient = btn.dataset.dsortIng || 'ALL';
+      updateIngSortPillIcon();
+      closeDashSortIngPopover();
+      renderApp();
+    });
+  });
 }
 
 function renderDashboardSortIngStrip(openPopover = false) {
@@ -3164,10 +3225,16 @@ export function setupTableSortListeners() {
   }
 
   document.addEventListener('click', (e) => {
-    if (!dashSortIngPopoverOpen) return;
+    if (!dashSortIngPopoverOpen && !mobSortIngPopoverOpen) return;
     const pop = document.getElementById('dash-sort-ing-popover');
+    const mobPop = document.getElementById('mob-sort-ing-popover');
     const ingBtn = document.querySelector('#sort-pills-group [data-sort="ingredientCount"]');
-    if (pop && !pop.contains(e.target) && (!ingBtn || !ingBtn.contains(e.target))) {
+    const mobIngBtn = document.querySelector('#mobile-quick-sort-strip .mob-sort-pill[data-col="ingredientCount"]');
+    const insideDesk = pop && pop.contains(e.target);
+    const insideMob = mobPop && mobPop.contains(e.target);
+    const onDeskBtn = ingBtn && ingBtn.contains(e.target);
+    const onMobBtn = mobIngBtn && mobIngBtn.contains(e.target);
+    if (!insideDesk && !insideMob && !onDeskBtn && !onMobBtn) {
       closeDashSortIngPopover();
     }
   });

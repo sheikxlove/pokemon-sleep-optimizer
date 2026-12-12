@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=168" />
+  <link rel="stylesheet" href="styles.css?v=169" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=168"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=168"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=168"></script>
+  <script type="module" src="src/icons.js?v=169"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=169"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=169"></script>
 </head>
 
 <body>
@@ -297,27 +297,19 @@
               <span id="global-good-camp-badge" class="sr-only-hidden">OFF</span>
             </button>
 
-            <!-- 4. Helping Bonus Gold Subskill Pill -->
-            <button type="button" class="pill-switch pill-switch-gold pill-hb-mode active" id="global-hb-mode-btn"
-              title="Helping Bonus: Full Team Aura (~5x Value) speeds up all 4 teammates by 5% each (+22.1% net team output)">
-              <span class="pill-track">
-                <span class="pill-check-icon">ON</span>
-                <span class="pill-thumb"></span>
-              </span>
-              <span class="pill-label">Helping Bonus</span>
-              <span id="global-hb-mode-text" class="sr-only-hidden">HB Mode: Full Team Value (~5x Aura)</span>
-            </button>
-
-            <!-- 5. +HB Stacks Stepper -->
-            <div class="hb-stepper-compact teammate-hb-pills" id="global-teammate-hb-pills"
-              title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
-              <span class="hb-stepper-label">+HB:</span>
-              <div class="hb-stacks-stepper">
-                <button type="button" class="hb-stack-btn active" data-stacks="0">0</button>
-                <button type="button" class="hb-stack-btn" data-stacks="1">1</button>
-                <button type="button" class="hb-stack-btn" data-stacks="2">2</button>
-                <button type="button" class="hb-stack-btn" data-stacks="3">3</button>
-                <button type="button" class="hb-stack-btn" data-stacks="4">4</button>
+            <!-- 4 & 5. Compact Combined Helping Bonus Pill (Matches Mobile HB + Stepper) -->
+            <div class="mob-hb-control-pill desk-hb-control-pill" id="global-teammate-hb-pills"
+              title="Helping Bonus: Toggle Full Team Aura (~5x Value) &amp; simulate 0–4 teammate HB stacks">
+              <button type="button" id="global-hb-mode-btn" class="mob-hb-mode-btn pill-hb-mode active"
+                title="Helping Bonus: Full Team Aura (~5x Value) speeds up all 4 teammates by 5% each (+22.1% net team output)">
+                <span class="mob-hb-badge">HB</span>
+                <span id="desk-hb-status" class="mob-hb-status-text">ON</span>
+                <span id="global-hb-mode-text" class="sr-only-hidden">HB Mode: Full Team Value (~5x Aura)</span>
+              </button>
+              <div class="mob-hb-stepper" title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
+                <button type="button" class="mob-hb-stepper-btn" id="desk-hb-minus" aria-label="Decrease Helping Bonus">-</button>
+                <span id="desk-hb-count-val" class="mob-hb-count">+0</span>
+                <button type="button" class="mob-hb-stepper-btn" id="desk-hb-plus" aria-label="Increase Helping Bonus">+</button>
               </div>
             </div>
 
@@ -436,6 +428,12 @@
                   aria-label="Increase Helping Bonus">+</button>
               </div>
             </div>
+            <!-- Mobile Island Selector Button (Greengrass Default, Right Next to Helping Bonus) -->
+            <button type="button" id="mob-roster-island-btn" class="mob-quick-pill mob-island-quick-btn"
+              onclick="openIslandModal('dashboard-tab')" title="Change Target Island &amp; Favored Berries">
+              <img class="active-island-art mob-island-quick-art" src="assets/Islands/Greengrass_Isle.png" alt="Island" />
+              <span class="active-island-name mob-island-quick-name">Greengrass Isle</span>
+            </button>
           </div>
 
           <!-- Always-Visible Mobile Benchmark Level Strip -->
@@ -475,6 +473,7 @@
               onclick="window.setMobileSort('species')">Name</button>
             <button type="button" id="mob-reset-filters-btn" class="mob-sort-pill mob-reset-pill"
               onclick="window.resetAllFilters && window.resetAllFilters()" style="display:none;">Reset</button>
+            <div id="mob-sort-ing-popover" class="dash-sort-ing-popover mob-sort-ing-popover" style="display:none;"></div>
           </div>
 
           <!-- Slide-down Collapsible Filter & Display Drawer -->
@@ -2420,9 +2419,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=168"></script>
-  <script src="candies.js?v=168"></script>
-  <script type="module" src="src/main.js?v=168"></script>
+  <script src="recipes.js?v=169"></script>
+  <script src="candies.js?v=169"></script>
+  <script type="module" src="src/main.js?v=169"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
