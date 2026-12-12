@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=187';
+import { simulateTeam } from './teamAnalysis.js?v=188';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=187';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=187';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=187';
-import { renderIcon } from './icons.js?v=187';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=187';
+} from './state.js?v=188';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=188';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=188';
+import { renderIcon } from './icons.js?v=188';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=188';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=187';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=187';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=187';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=187';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=187';
+} from './eventPlanner.js?v=188';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=188';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=188';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=188';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=188';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=187';
+} from './rosterFilters.js?v=188';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2155,7 +2155,6 @@ function renderPickerFilterControls() {
 
   const filterToggleBtn = document.getElementById('team-picker-filter-toggle-btn');
   const filterBadge = document.getElementById('team-picker-filter-badge');
-  const filterModal = document.getElementById('team-picker-filter-modal');
   const nonSpecFilterCount = (
     pickerFilterState.types.size +
     pickerFilterState.sleepTypes.size +
@@ -2166,17 +2165,12 @@ function renderPickerFilterControls() {
     pickerFilterState.tags.size
   );
   if (filterToggleBtn) {
-    filterToggleBtn.classList.toggle('active', pickerState.filterDrawerOpen || nonSpecFilterCount > 0);
+    filterToggleBtn.classList.toggle('active', nonSpecFilterCount > 0);
   }
   if (filterBadge) {
     filterBadge.style.display = nonSpecFilterCount > 0 ? 'inline-flex' : 'none';
     filterBadge.textContent = String(nonSpecFilterCount);
   }
-  if (filterModal) {
-    filterModal.style.display = pickerState.filterDrawerOpen ? 'flex' : 'none';
-  }
-
-  renderPickerPopoverContent();
 }
 
 function setupPickerModal() {
@@ -2300,28 +2294,19 @@ function setupPickerModal() {
   const filterToggleBtn = document.getElementById('team-picker-filter-toggle-btn');
   if (filterToggleBtn) {
     filterToggleBtn.addEventListener('click', () => {
-      pickerState.filterDrawerOpen = !pickerState.filterDrawerOpen;
-      renderPickerFilterControls();
-    });
-  }
-
-  const filterModal = document.getElementById('team-picker-filter-modal');
-  const filterModalClose = document.getElementById('team-picker-filter-modal-close');
-  const filterModalApply = document.getElementById('team-picker-filter-modal-apply');
-  const filterModalClear = document.getElementById('team-picker-filter-modal-clear');
-  const closeFilterModal = () => {
-    pickerState.filterDrawerOpen = false;
-    pickerFilterState.activePopover = null;
-    renderPickerFilterControls();
-  };
-  if (filterModalClose) filterModalClose.addEventListener('click', closeFilterModal);
-  if (filterModalApply) filterModalApply.addEventListener('click', closeFilterModal);
-  if (filterModalClear) filterModalClear.addEventListener('click', () => {
-    resetPickerFilters();
-  });
-  if (filterModal) {
-    filterModal.addEventListener('click', (e) => {
-      if (e.target === filterModal) closeFilterModal();
+      if (typeof window !== 'undefined' && typeof window.openFilterModal === 'function') {
+        window.openFilterModal({
+          title: 'Filter Slot Candidates',
+          filters: pickerFilterState,
+          onChange: () => {
+            renderPickerFilterControls();
+            renderPickerMonGrid();
+          },
+          onReset: () => {
+            resetPickerFilters();
+          }
+        });
+      }
     });
   }
 
