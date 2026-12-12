@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=179';
+} from './eventPlanner.js?v=180';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=179';
-import { renderIcon } from './icons.js?v=179';
+} from './state.js?v=180';
+import { renderIcon } from './icons.js?v=180';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -556,6 +556,10 @@ export function renderAllEventStatusBanners() {
       renderEventBannerForTab(tabKey, bannerEl);
     }
   });
+  const mobDashBanner = document.getElementById('mob-dashboard-event-banner');
+  if (mobDashBanner) {
+    renderEventBannerForTab('dashboard', mobDashBanner);
+  }
 }
 
 /**
