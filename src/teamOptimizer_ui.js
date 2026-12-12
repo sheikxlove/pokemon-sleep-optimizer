@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=193';
+} from './teamOptimizer.js?v=194';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=193';
+} from './weeklyOptimizer.js?v=194';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=193';
+} from './intraDayOptimizer.js?v=194';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=193';
+} from './excelParser.js?v=194';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,26 +43,26 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=193';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=193';
-import { renderIcon } from './icons.js?v=193';
-import { escapeHtml, recipeSlugify } from './ui.js?v=193';
+} from './state.js?v=194';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=194';
+import { renderIcon } from './icons.js?v=194';
+import { escapeHtml, recipeSlugify } from './ui.js?v=194';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=193';
-import { simulateTeam } from './teamAnalysis.js?v=193';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=193';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=193';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=193';
+} from './teamAnalysis_ui.js?v=194';
+import { simulateTeam } from './teamAnalysis.js?v=194';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=194';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=194';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=194';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=193';
+} from './rosterFilters.js?v=194';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -71,7 +71,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=193';
+} from './eventPlanner.js?v=194';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -671,9 +671,6 @@ export function renderTeamOptimizer() {
             <span>${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}</span>
           </span>
           <div class="opt-mobile-topbar-btns">
-            <button type="button" id="opt-mobile-settings-toggle" class="mobile-drawer-toggle-btn ${optState.mobileSettingsOpen ? 'active' : ''}">
-              Settings
-            </button>
             ${isRunning ? `
               <button type="button" id="opt-mobile-stop-btn" class="mobile-drawer-toggle-btn opt-mob-stop-btn">
                 Stop
@@ -685,8 +682,7 @@ export function renderTeamOptimizer() {
             `}
           </div>
         </div>
-        ${optState.mobileSettingsOpen ? `
-          <div class="opt-mob-settings-drawer">
+        <div class="opt-mob-settings-drawer">
             <div class="opt-mob-chips-row">
               <button type="button" class="opt-mob-chip" onclick="window.openMealModal && window.openMealModal()">
                 ${renderIcon('cookingPot', { size: 15 })} <span>Meals</span>
@@ -723,7 +719,6 @@ export function renderTeamOptimizer() {
               <button type="button" class="opt-mob-dish-btn ${optState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/dishes/bigmalasada.png" class="opt-mob-dish-icon" alt="" onerror="this.style.display='none'"/> Desserts</button>
             </div>
           </div>
-        ` : ''}
       </div>
 
       <!-- UNIFIED COMPACT CONTROLS BAR (Desktop Visual Dashboard & Team Analysis Parity) -->

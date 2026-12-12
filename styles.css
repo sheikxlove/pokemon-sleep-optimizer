@@ -29651,6 +29651,91 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     object-fit: contain;
     flex-shrink: 0;
   }
+
+  /* v194: Restore Event Name & Thumbnail on ALL Mobile Event Cards (Override legacy .ev-banner-actions width:100%) */
+  .dashboard-row1-event-card .ev-banner-actions {
+    width: auto !important;
+    justify-content: flex-end !important;
+    flex-shrink: 0 !important;
+  }
+
+  .dashboard-row1-event-card .ev-r1-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .dashboard-row1-event-card .ev-badge-name,
+  .dashboard-row1-event-card .ev-badge-paused-text {
+    display: inline-block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* v194: Always Hide Bulky Desktop Team Controls Bar on Mobile (Replaced by Always-Visible #team-mob-settings-strip) */
+  #team-controls-bar.team-compact-controls,
+  #team-controls-bar.team-compact-controls.mob-controls-open {
+    display: none !important;
+  }
+
+  /* v194: Bulletproof Visible Sticky Header & X Close Button for #filter-modal & #team-picker-modal on Mobile */
+  #filter-modal.modal-overlay,
+  #team-picker-modal.modal-overlay {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 0 0 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #filter-modal > .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
+    padding: 0 16px max(18px, env(safe-area-inset-bottom, 16px)) 16px !important;
+    border-radius: 18px 18px 0 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+
+  #filter-modal > .modal-content > div:first-child {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 15 !important;
+    background: var(--bg-card) !important;
+    padding: 12px 0 10px 0 !important;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid var(--border-default) !important;
+  }
+
+  #filter-modal .modal-close-btn,
+  #team-picker-close-btn {
+    flex-shrink: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 1.25rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--text-primary) !important;
+    background: var(--bg-subtle) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 50% !important;
+  }
+
+  #team-picker-modal > .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
+    border-radius: 18px 18px 0 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+  }
 }
 
 

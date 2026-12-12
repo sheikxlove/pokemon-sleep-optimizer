@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=193" />
+  <link rel="stylesheet" href="styles.css?v=194" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=193"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=193"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=193"></script>
+  <script type="module" src="src/icons.js?v=194"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=194"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=194"></script>
 </head>
 
 <body>
@@ -568,10 +568,43 @@
                 onclick="window.openTeamSessionsModal && window.openTeamSessionsModal()">
                 Saved Teams
               </button>
-              <button type="button" id="team-mobile-settings-toggle" class="mobile-drawer-toggle-btn"
-                onclick="window.toggleMobileTeamControls()">
-                Settings
+            </div>
+          </div>
+          <!-- Always-Visible Visual Dashboard-Style Mobile Settings Strip -->
+          <div id="team-mob-settings-strip" class="opt-mob-settings-drawer">
+            <div class="opt-mob-chips-row">
+              <button type="button" class="opt-mob-chip" onclick="window.openMealModal && window.openMealModal()">
+                <svg class="lucide-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/></svg>
+                <span>Meals</span>
               </button>
+              <button type="button" class="opt-mob-chip" id="team-mob-max-skills-btn" title="Max Skill Seeds">
+                <img src="assets/main_skill_seed.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>MAX</span>
+              </button>
+              <button type="button" class="opt-mob-chip" id="team-mob-gct-btn" title="Good Camp Ticket">
+                <img src="assets/good_camp_ticket.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>GCT</span>
+              </button>
+              <button type="button" class="opt-mob-chip" id="team-mob-energy-btn" title="Energy Curve vs Permanent 150%">
+                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span id="team-mob-energy-lbl">Curve</span>
+              </button>
+              <label class="opt-mob-pot-chip" title="Base Pot Capacity (21 to 87)">
+                <span>Pot</span>
+                <input type="number" id="team-mob-pot-input" class="opt-mob-pot-input" min="21" max="87" step="3" value="87" />
+              </label>
+              <button type="button" class="opt-mob-chip" id="team-mob-period-btn" title="Toggle Daily / Weekly view">
+                <span id="team-mob-period-lbl">Daily</span>
+              </button>
+            </div>
+            <div class="opt-mob-lv-row" id="team-mob-benchmark-bar">
+              <span class="opt-mob-lv-lbl">Lv:</span>
+              <div class="opt-mob-lv-pills">
+                <button type="button" class="opt-mob-lv-btn" data-level="C">C</button>
+                <button type="button" class="opt-mob-lv-btn" data-level="25">25</button>
+                <button type="button" class="opt-mob-lv-btn" data-level="30">30</button>
+                <button type="button" class="opt-mob-lv-btn" data-level="50">50</button>
+                <button type="button" class="opt-mob-lv-btn active" data-level="60">60</button>
+                <button type="button" class="opt-mob-lv-btn" data-level="70">70</button>
+                <button type="button" class="opt-mob-lv-btn" data-level="80">80</button>
+              </div>
             </div>
           </div>
           <div id="team-mobile-slot-bar" class="team-mobile-slot-bar"></div>
@@ -2386,9 +2419,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=193"></script>
-  <script src="candies.js?v=193"></script>
-  <script type="module" src="src/main.js?v=193"></script>
+  <script src="recipes.js?v=194"></script>
+  <script src="candies.js?v=194"></script>
+  <script type="module" src="src/main.js?v=194"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

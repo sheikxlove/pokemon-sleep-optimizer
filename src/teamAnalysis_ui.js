@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=193';
+import { simulateTeam } from './teamAnalysis.js?v=194';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=193';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=193';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=193';
-import { renderIcon } from './icons.js?v=193';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=193';
+} from './state.js?v=194';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=194';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=194';
+import { renderIcon } from './icons.js?v=194';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=194';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=193';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=193';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=193';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=193';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=193';
+} from './eventPlanner.js?v=194';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=194';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=194';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=194';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=194';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=193';
+} from './rosterFilters.js?v=194';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -878,6 +878,26 @@ function syncGlobalControlVisuals() {
   const potInp = document.getElementById('team-base-pot-input');
   if (potInp) potInp.value = teamState.basePotSize || 87;
 
+  // Sync always-visible Mobile Settings Strip (v194)
+  const mobMaxSkillBtn = document.getElementById('team-mob-max-skills-btn');
+  if (mobMaxSkillBtn) mobMaxSkillBtn.classList.toggle('active', !!isMaxSkillInvestment);
+  const mobGctBtn = document.getElementById('team-mob-gct-btn');
+  if (mobGctBtn) mobGctBtn.classList.toggle('active', !!getIsGoodCampActive());
+  const mobEnBtn = document.getElementById('team-mob-energy-btn');
+  if (mobEnBtn) mobEnBtn.classList.toggle('active', !!teamState.forceMaxEnergy);
+  const mobEnLbl = document.getElementById('team-mob-energy-lbl');
+  if (mobEnLbl) mobEnLbl.textContent = teamState.forceMaxEnergy ? '150%' : 'Curve';
+  const mobPotInp = document.getElementById('team-mob-pot-input');
+  if (mobPotInp) mobPotInp.value = teamState.basePotSize || 87;
+  const mobPeriodBtn = document.getElementById('team-mob-period-btn');
+  if (mobPeriodBtn) mobPeriodBtn.classList.toggle('active', teamState.period === 'weekly');
+  const mobPeriodLbl = document.getElementById('team-mob-period-lbl');
+  if (mobPeriodLbl) mobPeriodLbl.textContent = teamState.period === 'weekly' ? 'Weekly' : 'Daily';
+  document.querySelectorAll('#team-mob-benchmark-bar .opt-mob-lv-btn').forEach(b => {
+    const bLvl = normalizeBenchmarkLevel(b.dataset.level);
+    b.classList.toggle('active', bLvl === activeBench);
+  });
+
   const metricMap = {
     'toggle-metric-total': 'totalStrength',
     'toggle-metric-berry': 'berryStats',
@@ -1079,6 +1099,57 @@ function setupGlobalControls() {
       renderTeamAnalysisTab();
     });
   }
+
+  // 4c. Always-Visible Mobile Settings Strip Listeners (v194)
+  const mobMaxSkillBtn = document.getElementById('team-mob-max-skills-btn');
+  if (mobMaxSkillBtn) {
+    mobMaxSkillBtn.addEventListener('click', () => {
+      const deskBtn = document.getElementById('team-pill-max-skills');
+      if (deskBtn) deskBtn.click();
+    });
+  }
+  const mobGctBtn = document.getElementById('team-mob-gct-btn');
+  if (mobGctBtn) {
+    mobGctBtn.addEventListener('click', () => {
+      const deskBtn = document.getElementById('team-good-camp-btn');
+      if (deskBtn) deskBtn.click();
+    });
+  }
+  const mobEnBtn = document.getElementById('team-mob-energy-btn');
+  if (mobEnBtn) {
+    mobEnBtn.addEventListener('click', () => {
+      teamState.forceMaxEnergy = !teamState.forceMaxEnergy;
+      saveTeamState();
+      syncGlobalControlVisuals();
+      renderTeamAnalysisTab();
+    });
+  }
+  const mobPotInp = document.getElementById('team-mob-pot-input');
+  if (mobPotInp) {
+    mobPotInp.addEventListener('change', (e) => {
+      const clamped = Math.max(21, Math.min(87, parseInt(e.target.value, 10) || 87));
+      teamState.basePotSize = clamped;
+      e.target.value = clamped;
+      saveTeamState();
+      renderTeamAnalysisTab();
+    });
+  }
+  const mobPeriodBtn = document.getElementById('team-mob-period-btn');
+  if (mobPeriodBtn) {
+    mobPeriodBtn.addEventListener('click', () => {
+      teamState.period = teamState.period === 'weekly' ? 'daily' : 'weekly';
+      saveTeamState();
+      syncGlobalControlVisuals();
+      renderEventPlannerUI();
+      renderTeamAnalysisTab();
+    });
+  }
+  document.querySelectorAll('#team-mob-benchmark-bar .opt-mob-lv-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.querySelector(`#team-benchmark-bar .toggle-btn[data-level="${btn.dataset.level}"]`);
+      if (target) target.click();
+    });
+  });
 
   // 5. Section Metric Visibility Toggles
   const metricMap = {
