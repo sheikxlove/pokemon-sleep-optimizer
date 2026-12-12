@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=189';
+} from './teamOptimizer.js?v=190';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=189';
+} from './weeklyOptimizer.js?v=190';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=189';
+} from './intraDayOptimizer.js?v=190';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=189';
+} from './excelParser.js?v=190';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,25 +43,25 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=189';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=189';
-import { renderIcon } from './icons.js?v=189';
-import { escapeHtml, recipeSlugify } from './ui.js?v=189';
+} from './state.js?v=190';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=190';
+import { renderIcon } from './icons.js?v=190';
+import { escapeHtml, recipeSlugify } from './ui.js?v=190';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=189';
-import { simulateTeam } from './teamAnalysis.js?v=189';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=189';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=189';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=189';
+} from './teamAnalysis_ui.js?v=190';
+import { simulateTeam } from './teamAnalysis.js?v=190';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=190';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=190';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=190';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=189';
+} from './rosterFilters.js?v=190';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -70,7 +70,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=189';
+} from './eventPlanner.js?v=190';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -1047,11 +1047,15 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
   const weeklyEq = Math.round(audit?.weeklyEquivalentStrength || (displayStr * 7));
   const cardIsland = team.settings?.island || optState.selectedIsland || currentIsland || 'Greengrass Isle';
   const projRank = getSnorlaxRankForStrength(cardIsland, weeklyEq);
+  const rankTip = projRank?.nextRank
+    ? `Projected ${projRank.rank} on ${cardIsland} (Next: ${projRank.nextRank} at ${projRank.nextStrength.toLocaleString()} Str)`
+    : `Projected ${projRank?.rank || ''} (Max Rank!) on ${cardIsland}`;
+  const rankIcon = projRank ? getSnorlaxRankIconPath(projRank.rank) : '';
   const rankBadgeHtml = projRank
-    ? `<span class="snorlax-rank-pill hero-rank-lg" style="background:${projRank.color};" title="Projected 7-Day Snorlax Rank on ${escapeHtml(cardIsland)} (${weeklyEq.toLocaleString()} Weekly Str)"><img src="${getSnorlaxRankIconPath(projRank.tier)}" class="snorlax-rank-ball" alt="${escapeHtml(projRank.tier)}" onerror="this.style.display='none'"/><span>${escapeHtml(projRank.name)}</span></span>`
+    ? `<span class="snorlax-rank-pill hero-rank-lg" title="${escapeHtml(rankTip)}"><img src="${rankIcon}" class="snorlax-rank-icon" alt="" onerror="this.style.display='none'"/><span>${escapeHtml(projRank.rank)}</span></span>`
     : '';
   const showDreamShards = (optState.objective === 'dream_shards' || (team.dreamShards && team.dreamShards > 0));
-  const specialBadgeHtml = team.specialType ? renderLegalityBadge(team) : '';
+  const specialBadgeHtml = (team.specialType && team.specialType !== 'standard') ? renderLegalityBadge(team) : '';
 
   // Concise dish icons for Meal chip (dish icons only; full recipe names in hover tooltip)
   const cookedList = Array.isArray(audit?.cookedRecipesList) && audit.cookedRecipesList.length > 0
@@ -1104,13 +1108,13 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
           <strong>${Math.round(team.mealStr || 0).toLocaleString()}</strong>
         </span>
         <span class="opt-stat-chip skill" title="Daily Direct Skill &amp; Synergy Strength">
-          <img src="assets/main_skill_seed.png" class="opt-stat-icon" alt="" onerror="this.style.display='none'"/>
+          <img src="assets/main_skill_seed.png" class="opt-stat-icon opt-stat-item-icon" alt="" onerror="this.style.display='none'"/>
           <strong>${Math.round(team.skillStr || 0).toLocaleString()}</strong>
         </span>
         ${audit?.dailyMaxPotSlots ? `
-          <span class="opt-stat-chip pot" title="Daily Pot Usage: ${audit.potUsed}/${audit.dailyMaxPotSlots} ingredients across ${audit.cookedRecipesCount || 3}/3 meals">
+          <span class="opt-stat-chip pot" title="Daily Pot Usage: ${Math.round(audit.potUsed || 0)}/${Math.round(audit.dailyMaxPotSlots)} ingredients across ${audit.cookedRecipesCount || 3}/3 meals">
             <img src="assets/icons/Sleep_Pot_Icon_S.png" class="opt-stat-icon" alt="" onerror="this.style.display='none'"/>
-            <strong>${audit.potUsed}/${audit.dailyMaxPotSlots}</strong>
+            <strong>${Math.round(audit.potUsed || 0)}/${Math.round(audit.dailyMaxPotSlots)}</strong>
           </span>
         ` : ''}
         ${audit?.hbCount > 0 ? `

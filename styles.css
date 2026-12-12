@@ -27270,8 +27270,9 @@ html[data-theme="dark"] .ev-seg-btn.active {
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 }
 
-/* Shared 2-Line Row-1 Event Card for Team Analysis (Matches Dashboard Row 1) */
-#team-event-banner.dashboard-row1-event-card {
+/* Shared 2-Line Row-1 Event Card for Team Analysis & Auto Team Generator (Matches Dashboard Row 1) */
+#team-event-banner.dashboard-row1-event-card,
+#teamOptimizer-event-banner.dashboard-row1-event-card {
   display: flex;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -27288,14 +27289,16 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card.standard-state,
-#mob-team-event-banner.dashboard-row1-event-card.standard-state {
+#mob-team-event-banner.dashboard-row1-event-card.standard-state,
+#teamOptimizer-event-banner.dashboard-row1-event-card.standard-state {
   background: var(--bg-subtle) !important;
   border: 1px solid var(--border-strong) !important;
   border-left: 3px solid var(--border-strong) !important;
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-r1-top,
-#mob-team-event-banner.dashboard-row1-event-card .ev-r1-top {
+#mob-team-event-banner.dashboard-row1-event-card .ev-r1-top,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-r1-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27304,7 +27307,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-r1-title,
-#mob-team-event-banner.dashboard-row1-event-card .ev-r1-title {
+#mob-team-event-banner.dashboard-row1-event-card .ev-r1-title,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-r1-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -27314,7 +27318,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-banner-thumb,
-#mob-team-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+#mob-team-event-banner.dashboard-row1-event-card .ev-banner-thumb,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-banner-thumb {
   width: 34px;
   height: 20px;
   border-radius: 4px;
@@ -27325,7 +27330,9 @@ html[data-theme="dark"] .ev-seg-btn.active {
 #team-event-banner.dashboard-row1-event-card .ev-badge-name,
 #team-event-banner.dashboard-row1-event-card .ev-badge-paused-text,
 #mob-team-event-banner.dashboard-row1-event-card .ev-badge-name,
-#mob-team-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+#mob-team-event-banner.dashboard-row1-event-card .ev-badge-paused-text,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-badge-name,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
   font-size: 0.78rem !important;
   font-weight: 800;
   white-space: nowrap;
@@ -27334,7 +27341,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-r1-chips,
-#mob-team-event-banner.dashboard-row1-event-card .ev-r1-chips {
+#mob-team-event-banner.dashboard-row1-event-card .ev-r1-chips,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-r1-chips {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -27342,7 +27350,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-r1-sub,
-#mob-team-event-banner.dashboard-row1-event-card .ev-r1-sub {
+#mob-team-event-banner.dashboard-row1-event-card .ev-r1-sub,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-r1-sub {
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -27353,7 +27362,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-banner-actions,
-#mob-team-event-banner.dashboard-row1-event-card .ev-banner-actions {
+#mob-team-event-banner.dashboard-row1-event-card .ev-banner-actions,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-banner-actions {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -27361,13 +27371,15 @@ html[data-theme="dark"] .ev-seg-btn.active {
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-seg-btn,
-#mob-team-event-banner.dashboard-row1-event-card .ev-seg-btn {
+#mob-team-event-banner.dashboard-row1-event-card .ev-seg-btn,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-seg-btn {
   padding: 2px 7px !important;
   font-size: 0.7rem !important;
 }
 
 #team-event-banner.dashboard-row1-event-card .ev-banner-config-btn,
-#mob-team-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
+#mob-team-event-banner.dashboard-row1-event-card .ev-banner-config-btn,
+#teamOptimizer-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
   padding: 3px 6px !important;
 }
 
@@ -28549,7 +28561,21 @@ html[data-theme="dark"] .picker-roster-card .mob-card-str-val {
 .team-opt-ctrl-bar .opt-ctrl-row-2 {
   justify-content: flex-start;
   align-items: center;
+  flex-wrap: wrap !important;
+  width: 100%;
   gap: 8px 10px;
+}
+
+.team-opt-ctrl-bar .opt-ctrl-row-2 .ctrl-subgroup,
+.opt-workspace-bar .ctrl-subgroup {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#opt-dish-pills .opt-pill-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .team-opt-ctrl-bar .opt-bench-group {
@@ -28776,11 +28802,11 @@ html[data-theme="dark"] .opt-hero-daily {
 .opt-stat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 9px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
@@ -28794,15 +28820,15 @@ html[data-theme="dark"] .opt-hero-daily {
 }
 
 .opt-stat-icon {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .opt-stat-item-icon {
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
 }
 
 .opt-stat-dish-stack {
@@ -28812,8 +28838,8 @@ html[data-theme="dark"] .opt-hero-daily {
 }
 
 .opt-stat-dish-icon {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   flex-shrink: 0;
 }
