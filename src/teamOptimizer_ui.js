@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=192';
+} from './teamOptimizer.js?v=193';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=192';
+} from './weeklyOptimizer.js?v=193';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=192';
+} from './intraDayOptimizer.js?v=193';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=192';
+} from './excelParser.js?v=193';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,26 +43,26 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=192';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=192';
-import { renderIcon } from './icons.js?v=192';
-import { escapeHtml, recipeSlugify } from './ui.js?v=192';
+} from './state.js?v=193';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=193';
+import { renderIcon } from './icons.js?v=193';
+import { escapeHtml, recipeSlugify } from './ui.js?v=193';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=192';
-import { simulateTeam } from './teamAnalysis.js?v=192';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=192';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=192';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=192';
+} from './teamAnalysis_ui.js?v=193';
+import { simulateTeam } from './teamAnalysis.js?v=193';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=193';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=193';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=193';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=192';
+} from './rosterFilters.js?v=193';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -71,7 +71,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=192';
+} from './eventPlanner.js?v=193';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -667,7 +667,8 @@ export function renderTeamOptimizer() {
         <div id="mob-opt-event-banner" class="tab-event-status-banner dashboard-row1-event-card mob-event-banner" style="display: none;"></div>
         <div class="opt-mobile-topbar-row">
           <span id="opt-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.openIslandModal('team-optimizer-tab')" style="cursor:pointer;">
-            ${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}
+            <img src="${artUrl}" class="opt-mob-island-thumb" alt="" onerror="this.style.display='none'"/>
+            <span>${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}</span>
           </span>
           <div class="opt-mobile-topbar-btns">
             <button type="button" id="opt-mobile-settings-toggle" class="mobile-drawer-toggle-btn ${optState.mobileSettingsOpen ? 'active' : ''}">
@@ -684,10 +685,49 @@ export function renderTeamOptimizer() {
             `}
           </div>
         </div>
+        ${optState.mobileSettingsOpen ? `
+          <div class="opt-mob-settings-drawer">
+            <div class="opt-mob-chips-row">
+              <button type="button" class="opt-mob-chip" onclick="window.openMealModal && window.openMealModal()">
+                ${renderIcon('cookingPot', { size: 15 })} <span>Meals</span>
+              </button>
+              <button type="button" class="opt-mob-chip ${isMaxSkillInvestment ? 'active' : ''}" id="opt-mob-max-skills-btn">
+                <img src="assets/main_skill_seed.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>MAX</span>
+              </button>
+              <button type="button" class="opt-mob-chip ${isCamp ? 'active' : ''}" id="opt-mob-gct-btn">
+                <img src="assets/good_camp_ticket.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>GCT</span>
+              </button>
+              <button type="button" class="opt-mob-chip ${optState.forceMaxEnergy ? 'active' : ''}" id="opt-mob-energy-btn">
+                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="opt-mob-chip-icon" alt="" onerror="this.style.display='none'"/> <span>${optState.forceMaxEnergy ? '150%' : 'Curve'}</span>
+              </button>
+              <label class="opt-mob-pot-chip" title="Base Pot Capacity (21 to 87)">
+                <span>Pot</span>
+                <input type="number" id="opt-mob-pot-input" class="opt-mob-pot-input" min="21" max="87" step="3" value="${optState.basePotSize || 87}" />
+              </label>
+            </div>
+            <div class="opt-mob-lv-row" id="opt-mob-benchmark-bar">
+              <span class="opt-mob-lv-lbl">Lv:</span>
+              <div class="opt-mob-lv-pills">
+                ${(() => {
+                  const curB = getBenchmarkLevel();
+                  return ['C', '25', '30', '50', '60', '70', '80'].map(lvl =>
+                    `<button type="button" class="opt-mob-lv-btn ${curB === lvl ? 'active' : ''}" data-level="${lvl}">${lvl}</button>`
+                  ).join('');
+                })()}
+              </div>
+            </div>
+            <div class="opt-mob-dish-row" id="opt-mob-dish-pills">
+              <button type="button" class="opt-mob-dish-btn ${optState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">All</button>
+              <button type="button" class="opt-mob-dish-btn ${optState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry"><img src="assets/dishes/cutsukiyakicurry.png" class="opt-mob-dish-icon" alt="" onerror="this.style.display='none'"/> Curries</button>
+              <button type="button" class="opt-mob-dish-btn ${optState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad"><img src="assets/dishes/beanhamsalad.png" class="opt-mob-dish-icon" alt="" onerror="this.style.display='none'"/> Salads</button>
+              <button type="button" class="opt-mob-dish-btn ${optState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/dishes/bigmalasada.png" class="opt-mob-dish-icon" alt="" onerror="this.style.display='none'"/> Desserts</button>
+            </div>
+          </div>
+        ` : ''}
       </div>
 
-      <!-- UNIFIED COMPACT CONTROLS BAR (Visual Dashboard & Team Analysis Parity) -->
-      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar ${optState.mobileSettingsOpen ? 'mob-controls-open' : ''}" style="margin-bottom: 8px;">
+      <!-- UNIFIED COMPACT CONTROLS BAR (Desktop Visual Dashboard & Team Analysis Parity) -->
+      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 8px;">
         <!-- ROW 1: Stacked Benchmark Level + Island (Icon-Only) + Meals + Always-Visible 2-Line Event Card -->
         <div class="dashboard-ctrl-row-1">
           <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
@@ -857,11 +897,6 @@ export function renderTeamOptimizer() {
             <button type="button" class="pill-switch pill-sleep-swap ${optState.enforceBedtimeEnergy ? 'active' : ''}" id="opt-enforce-bedtime-btn" title="${isWeeklyMode ? 'Enforces >=130% bedtime energy Mon-Sat (automatically relaxed on Sunday night)' : 'Enforces >=130% bedtime energy for sleep swapping'}">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label">Bedtime 130%+</span>
-            </button>
-
-            <button type="button" class="pill-switch ${optState.morningTriggerBank ? 'active' : ''}" id="opt-morning-bank-btn" title="Accounts for +1-2 banked Healer skill triggers upon waking">
-              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-              <span class="pill-label">Morning Bank</span>
             </button>
           </div>
 
@@ -1851,6 +1886,48 @@ function attachOptimizerListeners(container, currentRoster) {
       if (mainStop) mainStop.click();
     });
   }
+  const mobMaxSkillBtn = container.querySelector('#opt-mob-max-skills-btn');
+  if (mobMaxSkillBtn) {
+    mobMaxSkillBtn.addEventListener('click', () => {
+      const mainBtn = container.querySelector('#opt-pill-max-skills');
+      if (mainBtn) mainBtn.click();
+    });
+  }
+  const mobGctBtn = container.querySelector('#opt-mob-gct-btn');
+  if (mobGctBtn) {
+    mobGctBtn.addEventListener('click', () => {
+      const mainBtn = container.querySelector('#opt-pill-good-camp');
+      if (mainBtn) mainBtn.click();
+    });
+  }
+  const mobEnergyBtn = container.querySelector('#opt-mob-energy-btn');
+  if (mobEnergyBtn) {
+    mobEnergyBtn.addEventListener('click', () => {
+      optState.forceMaxEnergy = !optState.forceMaxEnergy;
+      renderTeamOptimizer();
+    });
+  }
+  const mobPotInp = container.querySelector('#opt-mob-pot-input');
+  if (mobPotInp) {
+    mobPotInp.addEventListener('change', (e) => {
+      const v = Math.max(21, Math.min(87, parseInt(e.target.value, 10) || 87));
+      optState.basePotSize = v;
+      e.target.value = v;
+      renderTeamOptimizer();
+    });
+  }
+  container.querySelectorAll('#opt-mob-benchmark-bar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = container.querySelector(`#opt-benchmark-bar button[data-level="${btn.dataset.level}"]`);
+      if (target) target.click();
+    });
+  });
+  container.querySelectorAll('#opt-mob-dish-pills button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      optState.selectedCategory = btn.dataset.cat || 'ALL';
+      renderTeamOptimizer();
+    });
+  });
 
   // Pin & Exclude — Shared Team Analysis Swap/Slot Picker Modal
   const openPinBtn = container.querySelector('#opt-open-pin-btn');
