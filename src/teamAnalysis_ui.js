@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=183';
+import { simulateTeam } from './teamAnalysis.js?v=184';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=183';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=183';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=183';
-import { renderIcon } from './icons.js?v=183';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=183';
+} from './state.js?v=184';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=184';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=184';
+import { renderIcon } from './icons.js?v=184';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=184';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=183';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=183';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=183';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=183';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=183';
+} from './eventPlanner.js?v=184';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=184';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=184';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=184';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=184';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=183';
+} from './rosterFilters.js?v=184';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2414,6 +2414,7 @@ function openTeamPicker(slotIndex) {
   activeSlotPickerIndex = slotIndex;
   pickerFilterState.activePopover = null;
   pickerState.ingPopoverOpen = false;
+  pickerState.filterDrawerOpen = false;
   const modal = document.getElementById('team-picker-modal');
   const title = document.getElementById('team-picker-title');
   const search = document.getElementById('team-picker-search');
@@ -2434,11 +2435,17 @@ function openTeamPicker(slotIndex) {
     sortDirBtn.textContent = pickerState.sortDir === 'asc' ? 'Asc' : 'Desc';
   }
 
-  updatePickerContextHeader();
-  renderPickerFilterControls();
-
   if (modal) modal.style.display = 'flex';
-  renderPickerMonGrid();
+  try {
+    updatePickerContextHeader();
+    renderPickerFilterControls();
+    renderPickerMonGrid();
+  } catch (err) {
+    console.error('[TeamPicker] Failed to render slot picker:', err);
+  }
+}
+if (typeof window !== 'undefined') {
+  window.openTeamPicker = openTeamPicker;
 }
 
 function renderPickerMonGrid() {
@@ -2744,11 +2751,11 @@ function renderPickerMonGrid() {
 
     const subChipsHtml = item.allMilestoneSubs.map(s => {
       if (!s.name) {
-        return `<span class="mob-sub-pill mob-sub-white sub-locked" title="Lv.${s.level}: Empty">--</span>`;
+        return `<span class="mob-sub-badge mob-sub-white locked" title="Lv.${s.level}: Empty">--</span>`;
       }
       const info = getSubskillBadgeInfo(s.name);
       const mobCls = info.cls === 'sub-gold' ? 'mob-sub-gold' : (info.cls === 'sub-silver' ? 'mob-sub-silver' : 'mob-sub-white');
-      return `<span class="mob-sub-pill ${mobCls} ${s.unlocked ? '' : 'sub-locked'}" title="Lv.${s.level}: ${escapeSafeText(info.fullName)} (${s.unlocked ? 'Unlocked' : 'Locked'})">${escapeSafeText(info.acronym)}</span>`;
+      return `<span class="mob-sub-badge ${mobCls} ${s.unlocked ? '' : 'locked'}" title="Lv.${s.level}: ${escapeSafeText(info.fullName)} (${s.unlocked ? 'Unlocked' : 'Locked'})">${escapeSafeText(info.acronym)}</span>`;
     }).join('');
 
     const natEffect = NATURE_STAT_EFFECTS[item.nature] || { up: '', down: '' };
@@ -3443,7 +3450,10 @@ export function renderTeamAnalysisTab() {
 
     card.innerHTML = deskCardHtml + mobCardHtml;
     card.querySelectorAll('.team-swap-btn').forEach(btn => {
-      btn.addEventListener('click', () => openTeamPicker(i));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTeamPicker(i);
+      });
     });
     card.querySelectorAll('.team-edit-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {

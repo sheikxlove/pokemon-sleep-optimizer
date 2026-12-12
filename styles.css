@@ -28052,9 +28052,26 @@ html[data-theme="dark"] .session-energy-tag.is-max {
   border-radius: 8px;
   font-size: 0.74rem;
   font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-body);
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.14s ease;
+}
+
+.picker-spec-icon-bar .mob-spec-pill:hover {
+  border-color: #3b82f6;
+  background: var(--bg-tint-blue);
+}
+
+.picker-spec-icon-bar .mob-spec-pill.active {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.25);
 }
 
 .picker-tb-row-2 {
@@ -28198,9 +28215,11 @@ html[data-theme="dark"] .session-energy-tag.is-max {
 }
 
 @media (max-width: 768px) {
+  #team-picker-grid.picker-roster-cards-grid,
   .picker-roster-cards-grid {
     grid-template-columns: 1fr !important;
-    gap: 8px;
+    gap: 8px !important;
+    padding: 0 !important;
   }
 
   .picker-clean-toolbar {
@@ -28218,6 +28237,302 @@ html[data-theme="dark"] .session-energy-tag.is-max {
     width: auto !important;
   }
 }
+
+
+/* ============================================================================
+   v184: GLOBAL DESKTOP + MOBILE BOX/ROSTER CARD STYLES FOR SLOT PICKER MODAL
+   (Lifts .mob-roster-card visual system out of @media max-width: 767px)
+   ============================================================================ */
+
+#team-picker-grid.picker-roster-cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  align-content: start !important;
+}
+
+.mob-roster-card.picker-roster-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 11px 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mob-roster-card.picker-roster-card.mob-fav-card {
+  border-color: #fcd34d;
+  background: linear-gradient(180deg, var(--bg-tint-yellow-soft) 0%, var(--bg-card) 45%);
+}
+
+html[data-theme="dark"] .mob-roster-card.picker-roster-card.mob-fav-card {
+  background: linear-gradient(180deg, #27200a 0%, #111827 45%) !important;
+  border-color: #ca8a04 !important;
+}
+
+.picker-roster-card .mob-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.picker-roster-card .mob-card-sprite-wrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.picker-roster-card .mob-card-sprite {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.picker-roster-card .mob-card-ident {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.picker-roster-card .mob-card-nick {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-roster-card .mob-card-species {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.picker-roster-card .mob-card-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker-roster-card .mob-card-lvl-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.picker-roster-card .mob-card-subs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.picker-roster-card .mob-sub-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.picker-roster-card .mob-sub-gold {
+  background: var(--bg-tint-amber-strong);
+  color: var(--accent-amber-text);
+  border: 1px solid #eab308;
+}
+
+.picker-roster-card .mob-sub-silver {
+  background: var(--bg-elevated);
+  color: var(--text-body);
+  border: 1px solid #94a3b8;
+}
+
+.picker-roster-card .mob-sub-white {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.picker-roster-card .mob-sub-badge.locked {
+  opacity: 0.4;
+  filter: grayscale(100%);
+}
+
+.picker-roster-card .mob-card-mid-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+
+.picker-roster-card .mob-mid-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
+}
+
+.picker-roster-card .mob-mid-cell + .mob-mid-cell {
+  border-left: 1px solid var(--border-default);
+  padding-left: 6px;
+}
+
+.picker-roster-card .mob-mid-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.picker-roster-card .mob-mid-header img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.picker-roster-card .mob-fav-mini {
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-tint-amber-strong);
+  color: var(--accent-amber-text);
+  border: 1px solid #fcd34d;
+  line-height: 1.1;
+}
+
+.picker-roster-card .mob-mid-ings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+
+.picker-roster-card .mob-ing-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: var(--text-heading);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+
+.picker-roster-card .mob-ing-mini-pill.matched {
+  background: var(--bg-tint-emerald);
+  border-color: #34d399;
+  color: var(--accent-emerald-mid);
+}
+
+html[data-theme="dark"] .picker-roster-card .mob-ing-mini-pill.matched {
+  background: #064e3b !important;
+  border-color: #34d399 !important;
+  color: #6ee7b7 !important;
+}
+
+.picker-roster-card .mob-ing-mini-pill img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+
+.picker-roster-card .mob-mid-val-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.picker-roster-card .mob-mid-sub {
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-roster-card .mob-mid-str-col {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.picker-roster-card .mob-card-str-label {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.picker-roster-card .mob-card-str-val {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: var(--accent-green-text);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .picker-roster-card .mob-card-str-val {
+  color: #4ade80 !important;
+}
+
+.picker-roster-card .main-skill-container {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-top: 0 !important;
+  box-sizing: border-box;
+}
+
+.picker-roster-card .vd-skill-hdr-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  #team-picker-grid.picker-roster-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+}
+
 
 
 
