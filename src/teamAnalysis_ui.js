@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=186';
+import { simulateTeam } from './teamAnalysis.js?v=187';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=186';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=186';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=186';
-import { renderIcon } from './icons.js?v=186';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=186';
+} from './state.js?v=187';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=187';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=187';
+import { renderIcon } from './icons.js?v=187';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=187';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=186';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=186';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=186';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=186';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=186';
+} from './eventPlanner.js?v=187';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=187';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=187';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=187';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=187';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=186';
+} from './rosterFilters.js?v=187';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3855,7 +3855,7 @@ function updateTeamAggregateDock(sim) {
   const buffsEl = document.getElementById('team-dock-buffs');
   if (buffsEl) {
     let buffHtml = '';
-    const periodLabel = teamState.period === 'weekly' ? '/wk' : '/d';
+    const periodLabel = teamState.period === 'weekly' ? '/wk' : '';
     if (sim.totalERBCount > 0) {
       buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#854d0e; background:#fef9c3; border:1px solid #fde047; border-radius:6px; padding:1px 6px;" title="Energy Recovery Bonus (${sim.totalERBCount} active): 105% morning wake energy for individual ERB holder(s), 100% cap for teammates"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="ERB" /> ${sim.totalERBCount}x ERB (105% Self)</span>`;
     }
@@ -3869,10 +3869,10 @@ function updateTeamAggregateDock(sim) {
       buffHtml += `<span class="inline-flex items-center gap-1" style="font-size:0.7rem; font-weight:bold; color:#be185d; background:#fce7f3; border:1px solid #f9a8d4; border-radius:6px; padding:1px 6px;"><img src="assets/icons/Sleep_Tasty_Icon_S.png" class="ta-dock-icon" alt="Tasty" /> +${sim.totalTastyChance.toFixed(1)}% Tasty Chance${periodLabel}</span>`;
     }
     if (sim.totalTeamBerryJuice > 0.01) {
-      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip juice" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Shuckle Berry Juice (18.5% chance/proc)"><img src="assets/items/berryjuice.png" class="ta-dock-icon" alt="Berry Juice" /> +${sim.totalTeamBerryJuice.toFixed(2)} Berry Juice${periodLabel}</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip juice" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Shuckle Berry Juice (18.5% chance/proc)"><img src="assets/items/berryjuice.png?v=187" class="ta-dock-icon" alt="Berry Juice" /> +${sim.totalTeamBerryJuice.toFixed(2)}${periodLabel}</span>`;
     }
     if (sim.totalTeamCandies > 0.01) {
-      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip candy" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Team Bonus Candies (Mew Versatile / Delibird Present)"><img src="assets/items/handycandys.png?v=186" class="ta-dock-icon" alt="Candy" /> +${sim.totalTeamCandies.toFixed(1)} Candy${periodLabel}</span>`;
+      buffHtml += `<span class="inline-flex items-center gap-1 rx-val-chip candy" style="font-size:0.7rem; font-weight:bold; border-radius:6px; padding:1px 6px;" title="Team Bonus Candies (Mew Versatile / Delibird Present)"><img src="assets/items/handycandys.png?v=187" class="ta-dock-icon" alt="Candy" /> +${sim.totalTeamCandies.toFixed(1)}${periodLabel}</span>`;
     }
     if (sim.cookingSummary) {
       const cs = sim.cookingSummary;
@@ -4003,8 +4003,8 @@ function updateTeamAggregateDock(sim) {
         ${mealMobPill}
         ${sim.totalHelpingBonusCount > 0 ? `<span class="ta-mob-pill hb">${sim.totalHelpingBonusCount}x HB (+${sim.teamHBSpeedBoost}%)</span>` : ''}
         ${sim.totalTastyChance > 0 ? `<span class="ta-mob-pill tasty">+${sim.totalTastyChance.toFixed(1)}% Tasty</span>` : ''}
-        ${sim.totalTeamBerryJuice > 0.01 ? `<span class="ta-mob-pill juice">+${sim.totalTeamBerryJuice.toFixed(2)} Juice${periodLabel}</span>` : ''}
-        ${sim.totalTeamCandies > 0.01 ? `<span class="ta-mob-pill candy">+${sim.totalTeamCandies.toFixed(1)} Candy${periodLabel}</span>` : ''}
+        ${sim.totalTeamBerryJuice > 0.01 ? `<span class="ta-mob-pill juice"><img src="assets/items/berryjuice.png?v=187" class="w-3.5 h-3.5 inline object-contain" alt="Berry Juice" /> +${sim.totalTeamBerryJuice.toFixed(2)}${teamState.period === 'weekly' ? '/wk' : ''}</span>` : ''}
+        ${sim.totalTeamCandies > 0.01 ? `<span class="ta-mob-pill candy"><img src="assets/items/handycandys.png?v=187" class="w-3.5 h-3.5 inline object-contain" alt="Candy" /> +${sim.totalTeamCandies.toFixed(1)}${teamState.period === 'weekly' ? '/wk' : ''}</span>` : ''}
         ${sim.totalERBCount > 0 ? `<span class="ta-mob-pill erb">${sim.totalERBCount}x ERB</span>` : ''}
         ${sim.totalPotExpansion > 0 ? `<span class="ta-mob-pill pot">+${sim.totalPotExpansion.toFixed(1)} Pot${periodLabel}</span>` : ''}
         ${surplus > 0 ? `<span class="ta-mob-pill warn">+${surplus} bag</span>` : ''}

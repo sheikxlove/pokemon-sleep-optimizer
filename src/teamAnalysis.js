@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=186';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=186';
-import { getBerryStrength } from './berryData.js?v=186';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=186';
-import { renderIcon } from './icons.js?v=186';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=186';
+} from './calculator.js?v=187';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=187';
+import { getBerryStrength } from './berryData.js?v=187';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=187';
+import { renderIcon } from './icons.js?v=187';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=187';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=186';
+} from './eventPlanner.js?v=187';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -2518,7 +2518,8 @@ export function simulateTeam(teamSlots, options = {}) {
       baseSkillChips.push(`<span class="rx-val-chip en">${enTeamIcon}+${detail.energyAll} En/${pUnit}</span>`);
       if (detail.berryJuiceCount > 0) {
         totalTeamBerryJuice += detail.berryJuiceCount;
-        baseSkillChips.push(`<span class="rx-val-chip juice" title="Berry Juice (18.5% chance/proc): +${detail.berryJuiceCount.toFixed(2)} Berry Juice/${pUnit}"><img src="assets/items/berryjuice.png" class="ta-chip-icon" alt="Berry Juice" onerror="this.style.display='none'" />+${detail.berryJuiceCount.toFixed(2)} Berry Juice/${pUnit}</span>`);
+        const pOpt = period === 'weekly' ? '/wk' : '';
+        baseSkillChips.push(`<span class="rx-val-chip juice" title="Berry Juice (18.5% chance/proc): +${detail.berryJuiceCount.toFixed(2)}/${pUnit}"><img src="assets/items/berryjuice.png?v=187" class="ta-chip-icon" alt="Berry Juice" onerror="this.style.display='none'" />+${detail.berryJuiceCount.toFixed(2)}${pOpt}</span>`);
       }
       if (m.skillStrength > 0) {
         baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${m.skillStrength.toLocaleString()}</span>`);
@@ -2604,7 +2605,8 @@ export function simulateTeam(teamSlots, options = {}) {
     }
     if (memberCandies > 0.01) {
       totalTeamCandies += memberCandies;
-      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)} Candy/${pUnit}"><img src="assets/items/handycandys.png?v=186" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)} Candy/${pUnit}</span>`);
+      const pOpt = period === 'weekly' ? '/wk' : '';
+      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)}/${pUnit}"><img src="assets/items/handycandys.png?v=187" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)}${pOpt}</span>`);
     }
 
     const incomingChipsHtml = (synergyIncomingMap[mIdx] || [])

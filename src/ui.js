@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=186';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=186';
+} from './state.js?v=187';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=187';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=186';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=186";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=186";
-import { renderIcon } from './icons.js?v=186';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=186';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=186';
-import { renderComparisonTab } from './comparison_ui.js?v=186';
-import { renderPokedexTab } from './pokedex_ui.js?v=186';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=186';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=186';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=186';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=186';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=187';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=187";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=187";
+import { renderIcon } from './icons.js?v=187';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=187';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=187';
+import { renderComparisonTab } from './comparison_ui.js?v=187';
+import { renderPokedexTab } from './pokedex_ui.js?v=187';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=187';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=187';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=187';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=187';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=186';
+} from './rosterFilters.js?v=187';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2647,8 +2647,8 @@ export function renderRosterTable(data) {
         if (sy.formatted.includes('Shards')) color = '#8b5cf6';
         if (sy.formatted.includes('Pot')) color = '#ef4444';
         if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
-        if (sy.formatted.includes('Berry Juice')) color = '#ea580c';
-        if (sy.formatted.includes('Candy')) color = '#a855f7';
+        if (sy.formatted.includes('Berry Juice') || sy.formatted.includes('berryjuice')) color = '#ea580c';
+        if (sy.type === 'item_proc_candy' || sy.formatted.includes('handycandys') || sy.formatted.includes('Candy')) color = '#a855f7';
         const inlineDelta = (idx === 0) ? deltaSkillOutputHtml : '';
         const targetLabelHtml = sy.targetLabel ? `<div style="font-size:0.72rem; color:#64748b; font-weight:600; line-height:1.2;">${sy.targetLabel}</div>` : '';
         return `${targetLabelHtml}<div class="box-skill-yield-item" style="display:inline-flex; align-items:center; font-size:0.78rem; color:${color}; font-weight:700; white-space:nowrap;"><span>${sy.formatted}</span>${inlineDelta}</div>`;
@@ -2662,8 +2662,8 @@ export function renderRosterTable(data) {
         if (sy.formatted.includes('Shards')) color = '#8b5cf6';
         if (sy.formatted.includes('Pot')) color = '#ef4444';
         if (sy.formatted.includes('Crit Rate') || sy.formatted.includes('Tasty Chance')) color = '#ec4899';
-        if (sy.formatted.includes('Berry Juice')) color = '#ea580c';
-        if (sy.formatted.includes('Candy')) color = '#a855f7';
+        if (sy.formatted.includes('Berry Juice') || sy.formatted.includes('berryjuice')) color = '#ea580c';
+        if (sy.type === 'item_proc_candy' || sy.formatted.includes('handycandys') || sy.formatted.includes('Candy')) color = '#a855f7';
         const inlineDelta = (idx === 0) ? deltaSkillOutputHtml : '';
         const targetLabelHtml = sy.targetLabel ? `<span style="font-size:0.72rem; color:#64748b; font-weight:600; margin-right:4px;">${sy.targetLabel}</span>` : '';
         const cleanFmt = String(sy.formatted || '').replace(/<br\s*\/?>/gi, ' · ');

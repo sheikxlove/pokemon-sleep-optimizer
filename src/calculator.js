@@ -75,16 +75,16 @@ import {
   getMewBaseSkillRate,
   getMewVersatileCandiesPerProc,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=186';
-import { renderIcon } from './icons.js?v=186';
-import { getBerryStrength } from './berryData.js?v=186';
+} from './pokemonData.js?v=187';
+import { renderIcon } from './icons.js?v=187';
+import { getBerryStrength } from './berryData.js?v=187';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=186';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=186';
+} from './eventPlanner.js?v=187';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=187';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -753,7 +753,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               if (cleanSkillName === "Berry Juice" || cn.includes("Berry Juice") || (levelData && levelData.value && levelData.value.item === "drink")) {
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
-                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
+                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice (18.5% chance/proc)"><img src="assets/items/berryjuice.png?v=187" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
               } else if (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
                 const expectedHelps = (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help")) ? compDailyYield * 0.20 : compDailyYield;
                 
@@ -794,7 +794,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * (1 / 3); // 33.33% canonical Present candy chance
              compDailyYield = expectedCandies;
-             compFormatted = `<span class="inline-flex items-center gap-1" title="Present Bonus Candies (33.33% chance for 4 candies/proc)"><img src="assets/items/handycandys.png?v=186" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)} Candy</span>`;
+             compFormatted = `<span class="inline-flex items-center gap-1" title="Present Bonus Candies (33.33% chance for 4 candies/proc)"><img src="assets/items/handycandys.png?v=187" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)}</span>`;
            } else {
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
@@ -845,7 +845,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
       name: 'Versatile Team Candies',
       value: mewCandiesPerProc,
       dailyYield: mewDailyCandies,
-      formatted: `<span class="inline-flex items-center gap-1" title="Mew Versatile Bonus: +${mewCandiesPerProc} Team Candy/proc at Skill Lv.${finalSkillLevel}"><img src="assets/items/handycandys.png?v=186" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${mewDailyCandies.toFixed(2)} Candy</span>`,
+      formatted: `<span class="inline-flex items-center gap-1" title="Mew Versatile Bonus: +${mewCandiesPerProc} Team Candy/proc at Skill Lv.${finalSkillLevel}"><img src="assets/items/handycandys.png?v=187" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${mewDailyCandies.toFixed(2)}</span>`,
       targetLabel: null,
       rawStr: 0
     });
