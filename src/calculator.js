@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=163';
-import { renderIcon } from './icons.js?v=163';
-import { getBerryStrength } from './berryData.js?v=163';
+} from './pokemonData.js?v=164';
+import { renderIcon } from './icons.js?v=164';
+import { getBerryStrength } from './berryData.js?v=164';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=163';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=163';
+} from './eventPlanner.js?v=164';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=164';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -114,7 +114,7 @@ export const NATURE_ENERGY_MULT = {
   "Lonely": 0.88, "Mild": 0.88, "Hasty": 0.88, "Gentle": 0.88
 };
 
-export const MINT_ICON_PATH = 'assets/items/neutralizing_mint.png';
+export const MINT_ICON_PATH = 'assets/icons/120px-Sleep_Neutralizing_Mint.png';
 
 export function isMonMinted(mon) {
   if (!mon) return false;

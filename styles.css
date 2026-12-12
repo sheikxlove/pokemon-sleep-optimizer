@@ -25213,3 +25213,376 @@ padding: 1px 5px;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* ============================================================================
+   v164: HEADER THEME TOGGLE & FULL-SITE MIDNIGHT SLEEP DARK MODE
+   ============================================================================ */
+
+.theme-toggle-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+}
+.theme-toggle-header-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+.theme-toggle-header-btn.is-dark {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+/* ---------- Core Dark Theme Tokens & Base Surfaces ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .app-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+  border-bottom: 1px solid #1e293b;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .app-nav,
+html[data-theme="dark"] .mob-bottom-nav {
+  background: #111827;
+  border-color: #1f2937;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .tab-btn {
+  color: #94a3b8;
+  background: transparent;
+}
+html[data-theme="dark"] .tab-btn:hover {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+html[data-theme="dark"] .tab-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* ---------- Generic Cards, Controls Bars, Sort Bars & Containers ---------- */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .controls-bar,
+html[data-theme="dark"] .dashboard-controls-bar,
+html[data-theme="dark"] .dashboard-sort-bar,
+html[data-theme="dark"] .sorting-toolbar,
+html[data-theme="dark"] .roster-table-section,
+html[data-theme="dark"] .charts-controls-card,
+html[data-theme="dark"] .charts-controls-panel,
+html[data-theme="dark"] .charts-inspector-bar,
+html[data-theme="dark"] .chart-poster,
+html[data-theme="dark"] .chart-mult-ref-card,
+html[data-theme="dark"] .pokedex-controls-panel,
+html[data-theme="dark"] .pokedex-audit-stat-card,
+html[data-theme="dark"] .pokedex-card,
+html[data-theme="dark"] .area-card,
+html[data-theme="dark"] .meal-compact-filter-bar,
+html[data-theme="dark"] .meal-ing-pool-strip,
+html[data-theme="dark"] .recipe-card,
+html[data-theme="dark"] .comp-slot-card,
+html[data-theme="dark"] .comp-matrix-section,
+html[data-theme="dark"] .comp-breakpoint-card,
+html[data-theme="dark"] .team-slot-card,
+html[data-theme="dark"] .team-summary-card,
+html[data-theme="dark"] .opt-result-card,
+html[data-theme="dark"] .opt-controls-panel,
+html[data-theme="dark"] .inv-card,
+html[data-theme="dark"] .bag-card,
+html[data-theme="dark"] .bag-species-row,
+html[data-theme="dark"] .eval-input-card,
+html[data-theme="dark"] .eval-output-card,
+html[data-theme="dark"] .mob-mon-card,
+html[data-theme="dark"] .dash-sort-ing-popover,
+html[data-theme="dark"] .tab-event-status-banner {
+  background-color: #111827 !important;
+  border-color: #273449 !important;
+  color: #e2e8f0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Elevated Secondary Surfaces (Sub-cards, Inputs, Trigger Cards, Pills) */
+html[data-theme="dark"] .trigger-card,
+html[data-theme="dark"] .compact-island-card,
+html[data-theme="dark"] .compact-meal-card,
+html[data-theme="dark"] .toggle-group,
+html[data-theme="dark"] .hb-stepper-compact,
+html[data-theme="dark"] .pill-switch,
+html[data-theme="dark"] .secondary-btn,
+html[data-theme="dark"] .dashboard-filter-btn,
+html[data-theme="dark"] .dashboard-sort-dir-btn,
+html[data-theme="dark"] .eval-box-tight,
+html[data-theme="dark"] .eval-kpi-chip,
+html[data-theme="dark"] .eval-bench-row,
+html[data-theme="dark"] .eval-tags-details,
+html[data-theme="dark"] .am-nature-pill-btn,
+html[data-theme="dark"] .am-species-picker-trigger,
+html[data-theme="dark"] .am-mint-toggle-btn,
+html[data-theme="dark"] .add-mon-dash-strip,
+html[data-theme="dark"] .add-mon-ribbon-row,
+html[data-theme="dark"] .ing-slot-box,
+html[data-theme="dark"] .nature-modal-card,
+html[data-theme="dark"] .mew-skill-card,
+html[data-theme="dark"] .am-picker-card,
+html[data-theme="dark"] .meal-action-pill,
+html[data-theme="dark"] .meal-pool-count-pill,
+html[data-theme="dark"] .dash-ing-sort-btn,
+html[data-theme="dark"] .dash-ing-pop-all,
+html[data-theme="dark"] .pokedex-filter-pill,
+html[data-theme="dark"] .team-picker-pill,
+html[data-theme="dark"] .evo-btn,
+html[data-theme="dark"] .seed-btn,
+html[data-theme="dark"] .hb-stack-btn {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Preserve Active States with High-Contrast Accents */
+html[data-theme="dark"] .toggle-group .toggle-btn {
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .toggle-group .toggle-btn:hover {
+  background: #283548;
+  color: #ffffff;
+}
+html[data-theme="dark"] .toggle-group .toggle-btn.active,
+html[data-theme="dark"] .pokedex-filter-pill.active,
+html[data-theme="dark"] .team-picker-pill.active,
+html[data-theme="dark"] .evo-btn.active,
+html[data-theme="dark"] .seed-btn.active,
+html[data-theme="dark"] .hb-stack-btn.active,
+html[data-theme="dark"] .dash-ing-pop-all.active,
+html[data-theme="dark"] .dash-ing-sort-btn.active,
+html[data-theme="dark"] .nature-modal-card.active,
+html[data-theme="dark"] .mew-skill-card.active {
+  background-color: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .nature-modal-card.active strong,
+html[data-theme="dark"] .nature-modal-card.active span {
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .am-mint-toggle-btn.active {
+  background-color: #115e59 !important;
+  border-color: #14b8a6 !important;
+  color: #ccfbf1 !important;
+}
+html[data-theme="dark"] .pill-switch.active {
+  border-color: #3b82f6 !important;
+  background-color: #172554 !important;
+}
+html[data-theme="dark"] .pill-switch.pill-good-camp.active {
+  border-color: #16a34a !important;
+  background-color: #052e16 !important;
+}
+html[data-theme="dark"] .pill-switch.pill-switch-gold.active {
+  border-color: #ca8a04 !important;
+  background-color: #422006 !important;
+}
+html[data-theme="dark"] .eval-kpi-chip.total {
+  background-color: #052e16 !important;
+  border-color: #15803d !important;
+  color: #86efac !important;
+}
+
+/* Inputs & Search Fields */
+html[data-theme="dark"] input[type="text"],
+html[data-theme="dark"] input[type="number"],
+html[data-theme="dark"] input[type="search"],
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .am-input,
+html[data-theme="dark"] .modal-search-input,
+html[data-theme="dark"] .charts-search-input {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* ---------- Tables (Visual Dashboard, Comparison Milestone, etc.) ---------- */
+html[data-theme="dark"] .roster-table,
+html[data-theme="dark"] table {
+  color: #e2e8f0;
+  border-color: #1f2937;
+}
+html[data-theme="dark"] .roster-table thead th,
+html[data-theme="dark"] table thead th {
+  background-color: #0f172a !important;
+  color: #94a3b8 !important;
+  border-bottom-color: #273449 !important;
+}
+html[data-theme="dark"] .roster-table tbody tr,
+html[data-theme="dark"] table tbody tr {
+  background-color: #111827;
+  border-bottom-color: #1f2937;
+}
+html[data-theme="dark"] .roster-table tbody tr:hover {
+  background-color: #1e293b !important;
+}
+html[data-theme="dark"] .roster-table td {
+  border-color: #1f2937 !important;
+}
+
+/* ---------- Typography Contrast ---------- */
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] .active-island-name,
+html[data-theme="dark"] .eval-bench-lname,
+html[data-theme="dark"] .eval-bench-cval,
+html[data-theme="dark"] .eval-ceil-nums,
+html[data-theme="dark"] .nature-modal-card strong,
+html[data-theme="dark"] .charts-insp-name {
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .ctrl-row-label,
+html[data-theme="dark"] .am-field-label,
+html[data-theme="dark"] .eval-box-hdr,
+html[data-theme="dark"] .eval-kpi-sub,
+html[data-theme="dark"] .nature-modal-card span,
+html[data-theme="dark"] .charts-insp-hint,
+html[data-theme="dark"] .pokedex-header-sub {
+  color: #94a3b8 !important;
+}
+
+/* ---------- Subskill Tiers in Dark Mode (Preserved & Readable) ---------- */
+html[data-theme="dark"] .team-subskill-pill.sub-gold {
+  background: #422006 !important;
+  border-color: #ca8a04 !important;
+  color: #fde047 !important;
+}
+html[data-theme="dark"] .team-subskill-pill.sub-silver {
+  background: #1e293b !important;
+  border-color: #64748b !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .team-subskill-pill.sub-white {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .team-subskill-pill.sub-locked {
+  background: #0b1120 !important;
+  border-color: #334155 !important;
+  color: #64748b !important;
+}
+
+/* ---------- Infographics Poster & Tracks ---------- */
+html[data-theme="dark"] .chart-track-row {
+  border-bottom-color: #1f2937 !important;
+}
+html[data-theme="dark"] .chart-track-meta strong {
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .chart-track-meta span {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .chart-pin-num-badge {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+html[data-theme="dark"] .charts-insp-chip {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* ---------- All Modals & Legacy Inline Light Background Overrides ---------- */
+html[data-theme="dark"] .modal-overlay {
+  background: rgba(2, 6, 23, 0.78) !important;
+}
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] #filter-modal > .modal-content,
+html[data-theme="dark"] #meal-picker-modal .meal-modal-dialog,
+html[data-theme="dark"] #island-picker-modal .modal-content,
+html[data-theme="dark"] #event-planner-modal .modal-content,
+html[data-theme="dark"] #add-mon-modal > .modal-content,
+html[data-theme="dark"] #nature-picker-modal > .modal-content,
+html[data-theme="dark"] #mew-skill-picker-modal > .modal-content,
+html[data-theme="dark"] #add-mon-species-picker-modal > .modal-content,
+html[data-theme="dark"] #tag-modal > .modal-content,
+html[data-theme="dark"] #sync-modal > .modal-content,
+html[data-theme="dark"] #team-picker-modal > .modal-content,
+html[data-theme="dark"] #comp-picker-modal > .modal-content {
+  background: #111827 !important;
+  border: 1px solid #273449 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="dark"] .modal-header,
+html[data-theme="dark"] #add-mon-modal .add-mon-compact-header,
+html[data-theme="dark"] #nature-picker-modal .modal-header {
+  background: #111827 !important;
+  border-bottom-color: #273449 !important;
+}
+html[data-theme="dark"] .modal-close-btn {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .modal-close-btn:hover {
+  background: #334155 !important;
+  color: #ffffff !important;
+}
+
+/* Catch legacy inline light surfaces inside modals & tabs */
+html[data-theme="dark"] .modal-content [style*="background:#f8fafc"],
+html[data-theme="dark"] .modal-content [style*="background: #f8fafc"],
+html[data-theme="dark"] .modal-content [style*="background:white"],
+html[data-theme="dark"] .modal-content [style*="background: white"],
+html[data-theme="dark"] .modal-content [style*="background:#ffffff"],
+html[data-theme="dark"] .modal-content [style*="background: #ffffff"],
+html[data-theme="dark"] .tab-content [style*="background:#f8fafc"],
+html[data-theme="dark"] .tab-content [style*="background: #f8fafc"],
+html[data-theme="dark"] .tab-content [style*="background:white"],
+html[data-theme="dark"] .tab-content [style*="background: white"],
+html[data-theme="dark"] .tab-content [style*="background:#ffffff"],
+html[data-theme="dark"] .tab-content [style*="background: #ffffff"] {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .modal-content [style*="color:#0f172a"],
+html[data-theme="dark"] .modal-content [style*="color: #0f172a"],
+html[data-theme="dark"] .modal-content [style*="color:#1e293b"],
+html[data-theme="dark"] .modal-content [style*="color: #1e293b"],
+html[data-theme="dark"] .tab-content [style*="color:#0f172a"],
+html[data-theme="dark"] .tab-content [style*="color: #0f172a"],
+html[data-theme="dark"] .tab-content [style*="color:#1e293b"],
+html[data-theme="dark"] .tab-content [style*="color: #1e293b"] {
+  color: #f1f5f9 !important;
+}
+
+/* SVG Charts in Dark Mode */
+html[data-theme="dark"] svg text {
+  fill: #cbd5e1;
+}
+html[data-theme="dark"] .comp-scaling-chart-box {
+  background: #0f172a !important;
+  border-color: #273449 !important;
+}

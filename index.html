@@ -12,11 +12,19 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
-  <link rel="stylesheet" href="styles.css?v=163" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ps_theme') || 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=164" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=163"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=163"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=163"></script>
+  <script type="module" src="src/icons.js?v=164"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=164"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=164"></script>
 </head>
 
 <body>
@@ -64,6 +72,21 @@
           title="Cross-Device State Sync">
           <span id="sync-status-dot" class="sync-dot"></span>
           <span>Sync</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" class="theme-toggle-header-btn" onclick="window.toggleAppTheme()"
+          title="Switch to Dark Mode" aria-label="Toggle Dark Mode">
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path><path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path><path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
         </button>
         <button id="add-mon-btn" class="primary-btn" style="padding:8px 16px;"><span class="desk-only-inline">Add
             Pokémon</span><span class="mob-only-inline">+</span></button>
@@ -1840,7 +1863,7 @@
                     <span style="font-size:0.7rem; color:#2563eb; font-weight:700; flex-shrink:0;">Pick</span>
                   </button>
                   <button type="button" id="add-mon-mint-btn" class="am-mint-toggle-btn" title="Neutralizing Mint: treats this Pokémon's nature as Neutral (1.0x) while keeping its original Nature name">
-                    <img src="assets/items/neutralizing_mint.png" class="am-mint-btn-ico" alt="Mint" />
+                    <img src="assets/icons/120px-Sleep_Neutralizing_Mint.png" class="am-mint-btn-ico" alt="Mint" />
                     <span>Mint</span>
                   </button>
                 </div>
@@ -2011,7 +2034,7 @@
             <div style="font-size:0.72rem; color:#64748b;">Choose Nature or apply a Neutralizing Mint (treats stats as Neutral 1.0x)</div>
           </div>
           <button type="button" id="nature-modal-mint-toggle" class="am-mint-toggle-btn" title="Apply Neutralizing Mint (neutralizes nature modifiers to 1.0x)">
-            <img src="assets/items/neutralizing_mint.png" class="am-mint-btn-ico" alt="Mint" />
+            <img src="assets/icons/120px-Sleep_Neutralizing_Mint.png" class="am-mint-btn-ico" alt="Mint" />
             <span>Neutralizing Mint</span>
           </button>
         </div>
@@ -2396,9 +2419,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=163"></script>
-  <script src="candies.js?v=163"></script>
-  <script type="module" src="src/main.js?v=163"></script>
+  <script src="recipes.js?v=164"></script>
+  <script src="candies.js?v=164"></script>
+  <script type="module" src="src/main.js?v=164"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

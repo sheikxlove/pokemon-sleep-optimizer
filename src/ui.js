@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=163';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=163';
+} from './state.js?v=164';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=164';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=163';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=163";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=163";
-import { renderIcon } from './icons.js?v=163';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=163';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=163';
-import { renderComparisonTab } from './comparison_ui.js?v=163';
-import { renderPokedexTab } from './pokedex_ui.js?v=163';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=163';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=163';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=163';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=163';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=164';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=164";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=164";
+import { renderIcon } from './icons.js?v=164';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=164';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=164';
+import { renderComparisonTab } from './comparison_ui.js?v=164';
+import { renderPokedexTab } from './pokedex_ui.js?v=164';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=164';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=164';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=164';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=164';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=163';
+} from './rosterFilters.js?v=164';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -4437,6 +4437,37 @@ export function closeNaturePickerModal() {
 if (typeof window !== 'undefined') {
   window.openNaturePickerModal = openNaturePickerModal;
   window.closeNaturePickerModal = closeNaturePickerModal;
+
+  function syncThemeToggleUI() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const btn = document.getElementById('theme-toggle-btn');
+    const moon = document.getElementById('theme-icon-moon');
+    const sun = document.getElementById('theme-icon-sun');
+    if (moon) moon.style.display = isDark ? 'none' : 'block';
+    if (sun) sun.style.display = isDark ? 'block' : 'none';
+    if (btn) {
+      btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      btn.classList.toggle('is-dark', isDark);
+    }
+  }
+
+  window.toggleAppTheme = function () {
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    if (next === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try { localStorage.setItem('ps_theme', next); } catch (e) {}
+    syncThemeToggleUI();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncThemeToggleUI);
+  } else {
+    syncThemeToggleUI();
+  }
 }
 
 let addMonModalListenersBound = false;
