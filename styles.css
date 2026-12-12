@@ -26169,3 +26169,85 @@ html[data-theme="dark"] .desk-hb-control-pill .mob-hb-mode-btn.active .mob-hb-ba
   width: min(268px, calc(100vw - 24px)) !important;
   z-index: 1050 !important;
 }
+
+
+/* ============================================================================
+   v171: ROW-1 LEVEL DELTAS, INLINE ROW-2 EVENT PILL & LARGER SKILL SEED ICON
+   ============================================================================ */
+
+/* 1. Push Level Deltas Cleanly to the Right End of Row 1 */
+.dash-row1-deltas {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 2. Compact Inline Event Pill on Row 2 Right Beside Max Energy */
+#dashboard-event-banner.dashboard-row2-event-pill {
+  width: auto !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 3px 8px !important;
+  gap: 6px !important;
+  border-radius: 9999px !important;
+  min-height: 32px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-banner-badge {
+  padding: 2px 8px 2px 3px !important;
+  gap: 5px !important;
+  min-width: 0;
+  flex-shrink: 1;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-badge-name,
+#dashboard-event-banner.dashboard-row2-event-pill .ev-badge-paused-text {
+  font-size: 0.74rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-banner-chips-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-seg-btn {
+  padding: 2px 7px !important;
+  font-size: 0.7rem !important;
+}
+#dashboard-event-banner.dashboard-row2-event-pill .ev-banner-config-btn {
+  padding: 3px 6px !important;
+}
+
+/* 3. Enlarge Tiny Skill Seed Icons Across Event Chips & Event Planner Modal */
+.official-ev-chip-img[src*="main_skill_seed"],
+.official-ev-chip-img[src*="sub_skill_seed"],
+.tab-event-status-banner img[src*="main_skill_seed"],
+.tab-event-status-banner img[src*="sub_skill_seed"],
+#event-planner-modal .official-ev-chip img[src*="main_skill_seed"],
+#event-planner-modal .official-ev-chip img[src*="sub_skill_seed"] {
+  width: 21px !important;
+  height: 21px !important;
+  margin: -3px -2px !important;
+  object-fit: contain !important;
+  flex-shrink: 0;
+}
