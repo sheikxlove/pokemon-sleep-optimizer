@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=178';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=178';
+} from './state.js?v=179';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=179';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=178';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=178";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=178";
-import { renderIcon } from './icons.js?v=178';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=178';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=178';
-import { renderComparisonTab } from './comparison_ui.js?v=178';
-import { renderPokedexTab } from './pokedex_ui.js?v=178';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=178';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=178';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=178';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=178';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=179';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=179";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=179";
+import { renderIcon } from './icons.js?v=179';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=179';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=179';
+import { renderComparisonTab } from './comparison_ui.js?v=179';
+import { renderPokedexTab } from './pokedex_ui.js?v=179';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=179';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=179';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=179';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=179';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=178';
+} from './rosterFilters.js?v=179';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2237,11 +2237,7 @@ function buildBoxSkillRow2Chips(row, cleanSkillName, fallbackYieldsHtml, deltaSk
     mainChips = fallbackYieldsHtml;
   }
 
-  const hbPart = (hbAuraStr > 0 && getHBMode() === 'team')
-    ? `<span class="text-gray-300">&middot;</span><span class="hb-team-aura-badge" style="font-size:0.68rem; padding:1px 6px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">+${Math.round(hbAuraStr).toLocaleString()} Str (HB)</span>`
-    : '';
-
-  return `${mainChips}${hbPart}`;
+  return `${mainChips}`;
 }
 
 export function renderRosterTable(data) {
@@ -2691,11 +2687,6 @@ export function renderRosterTable(data) {
         </div>
         <div style="display:flex; flex-direction:column; gap:1px; white-space:nowrap;">
           ${skillYieldStr}
-          ${(row.sim && row.sim.hasHB && row.sim.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
-            <div class="hb-team-aura-badge" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
-              ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} +${Math.round(row.sim.hbTeamAuraStrength).toLocaleString()} Str (HB Aura)
-            </div>
-          ` : ''}
         </div>
       </div>
     `;
