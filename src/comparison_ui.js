@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=198';
+} from './comparison.js?v=199';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=198';
+} from './state.js?v=199';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=198';
-import { renderIcon } from './icons.js?v=198';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=198';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=199';
+import { renderIcon } from './icons.js?v=199';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=199';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=198';
+} from './rosterFilters.js?v=199';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=198';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=198';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=198';
-import { openAddMonModalForSandbox } from './ui.js?v=198';
+} from './eventPlanner.js?v=199';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=199';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=199';
+import { openAddMonModalForSandbox } from './ui.js?v=199';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -484,15 +484,7 @@ function syncComparisonControlVisuals() {
 }
 
 function setupComparisonControls() {
-    // 0. Always-Visible Mobile Settings Strip Listeners (v197)
-    const mobMaxBtn = document.getElementById('comp-mob-max-skills-btn');
-    if (mobMaxBtn) mobMaxBtn.addEventListener('click', () => document.getElementById('comp-pill-max-skills')?.click());
-    const mobGctBtn = document.getElementById('comp-mob-gct-btn');
-    if (mobGctBtn) mobGctBtn.addEventListener('click', () => document.getElementById('comp-good-camp-btn')?.click());
-    const mobEnBtn = document.getElementById('comp-mob-energy-btn');
-    if (mobEnBtn) mobEnBtn.addEventListener('click', () => document.getElementById('comp-solo-energy-btn')?.click());
-    const mobHbBtn = document.getElementById('comp-mob-hb-mode-btn');
-    if (mobHbBtn) mobHbBtn.addEventListener('click', () => document.getElementById('comp-hb-mode-btn')?.click());
+    // 0. Always-Visible Mobile Settings Strip Listeners (v199: MAX/GCT/Energy/HB handled natively via delegated global classes)
     const deskHbMinus = document.getElementById('comp-hb-minus');
     if (deskHbMinus) {
         deskHbMinus.addEventListener('click', () => {

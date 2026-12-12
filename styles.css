@@ -30219,16 +30219,88 @@ html[data-theme="dark"] .picker-status-pill.excluded {
 .comp-ta-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.comp-ta-actions .ta-hdr-action-link {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 2px !important;
+  margin: 0 !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none !important;
+  transition: opacity 0.15s ease;
+}
+
+.comp-ta-actions .ta-hdr-action-link:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.comp-ta-actions .edit-link {
+  color: var(--accent-blue-text);
+}
+
+.comp-ta-actions .swap-link {
+  color: #7c3aed;
+}
+
+html[data-theme="dark"] .comp-ta-actions .swap-link {
+  color: #c4b5fd;
 }
 
 .comp-ta-actions .clone-link {
   color: var(--text-secondary);
 }
 
-.comp-ta-actions .clone-link:hover {
-  color: var(--text-primary);
+.comp-ta-actions .clear-link {
+  color: var(--accent-red-text);
+}
+
+html[data-theme="dark"] .comp-ta-actions .clear-link {
+  color: #f87171;
+}
+
+.comp-ta-actions .ta-hdr-sep {
+  color: var(--border-strong);
+  font-size: 0.68rem;
+  user-select: none;
+}
+
+.comp-slot-hdr-top .comp-slot-tag {
+  font-size: 0.78rem !important;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.comp-slot-hdr-top .comp-src-badge {
+  font-size: 0.6rem !important;
+  padding: 1px 4px !important;
+}
+
+/* v199: Horizontal Multi-Column Grid for Breakpoint Summary Cards */
+#comp-breakpoint-cards.comp-breakpoint-cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 10px !important;
+  align-items: stretch !important;
+}
+
+#comp-breakpoint-cards.comp-breakpoint-cards-grid > div {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 /* SVG Chart Ideal Ceiling Pill-Switch */
@@ -30304,11 +30376,31 @@ html[data-theme="dark"] .comp-mat-ceiling-desc {
     left: 0;
   }
 
-  /* Fix Broken Mobile Milestone Matrix (Horizontal Scroll + Non-Breaking Columns) */
+  /* Fix Broken Mobile Milestone Matrix & Enlarge Mobile Scaling Graph (v199) */
+  #comp-milestone-table-wrap,
   #comp-milestone-table-mount {
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch !important;
     width: 100% !important;
+  }
+
+  #comp-scaling-chart {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+  }
+
+  #comp-scaling-chart svg.comp-scaling-svg,
+  #comp-scaling-chart svg {
+    min-width: 660px !important;
+    width: 660px !important;
+    height: 250px !important;
+    display: block !important;
+  }
+
+  #comp-breakpoint-cards.comp-breakpoint-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
   }
 
   .comp-milestone-table {

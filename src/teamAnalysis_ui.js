@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=198';
+import { simulateTeam } from './teamAnalysis.js?v=199';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=198';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=198';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=198';
-import { renderIcon } from './icons.js?v=198';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=198';
+} from './state.js?v=199';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=199';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=199';
+import { renderIcon } from './icons.js?v=199';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=199';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=198';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=198';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=198';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=198';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=198';
+} from './eventPlanner.js?v=199';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=199';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=199';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=199';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=199';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=198';
+} from './rosterFilters.js?v=199';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -1101,21 +1101,7 @@ function setupGlobalControls() {
     });
   }
 
-  // 4c. Always-Visible Mobile Settings Strip Listeners (v194)
-  const mobMaxSkillBtn = document.getElementById('team-mob-max-skills-btn');
-  if (mobMaxSkillBtn) {
-    mobMaxSkillBtn.addEventListener('click', () => {
-      const deskBtn = document.getElementById('team-pill-max-skills');
-      if (deskBtn) deskBtn.click();
-    });
-  }
-  const mobGctBtn = document.getElementById('team-mob-gct-btn');
-  if (mobGctBtn) {
-    mobGctBtn.addEventListener('click', () => {
-      const deskBtn = document.getElementById('team-good-camp-btn');
-      if (deskBtn) deskBtn.click();
-    });
-  }
+  // 4c. Always-Visible Mobile Settings Strip Listeners (v199: MAX/GCT handled natively via delegated global classes)
   const mobEnBtn = document.getElementById('team-mob-energy-btn');
   if (mobEnBtn) {
     mobEnBtn.addEventListener('click', () => {
