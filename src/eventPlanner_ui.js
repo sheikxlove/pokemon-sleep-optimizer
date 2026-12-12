@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=173';
+} from './eventPlanner.js?v=174';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=173';
-import { renderIcon } from './icons.js?v=173';
+} from './state.js?v=174';
+import { renderIcon } from './icons.js?v=174';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -584,29 +584,29 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const tabLabel = TAB_LABELS[tabKey] || tabKey;
 
   const isDashInline = tabKey === 'dashboard';
-  const extraCls = isDashInline ? ' dashboard-row2-event-pill' : '';
+  const extraCls = isDashInline ? ' dashboard-row1-event-card' : '';
 
   if (isEnabled) {
     bannerEl.className = `tab-event-status-banner active-state${extraCls}`;
     if (isDashInline) {
       bannerEl.innerHTML = `
-        <div class="ev-banner-left">
-          <div class="ev-banner-badge" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} — Click to configure event rules">
+        <div class="ev-r1-top">
+          <div class="ev-r1-title" onclick="window.openEventPlannerModal('${tabKey}')" role="button" title="${presetName} — Click to configure event rules">
             ${thumbHtml}
             <span class="ev-badge-name">${presetName}</span>
           </div>
-          <div class="ev-banner-chips-wrap">
-            ${chipsHtml || '<span class="official-ev-chip muted compact">Active</span>'}
+          <div class="ev-banner-actions">
+            <div class="ev-segmented-toggle" title="Toggle event simulation on ${tabLabel}">
+              <button type="button" class="ev-seg-btn active" onclick="window.setTabEventEnabled('${tabKey}', true)">On</button>
+              <button type="button" class="ev-seg-btn" onclick="window.setTabEventEnabled('${tabKey}', false)">Off</button>
+            </div>
+            <button type="button" class="ev-banner-config-btn" onclick="window.openEventPlannerModal('${tabKey}')" title="Configure Global Event Rules" aria-label="Configure Event Rules">
+              ${renderIcon('sliders', { size: 13, className: 'w-3.5 h-3.5' })}
+            </button>
           </div>
         </div>
-        <div class="ev-banner-actions">
-          <div class="ev-segmented-toggle" title="Toggle event simulation on ${tabLabel}">
-            <button type="button" class="ev-seg-btn active" onclick="window.setTabEventEnabled('${tabKey}', true)">On</button>
-            <button type="button" class="ev-seg-btn" onclick="window.setTabEventEnabled('${tabKey}', false)">Off</button>
-          </div>
-          <button type="button" class="ev-banner-config-btn" onclick="window.openEventPlannerModal('${tabKey}')" title="Configure Global Event Rules" aria-label="Configure Event Rules">
-            ${renderIcon('sliders', { size: 13, className: 'w-3.5 h-3.5' })}
-          </button>
+        <div class="ev-r1-chips">
+          ${chipsHtml || '<span class="official-ev-chip muted compact">Active</span>'}
         </div>
       `;
       return;

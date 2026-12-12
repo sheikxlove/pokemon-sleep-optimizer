@@ -26312,3 +26312,72 @@ html[data-theme="dark"] .desk-hb-control-pill .mob-hb-mode-btn.active .mob-hb-ba
   object-fit: contain !important;
   flex-shrink: 0;
 }
+
+
+/* ============================================================================
+   v174: 2-LINE ROW-1 EVENT CARD BESIDE MEAL PLAN (MATCHES ISLAND/MEAL HEIGHT)
+   ============================================================================ */
+
+#dashboard-event-banner.dashboard-row1-event-card {
+  display: flex;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  flex: 1 1 230px;
+  min-width: 210px;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  gap: 4px !important;
+  border-radius: 10px !important;
+  min-height: 50px;
+  box-shadow: none !important;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-r1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-r1-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-badge-name,
+#dashboard-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-r1-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-seg-btn {
+  padding: 2px 7px !important;
+  font-size: 0.7rem !important;
+}
+#dashboard-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
+  padding: 3px 6px !important;
+}
