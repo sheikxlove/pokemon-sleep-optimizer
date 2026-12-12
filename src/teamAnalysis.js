@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=185';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=185';
-import { getBerryStrength } from './berryData.js?v=185';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=185';
-import { renderIcon } from './icons.js?v=185';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=185';
+} from './calculator.js?v=186';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=186';
+import { getBerryStrength } from './berryData.js?v=186';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=186';
+import { renderIcon } from './icons.js?v=186';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=186';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=185';
+} from './eventPlanner.js?v=186';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -2604,7 +2604,7 @@ export function simulateTeam(teamSlots, options = {}) {
     }
     if (memberCandies > 0.01) {
       totalTeamCandies += memberCandies;
-      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)} Candy/${pUnit}"><img src="assets/items/handycandys.png" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)} Candy/${pUnit}</span>`);
+      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)} Candy/${pUnit}"><img src="assets/items/handycandys.png?v=186" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)} Candy/${pUnit}</span>`);
     }
 
     const incomingChipsHtml = (synergyIncomingMap[mIdx] || [])

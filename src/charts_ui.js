@@ -13,11 +13,11 @@ import {
   BASE_BUILD_PRESETS,
   CHART_INGREDIENTS_ORDER,
   buildBestRecipeMealMap
-} from './charts.js?v=185';
-import { globalData, activeMealIngredients } from './state.js?v=185';
-import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=185';
-import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=185';
-import { renderIcon, renderSpecialtyIcon } from './icons.js?v=185';
+} from './charts.js?v=186';
+import { globalData, activeMealIngredients } from './state.js?v=186';
+import { getCurrentRoster, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=186';
+import { getEffectiveEventConfigForTab } from './eventPlanner.js?v=186';
+import { renderIcon, renderSpecialtyIcon } from './icons.js?v=186';
 
 const chartsState = createDefaultChartsState();
 let lastRenderedData = null;
