@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=171';
+} from './eventPlanner.js?v=172';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=171';
-import { renderIcon } from './icons.js?v=171';
+} from './state.js?v=172';
+import { renderIcon } from './icons.js?v=172';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -191,10 +191,10 @@ function getEventChipIconsHtml(text) {
   // 4. Effect / Stat icons
   if (low.includes('shard')) {
     pushImg(SKILL_EFFECT_ICON_MAP.dream_shards, 'Dream Shards');
-  } else if (low.includes('skill lv') || low.includes('skill level')) {
-    pushImg('assets/main_skill_seed.png', 'Skill Level');
-  } else if (low.includes('skill trigger') || low.includes('skill rate')) {
-    pushImg(SPECIALTY_ICON_MAP.Skills, 'Skill Trigger', 'spec-skill');
+  } else if (low.includes('skill lv') || low.includes('skill level') || /\+\s*\d+\s*skill/.test(low)) {
+    pushImg('assets/main_skill_seed.png', 'Main Skill Level');
+  } else if (low.includes('skill trigger') || low.includes('skill rate') || /\d+(?:\.\d+)?x\s*skill/.test(low)) {
+    pushImg(SPECIALTY_ICON_MAP.Skills, 'Main Skill Trigger Rate', 'spec-skill');
   } else if (low.includes('pot')) {
     pushImg(SKILL_EFFECT_ICON_MAP.pot_expansion, 'Pot');
   } else if (low.includes('dish') || low.includes('meal str') || low.includes('all dishes')) {
