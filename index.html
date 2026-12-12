@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=169" />
+  <link rel="stylesheet" href="styles.css?v=170" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=169"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=169"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=169"></script>
+  <script type="module" src="src/icons.js?v=170"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=170"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=170"></script>
 </head>
 
 <body>
@@ -39,12 +39,6 @@
           <button class="toggle-btn" data-account="f2p" onclick="window.switchAccount('f2p')"><span
               class="desk-only-inline">F2P Account</span><span class="mob-only-inline">F2P</span></button>
         </div>
-        <button id="mobile-header-island-btn" class="mobile-header-pill mob-only-flex" onclick="openIslandModal()"
-          title="Active Island & Area Bonus">
-          <img id="mobile-header-island-art" src="assets/Islands/Greengrass_Isle.png"
-            style="width:16px;height:16px;border-radius:4px;object-fit:cover;flex-shrink:0;" alt="" />
-          <span id="mobile-header-island-label">GG +0%</span>
-        </button>
         <button id="open-recipe-levels-btn" class="header-event-btn header-recipes-btn"
           title="Configure Recipe Levels (Lv. 1–70)" aria-label="Recipe Levels">
           <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -198,9 +192,6 @@
       <div id="benchmark-projection-banner" class="benchmark-projection-banner" style="display: none;"></div>
 
       <div class="controls-bar dashboard-controls-bar" data-tab="dashboard">
-        <!-- Integrated Per-Tab Event Status Strip -->
-        <div id="dashboard-event-banner" class="tab-event-status-banner dashboard-integrated-event-bar" style="display: none;"></div>
-
         <!-- ROW 1: Benchmark (Upper-Left) + Island (Icon-Only Berries) + Meal Plan (Inline) -->
         <div class="dashboard-ctrl-row-1">
           <div class="ctrl-subgroup benchmark-subgroup">
@@ -326,6 +317,8 @@
               </span>
             </button>
           </div>
+          <!-- Compact Inline Event Strip on Row 2 (Saves Full Top Row) -->
+          <div id="dashboard-event-banner" class="tab-event-status-banner dashboard-row2-event-pill" style="display: none;"></div>
         </div>
       </div>
 
@@ -473,8 +466,8 @@
               onclick="window.setMobileSort('species')">Name</button>
             <button type="button" id="mob-reset-filters-btn" class="mob-sort-pill mob-reset-pill"
               onclick="window.resetAllFilters && window.resetAllFilters()" style="display:none;">Reset</button>
-            <div id="mob-sort-ing-popover" class="dash-sort-ing-popover mob-sort-ing-popover" style="display:none;"></div>
           </div>
+          <div id="mob-sort-ing-popover" class="dash-sort-ing-popover mob-sort-ing-popover" style="display:none;"></div>
 
           <!-- Slide-down Collapsible Filter & Display Drawer -->
           <div id="mobile-roster-drawer" class="mobile-roster-drawer" style="display: none;">
@@ -2419,9 +2412,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=169"></script>
-  <script src="candies.js?v=169"></script>
-  <script type="module" src="src/main.js?v=169"></script>
+  <script src="recipes.js?v=170"></script>
+  <script src="candies.js?v=170"></script>
+  <script type="module" src="src/main.js?v=170"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

@@ -26084,3 +26084,88 @@ html[data-theme="dark"] .mobile-roster-drawer {
     cursor: pointer !important;
   }
 }
+
+
+/* ============================================================================
+   v170: FLUSH-LEFT 2-ROW DASHBOARD, GOLD DESKTOP HB ON, ROW-2 EVENT & MOB POPOVER
+   ============================================================================ */
+
+/* 1. Flush-Left Full-Width Rows 1 & 2 (Fixes Parent align-items: center) */
+.controls-bar.dashboard-controls-bar {
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+}
+.dashboard-controls-bar .dashboard-ctrl-row-1,
+.dashboard-controls-bar .dashboard-ctrl-row-2 {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+}
+
+/* 2. Desktop Gold Active Highlight for HB ON (Light + Dark Mode) */
+.desk-hb-control-pill .mob-hb-mode-btn {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+.desk-hb-control-pill .mob-hb-mode-btn .mob-hb-badge {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  padding: 1px 5px;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.desk-hb-control-pill .mob-hb-mode-btn.active {
+  background: #fef3c7 !important;
+  border: 1px solid #f59e0b !important;
+  color: #92400e !important;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.25);
+}
+.desk-hb-control-pill .mob-hb-mode-btn.active .mob-hb-badge {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .desk-hb-control-pill .mob-hb-mode-btn.active {
+  background: #451a03 !important;
+  border-color: #f59e0b !important;
+  color: #fcd34d !important;
+}
+html[data-theme="dark"] .desk-hb-control-pill .mob-hb-mode-btn.active .mob-hb-badge {
+  background: #d97706 !important;
+  color: #ffffff !important;
+}
+
+/* 3. Compact Row-2 Inline Event Pill */
+.dashboard-row2-event-pill {
+  width: auto !important;
+  max-width: 100%;
+  margin: 0 0 0 auto !important;
+  padding: 3px 8px !important;
+  gap: 6px !important;
+  border-radius: 9999px !important;
+  box-shadow: none !important;
+  min-height: 32px;
+}
+.dashboard-row2-event-pill .tab-event-banner-left {
+  gap: 5px !important;
+}
+.dashboard-row2-event-pill .tab-event-banner-right {
+  gap: 4px !important;
+}
+
+/* 4. Unclipped Mobile 4x5 Ingredient Sort Popover */
+#mobile-roster-controls {
+  position: relative !important;
+  overflow: visible !important;
+}
+.mob-sort-ing-popover {
+  position: absolute !important;
+  top: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  width: min(268px, calc(100vw - 24px)) !important;
+  z-index: 1050 !important;
+}

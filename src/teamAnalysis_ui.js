@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=169';
+import { simulateTeam } from './teamAnalysis.js?v=170';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=169';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=169';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=169';
-import { renderIcon } from './icons.js?v=169';
-import { calcProduction } from './calculator.js?v=169';
+} from './state.js?v=170';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=170';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=170';
+import { renderIcon } from './icons.js?v=170';
+import { calcProduction } from './calculator.js?v=170';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -52,10 +52,10 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=169';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=169';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=169';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=169';
+} from './eventPlanner.js?v=170';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=170';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=170';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=170';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -69,7 +69,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=169';
+} from './rosterFilters.js?v=170';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
