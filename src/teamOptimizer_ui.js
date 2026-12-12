@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=195';
+} from './teamOptimizer.js?v=196';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=195';
+} from './weeklyOptimizer.js?v=196';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=195';
+} from './intraDayOptimizer.js?v=196';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=195';
+} from './excelParser.js?v=196';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,26 +43,26 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=195';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=195';
-import { renderIcon } from './icons.js?v=195';
-import { escapeHtml, recipeSlugify } from './ui.js?v=195';
+} from './state.js?v=196';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=196';
+import { renderIcon } from './icons.js?v=196';
+import { escapeHtml, recipeSlugify } from './ui.js?v=196';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=195';
-import { simulateTeam } from './teamAnalysis.js?v=195';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=195';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=195';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=195';
+} from './teamAnalysis_ui.js?v=196';
+import { simulateTeam } from './teamAnalysis.js?v=196';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=196';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=196';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=196';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=195';
+} from './rosterFilters.js?v=196';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -71,7 +71,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=195';
+} from './eventPlanner.js?v=196';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -668,7 +668,15 @@ export function renderTeamOptimizer() {
         <div class="opt-mobile-topbar-row">
           <span id="opt-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.openIslandModal('team-optimizer-tab')" style="cursor:pointer;">
             <img src="${artUrl}" class="opt-mob-island-thumb" alt="" onerror="this.style.display='none'"/>
-            <span>${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}</span>
+            <span class="mob-ctx-island-name">${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}</span>
+            <span class="mob-island-berries-inline">
+              ${(expertCtx.favBerries || effectiveFavBerries).map(b => {
+                const isMain = expertCtx.isExpertMode && expertCtx.expertSettings && (expertCtx.expertSettings.expertMainBerry === b || expertCtx.expertSettings.mainBerry === b);
+                const roleCls = expertCtx.isExpertMode ? (isMain ? 'main-fav' : 'sub-fav') : '';
+                return `<span class="island-berry-pill-clean icon-only ${roleCls}" title="${b} Berry"><img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'"></span>`;
+              }).join('')}
+            </span>
+            <svg class="mob-island-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </span>
           <div class="opt-mobile-topbar-btns">
             ${isRunning ? `

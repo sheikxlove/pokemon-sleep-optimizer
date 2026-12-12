@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=195" />
+  <link rel="stylesheet" href="styles.css?v=196" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=195"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=195"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=195"></script>
+  <script type="module" src="src/icons.js?v=196"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=196"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=196"></script>
 </head>
 
 <body>
@@ -428,6 +428,8 @@
               onclick="openIslandModal('dashboard-tab')" title="Change Target Island &amp; Favored Berries">
               <img class="active-island-art mob-island-quick-art" src="assets/Islands/Greengrass_Isle.png" alt="Island" />
               <span class="active-island-name mob-island-quick-name">Greengrass Isle</span>
+              <span class="island-berry-slots mob-island-berries-inline"></span>
+              <svg class="mob-island-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           </div>
 
@@ -2419,9 +2421,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=195"></script>
-  <script src="candies.js?v=195"></script>
-  <script type="module" src="src/main.js?v=195"></script>
+  <script src="recipes.js?v=196"></script>
+  <script src="candies.js?v=196"></script>
+  <script type="module" src="src/main.js?v=196"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
@@ -2440,10 +2442,7 @@
           <p style="margin:2px 0 0 0; font-size:0.8rem; color:#64748b;">Choose your research island and customize
             persistent Area Bonuses</p>
         </div>
-        <button onclick="closeIslandModal()"
-          style="border:none; background:#f1f5f9; width:32px; height:32px; border-radius:50%; font-size:1.1rem; cursor:pointer; color:#64748b; display:flex; align-items:center; justify-content:center; transition:all 0.15s ease;"
-          onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a'"
-          onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b'">&times;</button>
+        <button type="button" class="modal-close-btn island-modal-close-btn" onclick="closeIslandModal()" aria-label="Close">&times;</button>
       </div>
 
       <div id="island-grid" class="island-grid"></div>

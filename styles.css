@@ -29736,6 +29736,170 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     overflow: hidden !important;
     margin: 0 !important;
   }
+
+  /* v196: Intuitive Tappable Mobile Island Pills (with Berries + Chevron) */
+  .mob-island-quick-btn,
+  #team-mobile-ctx-pill,
+  #opt-mobile-ctx-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 4px 8px !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--border-strong) !important;
+    background: var(--bg-subtle) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .mob-ctx-island-name {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .mob-island-berries-inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mob-island-berries-inline .island-berry-pill-clean {
+    padding: 1px !important;
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .mob-island-berries-inline .island-berry-icon-mini {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .mob-island-berries-inline .island-bonus-pill-clean {
+    display: none !important;
+  }
+
+  .mob-island-chevron {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    opacity: 0.85;
+  }
+
+  /* v196: Compact Mobile Island Picker Modal (Less-is-More, Icon-Only Berries, Visible X Button) */
+  #island-picker-modal {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 0 0 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #island-picker-modal > .island-modal-dialog {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
+    padding: 0 12px max(16px, env(safe-area-inset-bottom, 16px)) 12px !important;
+    border-radius: 18px 18px 0 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+
+  #island-picker-modal .island-modal-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 15 !important;
+    background: var(--bg-card) !important;
+    padding: 12px 0 10px 0 !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid var(--border-default) !important;
+  }
+
+  #island-picker-modal .island-modal-header h3 {
+    font-size: 1.02rem !important;
+  }
+
+  #island-picker-modal .island-modal-header p {
+    display: none !important;
+  }
+
+  #island-picker-modal .island-modal-close-btn {
+    flex-shrink: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 1.3rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--text-primary) !important;
+    background: var(--bg-subtle) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 50% !important;
+  }
+
+  #island-picker-modal #island-grid.island-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  #island-picker-modal .island-card-banner {
+    height: 44px !important;
+  }
+
+  #island-picker-modal .island-name {
+    font-size: 0.78rem !important;
+    line-height: 1.15 !important;
+  }
+
+  #island-picker-modal .island-active-badge {
+    font-size: 0.6rem !important;
+    padding: 1px 5px !important;
+  }
+
+  #island-picker-modal .island-card-body {
+    padding: 6px 8px !important;
+    gap: 5px !important;
+  }
+
+  #island-picker-modal .island-berry-pill {
+    padding: 2px 4px !important;
+    gap: 0 !important;
+  }
+
+  #island-picker-modal .island-berry-pill img {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  #island-picker-modal .island-berry-pill span {
+    display: none !important;
+  }
+
+  #island-picker-modal .island-bonus-label {
+    font-size: 0.68rem !important;
+  }
+
+  #island-picker-modal .island-bonus-input {
+    width: 42px !important;
+    font-size: 0.74rem !important;
+    padding: 2px 4px !important;
+  }
+
+  #island-picker-modal #island-settings-panel {
+    padding: 10px !important;
+    margin-top: 10px !important;
+  }
+
+  #island-picker-modal #berry-grid .berry-option-btn span,
+  #island-picker-modal #berry-grid .berry-chip-label {
+    display: none !important;
+  }
 }
 
 

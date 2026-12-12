@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=195';
+import { simulateTeam } from './teamAnalysis.js?v=196';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=195';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=195';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=195';
-import { renderIcon } from './icons.js?v=195';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=195';
+} from './state.js?v=196';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=196';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=196';
+import { renderIcon } from './icons.js?v=196';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=196';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=195';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=195';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=195';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=195';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=195';
+} from './eventPlanner.js?v=196';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=196';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=196';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=196';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=196';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=195';
+} from './rosterFilters.js?v=196';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3300,7 +3300,18 @@ export function renderTeamAnalysisTab() {
   container.innerHTML = '';
   const mobCtxPill = document.getElementById('team-mobile-ctx-pill');
   if (mobCtxPill) {
-    mobCtxPill.innerHTML = `${renderIcon('mapPin', { size: 12, className: 'w-3 h-3 icon-emerald' })} ${teamState.island} (+${teamState.areaBonus}%)`;
+    const islandArt = TEAM_ISLAND_ART_MAP[teamState.island] || 'assets/Islands/Greengrass_Isle.png';
+    const mobBerriesHtml = (favBerries || []).map(b => {
+      const isMain = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.mainBerry === b);
+      const roleCls = (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) ? (isMain ? 'main-fav' : 'sub-fav') : '';
+      return `<span class="island-berry-pill-clean icon-only ${roleCls}" title="${b} Berry"><img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'"></span>`;
+    }).join('');
+    mobCtxPill.innerHTML = `
+      <img src="${islandArt}" class="opt-mob-island-thumb" alt="" onerror="this.style.display='none'"/>
+      <span class="mob-ctx-island-name">${teamState.island}${teamState.areaBonus ? ` (+${teamState.areaBonus}%)` : ''}</span>
+      <span class="mob-island-berries-inline">${mobBerriesHtml}</span>
+      <svg class="mob-island-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    `;
   }
 
   const mobSlotBar = document.getElementById('team-mobile-slot-bar');
