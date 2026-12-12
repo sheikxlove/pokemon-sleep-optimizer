@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=197" />
+  <link rel="stylesheet" href="styles.css?v=198" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=197"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=197"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=197"></script>
+  <script type="module" src="src/icons.js?v=198"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=198"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=198"></script>
 </head>
 
 <body>
@@ -1180,24 +1180,17 @@
                 </span>
               </button>
 
-              <button type="button" class="pill-switch pill-switch-gold pill-hb-mode active" id="comp-hb-mode-btn"
-                title="Helping Bonus: Full Team Aura (~5x Value) speeds up all 4 teammates by 5% each (+22.1% net team output)">
-                <span class="pill-track">
-                  <span class="pill-check-icon">ON</span>
-                  <span class="pill-thumb"></span>
-                </span>
-                <span class="pill-label">Helping Bonus</span>
-              </button>
-
-              <div class="hb-stepper-compact teammate-hb-pills" id="comp-teammate-hb-pills"
-                title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
-                <span class="hb-stepper-label">+HB:</span>
-                <div class="hb-stacks-stepper">
-                  <button type="button" class="hb-stack-btn active" data-stacks="0">0</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="1">1</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="2">2</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="3">3</button>
-                  <button type="button" class="hb-stack-btn" data-stacks="4">4</button>
+              <div class="mob-hb-control-pill desk-hb-control-pill" id="comp-desk-hb-pill"
+                title="Helping Bonus: ON = Full Team Aura (~5x Value) + 0 to 4 teammate Helping Bonus stacks">
+                <button type="button" class="mob-hb-mode-btn pill-hb-mode active" id="comp-hb-mode-btn"
+                  title="Toggle Helping Bonus Team Aura (ON / OFF)">
+                  <span class="mob-hb-tag">HB</span> <span id="comp-hb-mode-lbl">ON</span>
+                </button>
+                <div class="mob-hb-stepper teammate-hb-pills" id="comp-teammate-hb-pills"
+                  title="Simulate 0 to 4 additional Helping Bonus stacks on teammates">
+                  <button type="button" class="mob-hb-stepper-btn" id="comp-hb-minus" aria-label="Decrease teammate HB">-</button>
+                  <span id="comp-hb-count-val" class="mob-hb-count">+0</span>
+                  <button type="button" class="mob-hb-stepper-btn" id="comp-hb-plus" aria-label="Increase teammate HB">+</button>
                 </div>
               </div>
             </div>
@@ -1219,10 +1212,14 @@
               <button type="button" class="toggle-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Main Skill</button>
             </div>
 
-            <!-- Compact Single-Click Ingredient Icon Row -->
-            <div id="comp-focus-ing-wrap" class="comp-focus-subwrap" style="display:none;">
-              <span class="ctrl-row-label" style="font-size:0.7rem;">Ing:</span>
-              <div id="comp-focus-ing-bar" class="comp-ing-icon-bar"></div>
+            <!-- Compact Ingredient Matrix Trigger & Popover (Visual Dashboard Style) -->
+            <div id="comp-focus-ing-wrap" class="comp-focus-subwrap comp-ing-picker-anchor" style="display:none; position:relative;">
+              <button type="button" id="comp-focus-ing-trigger-btn" class="comp-ing-trigger-pill" title="Choose target ingredient to compare">
+                <img id="comp-focus-ing-trigger-icon" src="assets/ingredients/pureoil.png" class="comp-ing-trigger-img" alt="" onerror="this.style.display='none'"/>
+                <span id="comp-focus-ing-trigger-name">Pure Oil</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="comp-focus-ing-popover" class="comp-ing-matrix-popover" style="display:none;"></div>
             </div>
 
             <!-- Main Skill Sub-Mode Selector -->
@@ -1236,11 +1233,9 @@
 
           <div class="comp-workspace-right">
             <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn comp-ws-btn"
-              title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's primary or active focus ingredient">+ Same Ing</button>
+              title="Auto-fills Slots 2–5 with your highest-producing Box Pokémon for Slot 1's ingredient (or active Specific Ingredient focus)">Top Box: Same Ing</button>
             <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn comp-ws-btn"
-              title="Auto-fill Slots 2–5 with your top Box Pokémon sharing Slot 1's Main Skill">+ Same Skill</button>
-            <button type="button" id="comp-sync-levels-btn" class="secondary-btn comp-ws-btn"
-              title="Snap all cards back to the selected Global Level">Sync Lv</button>
+              title="Auto-fills Slots 2–5 with your highest-producing Box Pokémon sharing Slot 1's Main Skill">Top Box: Same Skill</button>
             <button type="button" id="comp-add-slot-btn" class="primary-btn comp-ws-btn"
               title="Add comparison column (up to 5)">Add Slot (3/5)</button>
           </div>
@@ -2453,9 +2448,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=197"></script>
-  <script src="candies.js?v=197"></script>
-  <script type="module" src="src/main.js?v=197"></script>
+  <script src="recipes.js?v=198"></script>
+  <script src="candies.js?v=198"></script>
+  <script type="module" src="src/main.js?v=198"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

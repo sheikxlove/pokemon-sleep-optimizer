@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=197';
+} from './comparison.js?v=198';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=197';
+} from './state.js?v=198';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=197';
-import { renderIcon } from './icons.js?v=197';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=197';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=198';
+import { renderIcon } from './icons.js?v=198';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=198';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=197';
+} from './rosterFilters.js?v=198';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,9 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=197';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=197';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=197';
+} from './eventPlanner.js?v=198';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=198';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=198';
+import { openAddMonModalForSandbox } from './ui.js?v=198';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -459,12 +460,19 @@ function syncComparisonControlVisuals() {
     const mobEnLbl = document.getElementById('comp-mob-energy-lbl');
     if (mobEnLbl) mobEnLbl.textContent = isMaxEn ? '150%' : 'Curve';
     const isHbFull = getHBMode() === 'full';
+    const hbStacks = getTeammateHBStacks() || 0;
+    const deskHbBtn = document.getElementById('comp-hb-mode-btn');
+    if (deskHbBtn) deskHbBtn.classList.toggle('active', isHbFull);
+    const deskHbLbl = document.getElementById('comp-hb-mode-lbl');
+    if (deskHbLbl) deskHbLbl.textContent = isHbFull ? 'ON' : 'OFF';
+    const deskHbVal = document.getElementById('comp-hb-count-val');
+    if (deskHbVal) deskHbVal.textContent = `+${hbStacks}`;
     const mobHbBtn = document.getElementById('comp-mob-hb-mode-btn');
     if (mobHbBtn) mobHbBtn.classList.toggle('active', isHbFull);
     const mobHbLbl = document.getElementById('comp-mob-hb-mode-lbl');
     if (mobHbLbl) mobHbLbl.textContent = isHbFull ? 'ON' : 'OFF';
     const mobHbVal = document.getElementById('comp-mob-hb-count-val');
-    if (mobHbVal) mobHbVal.textContent = `+${getTeammateHBStacks() || 0}`;
+    if (mobHbVal) mobHbVal.textContent = `+${hbStacks}`;
     document.querySelectorAll('#comp-mob-benchmark-bar .opt-mob-lv-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.val === String(compState.benchmarkLevel));
     });
@@ -485,6 +493,42 @@ function setupComparisonControls() {
     if (mobEnBtn) mobEnBtn.addEventListener('click', () => document.getElementById('comp-solo-energy-btn')?.click());
     const mobHbBtn = document.getElementById('comp-mob-hb-mode-btn');
     if (mobHbBtn) mobHbBtn.addEventListener('click', () => document.getElementById('comp-hb-mode-btn')?.click());
+    const deskHbMinus = document.getElementById('comp-hb-minus');
+    if (deskHbMinus) {
+        deskHbMinus.addEventListener('click', () => {
+            const cur = getTeammateHBStacks() || 0;
+            if (cur > 0) {
+                setTeammateHBStacks(cur - 1);
+                syncComparisonControlVisuals();
+                renderComparisonTab();
+            }
+        });
+    }
+    const deskHbPlus = document.getElementById('comp-hb-plus');
+    if (deskHbPlus) {
+        deskHbPlus.addEventListener('click', () => {
+            const cur = getTeammateHBStacks() || 0;
+            if (cur < 4) {
+                setTeammateHBStacks(cur + 1);
+                syncComparisonControlVisuals();
+                renderComparisonTab();
+            }
+        });
+    }
+    const ingTriggerBtn = document.getElementById('comp-focus-ing-trigger-btn');
+    const ingPopover = document.getElementById('comp-focus-ing-popover');
+    if (ingTriggerBtn && ingPopover) {
+        ingTriggerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = ingPopover.style.display !== 'none';
+            ingPopover.style.display = isOpen ? 'none' : 'grid';
+        });
+        document.addEventListener('click', (e) => {
+            if (ingPopover.style.display !== 'none' && !ingPopover.contains(e.target) && e.target !== ingTriggerBtn && !ingTriggerBtn.contains(e.target)) {
+                ingPopover.style.display = 'none';
+            }
+        });
+    }
     const mobHbMinus = document.getElementById('comp-mob-hb-minus');
     if (mobHbMinus) {
         mobHbMinus.addEventListener('click', () => {
@@ -768,24 +812,35 @@ export function renderComparisonTab() {
     // Keep focusIngredient synced with resolved ingredient
     compState.focusIngredient = analysis.focusIngredient;
 
-    // Update Specific Ingredient Icon Bar (Requirement 1)
-    const ingBar = document.getElementById('comp-focus-ing-bar');
-    if (ingBar) {
+    // Update Specific Ingredient Matrix Trigger & Popover (Visual Dashboard Style)
+    const ingTriggerIcon = document.getElementById('comp-focus-ing-trigger-icon');
+    const ingTriggerName = document.getElementById('comp-focus-ing-trigger-name');
+    const ingPopover = document.getElementById('comp-focus-ing-popover');
+    if (ingTriggerIcon && analysis.focusIngredient) {
+        ingTriggerIcon.src = `assets/ingredients/${slugify(analysis.focusIngredient)}.png`;
+        ingTriggerIcon.style.display = '';
+    }
+    if (ingTriggerName) {
+        ingTriggerName.textContent = analysis.focusIngredient || 'Select Ingredient';
+    }
+    if (ingPopover) {
         const { activeIngredients, otherIngredients } = analysis.availableIngredients;
         const combined = [...activeIngredients, ...otherIngredients.filter(i => !activeIngredients.includes(i))];
-        ingBar.innerHTML = combined.map(i => {
+        ingPopover.innerHTML = combined.map(i => {
             const isAct = i === analysis.focusIngredient;
             const isCompared = activeIngredients.includes(i);
             return `
-        <button type="button" class="comp-focus-ing-btn ${isAct ? 'active' : ''}" data-ing="${i}" title="${i}${isCompared ? ' (produced by compared slots)' : ''}">
-          <img src="assets/ingredients/${slugify(i)}.png" style="width:20px;height:20px;object-fit:contain;" alt="${i}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'">
+        <button type="button" class="comp-ing-matrix-item ${isAct ? 'active' : ''} ${isCompared ? 'in-slots' : ''}" data-ing="${i}" title="${i}${isCompared ? ' (produced by compared slots)' : ''}">
+          <img src="assets/ingredients/${slugify(i)}.png" class="comp-ing-matrix-img" alt="${i}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'">
+          <span class="comp-ing-matrix-lbl">${i}</span>
         </button>
       `;
         }).join('');
 
-        ingBar.querySelectorAll('.comp-focus-ing-btn').forEach(btn => {
+        ingPopover.querySelectorAll('.comp-ing-matrix-item').forEach(btn => {
             btn.addEventListener('click', () => {
                 compState.focusIngredient = btn.dataset.ing;
+                ingPopover.style.display = 'none';
                 saveComparisonState();
                 renderComparisonTab();
             });
@@ -923,6 +978,47 @@ function renderMobileCompSlotBar(analysis, grid) {
 // INDIVIDUAL COMPARISON CARD + INLINE SANDBOX QUICK EDITOR
 // ============================================================================
 
+function openCompSlotSandboxModal(idx, existingSlot = null) {
+    let initialData = null;
+    if (existingSlot && existingSlot.species) {
+        const subArr = [];
+        [10, 25, 50, 70, 80].forEach(lvl => {
+            if (existingSlot.subskills?.[lvl]) {
+                subArr.push({ level: lvl, name: existingSlot.subskills[lvl] });
+            }
+        });
+        initialData = {
+            Pokemon: existingSlot.species,
+            Nickname: existingSlot.nickname || existingSlot.species,
+            Level: existingSlot.overrideLevel ?? existingSlot.actualLevel ?? 30,
+            Nature: existingSlot.nature || 'Hardy',
+            Mint: !!existingSlot.isMinted,
+            Evolutions: existingSlot.evolutions || 0,
+            'Skill Seeds': existingSlot.skillSeeds || 0,
+            'Sleep Hours': existingSlot.sleepHours || 0,
+            'Ingredient A': existingSlot.ingA || '',
+            'Ingredient B': existingSlot.ingB || '',
+            'Ingredient C': existingSlot.ingC || '',
+            Subskills: JSON.stringify(subArr),
+            'Main Skill': existingSlot.customSkill || ''
+        };
+    }
+    openAddMonModalForSandbox({
+        title: existingSlot ? `Edit Slot ${idx + 1} Build` : `New Sandbox Build (Slot ${idx + 1})`,
+        initialData,
+        onSave: (mon) => {
+            const imported = importMonToComparisonSlot(mon, idx);
+            if (imported) {
+                imported.sourceType = 'sandbox';
+                imported.boxMonId = null;
+                compState.slots[idx] = imported;
+                saveComparisonState();
+                renderComparisonTab();
+            }
+        }
+    });
+}
+
 function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     const slot = sc.slot;
     const slotColor = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
@@ -950,15 +1046,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     `;
         card.querySelector('[data-act="load-box"]').addEventListener('click', () => openCompPickerModal(idx));
         card.querySelector('[data-act="new-sandbox"]').addEventListener('click', () => {
-            const created = createCustomCandidateSlot('Charizard', {
-                nickname: 'Charizard (Custom)',
-                actualLevel: compState.benchmarkLevel !== 'Actual' ? (parseInt(compState.benchmarkLevel) || 30) : 30
-            });
-            compState.slots[idx] = created;
-            editingSlotIds.add(created.slotId);
-            focusedSubskillMilestoneBySlot[created.slotId] = 10;
-            saveComparisonState();
-            renderComparisonTab();
+            openCompSlotSandboxModal(idx, null);
         });
         const remBtn = card.querySelector('[data-act="remove-col"]');
         if (remBtn) {
@@ -1168,22 +1256,22 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     const hbStacks = Number(analysis?.baselineEnv?.externalHBStacks) || 0;
 
     card.innerHTML = `
-    <!-- Slot Action Toolbar & Leader Badge Strip -->
+    <!-- Slot Action Toolbar & Leader Badge Strip (Team Analysis Parity) -->
     <div class="comp-slot-toolbar compact-header-strip">
-      <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap;">
+      <div class="comp-slot-hdr-top">
         <span class="comp-slot-tag" style="color:${slotColor};">S${idx + 1} <span class="comp-src-badge">${slot.sourceType === 'box' ? 'Box' : 'Lab'}</span></span>
-        <span class="comp-delta-pill ${deltaBannerCls}" title="${db.subText || db.text}">${db.text}</span>
+        <div class="ta-slot-header-actions comp-ta-actions">
+          <button type="button" class="ta-hdr-action-link edit-link" data-act="quick-edit" title="Edit Species, Level, Nature, Mint, Ingredients & Subskills">Edit</button>
+          <span class="ta-hdr-sep">|</span>
+          <button type="button" class="ta-hdr-action-link swap-link" data-act="load-box" title="Swap with a Pokémon from your Box">Swap</button>
+          <span class="ta-hdr-sep">|</span>
+          <button type="button" class="ta-hdr-action-link clone-link" data-act="clone-slot" title="Clone into another slot to test What-If changes">Clone</button>
+          <span class="ta-hdr-sep">|</span>
+          <button type="button" class="ta-hdr-action-link clear-link" data-act="clear-slot" title="${canRemoveColumn ? 'Clear slot (click again on empty to remove column)' : 'Clear slot'}">Clear</button>
+        </div>
       </div>
-      <div class="comp-slot-actions">
-        <button type="button" class="comp-tool-btn" data-act="load-box" title="Load a Pokémon from your active Box">Box</button>
-        <button type="button" class="comp-tool-btn ${isEditing ? 'active' : ''}" data-act="quick-edit" title="Edit Species, Level, Nature, Ingredients, Subskills & Seeds">${isEditing ? 'Done' : 'Edit'}</button>
-        <button type="button" class="comp-tool-btn" data-act="clone-slot" title="Duplicate this card into another slot to test What-If changes">Clone</button>
-        <button type="button" class="comp-tool-btn danger" data-act="clear-slot" title="${canRemoveColumn ? 'Clear slot (click again on empty to remove column)' : 'Clear slot'}">Clear</button>
-      </div>
+      <span class="comp-delta-pill ${deltaBannerCls}" title="${db.subText || db.text}">${db.text}</span>
     </div>
-
-    <!--Inline Sandbox Quick Editor (Shown when Edit is toggled) -->
-    <div class="comp-quick-editor-mount" style="display:${isEditing ? 'block' : 'none'};"></div>
 
     <!-- Standardized Card Header: Identity & Build Row (Matching Team Analysis) -->
     <div class="team-col-header comp-compact-identity">
@@ -1295,15 +1383,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     // Wire Slot Toolbar Buttons
     card.querySelector('[data-act="load-box"]').addEventListener('click', () => openCompPickerModal(idx));
     card.querySelector('[data-act="quick-edit"]').addEventListener('click', () => {
-        if (editingSlotIds.has(slot.slotId)) {
-            editingSlotIds.delete(slot.slotId);
-        } else {
-            editingSlotIds.add(slot.slotId);
-            if (!focusedSubskillMilestoneBySlot[slot.slotId]) {
-                focusedSubskillMilestoneBySlot[slot.slotId] = 10;
-            }
-        }
-        renderComparisonTab();
+        openCompSlotSandboxModal(idx, slot);
     });
 
     card.querySelector('[data-act="clone-slot"]').addEventListener('click', () => {
@@ -1845,9 +1925,17 @@ function renderLevelScalingMatrixSection(analysis) {
                     const isNeg = cell.stepDeltaPct < 0;
                     stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
                 }
-                const unlockHtml = cell.unlockNote
-                    ? `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`
-                    : '';
+                let unlockHtml = '';
+                if (cell.unlockNote) {
+                    const slotIngMatch = String(cell.unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
+                    if (slotIngMatch) {
+                        const slotLetter = slotIngMatch[1].toUpperCase();
+                        const ingName = slotIngMatch[2].trim();
+                        unlockHtml = `<span class="comp-mat-unlock-chip comp-mat-ing-chip" title="${cell.unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
+                    } else {
+                        unlockHtml = `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`;
+                    }
+                }
                 return `
           <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}">
             <div class="comp-mat-val-row compact-mat-line">
@@ -1870,43 +1958,40 @@ function renderLevelScalingMatrixSection(analysis) {
       `;
         }).join('');
 
-        // Species Absolute Potential Ceiling Reference Row(s)
+        // Single Consolidated Species Ceiling Reference Row (1 row across all species)
         let ceilingRowsHtml = '';
         if (Array.isArray(analysis.speciesCeilings) && analysis.speciesCeilings.length > 0) {
-            analysis.speciesCeilings.forEach(ceil => {
-                const cellsHtml = analysis.slotCards.map((sc) => {
-                    if (sc.isEmpty) return `<td class="comp-mat-td empty-col">—</td>`;
-                    const m80 = ceil.matrixEvaluations?.[80];
-                    const isMatch = sc.slot.species === ceil.species;
-                    if (!isMatch) {
-                        return `<td class="comp-mat-td ceiling-cell non-match"><div class="comp-mat-val-row" style="color:#94a3b8; font-size:0.73rem;">— (${sc.slot.species})</div></td>`;
-                    }
-                    const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
-                    const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
-                    return `
+            const ceilBySpecies = new Map(analysis.speciesCeilings.map(c => [c.species, c]));
+            const cellsHtml = analysis.slotCards.map((sc) => {
+                if (sc.isEmpty) return `<td class="comp-mat-td empty-col">&mdash;</td>`;
+                const ceil = ceilBySpecies.get(sc.slot.species);
+                if (!ceil) return `<td class="comp-mat-td ceiling-cell non-match">&mdash;</td>`;
+                const m80 = ceil.matrixEvaluations?.[80];
+                const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
+                const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
+                return `
             <td class="comp-mat-td ceiling-cell">
               <div class="comp-mat-val-row compact-mat-line">
                 <strong style="color:#b45309;" class="comp-mat-num">${m80 ? m80.shortFormatted : '0'}</strong>
-                <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}" title="Build Lv.80 output as % of species absolute Lv.80 ceiling">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}% of Max` : 'N/A'}</span>
-                <span class="comp-mat-unlock-chip ceiling-unlock-chip" title="${ceil.ceilingDesc}">${ceil.ceilingDesc}</span>
+                <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}" title="${ceil.species} Lv.80 ceiling: ${pct80 !== null && pct80 !== undefined ? pct80.toFixed(1) + '% of Max' : 'N/A'}">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}%` : 'N/A'}</span>
               </div>
+              <div class="comp-mat-ceiling-desc" title="${ceil.species} Optimal: ${ceil.ceilingDesc}">${ceil.ceilingDesc}</div>
             </td>
           `;
-                }).join('');
+            }).join('');
 
-                ceilingRowsHtml += `
+            ceilingRowsHtml = `
           <tr class="comp-mat-ceiling-row">
             <td class="comp-mat-lvl-cell ceiling-header-cell">
               <div style="display:flex; align-items:center; gap:4px;">
                 ${renderIcon('star', { size: 13, className: 'icon-amber' })}
-                <strong style="color:#92400e; font-size:0.8rem;">${ceil.species} Potential</strong>
+                <strong style="color:#92400e; font-size:0.8rem;">Species Ceiling</strong>
               </div>
-              <div style="font-size:0.65rem; color:#b45309; font-weight:700;">Theoretical Ceiling</div>
+              <div style="font-size:0.65rem; color:#b45309; font-weight:700;">Lv.80 Max Potential</div>
             </td>
             ${cellsHtml}
           </tr>
         `;
-            });
         }
 
         tableMount.innerHTML = `
@@ -1990,9 +2075,9 @@ function buildScalingCurveSVG(activeCards, analysis) {
     if (!Number.isFinite(minVal) || minVal < 0) minVal = 0;
 
     const yMin = (compChartYMode === 'zoom' && maxVal > minVal)
-        ? Math.max(0, minVal - (maxVal - minVal) * 0.14)
+        ? Math.max(0, minVal - (maxVal - minVal) * 0.04)
         : 0;
-    const yMax = maxVal + Math.max((maxVal - yMin) * 0.14, maxVal * 0.08);
+    const yMax = maxVal + Math.max((maxVal - yMin) * 0.08, maxVal * 0.04);
     const ySpan = Math.max(1e-6, yMax - yMin);
 
     const width = 1060;
@@ -2126,7 +2211,10 @@ function buildScalingCurveSVG(activeCards, analysis) {
           <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'mid' ? 'active' : ''}" data-chart-range="mid">30–70</button>
           <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'endgame' ? 'active' : ''}" data-chart-range="endgame">50–80</button>
           <span class="comp-zoom-sep">|</span>
-          <button type="button" class="comp-zoom-btn ${compChartShowCeilings ? 'active' : ''}" data-chart-ceilings="1" title="Show or hide dashed Species Potential Ceiling reference curves">Ideal Ceiling: ${compChartShowCeilings ? 'ON' : 'OFF'}</button>
+          <button type="button" class="pill-switch comp-chart-ceiling-toggle ${compChartShowCeilings ? 'active' : ''}" data-chart-ceilings="1" title="Toggle each species' dashed theoretical max-potential reference curve">
+            <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+            <span class="pill-label">Ideal Ceiling</span>
+          </button>
         </div>
       </div>
       <div class="comp-chart-legend">${legendHtml}</div>

@@ -30099,6 +30099,247 @@ html[data-theme="dark"] .picker-status-pill.excluded {
   white-space: nowrap;
 }
 
+/* ==========================================================================
+   v198: Production Comparison Polish (Ingredient Matrix Popover, Team Analysis
+   Card Actions, Chart Ceiling Toggle & Mobile Milestone Matrix Fix)
+   ========================================================================== */
+.comp-workspace-left {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.comp-workspace-left .comp-desk-focus-lbl {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.comp-ing-trigger-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease;
+}
+
+.comp-ing-trigger-pill:hover {
+  border-color: var(--accent-blue);
+}
+
+.comp-ing-trigger-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.comp-ing-matrix-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 400;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(112px, 1fr));
+  gap: 5px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  max-width: 92vw;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.comp-ing-matrix-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comp-ing-matrix-item.in-slots {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: var(--bg-tint-amber);
+}
+
+.comp-ing-matrix-item.active {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.comp-ing-matrix-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.comp-ing-matrix-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Card Header Parity: Team Analysis-style inline links (Edit | Swap | Clone | Clear) */
+.comp-slot-toolbar.compact-header-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.comp-slot-hdr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.comp-ta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.comp-ta-actions .clone-link {
+  color: var(--text-secondary);
+}
+
+.comp-ta-actions .clone-link:hover {
+  color: var(--text-primary);
+}
+
+/* SVG Chart Ideal Ceiling Pill-Switch */
+.comp-chart-ceiling-toggle.pill-switch {
+  height: 26px !important;
+  padding: 0 9px 0 5px !important;
+  font-size: 0.72rem !important;
+}
+
+.comp-chart-ceiling-toggle .pill-track {
+  width: 30px !important;
+  height: 16px !important;
+}
+
+.comp-chart-ceiling-toggle .pill-thumb {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.comp-chart-ceiling-toggle.active .pill-thumb {
+  transform: translateX(14px) !important;
+}
+
+/* Milestone Matrix Compact Ingredient Unlock Chip & Single Consolidated Ceiling Row */
+.comp-mat-ing-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 1px 5px !important;
+  white-space: nowrap !important;
+}
+
+.comp-mat-slot-ltr {
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: var(--text-muted);
+}
+
+.comp-mat-ing-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.comp-mat-ceiling-desc {
+  margin-top: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #b45309;
+  line-height: 1.25;
+}
+
+html[data-theme="dark"] .comp-mat-ceiling-desc {
+  color: #fcd34d;
+}
+
+.comp-mat-unlock-chip,
+.comp-step-delta,
+.comp-mat-num {
+  white-space: nowrap !important;
+}
+
+@media (max-width: 768px) {
+  .comp-workspace-left {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .comp-ing-matrix-popover {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(320px, 88vw);
+    left: 0;
+  }
+
+  /* Fix Broken Mobile Milestone Matrix (Horizontal Scroll + Non-Breaking Columns) */
+  #comp-milestone-table-mount {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+  }
+
+  .comp-milestone-table {
+    min-width: 560px !important;
+    table-layout: auto !important;
+  }
+
+  .comp-milestone-table .comp-mat-th.lvl-col,
+  .comp-milestone-table .comp-mat-lvl-cell {
+    min-width: 82px !important;
+    white-space: nowrap !important;
+  }
+
+  .comp-milestone-table .comp-mat-th:not(.lvl-col),
+  .comp-milestone-table .comp-mat-td {
+    min-width: 118px !important;
+    padding: 7px 8px !important;
+  }
+
+  .comp-milestone-table .comp-mat-val-row.compact-mat-line {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+
+  .comp-milestone-table .comp-mat-ceiling-desc {
+    white-space: normal !important;
+    min-width: 110px;
+    font-size: 0.64rem;
+  }
+}
+
 
 
 

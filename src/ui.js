@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=197';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=197';
+} from './state.js?v=198';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=198';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=197';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=197";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=197";
-import { renderIcon } from './icons.js?v=197';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=197';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=197';
-import { renderComparisonTab } from './comparison_ui.js?v=197';
-import { renderPokedexTab } from './pokedex_ui.js?v=197';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=197';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=197';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=197';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=197';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=198';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=198";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=198";
+import { renderIcon } from './icons.js?v=198';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=198';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=198';
+import { renderComparisonTab } from './comparison_ui.js?v=198';
+import { renderPokedexTab } from './pokedex_ui.js?v=198';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=198';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=198';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=198';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=198';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=197';
+} from './rosterFilters.js?v=198';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -4802,7 +4802,10 @@ function updateAddMonRibbonPreview(sleepHours, speciesName) {
 
 export let editingMonIndex = null;
 
+let activeSandboxModalConfig = null;
+
 export function openAddMonModal() {
+  activeSandboxModalConfig = null;
   editingMonIndex = null;
   const m = document.getElementById('add-mon-modal');
   if (m) m.style.display = 'flex';
@@ -4874,8 +4877,83 @@ export function openAddMonModal() {
 }
 
 export function closeAddMonModal() {
+  activeSandboxModalConfig = null;
   const m = document.getElementById('add-mon-modal');
   if (m) m.style.display = 'none';
+}
+
+export function openAddMonModalForSandbox({ title = 'Add Sandbox Pokémon', initialData = null, onSave = null } = {}) {
+  openAddMonModal();
+  activeSandboxModalConfig = { onSave };
+  const titleEl = document.getElementById('add-mon-title');
+  if (titleEl) titleEl.textContent = title;
+
+  if (initialData && initialData.Pokemon) {
+    const mon = initialData;
+    document.getElementById('add-mon-species').value = mon.Pokemon || '';
+    const savedIngA = mon['Ingredient A'] || '';
+    const savedIngB = mon['Ingredient B'] || '';
+    const savedIngC = mon['Ingredient C'] || '';
+    handleSpeciesSelect(mon.Pokemon || '');
+    selectedIngs[1] = savedIngA || selectedIngs[1];
+    selectedIngs[30] = savedIngB || selectedIngs[30];
+    selectedIngs[60] = savedIngC || selectedIngs[60];
+    document.querySelectorAll('.add-mon-ing-opt').forEach(opt => {
+      const lvl = parseInt(opt.dataset.lvl);
+      const matchVal = lvl === 1 ? selectedIngs[1] : lvl === 30 ? selectedIngs[30] : selectedIngs[60];
+      if (opt.dataset.name === matchVal) {
+        opt.style.background = '#bfdbfe'; opt.style.border = '1px solid #3b82f6'; opt.classList.add('active');
+      } else {
+        opt.style.background = '#f1f5f9'; opt.style.border = '1px solid transparent'; opt.classList.remove('active');
+      }
+    });
+
+    document.getElementById('add-mon-nick').value = mon.Nickname || '';
+    document.getElementById('add-mon-level').value = mon.Level || 30;
+    const sleepHoursEl = document.getElementById('add-mon-sleep-hours');
+    const savedSleepHours = getMonSleepHours(mon);
+    if (sleepHoursEl) sleepHoursEl.value = savedSleepHours;
+    updateAddMonRibbonPreview(savedSleepHours, mon.Pokemon || '');
+
+    selectedNature = mon.Nature || 'Hardy';
+    selectedMinted = isMonMinted(mon);
+    setAddMonNature(selectedNature, selectedMinted);
+
+    selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
+    try {
+      const parsed = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills || '[]') : (mon.Subskills || []);
+      (Array.isArray(parsed) ? parsed : []).forEach(sk => {
+        let lvl = parseInt(sk.level);
+        if (lvl === 75) lvl = 70;
+        if (lvl === 100) lvl = 80;
+        if (selectedSubskills.hasOwnProperty(lvl) && sk.name) {
+          selectedSubskills[lvl] = sk.name;
+        }
+      });
+    } catch (e) { }
+    renderSubskillPool();
+
+    document.querySelectorAll('#add-mon-evos-grid .evo-btn').forEach(b => b.classList.remove('active'));
+    const maxEvos = getMaxPriorEvolutions(mon.Pokemon || '');
+    const savedEvos = Math.min(maxEvos, parseInt(mon.Evolutions) || 0);
+    const evoNode = document.querySelector(`#add-mon-evos-grid .evo-btn[data-val="${savedEvos}"]`) || document.querySelector('#add-mon-evos-grid .evo-btn[data-val="0"]');
+    if (evoNode) evoNode.classList.add('active');
+
+    if (mon.Pokemon === 'Mew' && mon['Main Skill']) {
+      const match = mon['Main Skill'].match(/^Versatile\s*\((.*?)\)$/i);
+      selectedMewSkill = match ? match[1].trim() : mon['Main Skill'];
+      updateMewSkillBarUI();
+    } else {
+      selectedMewSkill = 'Metronome';
+    }
+
+    const savedSeeds = parseInt(mon['Skill Seeds']) || 0;
+    const monLvl = parseInt(mon.Level) || 30;
+    const freeFloor = 1 + savedEvos + getAddMonUnlockedSLUBonus(monLvl);
+    const editStats = getPokemonStats(mon.Pokemon || '');
+    syncAddMonMainSkillLevelUI(editStats, freeFloor + savedSeeds);
+    updateAddMonPreview();
+  }
 }
 
 
@@ -4943,6 +5021,14 @@ export function handleSaveNewMon() {
     }
   } catch (e) { }
 
+  if (activeSandboxModalConfig && typeof activeSandboxModalConfig.onSave === 'function') {
+    const cb = activeSandboxModalConfig.onSave;
+    activeSandboxModalConfig = null;
+    closeAddMonModal();
+    cb(mon);
+    return;
+  }
+
   if (editingMonIndex !== null) {
     globalData[editingMonIndex] = mon;
     editingMonIndex = null;
@@ -4967,6 +5053,7 @@ export function handleClearRoster() {
   }
 }
 export function openEditMonModal(idxOrId) {
+  activeSandboxModalConfig = null;
   const idx = typeof idxOrId === 'number' ? idxOrId : globalData.findIndex(m => m.id === idxOrId);
   const mon = globalData[idx];
   if (!mon) return;
