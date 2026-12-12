@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=162';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=162';
+} from './state.js?v=163';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=163';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=162';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from "./calculator.js?v=162";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=162";
-import { renderIcon } from './icons.js?v=162';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=162';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=162';
-import { renderComparisonTab } from './comparison_ui.js?v=162';
-import { renderPokedexTab } from './pokedex_ui.js?v=162';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=162';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=162';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=162';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=162';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=163';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=163";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=163";
+import { renderIcon } from './icons.js?v=163';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=163';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=163';
+import { renderComparisonTab } from './comparison_ui.js?v=163';
+import { renderPokedexTab } from './pokedex_ui.js?v=163';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=163';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=163';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=163';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=163';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=162';
+} from './rosterFilters.js?v=163';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2311,11 +2311,13 @@ export function renderRosterTable(data) {
     const monMainSkill = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
     const monIngA = getVal(mon, 'Ingredient A') || null;
     const monSleepHours = getMonSleepHours(mon);
+    const monMinted = isMonMinted(mon);
+    const effNature = resolveEffectiveNature(nature, monMinted);
     if (stats) {
       sim = calcProduction(
         species,
         simLvl,
-        nature,
+        effNature,
         subskills,
         getVal(mon, 'Ingredient B'),
         getVal(mon, 'Ingredient C'),
@@ -2340,7 +2342,7 @@ export function renderRosterTable(data) {
           baseSim = calcProduction(
             species,
             lvl,
-            nature,
+            effNature,
             subskills,
             getVal(mon, 'Ingredient B'),
             getVal(mon, 'Ingredient C'),
@@ -2782,7 +2784,10 @@ export function renderRosterTable(data) {
     mobSlotChainHTML += `</div>`;
 
     // Species Column: Nature & Badges
-    const natureHTML = `<span style="background:#e2e8f0; color:#334155; padding:2px 4px; border-radius:4px; font-weight:bold; font-size:0.65rem;">${escapeHtml(row.nature)}</span>`;
+    const isRowMinted = isMonMinted(row.mon);
+    const natureHTML = isRowMinted
+      ? `<span class="dash-nature-pill is-minted" title="Neutralizing Mint Applied — ${escapeHtml(row.nature)} is treated as Neutral (1.0x)"><img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" />${escapeHtml(row.nature)}</span>`
+      : `<span style="background:#e2e8f0; color:#334155; padding:2px 4px; border-radius:4px; font-weight:bold; font-size:0.65rem;">${escapeHtml(row.nature)}</span>`;
     let subskillHTML = '';
     let mobSubskillHTML = '';
     const goldSubs = new Set(["Berry Finding S", "Helping Bonus", "Skill Level Up M", "Sleep EXP Bonus", "Research EXP Bonus", "Dream Shard Bonus", "Energy Recovery Bonus"]);
@@ -2939,7 +2944,7 @@ export function renderRosterTable(data) {
             <div class="mob-card-meta-row">
               ${formatBoxLevelBadge(row.level, row.simLvl, isBenchCurrent)}
               ${mobSlotChainHTML}
-              <span class="mob-nature-tag">${escapeHtml(row.nature)}</span>
+              <span class="mob-nature-tag ${isMonMinted(row.mon) ? 'is-minted' : ''}" title="${isMonMinted(row.mon) ? 'Neutralizing Mint Applied (Neutral 1.0x)' : escapeHtml(row.nature)}">${isMonMinted(row.mon) ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${escapeHtml(row.nature)}</span>
             </div>
             <div class="mob-card-subs-row">
               ${mobSubskillHTML}
@@ -3644,6 +3649,7 @@ const SUBSKILLS = [
 ];
 
 let selectedNature = "Hardy";
+let selectedMinted = false;
 let selectedIngs = { 1: null, 30: null, 60: null };
 let selectedSubskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
 let activeSubslot = null;
@@ -3672,24 +3678,24 @@ function renderSubskillPool() {
 
   const slotsContainer = document.getElementById('add-mon-milestone-slots');
   if (slotsContainer) {
+    slotsContainer.className = 'team-subskills-row am-dash-subskills-row';
     slotsContainer.innerHTML = [10, 25, 50, 70, 80].map(lvl => {
       const assigned = selectedSubskills[lvl];
       if (assigned) {
         const shortCode = ADD_MON_SUB_SHORT[assigned] || assigned.slice(0, 4);
         const tierCls = ADD_MON_GOLD_SUBS.has(assigned) ? 'sub-gold' : (ADD_MON_SILVER_SUBS.has(assigned) ? 'sub-silver' : 'sub-white');
-        return `<div class="sub-slot-pill assigned ta-addmon-sub-slot ${tierCls}" data-lvl="${lvl}" title="Lv.${lvl}: ${assigned} (Tap to remove)">
-          <span class="sub-slot-lvl">Lv.${lvl}</span>
-          <span class="sub-slot-code">${shortCode}</span>
-          <span class="sub-slot-x">&times;</span>
-        </div>`;
+        return `<button type="button" class="team-subskill-pill am-dash-sub-pill assigned ${tierCls}" data-lvl="${lvl}" title="Lv.${lvl}: ${assigned} (Click to remove)">
+          <span class="sub-lvl">Lv.${lvl}</span>
+          <span class="sub-code">${shortCode}</span>
+        </button>`;
       }
-      return `<div class="sub-slot-pill empty ta-addmon-sub-slot" data-lvl="${lvl}" title="Lv.${lvl}: Empty">
-        <span class="sub-slot-lvl">Lv.${lvl}</span>
-        <span class="sub-slot-code">--</span>
+      return `<div class="team-subskill-pill am-dash-sub-pill sub-locked" data-lvl="${lvl}" title="Lv.${lvl}: Empty">
+        <span class="sub-lvl">Lv.${lvl}</span>
+        <span class="sub-code">--</span>
       </div>`;
     }).join('');
 
-    slotsContainer.querySelectorAll('.sub-slot-pill.assigned').forEach(p => {
+    slotsContainer.querySelectorAll('.am-dash-sub-pill.assigned').forEach(p => {
       p.addEventListener('click', () => {
         const lvl = parseInt(p.dataset.lvl);
         selectedSubskills[lvl] = null;
@@ -3752,11 +3758,13 @@ function renderSubskillPool() {
       const usedLvl = usedMap[skill];
 
       if (usedLvl) {
+        const shortCode = ADD_MON_SUB_SHORT[skill] || skill;
         chip.style.background = rStyle.bg;
         chip.style.border = `1.5px solid ${rStyle.border}`;
         chip.style.color = rStyle.text;
         chip.style.boxShadow = '0 0 0 2px #3b82f6';
-        chip.innerHTML = `<span style="background:#3b82f6; color:white; padding:2px 5px; border-radius:4px; margin-right:5px; font-size:0.7rem; font-weight:800;">Lv.${usedLvl}</span>${skill}`;
+        chip.title = `Lv.${usedLvl}: ${skill} (Click to remove)`;
+        chip.innerHTML = `<span style="background:#2563eb; color:white; padding:1px 4px; border-radius:4px; margin-right:4px; font-size:0.62rem; font-weight:800;">${usedLvl}</span>${shortCode}`;
       } else {
         chip.style.background = rStyle.bg;
         chip.style.border = `1px solid ${rStyle.border}`;
@@ -4044,7 +4052,7 @@ export function updateAddMonPreview() {
     updateAddMonRibbonPreview(sleepHours, stats.name);
 
     const sim = calcProduction(
-      stats.name, level, selectedNature, subskills,
+      stats.name, level, resolveEffectiveNature(selectedNature, selectedMinted), subskills,
       selectedIngs[30], selectedIngs[60], evos, seeds,
       dashCtx.favBerries, currentAreaBonus, isMaxSkillInvestment,
       activeMealIngredients, dashCtx.expertSettings, dashCtx.eventCfg,
@@ -4332,41 +4340,141 @@ export function buildNatureGridAndSelect() {
   }
 }
 
-export function setAddMonNature(n) {
+export function setAddMonNature(n, isMinted = null) {
   selectedNature = n || "Hardy";
-  const eff = NATURES[selectedNature] || "";
+  if (isMinted !== null && isMinted !== undefined) {
+    selectedMinted = !!isMinted;
+  }
+  const eff = selectedMinted ? '(Minted / Neutral)' : (NATURES[selectedNature] || '(Neutral)');
   const labelEl = document.getElementById('add-mon-nature-label');
   if (labelEl) {
-    labelEl.innerHTML = `<strong>${selectedNature}</strong>${eff ? ` <span style="font-size:0.78rem; color:#64748b;">${eff}</span>` : ' <span style="font-size:0.78rem; color:#64748b;">(Neutral)</span>'}`;
+    const mintImg = selectedMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : '';
+    labelEl.innerHTML = `${mintImg}<strong>${selectedNature}</strong> <span style="font-size:0.74rem; color:${selectedMinted ? '#0d9488' : '#64748b'};">${eff}</span>`;
   }
-  const nGrid = document.getElementById('add-mon-nature-grid');
-  if (nGrid) {
-    nGrid.querySelectorAll('.nature-chip').forEach(c => {
-      if (c.dataset.nature === selectedNature) {
-        c.classList.add('active');
+  const mintBtn = document.getElementById('add-mon-mint-btn');
+  if (mintBtn) {
+    mintBtn.classList.toggle('active', !!selectedMinted);
+  }
+}
+
+const NATURE_PICKER_CATEGORIES = [
+  { label: 'Speed Up (+Spd)', color: '#16a34a', names: ['Adamant', 'Lonely', 'Brave', 'Naughty'] },
+  { label: 'Ingredient Up (+Ing)', color: '#d97706', names: ['Modest', 'Mild', 'Quiet', 'Rash'] },
+  { label: 'Skill Up (+Skill)', color: '#2563eb', names: ['Calm', 'Gentle', 'Sassy', 'Careful'] },
+  { label: 'Energy Up (+Energy)', color: '#0d9488', names: ['Bold', 'Relaxed', 'Impish', 'Lax'] },
+  { label: 'EXP Up (+EXP)', color: '#7c3aed', names: ['Timid', 'Hasty', 'Jolly', 'Naive'] },
+  { label: 'Neutral (1.0x)', color: '#64748b', names: ['Hardy', 'Docile', 'Serious', 'Bashful', 'Quirky'] }
+];
+
+let naturePickerOnSelect = null;
+let naturePickerCurrentMinted = false;
+let naturePickerCurrentName = 'Hardy';
+
+export function openNaturePickerModal(currentNature = null, isMinted = null, onSelectOverride = null) {
+  const modal = document.getElementById('nature-picker-modal');
+  const grid = document.getElementById('nature-picker-modal-grid');
+  if (!modal || !grid) return;
+
+  naturePickerCurrentName = currentNature || selectedNature || 'Hardy';
+  naturePickerCurrentMinted = (isMinted !== null && isMinted !== undefined) ? !!isMinted : !!selectedMinted;
+  naturePickerOnSelect = typeof onSelectOverride === 'function' ? onSelectOverride : null;
+
+  const mintBtn = document.getElementById('nature-modal-mint-toggle');
+  if (mintBtn) {
+    mintBtn.classList.toggle('active', naturePickerCurrentMinted);
+    mintBtn.onclick = () => {
+      naturePickerCurrentMinted = !naturePickerCurrentMinted;
+      mintBtn.classList.toggle('active', naturePickerCurrentMinted);
+      if (naturePickerOnSelect) {
+        naturePickerOnSelect(naturePickerCurrentName, naturePickerCurrentMinted);
       } else {
-        c.classList.remove('active');
+        setAddMonNature(naturePickerCurrentName, naturePickerCurrentMinted);
+        updateAddMonPreview();
+      }
+    };
+  }
+
+  grid.innerHTML = NATURE_PICKER_CATEGORIES.map(cat => `
+    <div class="nature-modal-group">
+      <div class="nature-modal-group-hdr" style="color:${cat.color};">${cat.label}</div>
+      <div class="nature-modal-chips">
+        ${cat.names.map(n => {
+          const eff = NATURES[n] || '(Neutral)';
+          const isAct = n === naturePickerCurrentName;
+          return `
+            <button type="button" class="nature-modal-card ${isAct ? 'active' : ''}" data-nature="${n}">
+              <strong>${n}</strong>
+              <span>${eff}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.nature-modal-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const picked = btn.dataset.nature || 'Hardy';
+      naturePickerCurrentName = picked;
+      closeNaturePickerModal();
+      if (naturePickerOnSelect) {
+        naturePickerOnSelect(picked, naturePickerCurrentMinted);
+      } else {
+        setAddMonNature(picked, naturePickerCurrentMinted);
+        updateAddMonPreview();
       }
     });
-  }
+  });
+
+  modal.style.display = 'flex';
+}
+
+export function closeNaturePickerModal() {
+  const modal = document.getElementById('nature-picker-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+if (typeof window !== 'undefined') {
+  window.openNaturePickerModal = openNaturePickerModal;
+  window.closeNaturePickerModal = closeNaturePickerModal;
 }
 
 let addMonModalListenersBound = false;
 
 export function setupAddMonModal() {
-  buildNatureGridAndSelect();
-  setAddMonNature(selectedNature);
+  setAddMonNature(selectedNature, selectedMinted);
 
   if (addMonModalListenersBound) return;
   addMonModalListenersBound = true;
 
   const toggleBtn = document.getElementById('add-mon-nature-toggle');
-  const nGrid = document.getElementById('add-mon-nature-grid');
-  if (toggleBtn && nGrid) {
+  if (toggleBtn) {
     toggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isVisible = nGrid.style.display === 'flex' || nGrid.style.display === 'block';
-      nGrid.style.display = isVisible ? 'none' : 'flex';
+      openNaturePickerModal(selectedNature, selectedMinted, (picked, minted) => {
+        setAddMonNature(picked, minted);
+        updateAddMonPreview();
+      });
+    });
+  }
+
+  const mintToggleBtn = document.getElementById('add-mon-mint-btn');
+  if (mintToggleBtn) {
+    mintToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setAddMonNature(selectedNature, !selectedMinted);
+      updateAddMonPreview();
+    });
+  }
+
+  const closeNatBtn = document.getElementById('close-nature-picker-btn');
+  if (closeNatBtn) {
+    closeNatBtn.addEventListener('click', closeNaturePickerModal);
+  }
+  const natModal = document.getElementById('nature-picker-modal');
+  if (natModal) {
+    natModal.addEventListener('click', (e) => {
+      if (e.target === natModal) closeNaturePickerModal();
     });
   }
 
@@ -4630,7 +4738,8 @@ export function openAddMonModal() {
   syncAddMonMainSkillLevelUI(null, 1);
 
   selectedNature = "Hardy";
-  setAddMonNature("Hardy");
+  selectedMinted = false;
+  setAddMonNature("Hardy", false);
 
   selectedIngs = { 1: null, 30: null, 60: null };
   ['ing-img-A', 'ing-img-B', 'ing-img-C'].forEach(id => {
@@ -4702,6 +4811,7 @@ export function handleSaveNewMon() {
   mon["Nickname"] = nick;
   mon["Level"] = level;
   mon["Nature"] = selectedNature;
+  mon["Mint"] = !!selectedMinted;
   mon["Evolutions"] = evos;
   mon["Skill Seeds"] = seeds;
   mon["Sleep Hours"] = sleepHours;
@@ -4726,7 +4836,7 @@ export function handleSaveNewMon() {
 
   // Pre-calculate ingredient amounts immediately
   try {
-    const sim = calcProduction(species, level, selectedNature, subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"], sleepHours);
+    const sim = calcProduction(species, level, resolveEffectiveNature(selectedNature, selectedMinted), subskills, mon["Ingredient B"], mon["Ingredient C"], evos, seeds, getActiveFavoriteBerries(), currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings(), null, mon["Main Skill"], mon["Ingredient A"], sleepHours);
     if (sim && sim.slotYields) {
       mon["Amount A"] = sim.slotYields[0] ? parseFloat(sim.slotYields[0].amount.toFixed(2)) : 0;
       mon["Amount B"] = sim.slotYields[1] ? parseFloat(sim.slotYields[1].amount.toFixed(2)) : 0;
@@ -4796,7 +4906,8 @@ export function openEditMonModal(idxOrId) {
   updateAddMonRibbonPreview(savedSleepHours, mon.Pokemon || '');
 
   selectedNature = mon.Nature || 'Hardy';
-  setAddMonNature(selectedNature);
+  selectedMinted = isMonMinted(mon);
+  setAddMonNature(selectedNature, selectedMinted);
 
   selectedIngs[1] = mon['Ingredient A'] || '';
   selectedIngs[30] = mon['Ingredient B'] || '';

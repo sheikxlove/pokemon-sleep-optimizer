@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=162';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=162';
-import { getVal } from './excelParser.js?v=162';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=162';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature } from './calculator.js?v=163';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=163';
+import { getVal } from './excelParser.js?v=163';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=163';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=162';
+} from './eventPlanner.js?v=163';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -177,6 +177,7 @@ export function importMonToComparisonSlot(mon) {
     actualLevel,
     overrideLevel: null,
     nature,
+    minted: isMonMinted(mon),
     ingA,
     ingB,
     ingC,
@@ -230,6 +231,7 @@ export function normalizeComparisonSlot(raw) {
     actualLevel,
     overrideLevel,
     nature: raw.nature || 'Hardy',
+    minted: !!(raw.minted || raw.Mint),
     ingA: validA,
     ingB: validB,
     ingC: validC,
@@ -494,7 +496,7 @@ export function evaluateSlotAtLevel(slot, evalLevel, baselineEnv) {
   const prod = calcProduction(
     stats.name,
     evalLevel,
-    slot.nature || 'Hardy',
+    resolveEffectiveNature(slot.nature || 'Hardy', !!slot.minted),
     subskillsArray,
     slot.ingB,
     slot.ingC,

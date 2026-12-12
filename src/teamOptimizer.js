@@ -19,10 +19,12 @@ import {
   SUBSKILL_ING,
   SUBSKILL_SPEED,
   isSubskillUnlocked,
-  SECONDS_IN_DAY
-} from './calculator.js?v=162';
-import { getBerryStrength } from './berryData.js?v=162';
-import { simulateTeam } from './teamAnalysis.js?v=162';
+  SECONDS_IN_DAY,
+  isMonMinted,
+  resolveEffectiveNature
+} from './calculator.js?v=163';
+import { getBerryStrength } from './berryData.js?v=163';
+import { simulateTeam } from './teamAnalysis.js?v=163';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -31,14 +33,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=162';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=162';
+} from './pokemonData.js?v=163';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=163';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=162';
-import { getVal } from './excelParser.js?v=162';
+} from './eventPlanner.js?v=163';
+import { getVal } from './excelParser.js?v=163';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -442,7 +444,7 @@ export function buildCandidateMatrix(candidates, envOptions = {}) {
     const lvl = !isCurrentBenchmark(benchmarkLevel)
       ? Math.max(actualLevel, benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel))
       : actualLevel;
-    const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
+    const nature = resolveEffectiveNature(getVal(mon, 'Nature') || mon.nature || 'Hardy', isMonMinted(mon));
 
     let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
     if (typeof rawSubs === 'string') {

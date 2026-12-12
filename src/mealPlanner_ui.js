@@ -27,28 +27,28 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=162';
-import { calcProduction, isSubskillUnlocked } from './calculator.js?v=162';
-import { getPokemonStats } from './pokemonData.js?v=162';
-import { BERRY_DATA } from './berryData.js?v=162';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=162';
+} from './state.js?v=163';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=163';
+import { getPokemonStats } from './pokemonData.js?v=163';
+import { BERRY_DATA } from './berryData.js?v=163';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=163';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=162';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=162';
-import { recipeSlugify, escapeHtml } from './ui.js?v=162';
-import { renderIcon } from './icons.js?v=162';
+} from './eventPlanner.js?v=163';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=163';
+import { recipeSlugify, escapeHtml } from './ui.js?v=163';
+import { renderIcon } from './icons.js?v=163';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=162';
+} from './rosterFilters.js?v=163';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -256,6 +256,7 @@ export function getMonDailyIngredients(mon, externalHB = null) {
     mon.id || (mon.Pokemon + '_' + mon.Nickname),
     lvl,
     mon.Nature || 'Hardy',
+    isMonMinted(mon) ? 'm1' : 'm0',
     parseInt(mon['Skill Seeds']) || 0,
     parseInt(mon.Evolutions) || 0,
     customSkill || '',
@@ -287,7 +288,7 @@ export function getMonDailyIngredients(mon, externalHB = null) {
   const stats = getPokemonStats(species);
   if (!stats) return {};
 
-  const nature = mon.Nature || 'Hardy';
+  const nature = resolveEffectiveNature(mon.Nature || 'Hardy', isMonMinted(mon));
   let subskills = [];
   try {
     subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
@@ -1458,7 +1459,7 @@ function renderTeamSlotCards(team, recipe) {
       const effLvl = slotData.effLvl || getEffectiveMonLevel(mon);
       const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
       const lvlLabel = effLvl !== actualLvl ? `Lv. ${effLvl} (Box Lv.${actualLvl})` : `Lv. ${actualLvl}`;
-      const nature = mon.Nature || 'Hardy';
+      const nature = resolveEffectiveNature(mon.Nature || 'Hardy', isMonMinted(mon));
 
       // Parse subskills
       let subskills = [];

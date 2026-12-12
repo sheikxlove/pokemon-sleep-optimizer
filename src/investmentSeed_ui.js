@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=162';
-import { calcProduction } from './calculator.js?v=162';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=162';
-import { BERRY_DATA } from './berryData.js?v=162';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=162';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=162';
-import { renderIcon } from './icons.js?v=162';
+} from './state.js?v=163';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=163';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=163';
+import { BERRY_DATA } from './berryData.js?v=163';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=163';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=163';
+import { renderIcon } from './icons.js?v=163';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -525,7 +525,7 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
   const stats = getPokemonStats(species);
   if (!stats) return null;
 
-  const nature = mon.Nature || 'Hardy';
+  const nature = resolveEffectiveNature(mon.Nature || 'Hardy', isMonMinted(mon));
   let subskills = [];
   try {
     subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
@@ -1092,7 +1092,7 @@ export function getMainSkillSeedROI(mon, evalLvl, curFocus, curIng, skillMode, i
 // ============================================================================
 export function evaluateCandyReadiness(mon, stats, curLvl, targetLvl) {
   const species = mon.Pokemon || mon.name || mon.species;
-  const nature = mon.Nature || 'Hardy';
+  const nature = resolveEffectiveNature(mon.Nature || 'Hardy', isMonMinted(mon));
   const costInfo = calculateLevelingCosts(curLvl, targetLvl, species, nature);
   const candiesNeeded = costInfo.candiesNeeded;
   const dreamShardsNeeded = costInfo.dreamShardsNeeded;
@@ -1835,6 +1835,7 @@ function renderCandidateRow(item) {
   const name = item.mon.Nickname || item.mon.Pokemon;
   const spec = item.mon.Pokemon;
   const nature = item.mon.Nature || 'Hardy';
+  const isMinted = isMonMinted(item.mon);
 
   // Cap badge styling
   let capBadgeClass = 'inv-cap-target';
@@ -1969,7 +1970,7 @@ function renderCandidateRow(item) {
             <div class="inv-mon-title">
               <strong>${name}</strong>
               ${spec && spec !== name ? `<span class="inv-spec-tag">${spec}</span>` : ''}
-              <span class="inv-nature-pill">${nature}</span>
+              <span class="inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}${isMinted ? ' (Neutral)' : ''}</span>
             </div>
             <div class="inv-level-step">
               <span class="inv-lvl-cur">Lv. ${item.curLvl}</span>

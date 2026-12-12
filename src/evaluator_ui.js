@@ -1,11 +1,11 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=162';
-import { calcProduction, INGREDIENT_BASE_STRENGTH } from './calculator.js?v=162';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=162';
-import { renderApp } from './ui.js?v=162';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=162';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=162';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=162';
-import { renderIcon } from './icons.js?v=162';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=163';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=163';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=163';
+import { renderApp } from './ui.js?v=163';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=163';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=163';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=163';
+import { renderIcon } from './icons.js?v=163';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -40,6 +40,7 @@ export let formState = {
   nickname: "",
   level: 30,
   nature: "Hardy",
+  minted: false,
   subskills: { 10: null, 25: null, 50: null, 70: null, 80: null },
   ingredients: { 1: null, 30: null, 60: null },
   evolutions: 0,
@@ -201,7 +202,20 @@ function setupNaturePicker() {
   const toggle = document.getElementById('eval-nature-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
-      nGrid.style.display = nGrid.style.display === 'none' ? 'flex' : 'none';
+      if (typeof window.openNaturePickerModal === 'function') {
+        window.openNaturePickerModal(formState.nature, !!formState.minted, (pickedNat, pickedMinted) => {
+          formState.nature = pickedNat;
+          formState.minted = !!pickedMinted;
+          const lbl = document.getElementById('eval-nature-label');
+          if (lbl) {
+            const eff = formState.minted ? '(Minted / Neutral)' : (NATURES[pickedNat] || '(Neutral)');
+            lbl.innerHTML = `${formState.minted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}<strong>${pickedNat}</strong> <span style="font-size:0.75rem; color:#64748b;">${eff}</span>`;
+          }
+          renderEvaluatorTab();
+        });
+      } else {
+        nGrid.style.display = nGrid.style.display === 'none' ? 'flex' : 'none';
+      }
     });
   }
 }
@@ -688,11 +702,12 @@ export function renderEvaluatorTab() {
   const evalEventCfg = getEffectiveEventConfigForTab('evaluator');
   const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), evalEventCfg);
 
-  // Run calculation with active game settings
+  // Run calculation with active game settings (respecting Neutralizing Mint)
+  const effectiveNature = resolveEffectiveNature(formState.nature, !!formState.minted);
   const prod = calcProduction(
     spData.name,
     benchmarkLevel,
-    formState.nature,
+    effectiveNature,
     subskills,
     ingB,
     ingC,
@@ -1024,6 +1039,7 @@ function handleAddToBox() {
     "Nickname": nick,
     "Level": level,
     "Nature": formState.nature,
+    "Mint": !!formState.minted,
     "Evolutions": formState.evolutions,
     "Skill Seeds": formState.skillSeeds,
     "Ingredient A": formState.ingredients[1],
@@ -1062,6 +1078,7 @@ export function setEvaluatorCandidate(candidate) {
   formState.nickname = candidate.nickname || candidate.Nickname || '';
   formState.level = Math.max(1, Math.min(100, parseInt(candidate.level || candidate.Level) || 10));
   formState.nature = candidate.nature || candidate.Nature || 'Hardy';
+  formState.minted = isMonMinted(candidate);
   formState.evolutions = parseInt(candidate.priorEvolutions ?? candidate.evolutions ?? candidate.Evolutions) || 0;
   formState.skillSeeds = parseInt(candidate.skillSeeds ?? candidate['Skill Seeds']) || 0;
 

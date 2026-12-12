@@ -15,18 +15,20 @@ import {
   NATURE_FREQ_MULT,
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
-  SECONDS_IN_DAY
-} from './calculator.js?v=162';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=162';
-import { getBerryStrength } from './berryData.js?v=162';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=162';
-import { renderIcon } from './icons.js?v=162';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=162';
+  SECONDS_IN_DAY,
+  isMonMinted,
+  resolveEffectiveNature
+} from './calculator.js?v=163';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=163';
+import { getBerryStrength } from './berryData.js?v=163';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=163';
+import { renderIcon } from './icons.js?v=163';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=163';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=162';
+} from './eventPlanner.js?v=163';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -372,7 +374,9 @@ export function simulateTeam(teamSlots, options = {}) {
       effLevel = Math.max(actualLevel, benchTarget);
     }
 
-    const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
+    const rawNature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
+    const minted = isMonMinted(mon);
+    const nature = resolveEffectiveNature(rawNature, minted);
 
     // Extract subskills
     let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];

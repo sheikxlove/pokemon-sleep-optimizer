@@ -24987,3 +24987,229 @@ padding: 1px 5px;
   padding: 0;
   justify-content: center;
 }
+
+
+/* ============================================================================
+   v163: NATURE PICKER MODAL, NEUTRALIZING MINT, COMPACT SUBSKILLS & MOBILE FIX
+   ============================================================================ */
+
+/* 1. Neutralizing Mint Toggle Button & Inline Badges */
+.am-mint-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+.am-mint-toggle-btn:hover {
+  border-color: #14b8a6;
+  background: #f0fdfa;
+  color: #0f766e;
+}
+.am-mint-toggle-btn.active {
+  border-color: #0d9488;
+  background: #ccfbf1;
+  color: #115e59;
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.22);
+}
+.am-mint-btn-ico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.mint-badge-ico {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 3px;
+  margin-right: 2px;
+}
+.dash-nature-pill.is-minted,
+.mob-nature-tag.is-minted {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #ccfbf1 !important;
+  color: #115e59 !important;
+  border: 1px solid #5eead4;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 0.65rem;
+}
+
+/* 2. Dedicated Nature Picker Modal (Matches Mew Skill Picker) */
+.nature-picker-modal-content {
+  max-width: 620px;
+  width: 94%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 18px !important;
+}
+.nature-picker-modal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 2px 6px;
+}
+.nature-modal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.nature-modal-group-hdr {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.nature-modal-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.nature-modal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+  min-width: 0;
+}
+.nature-modal-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.nature-modal-card.active {
+  border-color: #2563eb;
+  background: #dbeafe;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+.nature-modal-card strong {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+.nature-modal-card span {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.15;
+}
+
+/* 3. Compact Dashboard-Style 5-Slot Subskills in Add/Edit Modal */
+.am-dash-subskills-row {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  margin-top: 0 !important;
+  margin-bottom: 4px !important;
+  overflow: visible !important;
+}
+.am-dash-sub-pill {
+  padding: 5px 2px !important;
+  border-radius: 6px !important;
+  min-height: 36px;
+  transition: all 0.14s ease;
+}
+.am-dash-sub-pill .sub-lvl {
+  font-size: 0.58rem !important;
+  font-weight: 800 !important;
+}
+.am-dash-sub-pill .sub-code {
+  font-size: 0.72rem !important;
+  font-weight: 900 !important;
+}
+.am-dash-sub-pill.assigned {
+  cursor: pointer !important;
+}
+.am-dash-sub-pill.assigned:hover {
+  background: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #b91c1c !important;
+}
+
+/* 4. Mobile Safe-Area Fix: Always Keep Add-Mon & Sub-Modal X Close Buttons Visible */
+@media (max-width: 768px) {
+  #add-mon-modal,
+  #nature-picker-modal,
+  #mew-skill-picker-modal,
+  #add-mon-species-picker-modal {
+    align-items: flex-end !important;
+    padding-top: max(16px, env(safe-area-inset-top, 16px)) !important;
+    box-sizing: border-box !important;
+  }
+
+  #add-mon-modal > .modal-content,
+  #nature-picker-modal > .modal-content,
+  #mew-skill-picker-modal > .modal-content,
+  #add-mon-species-picker-modal > .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 85vh !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 24px)) - 12px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 18px 18px 0 0 !important;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #add-mon-modal .add-mon-compact-header,
+  #nature-picker-modal .modal-header {
+    flex-shrink: 0 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background: #ffffff !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 8px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  #add-mon-modal #close-add-modal-btn,
+  #nature-picker-modal #close-nature-picker-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    border-radius: 999px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .nature-modal-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

@@ -4,10 +4,10 @@
 // Powered directly by calcProduction() with Base Species + My Box Overlay
 // ============================================================================
 
-import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO } from './calculator.js?v=162';
-import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=162';
-import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=162';
-import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=162';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, BERRY_INFO, isMonMinted, resolveEffectiveNature } from './calculator.js?v=163';
+import { POKEMON_BASE_STATS, getPokemonStats, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=163';
+import { normalizeEventConfig, createDefaultEventConfig } from './eventPlanner.js?v=163';
+import { activeMealIngredients, getRecipeEffectivePower } from './state.js?v=163';
 
 export const ISLAND_BERRY_GROUPS = [
   {
@@ -528,7 +528,8 @@ function getUserMonEvalParams(mon, opts) {
   const nickname = String(getVal(mon, 'Nickname') || stats.name).trim();
   const actualLevel = Math.max(1, Math.min(100, parseInt(getVal(mon, 'Level') || mon.level) || 30));
   const evalLevel = opts.boxLevelMode === 'actual' ? actualLevel : Math.max(1, opts.level || 60);
-  const nature = String(getVal(mon, 'Nature') || mon.nature || 'Hardy').trim();
+  const rawNature = String(getVal(mon, 'Nature') || mon.nature || 'Hardy').trim();
+  const nature = resolveEffectiveNature(rawNature, isMonMinted(mon));
   const subskills = parseUserSubskills(mon);
   const lvl1Opt = Array.isArray(stats.ingredients?.lvl1) ? stats.ingredients.lvl1[0] : stats.ingredients?.lvl1;
   const ingA = getVal(mon, 'Ingredient A') || mon.ingredients?.[0] || lvl1Opt?.name || 'Fancy Apple';

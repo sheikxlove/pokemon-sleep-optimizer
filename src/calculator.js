@@ -74,16 +74,16 @@ import {
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=162';
-import { renderIcon } from './icons.js?v=162';
-import { getBerryStrength } from './berryData.js?v=162';
+} from './pokemonData.js?v=163';
+import { renderIcon } from './icons.js?v=163';
+import { getBerryStrength } from './berryData.js?v=163';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=162';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=162';
+} from './eventPlanner.js?v=163';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=163';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -113,6 +113,20 @@ export const NATURE_ENERGY_MULT = {
   "Bold": 1.2, "Impish": 1.2, "Lax": 1.2, "Relaxed": 1.2,
   "Lonely": 0.88, "Mild": 0.88, "Hasty": 0.88, "Gentle": 0.88
 };
+
+export const MINT_ICON_PATH = 'assets/items/neutralizing_mint.png';
+
+export function isMonMinted(mon) {
+  if (!mon) return false;
+  if (mon.Mint === true || mon.minted === true || mon.mint === true) return true;
+  const raw = String(mon.Mint ?? mon.minted ?? mon.mint ?? '').trim().toLowerCase();
+  return raw === 'true' || raw === 'yes' || raw === '1' || raw === 'minted';
+}
+
+export function resolveEffectiveNature(natureName, isMinted = false) {
+  if (isMinted) return 'Hardy';
+  return natureName || 'Hardy';
+}
 
 /**
  * Canonical 24-hour normal energy decay curve for solo production (when Max Energy is OFF):
@@ -250,6 +264,9 @@ export function calcIngRate(baseIngRate, nature, subskills=[], level=30) {
 export function formatTime(s) { return `${Math.floor(s/60)}m ${s%60}s`; }
 
 export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null, sleepHours = 0) {
+  if (eventConfig && eventConfig._isMinted) {
+    natureName = 'Hardy';
+  }
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
