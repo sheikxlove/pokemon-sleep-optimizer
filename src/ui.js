@@ -65,21 +65,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=166';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=166';
+} from './state.js?v=167';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=167';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=166';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=166";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=166";
-import { renderIcon } from './icons.js?v=166';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=166';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=166';
-import { renderComparisonTab } from './comparison_ui.js?v=166';
-import { renderPokedexTab } from './pokedex_ui.js?v=166';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=166';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=166';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=166';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=166';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=167';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=167";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=167";
+import { renderIcon } from './icons.js?v=167';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=167';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=167';
+import { renderComparisonTab } from './comparison_ui.js?v=167';
+import { renderPokedexTab } from './pokedex_ui.js?v=167';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=167';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=167';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=167';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=167';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +89,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=166';
+} from './rosterFilters.js?v=167';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -3742,33 +3742,15 @@ function renderSubskillPool() {
 
     skills.forEach(skill => {
       const chip = document.createElement('div');
-      chip.className = 'subskill-pool-chip';
-      chip.style.padding = '3px 7px';
-      chip.style.borderRadius = '7px';
-      chip.style.fontSize = '0.7rem';
-      chip.style.fontWeight = '700';
-      chip.style.cursor = 'pointer';
-      chip.style.touchAction = 'manipulation';
-      chip.style.userSelect = 'none';
-      chip.style.display = 'inline-flex';
-      chip.style.alignItems = 'center';
-      chip.style.minHeight = '23px';
-
-      const rStyle = styles[rarityColors[skill]];
+      const tierName = rarityColors[skill] || 'white';
       const usedLvl = usedMap[skill];
+      chip.className = `subskill-pool-chip tier-${tierName}${usedLvl ? ' is-assigned' : ''}`;
 
       if (usedLvl) {
         const shortCode = ADD_MON_SUB_SHORT[skill] || skill;
-        chip.style.background = rStyle.bg;
-        chip.style.border = `1.5px solid ${rStyle.border}`;
-        chip.style.color = rStyle.text;
-        chip.style.boxShadow = '0 0 0 2px #3b82f6';
         chip.title = `Lv.${usedLvl}: ${skill} (Click to remove)`;
-        chip.innerHTML = `<span style="background:#2563eb; color:white; padding:1px 4px; border-radius:4px; margin-right:4px; font-size:0.62rem; font-weight:800;">${usedLvl}</span>${shortCode}`;
+        chip.innerHTML = `<span class="subskill-pool-lvl-pip">${usedLvl}</span>${shortCode}`;
       } else {
-        chip.style.background = rStyle.bg;
-        chip.style.border = `1px solid ${rStyle.border}`;
-        chip.style.color = rStyle.text;
         chip.textContent = skill;
       }
 

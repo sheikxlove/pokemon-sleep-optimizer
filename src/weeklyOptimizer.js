@@ -27,10 +27,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=166';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=166';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=166';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=166';
+} from './teamOptimizer.js?v=167';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=167';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=167';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=167';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },

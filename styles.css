@@ -25601,3 +25601,226 @@ html[data-theme="dark"] .chart-pin.is-optimal-ref .chart-pin-sprite-wrap {
 html[data-theme="dark"] .chart-pin.is-user-mon .chart-pin-sprite-wrap {
   background: #422006 !important;
 }
+
+
+/* ============================================================================
+   v167: THEME-AWARE SUBSKILL CHIPS, TAILWIND DARK OVERRIDES, RGB() & MOBILE PASS
+   ============================================================================ */
+
+/* 1. Theme-Aware Add-Mon Subskill Pool Chips (Light + Dark) */
+.subskill-pool-chip {
+  padding: 3px 7px;
+  border-radius: 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  transition: transform 0.1s ease, box-shadow 0.14s ease;
+}
+.subskill-pool-chip.tier-gold {
+  background: #fef08a;
+  border: 1px solid #ca8a04;
+  color: #854d0e;
+}
+.subskill-pool-chip.tier-silver {
+  background: #e2e8f0;
+  border: 1px solid #94a3b8;
+  color: #334155;
+}
+.subskill-pool-chip.tier-white {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+.subskill-pool-chip.is-assigned {
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+.subskill-pool-lvl-pip {
+  background: #2563eb;
+  color: #ffffff;
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-right: 4px;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .subskill-pool-chip.tier-gold {
+  background: #422006 !important;
+  border-color: #ca8a04 !important;
+  color: #fde047 !important;
+}
+html[data-theme="dark"] .subskill-pool-chip.tier-silver {
+  background: #1e293b !important;
+  border-color: #64748b !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .subskill-pool-chip.tier-white {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+/* 2. Safe Dark-Mode Button Baseline (Prevents iOS/Android Black Button Text) */
+html[data-theme="dark"] button {
+  color: var(--text-body);
+}
+
+/* 3. Tailwind Utility Overrides in Dark Mode (Mobile Cards & Widgets) */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-gray-50,
+html[data-theme="dark"] .bg-gray-100,
+html[data-theme="dark"] .main-skill-container {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-body) !important;
+}
+html[data-theme="dark"] .border-gray-100,
+html[data-theme="dark"] .border-gray-200 {
+  border-color: var(--border-default) !important;
+}
+html[data-theme="dark"] .text-gray-800,
+html[data-theme="dark"] .text-gray-700,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700 {
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .text-gray-500,
+html[data-theme="dark"] .text-gray-400,
+html[data-theme="dark"] .text-slate-400 {
+  color: var(--text-muted) !important;
+}
+html[data-theme="dark"] .text-blue-700,
+html[data-theme="dark"] .text-blue-600 {
+  color: var(--accent-blue-text) !important;
+}
+html[data-theme="dark"] .text-green-700,
+html[data-theme="dark"] .text-green-600 {
+  color: var(--accent-green-text) !important;
+}
+html[data-theme="dark"] .text-amber-700 {
+  color: var(--accent-amber-text) !important;
+}
+html[data-theme="dark"] .text-red-700 {
+  color: var(--accent-red-text) !important;
+}
+html[data-theme="dark"] .text-purple-700 {
+  color: var(--accent-purple-text) !important;
+}
+html[data-theme="dark"] .text-pink-700 {
+  color: var(--accent-pink-text) !important;
+}
+
+/* 4. Browser-Normalized rgb(...) Inline-Style Overrides */
+html[data-theme="dark"] [style*="rgb(255, 255, 255)"] {
+  background-color: var(--bg-card) !important;
+}
+html[data-theme="dark"] [style*="rgb(248, 250, 252)"] {
+  background-color: var(--bg-subtle) !important;
+}
+html[data-theme="dark"] [style*="rgb(241, 245, 249)"] {
+  background-color: var(--bg-muted) !important;
+}
+html[data-theme="dark"] [style*="rgb(226, 232, 240)"] {
+  background-color: var(--bg-elevated) !important;
+}
+html[data-theme="dark"] [style*="rgb(239, 246, 255)"],
+html[data-theme="dark"] [style*="rgb(240, 249, 255)"] {
+  background-color: var(--bg-tint-blue) !important;
+}
+html[data-theme="dark"] [style*="rgb(191, 219, 254)"] {
+  background-color: var(--bg-tint-blue-strong) !important;
+}
+html[data-theme="dark"] [style*="rgb(240, 253, 244)"] {
+  background-color: var(--bg-tint-green) !important;
+}
+html[data-theme="dark"] [style*="rgb(254, 242, 242)"],
+html[data-theme="dark"] [style*="rgb(254, 226, 226)"] {
+  background-color: var(--bg-tint-red) !important;
+}
+html[data-theme="dark"] [style*="rgb(254, 240, 138)"] {
+  background-color: #422006 !important;
+}
+
+html[data-theme="dark"] [style*="color: rgb(15, 23, 42)"],
+html[data-theme="dark"] [style*="color: rgb(30, 41, 59)"] {
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(51, 65, 85)"],
+html[data-theme="dark"] [style*="color: rgb(71, 85, 105)"] {
+  color: var(--text-body) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(100, 116, 139)"] {
+  color: var(--text-muted) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(133, 77, 14)"],
+html[data-theme="dark"] [style*="color: rgb(146, 64, 14)"],
+html[data-theme="dark"] [style*="color:#d97706"],
+html[data-theme="dark"] [style*="color: #d97706"] {
+  color: var(--accent-amber-text) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(21, 128, 61)"],
+html[data-theme="dark"] [style*="color:#166534"],
+html[data-theme="dark"] [style*="color: #166534"] {
+  color: var(--accent-green-text) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(29, 78, 216)"],
+html[data-theme="dark"] [style*="color:#0ea5e9"],
+html[data-theme="dark"] [style*="color: #0ea5e9"] {
+  color: var(--accent-sky-mid) !important;
+}
+html[data-theme="dark"] [style*="color: rgb(185, 28, 28)"],
+html[data-theme="dark"] [style*="color:#b91c1c"],
+html[data-theme="dark"] [style*="color: #b91c1c"] {
+  color: var(--accent-red-text) !important;
+}
+html[data-theme="dark"] [style*="color:#7c3aed"],
+html[data-theme="dark"] [style*="color: #7c3aed"] {
+  color: var(--accent-violet-text) !important;
+}
+
+/* 5. Explicit High-Contrast Mobile Card & Control Readability */
+html[data-theme="dark"] .mob-roster-card,
+html[data-theme="dark"] .mob-card-nick,
+html[data-theme="dark"] .mob-mid-header,
+html[data-theme="dark"] .mob-mid-header strong,
+html[data-theme="dark"] .main-skill-container strong {
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .mob-card-species,
+html[data-theme="dark"] .mob-card-str-label,
+html[data-theme="dark"] .main-skill-container span {
+  color: var(--text-secondary) !important;
+}
+html[data-theme="dark"] .mob-hb-mini-tag {
+  color: #c4b5fd !important;
+}
+html[data-theme="dark"] .mob-nature-tag {
+  background: var(--bg-muted) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-strong);
+}
+html[data-theme="dark"] .mob-sort-pill,
+html[data-theme="dark"] .mob-action-chip,
+html[data-theme="dark"] .mob-role-btn,
+html[data-theme="dark"] .eval-mob-tab-btn,
+html[data-theme="dark"] .team-mob-slot-btn {
+  background: var(--bg-muted) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
+}
+html[data-theme="dark"] .eval-mob-tab-btn.active,
+html[data-theme="dark"] .team-mob-slot-btn.active {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .mobile-roster-drawer {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
