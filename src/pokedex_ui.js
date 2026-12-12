@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=194';
-import { renderIcon } from './icons.js?v=194';
-import { renderChartsView } from './charts_ui.js?v=194';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=194';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=194';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=194';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=194';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=195';
+import { renderIcon } from './icons.js?v=195';
+import { renderChartsView } from './charts_ui.js?v=195';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=195';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=195';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=195';
+import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=195';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',

@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=194';
+} from './teamOptimizer.js?v=195';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=194';
+} from './weeklyOptimizer.js?v=195';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=194';
+} from './intraDayOptimizer.js?v=195';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=194';
+} from './excelParser.js?v=195';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,26 +43,26 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=194';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=194';
-import { renderIcon } from './icons.js?v=194';
-import { escapeHtml, recipeSlugify } from './ui.js?v=194';
+} from './state.js?v=195';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=195';
+import { renderIcon } from './icons.js?v=195';
+import { escapeHtml, recipeSlugify } from './ui.js?v=195';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=194';
-import { simulateTeam } from './teamAnalysis.js?v=194';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=194';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=194';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=194';
+} from './teamAnalysis_ui.js?v=195';
+import { simulateTeam } from './teamAnalysis.js?v=195';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=195';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=195';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=195';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=194';
+} from './rosterFilters.js?v=195';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -71,7 +71,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=194';
+} from './eventPlanner.js?v=195';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
