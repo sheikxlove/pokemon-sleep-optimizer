@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=190';
+} from './teamOptimizer.js?v=191';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=190';
+} from './weeklyOptimizer.js?v=191';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=190';
+} from './intraDayOptimizer.js?v=191';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=190';
+} from './excelParser.js?v=191';
 import {
   ISLAND_DB,
   currentIsland,
@@ -43,25 +43,26 @@ import {
   isCurrentBenchmark,
   expertWeeklyBonus,
   setExpertWeeklyBonus
-} from './state.js?v=190';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=190';
-import { renderIcon } from './icons.js?v=190';
-import { escapeHtml, recipeSlugify } from './ui.js?v=190';
+} from './state.js?v=191';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=191';
+import { renderIcon } from './icons.js?v=191';
+import { escapeHtml, recipeSlugify } from './ui.js?v=191';
 import {
   loadTeamIntoSandbox,
-  saveWeeklyScheduleAsTeamSessions
-} from './teamAnalysis_ui.js?v=190';
-import { simulateTeam } from './teamAnalysis.js?v=190';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=190';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=190';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=190';
+  saveWeeklyScheduleAsTeamSessions,
+  openSharedRosterPickerModal
+} from './teamAnalysis_ui.js?v=191';
+import { simulateTeam } from './teamAnalysis.js?v=191';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=191';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=191';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=191';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=190';
+} from './rosterFilters.js?v=191';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -70,7 +71,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=190';
+} from './eventPlanner.js?v=191';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -83,6 +84,7 @@ let optState = {
   _syncedWeeklyBonus: undefined,
   pinnedMonIds: [],
   excludedMonIds: [],
+  mobileSettingsOpen: false,
   // v2 Static Strategy Controls
   objective: 'total', // 'total' | 'cooking' | 'berry_skill' | 'dream_shards'
   speedPreset: 'balanced', // 'fast' | 'balanced' | 'deep'
@@ -660,8 +662,32 @@ export function renderTeamOptimizer() {
 
   container.innerHTML = `
     <div class="team-opt-card">
+      <!-- MOBILE TOP BAR (<= 768px — Visual Dashboard & Team Analysis Parity) -->
+      <div class="team-mobile-topbar opt-mobile-topbar mob-only-flex">
+        <div id="mob-opt-event-banner" class="tab-event-status-banner dashboard-row1-event-card mob-event-banner" style="display: none;"></div>
+        <div class="opt-mobile-topbar-row">
+          <span id="opt-mobile-ctx-pill" class="team-mobile-ctx-pill" onclick="window.openIslandModal('team-optimizer-tab')" style="cursor:pointer;">
+            ${escapeHtml(targetIsland)}${targetBonus ? ` (+${targetBonus}%)` : ''}
+          </span>
+          <div class="opt-mobile-topbar-btns">
+            <button type="button" id="opt-mobile-settings-toggle" class="mobile-drawer-toggle-btn ${optState.mobileSettingsOpen ? 'active' : ''}">
+              Settings
+            </button>
+            ${isRunning ? `
+              <button type="button" id="opt-mobile-stop-btn" class="mobile-drawer-toggle-btn opt-mob-stop-btn">
+                Stop
+              </button>
+            ` : `
+              <button type="button" id="opt-mobile-run-btn" class="mobile-drawer-toggle-btn opt-mob-run-btn">
+                ${isWeeklyMode ? 'Run 7d' : (isIntraDayMode ? 'Run Day' : 'Generate')}
+              </button>
+            `}
+          </div>
+        </div>
+      </div>
+
       <!-- UNIFIED COMPACT CONTROLS BAR (Visual Dashboard & Team Analysis Parity) -->
-      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar" style="margin-bottom: 8px;">
+      <div class="controls-bar dashboard-controls-bar team-opt-ctrl-bar ${optState.mobileSettingsOpen ? 'mob-controls-open' : ''}" style="margin-bottom: 8px;">
         <!-- ROW 1: Stacked Benchmark Level + Island (Icon-Only) + Meals + Always-Visible 2-Line Event Card -->
         <div class="dashboard-ctrl-row-1">
           <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
@@ -732,8 +758,8 @@ export function renderTeamOptimizer() {
           <div id="teamOptimizer-event-banner" class="tab-event-status-banner dashboard-row1-event-card" style="display: none;"></div>
         </div>
 
-        <!-- ROW 2: Shared Dashboard Simulation Toggles + Compact Energy, Pot & Dishes -->
-        <div class="dashboard-ctrl-row-2">
+        <!-- ROW 2: Shared Dashboard Simulation Toggles + Pot & Dishes (Identical to Team Analysis Row 2) -->
+        <div class="dashboard-ctrl-row-2 opt-ctrl-row-2">
           <div class="ctrl-subgroup toggles-subgroup">
             <button type="button" class="pill-switch pill-max-skills has-large-icon ${isMaxSkillInvestment ? 'active' : ''}" id="opt-pill-max-skills" title="Project main skill at natural maximum skill level across all helpers">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
@@ -754,16 +780,6 @@ export function renderTeamOptimizer() {
             <button type="button" class="pill-switch pill-solo-energy has-large-icon ${optState.forceMaxEnergy ? 'active' : ''}" id="opt-force-max-btn" title="Locks team at permanent 150% energy (2.22x speed) ignoring decay">
               <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
               <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Max Energy" /> Max Energy</span>
-            </button>
-
-            <button type="button" class="pill-switch pill-sleep-swap ${optState.enforceBedtimeEnergy ? 'active' : ''}" id="opt-enforce-bedtime-btn" title="${isWeeklyMode ? 'Enforces >=130% bedtime energy Mon-Sat (automatically relaxed on Sunday night)' : 'Enforces >=130% bedtime energy for sleep swapping'}">
-              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-              <span class="pill-label">Bedtime 130%+</span>
-            </button>
-
-            <button type="button" class="pill-switch ${optState.morningTriggerBank ? 'active' : ''}" id="opt-morning-bank-btn" title="Accounts for +1-2 banked Healer skill triggers upon waking">
-              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-              <span class="pill-label">Morning Bank</span>
             </button>
           </div>
 
@@ -821,6 +837,34 @@ export function renderTeamOptimizer() {
             </div>
           </div>
 
+          <div class="opt-workspace-run-wrap">
+            ${isRunning ? `
+              <button type="button" id="team-opt-stop-btn" class="team-opt-btn stop-btn opt-inline-run-btn">
+                Stop
+              </button>
+            ` : `
+              <button type="button" id="team-opt-run-btn" class="team-opt-btn run-btn opt-inline-run-btn">
+                ${isWeeklyMode
+                  ? (totalDayPins > 0 ? `Run 7-Day (${totalDayPins} Pins)` : 'Run 7-Day Plan')
+                  : (isIntraDayMode ? 'Run Intra-Day' : 'Generate Teams')}
+              </button>
+            `}
+          </div>
+        </div>
+
+        <div class="opt-workspace-subbar">
+          <div class="opt-workspace-energy-toggles">
+            <button type="button" class="pill-switch pill-sleep-swap ${optState.enforceBedtimeEnergy ? 'active' : ''}" id="opt-enforce-bedtime-btn" title="${isWeeklyMode ? 'Enforces >=130% bedtime energy Mon-Sat (automatically relaxed on Sunday night)' : 'Enforces >=130% bedtime energy for sleep swapping'}">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label">Bedtime 130%+</span>
+            </button>
+
+            <button type="button" class="pill-switch ${optState.morningTriggerBank ? 'active' : ''}" id="opt-morning-bank-btn" title="Accounts for +1-2 banked Healer skill triggers upon waking">
+              <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+              <span class="pill-label">Morning Bank</span>
+            </button>
+          </div>
+
           <div class="opt-workspace-actions">
             <button type="button" class="opt-pill opt-pin-action-btn ${optState.pinnedMonIds.length > 0 ? 'active-gold' : ''}" id="opt-open-pin-btn" title="Pin required Pokémon into every generated team">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
@@ -838,17 +882,6 @@ export function renderTeamOptimizer() {
             <button type="button" class="opt-pill opt-params-toggle-btn ${optState.showCalcParams ? 'active' : ''}" id="opt-toggle-params-btn" title="Show/hide Active Calculation Parameters audit">
               ${renderIcon('sliders', { size: 12 })} Params
             </button>
-            ${isRunning ? `
-              <button type="button" id="team-opt-stop-btn" class="team-opt-btn stop-btn opt-inline-run-btn">
-                Stop
-              </button>
-            ` : `
-              <button type="button" id="team-opt-run-btn" class="team-opt-btn run-btn opt-inline-run-btn">
-                ${isWeeklyMode
-                  ? (totalDayPins > 0 ? `Run 7-Day (${totalDayPins} Pins)` : 'Run 7-Day Plan')
-                  : (isIntraDayMode ? 'Run Intra-Day' : 'Generate Teams')}
-              </button>
-            `}
           </div>
         </div>
 
@@ -1028,9 +1061,6 @@ export function renderTeamOptimizer() {
             : renderOptimizerResults(optState.lastResults))}
       </div>
     </div>
-
-    ${optState.showPinModal ? renderPinModal(currentRoster) : ''}
-    ${optState.showExcludeModal ? renderExcludeModal(currentRoster) : ''}
   `;
 
   attachOptimizerListeners(container, currentRoster);
@@ -1799,19 +1829,77 @@ function attachOptimizerListeners(container, currentRoster) {
     });
   });
 
-  // Pin & Exclude modal toggles
+  // Mobile Topbar Settings Drawer + Quick Run/Stop
+  const mobSettingsBtn = container.querySelector('#opt-mobile-settings-toggle');
+  if (mobSettingsBtn) {
+    mobSettingsBtn.addEventListener('click', () => {
+      optState.mobileSettingsOpen = !optState.mobileSettingsOpen;
+      renderTeamOptimizer();
+    });
+  }
+  const mobRunBtn = container.querySelector('#opt-mobile-run-btn');
+  if (mobRunBtn) {
+    mobRunBtn.addEventListener('click', () => {
+      const mainRun = container.querySelector('#team-opt-run-btn');
+      if (mainRun) mainRun.click();
+    });
+  }
+  const mobStopBtn = container.querySelector('#opt-mobile-stop-btn');
+  if (mobStopBtn) {
+    mobStopBtn.addEventListener('click', () => {
+      const mainStop = container.querySelector('#team-opt-stop-btn');
+      if (mainStop) mainStop.click();
+    });
+  }
+
+  // Pin & Exclude — Shared Team Analysis Swap/Slot Picker Modal
   const openPinBtn = container.querySelector('#opt-open-pin-btn');
   if (openPinBtn) {
     openPinBtn.addEventListener('click', () => {
-      optState.showPinModal = true;
-      renderTeamOptimizer();
+      openSharedRosterPickerModal({
+        mode: 'pin',
+        title: (cnt) => `Pin Pokémon for ${optState.optimizerMode === 'weekly' ? 'All 7 Days' : 'Team'} (${cnt}/4)`,
+        getSelectedIds: () => optState.pinnedMonIds,
+        maxSelected: 4,
+        checkSpecialLimit: true,
+        onToggle: (id) => {
+          if (optState.pinnedMonIds.includes(id)) {
+            optState.pinnedMonIds = optState.pinnedMonIds.filter(x => x !== id);
+          } else if (optState.pinnedMonIds.length < 4) {
+            optState.pinnedMonIds = [...optState.pinnedMonIds, id];
+          }
+        },
+        onClearAll: () => {
+          optState.pinnedMonIds = [];
+        },
+        onClose: () => {
+          renderTeamOptimizer();
+        }
+      });
     });
   }
   const openExBtn = container.querySelector('#opt-open-exclude-btn');
   if (openExBtn) {
     openExBtn.addEventListener('click', () => {
-      optState.showExcludeModal = true;
-      renderTeamOptimizer();
+      openSharedRosterPickerModal({
+        mode: 'exclude',
+        title: (cnt) => `Exclude Pokémon from Search (${cnt})`,
+        getSelectedIds: () => optState.excludedMonIds,
+        checkSpecialLimit: false,
+        onToggle: (id) => {
+          if (optState.excludedMonIds.includes(id)) {
+            optState.excludedMonIds = optState.excludedMonIds.filter(x => x !== id);
+          } else {
+            optState.excludedMonIds = [...optState.excludedMonIds, id];
+          }
+        },
+        onClearAll: () => {
+          optState.excludedMonIds = [];
+        },
+        onClose: () => {
+          renderTeamOptimizer();
+        }
+      });
     });
   }
   const clearConstBtn = container.querySelector('#opt-clear-constraints-btn');

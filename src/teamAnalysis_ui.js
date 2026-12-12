@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=190';
+import { simulateTeam } from './teamAnalysis.js?v=191';
 import {
   globalData,
   getAccountKey,
@@ -26,11 +26,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=190';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=190';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=190';
-import { renderIcon } from './icons.js?v=190';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=190';
+} from './state.js?v=191';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=191';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=191';
+import { renderIcon } from './icons.js?v=191';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=191';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -53,11 +53,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=190';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=190';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=190';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=190';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=190';
+} from './eventPlanner.js?v=191';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=191';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=191';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=191';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=191';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -71,7 +71,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=190';
+} from './rosterFilters.js?v=191';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2187,6 +2187,11 @@ function setupPickerModal() {
     closeBtn.addEventListener('click', () => {
       pickerFilterState.activePopover = null;
       modal.style.display = 'none';
+      if (activeExternalPickerConfig) {
+        const cb = activeExternalPickerConfig.onClose;
+        activeExternalPickerConfig = null;
+        if (typeof cb === 'function') cb();
+      }
     });
   }
 
@@ -2195,6 +2200,11 @@ function setupPickerModal() {
       if (e.target === modal) {
         pickerFilterState.activePopover = null;
         modal.style.display = 'none';
+        if (activeExternalPickerConfig) {
+          const cb = activeExternalPickerConfig.onClose;
+          activeExternalPickerConfig = null;
+          if (typeof cb === 'function') cb();
+        }
         return;
       }
       const ingPop = document.getElementById('team-picker-sort-ing-popover');
@@ -2212,6 +2222,18 @@ function setupPickerModal() {
 
   if (clearSlotBtn) {
     clearSlotBtn.addEventListener('click', () => {
+      if (activeExternalPickerConfig) {
+        if (typeof activeExternalPickerConfig.onClearAll === 'function') {
+          activeExternalPickerConfig.onClearAll();
+        }
+        const titleEl = document.getElementById('team-picker-title');
+        if (titleEl && typeof activeExternalPickerConfig.title === 'function') {
+          const cnt = (activeExternalPickerConfig.getSelectedIds?.() || []).length;
+          titleEl.textContent = activeExternalPickerConfig.title(cnt);
+        }
+        renderPickerMonGrid();
+        return;
+      }
       if (activeSlotPickerIndex !== null && activeSlotPickerIndex >= 0 && activeSlotPickerIndex < 5) {
         if (!teamState.slots[activeSlotPickerIndex]) {
           teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
@@ -2395,7 +2417,10 @@ function updatePickerContextHeader() {
   }
 }
 
+let activeExternalPickerConfig = null;
+
 function openTeamPicker(slotIndex) {
+  activeExternalPickerConfig = null;
   activeSlotPickerIndex = slotIndex;
   pickerFilterState.activePopover = null;
   pickerState.ingPopoverOpen = false;
@@ -2403,9 +2428,14 @@ function openTeamPicker(slotIndex) {
   const modal = document.getElementById('team-picker-modal');
   const title = document.getElementById('team-picker-title');
   const search = document.getElementById('team-picker-search');
+  const clearSlotBtn = document.getElementById('team-picker-clear-slot-btn');
 
   if (title) {
     title.textContent = `Select Pokémon for Slot ${slotIndex + 1}`;
+  }
+  if (clearSlotBtn) {
+    clearSlotBtn.textContent = 'Clear Slot';
+    clearSlotBtn.style.display = '';
   }
   if (search) search.value = '';
 
@@ -2429,8 +2459,53 @@ function openTeamPicker(slotIndex) {
     console.error('[TeamPicker] Failed to render slot picker:', err);
   }
 }
+
+export function openSharedRosterPickerModal(config) {
+  if (!config) return;
+  activeExternalPickerConfig = config;
+  activeSlotPickerIndex = null;
+  pickerFilterState.activePopover = null;
+  pickerState.ingPopoverOpen = false;
+  pickerState.filterDrawerOpen = false;
+
+  const modal = document.getElementById('team-picker-modal');
+  const title = document.getElementById('team-picker-title');
+  const search = document.getElementById('team-picker-search');
+  const clearSlotBtn = document.getElementById('team-picker-clear-slot-btn');
+
+  if (title) {
+    const cnt = (config.getSelectedIds?.() || []).length;
+    title.textContent = typeof config.title === 'function' ? config.title(cnt) : (config.title || 'Select Pokémon');
+  }
+  if (clearSlotBtn) {
+    clearSlotBtn.textContent = 'Clear All';
+    clearSlotBtn.style.display = typeof config.onClearAll === 'function' ? '' : 'none';
+  }
+  if (search) search.value = '';
+
+  const sortPillsWrap = document.getElementById('team-picker-sort-pills');
+  if (sortPillsWrap) {
+    sortPillsWrap.querySelectorAll('.picker-sort-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.sort === (pickerState.sortKey || 'totalStr'));
+    });
+  }
+  const sortDirBtn = document.getElementById('team-picker-sort-dir-btn');
+  if (sortDirBtn) {
+    sortDirBtn.textContent = pickerState.sortDir === 'asc' ? 'Asc' : 'Desc';
+  }
+
+  if (modal) modal.style.display = 'flex';
+  try {
+    updatePickerContextHeader();
+    renderPickerFilterControls();
+    renderPickerMonGrid();
+  } catch (err) {
+    console.error('[TeamPicker] Failed to render shared roster picker:', err);
+  }
+}
 if (typeof window !== 'undefined') {
   window.openTeamPicker = openTeamPicker;
+  window.openSharedRosterPickerModal = openSharedRosterPickerModal;
 }
 
 function renderPickerMonGrid() {
@@ -2452,20 +2527,34 @@ function renderPickerMonGrid() {
     ? (teamState.slots?.[activeSlotPickerIndex] || null)
     : null;
 
-  // Collect Special Pokémon flags already occupying the other 4 slots for 1-Special-per-team (+ Latios/Latias Eon Duo) validation
+  const extCfg = activeExternalPickerConfig;
+  const extSelectedIds = extCfg ? (extCfg.getSelectedIds?.() || []) : [];
+
+  // Collect Special Pokémon flags already occupying the other 4 slots (or currently pinned mons in Pin mode)
   const otherSlotSpecialFlags = [];
-  for (let sIdx = 0; sIdx < 5; sIdx++) {
-    if (sIdx === activeSlotPickerIndex) continue;
-    const sc = teamState.slots?.[sIdx];
-    if (!sc || (!sc.monNickname && !sc.monId)) continue;
-    const existingMon = roster.find(m =>
-      (sc.monId && m.id && m.id === sc.monId) ||
-      (sc.monNickname && ((getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim().toLowerCase() === sc.monNickname.toLowerCase()))
-    );
-    if (existingMon) {
-      const existingSpecies = getVal(existingMon, 'Pokemon') || '';
-      const sf = getSpecialFlag(existingSpecies, getPokemonStats(existingSpecies));
-      if (sf > 0) otherSlotSpecialFlags.push(sf);
+  if (extCfg && extCfg.checkSpecialLimit) {
+    extSelectedIds.forEach(pid => {
+      const pm = roster.find(m => m.id === pid);
+      if (pm) {
+        const sp = getVal(pm, 'Pokemon') || '';
+        const sf = getSpecialFlag(sp, getPokemonStats(sp));
+        if (sf > 0) otherSlotSpecialFlags.push(sf);
+      }
+    });
+  } else if (!extCfg) {
+    for (let sIdx = 0; sIdx < 5; sIdx++) {
+      if (sIdx === activeSlotPickerIndex) continue;
+      const sc = teamState.slots?.[sIdx];
+      if (!sc || (!sc.monNickname && !sc.monId)) continue;
+      const existingMon = roster.find(m =>
+        (sc.monId && m.id && m.id === sc.monId) ||
+        (sc.monNickname && ((getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim().toLowerCase() === sc.monNickname.toLowerCase()))
+      );
+      if (existingMon) {
+        const existingSpecies = getVal(existingMon, 'Pokemon') || '';
+        const sf = getSpecialFlag(existingSpecies, getPokemonStats(existingSpecies));
+        if (sf > 0) otherSlotSpecialFlags.push(sf);
+      }
     }
   }
 
@@ -2540,14 +2629,18 @@ function renderPickerMonGrid() {
       (effLevel >= 60 && Boolean(activeMealIngredients[ingC]))
     );
     const monType = BERRY_SLEEP_TYPE_MAP[stats.berry] || BERRY_TO_TYPE[stats.berry] || '';
-    const isSelectedInSlot = Boolean(
+    const isExtSelected = extCfg ? extSelectedIds.includes(mon.id) : false;
+    const isSelectedInSlot = extCfg ? isExtSelected : Boolean(
       currentSlotCfg && (
         (currentSlotCfg.monId && mon.id && currentSlotCfg.monId === mon.id) ||
         (currentSlotCfg.monNickname && currentSlotCfg.monNickname.toLowerCase() === nick.toLowerCase())
       )
     );
     const specialFlag = getSpecialFlag(species, stats);
-    const isSpecialBlocked = specialFlag > 0 && !isLegalSpecialTeam([...otherSlotSpecialFlags, specialFlag]);
+    const isSpecialBlocked = extCfg
+      ? Boolean(extCfg.checkSpecialLimit && !isExtSelected && specialFlag > 0 && !isLegalSpecialTeam([...otherSlotSpecialFlags, specialFlag]))
+      : (specialFlag > 0 && !isLegalSpecialTeam([...otherSlotSpecialFlags, specialFlag]));
+    const isExtMaxBlocked = Boolean(extCfg && extCfg.maxSelected && !isExtSelected && extSelectedIds.length >= extCfg.maxSelected);
 
     return {
       mon,
@@ -2562,6 +2655,8 @@ function renderPickerMonGrid() {
       customSkill,
       specialFlag,
       isSpecialBlocked,
+      isExtSelected,
+      isExtMaxBlocked,
       berry: stats.berry,
       monType,
       allMilestoneSubs,
@@ -2792,9 +2887,15 @@ function renderPickerMonGrid() {
     const iPct = item.totalStr > 0 ? Math.min(100, (item.ingStr / item.totalStr) * 100) : 0;
     const sPct = item.totalStr > 0 ? Math.max(0, 100 - bPct - iPct) : 0;
 
-    const statusBadge = item.isSelectedInSlot
-      ? `<span class="picker-status-pill in-slot">In Slot</span>`
-      : (item.isSpecialBlocked ? `<span class="picker-status-pill blocked" title="Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)">Special Limit</span>` : '');
+    const statusBadge = extCfg
+      ? (item.isExtSelected
+        ? `<span class="picker-status-pill ${extCfg.mode === 'exclude' ? 'excluded' : 'pinned'}">${extCfg.mode === 'exclude' ? 'EXCLUDED' : 'PINNED'}</span>`
+        : (item.isSpecialBlocked
+          ? `<span class="picker-status-pill blocked" title="Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)">Special Limit</span>`
+          : (item.isExtMaxBlocked ? `<span class="picker-status-pill blocked">Max ${extCfg.maxSelected}</span>` : '')))
+      : (item.isSelectedInSlot
+        ? `<span class="picker-status-pill in-slot">In Slot</span>`
+        : (item.isSpecialBlocked ? `<span class="picker-status-pill blocked" title="Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo)">Special Limit</span>` : ''));
     const speciesSub = item.nick.toLowerCase() !== item.species.toLowerCase()
       ? `<span class="mob-card-species">${escapeSafeText(item.species)}</span>`
       : '';
@@ -2802,8 +2903,21 @@ function renderPickerMonGrid() {
       ? `<span class="mob-card-lvl-badge" style="color:#2563eb;">Lv.${item.actualLevel}&rarr;${item.level}</span>`
       : `<span class="mob-card-lvl-badge">Lv.${item.level}</span>`;
 
+    const isCardBlocked = item.isSpecialBlocked || item.isExtMaxBlocked;
     const selectThisMon = () => {
-      if (item.isSpecialBlocked) return;
+      if (isCardBlocked) return;
+      if (extCfg) {
+        if (typeof extCfg.onToggle === 'function') {
+          extCfg.onToggle(item.mon.id);
+        }
+        const titleEl = document.getElementById('team-picker-title');
+        if (titleEl && typeof extCfg.title === 'function') {
+          const cnt = (extCfg.getSelectedIds?.() || []).length;
+          titleEl.textContent = extCfg.title(cnt);
+        }
+        renderPickerMonGrid();
+        return;
+      }
       if (activeSlotPickerIndex !== null && activeSlotPickerIndex >= 0 && activeSlotPickerIndex < 5) {
         if (!teamState.slots[activeSlotPickerIndex]) {
           teamState.slots[activeSlotPickerIndex] = { monNickname: null, monId: null, overrideLevel: null };
@@ -2823,12 +2937,18 @@ function renderPickerMonGrid() {
     };
 
     const card = document.createElement('div');
-    card.className = `mob-roster-card picker-roster-card ${item.isFav ? 'mob-fav-card' : ''} ${item.isSelectedInSlot ? 'is-active-slot-mon' : ''} ${item.isSpecialBlocked ? 'is-special-blocked' : ''}`;
+    const extCardCls = extCfg && item.isExtSelected
+      ? (extCfg.mode === 'exclude' ? 'is-excluded-mon' : 'is-pinned-mon')
+      : (!extCfg && item.isSelectedInSlot ? 'is-active-slot-mon' : '');
+    card.className = `mob-roster-card picker-roster-card ${item.isFav ? 'mob-fav-card' : ''} ${extCardCls} ${isCardBlocked ? 'is-special-blocked' : ''}`;
     card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', item.isSpecialBlocked ? '-1' : '0');
+    card.setAttribute('tabindex', isCardBlocked ? '-1' : '0');
     if (item.isSpecialBlocked) {
       card.setAttribute('aria-disabled', 'true');
       card.title = 'Special Pokemon Limit: Only 1 Special Pokemon allowed per team (except Latios + Latias Eon Duo).';
+    } else if (item.isExtMaxBlocked) {
+      card.setAttribute('aria-disabled', 'true');
+      card.title = `Maximum ${extCfg.maxSelected} pinned Pokémon reached.`;
     }
 
     card.innerHTML = `

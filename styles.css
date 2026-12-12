@@ -27383,7 +27383,8 @@ html[data-theme="dark"] .ev-seg-btn.active {
   padding: 3px 6px !important;
 }
 
-#mob-team-event-banner.dashboard-row1-event-card {
+#mob-team-event-banner.dashboard-row1-event-card,
+#mob-opt-event-banner.dashboard-row1-event-card {
   display: flex;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -29062,6 +29063,261 @@ html[data-theme="dark"] .opt-stat-chip.shards {
   .opt-card-header-right,
   .opt-header-load-btn {
     width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   v191: Auto Team Generator Workspace Subbar, Shared Pin/Exclude Badges & Mobile Parity
+   ========================================================================== */
+.opt-workspace-run-wrap {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.opt-workspace-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-default);
+}
+
+.opt-workspace-energy-toggles {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opt-workspace-subbar .pill-switch {
+  height: 32px;
+  padding: 0 10px 0 6px;
+}
+
+.opt-workspace-subbar .opt-workspace-actions {
+  margin-left: auto;
+}
+
+/* Shared Swap/Slot Picker Multi-Select States (Pin = Gold, Exclude = Red) */
+.picker-roster-card.is-pinned-mon {
+  border-color: #eab308 !important;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25) !important;
+}
+
+.picker-roster-card.is-excluded-mon {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22) !important;
+}
+
+.picker-status-pill.pinned {
+  background: rgba(234, 179, 8, 0.18);
+  color: #a16207;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+.picker-status-pill.excluded {
+  background: rgba(239, 68, 68, 0.15);
+  color: #b91c1c;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+html[data-theme="dark"] .picker-status-pill.pinned {
+  background: rgba(234, 179, 8, 0.22);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+html[data-theme="dark"] .picker-status-pill.excluded {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+/* Mobile Topbar & Collapsible Settings Drawer Parity (<= 768px) */
+.opt-mobile-topbar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.opt-mobile-topbar-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.opt-mob-run-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+}
+
+.opt-mob-stop-btn {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-r1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-r1-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-badge-name,
+#mob-opt-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-r1-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-r1-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-seg-btn {
+  padding: 2px 7px !important;
+  font-size: 0.7rem !important;
+}
+
+#mob-opt-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
+  padding: 3px 6px !important;
+}
+
+@media (max-width: 768px) {
+  .team-opt-ctrl-bar {
+    display: none !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 10px !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open #teamOptimizer-event-banner {
+    display: none !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open .dashboard-ctrl-row-1,
+  .team-opt-ctrl-bar.mob-controls-open .opt-ctrl-row-2 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open .ctrl-subgroup {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open .toggles-subgroup {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open .opt-dish-subgroup {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open #opt-dish-pills {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    gap: 4px !important;
+  }
+
+  .team-opt-ctrl-bar.mob-controls-open #opt-dish-pills .toggle-btn {
+    justify-content: center !important;
+    padding: 5px 6px !important;
+    font-size: 0.75rem !important;
+  }
+
+  .opt-workspace-run-wrap {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .opt-workspace-subbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .opt-workspace-energy-toggles,
+  .opt-workspace-subbar .opt-workspace-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+
+  .opt-workspace-bar .ctrl-subgroup {
+    width: 100%;
+    flex-wrap: wrap !important;
+  }
+
+  .opt-workspace-bar .toggle-group.mini-toggles {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .opt-workspace-bar .toggle-group.mini-toggles .toggle-btn {
+    flex: 1 1 auto;
     justify-content: center;
   }
 }
