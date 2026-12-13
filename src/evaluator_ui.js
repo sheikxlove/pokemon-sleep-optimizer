@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=205';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=205';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=205';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=205';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=205';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=205';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=205';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=205';
-import { renderIcon } from './icons.js?v=205';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=206';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=206';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=206';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=206';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=206';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=206';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=206';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=206';
+import { renderIcon } from './icons.js?v=206';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -939,33 +939,44 @@ export function renderEvaluatorTab() {
   const skillIconSrc = getMainSkillIconPath(dispMainSkill) || 'assets/main_skill_seed.png';
   const totalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
 
-  const skillRatePct = prod.skillRate != null ? `${(prod.skillRate * 100).toFixed(1)}%` : '';
-  const ingRatePct = prod.ingRate != null ? `${(prod.ingRate * 100).toFixed(1)}%` : '';
+  const skillRateVal = prod.skillRate != null ? (prod.skillRate > 1 ? prod.skillRate : prod.skillRate * 100) : null;
+  const ingRateVal = prod.ingRate != null ? (prod.ingRate > 1 ? prod.ingRate : prod.ingRate * 100) : null;
+  const skillRatePct = skillRateVal != null ? `${skillRateVal.toFixed(1)}%` : '';
+  const ingRatePct = ingRateVal != null ? `${ingRateVal.toFixed(1)}%` : '';
 
   const prodHtml = `
-    <div class="eval-kpi-strip">
-      <div class="eval-kpi-chip total" title="Total Daily Strength">
-        <img src="assets/icons/Sleep_Strength_Icon_S.png" class="eval-kpi-ico" alt="Str" />
-        <strong>${totalDayStr.toLocaleString()}</strong>
+    <div class="add-mon-dash-strip eval-dash-strip">
+      <div class="am-strip-row-top">
+        <div class="am-strip-cell am-strip-berry" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
+          <img src="assets/items/${slugify(spData.berry)}berry.png" class="am-strip-icon" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/berries/${slugify(spData.berry)}.png'">
+          <div class="am-strip-col">
+            <div class="am-strip-top"><strong>${berryCount}</strong> <span class="am-strip-muted">${spData.berry}</span></div>
+            <span class="am-strip-str-green">+${berryStr.toLocaleString()} Str</span>
+          </div>
+        </div>
+
+        <div class="am-strip-cell am-strip-ings" title="Daily Ingredients: ${ingCount}/day (+${ingStr.toLocaleString()} Str)${ingRatePct ? ` (Ing Rate: ${ingRatePct})` : ''}">
+          <div class="am-strip-ing-list">
+            ${ingYieldsList.length > 0 ? ingYieldsList.map(ing => `
+              <span class="am-strip-ing-pill" title="${ing.name}: ${ing.amount.toFixed(1)}/d (+${Math.round(ing.strength).toLocaleString()} Str)">
+                <img src="assets/ingredients/${slugify(ing.name)}.png" alt="${ing.name}" />
+                <strong>${ing.amount.toFixed(1)}</strong>
+              </span>
+            `).join('') : '<span class="am-strip-muted">--</span>'}
+          </div>
+          <span class="am-strip-str-orange">+${ingStr.toLocaleString()} Str${ingRatePct ? ` <span class="am-strip-muted">&middot; ${ingRatePct}</span>` : ''}</span>
+        </div>
+
+        <div class="am-strip-cell am-strip-total" title="Total Daily Strength">
+          <span class="am-strip-total-lbl">DAILY STR</span>
+          <strong class="am-strip-total-val">${totalDayStr.toLocaleString()}</strong>
+        </div>
       </div>
-      <div class="eval-kpi-chip" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
-        <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-kpi-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
-        <strong>${berryCount}</strong>
-        <span class="eval-kpi-sub">+${berryStr.toLocaleString()}</span>
-      </div>
-      <div class="eval-kpi-chip" title="${dispMainSkill} (Lv.${prod.skillLevel || 1}): ${skillCount} procs/day${skillRatePct ? ` (Trigger Rate: ${skillRatePct})` : ''}">
-        <img src="${skillIconSrc}" class="eval-kpi-ico" alt="Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
-        <strong>${skillCount}</strong>
-        <span class="eval-kpi-sub">Lv.${prod.skillLevel || 1}${skillRatePct ? ` &middot; ${skillRatePct}` : ''}</span>
-      </div>
-      <div class="eval-kpi-chip eval-kpi-ings" title="Daily Ingredients: ${ingCount}/day (+${ingStr.toLocaleString()} Str)${ingRatePct ? ` (Ing Rate: ${ingRatePct})` : ''}">
-        ${ingYieldsList.length > 0 ? ingYieldsList.map(ing => `
-          <span class="eval-kpi-ing-pill" title="${ing.name}: ${ing.amount.toFixed(1)}/d (+${Math.round(ing.strength).toLocaleString()} Str)">
-            <img src="assets/ingredients/${slugify(ing.name)}.png" class="eval-kpi-ico-sm" alt="${ing.name}" />
-            <strong>${ing.amount.toFixed(1)}</strong>
-          </span>
-        `).join('') : '<span class="eval-kpi-sub">--</span>'}
-        <span class="eval-kpi-sub">+${ingStr.toLocaleString()}${ingRatePct ? ` &middot; ${ingRatePct}` : ''}</span>
+
+      <div class="am-strip-row-bottom" title="${dispMainSkill} (Lv.${prod.skillLevel || 1}): ${skillCount} procs/day${skillRatePct ? ` (Trigger Rate: ${skillRatePct})` : ''}">
+        <img src="${skillIconSrc}" class="am-strip-skill-icon-sm" alt="Main Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
+        <span class="am-strip-skill-title">${dispMainSkill} <span class="am-strip-muted">(Lv.${prod.skillLevel || 1})</span></span>
+        <span class="am-strip-skill-procs"><strong>${skillCount}</strong> procs/d${skillRatePct ? ` <span class="am-strip-muted">&middot; ${skillRatePct}</span>` : ''}</span>
       </div>
     </div>
   `;
