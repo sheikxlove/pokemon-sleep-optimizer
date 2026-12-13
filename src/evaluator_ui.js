@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=207';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=207';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=207';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=207';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=207';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=207';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=207';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=207';
-import { renderIcon } from './icons.js?v=207';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=208';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=208';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=208';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=208';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=208';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=208';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=208';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=208';
+import { renderIcon } from './icons.js?v=208';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -956,8 +956,10 @@ export function renderEvaluatorTab() {
   const baseTotalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
   const totalDayStr = Math.floor(baseTotalDayStr * hbDisplayMult);
 
-  const skillRateVal = prod.skillRate != null ? (prod.skillRate > 1 ? prod.skillRate : prod.skillRate * 100) : null;
-  const ingRateVal = prod.ingRate != null ? (prod.ingRate > 1 ? prod.ingRate : prod.ingRate * 100) : null;
+  const rawSkillRate = Number(prod.skillRate);
+  const rawIngRate = Number(prod.ingRate);
+  const skillRateVal = Number.isFinite(rawSkillRate) ? (rawSkillRate > 1 ? rawSkillRate : rawSkillRate * 100) : null;
+  const ingRateVal = Number.isFinite(rawIngRate) ? (rawIngRate > 1 ? rawIngRate : rawIngRate * 100) : null;
   const skillRatePct = skillRateVal != null ? `${skillRateVal.toFixed(1)}%` : '';
   const ingRatePct = ingRateVal != null ? `${ingRateVal.toFixed(1)}%` : '';
 
