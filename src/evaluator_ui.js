@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=208';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=208';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=208';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=208';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=208';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=208';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=208';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=208';
-import { renderIcon } from './icons.js?v=208';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=209';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=209';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=209';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=209';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=209';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=209';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=209';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=209';
+import { renderIcon } from './icons.js?v=209';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -964,7 +964,7 @@ export function renderEvaluatorTab() {
   const ingRatePct = ingRateVal != null ? `${ingRateVal.toFixed(1)}%` : '';
 
   const prodHtml = `
-    <div class="add-mon-dash-strip eval-dash-strip">
+    <div class="add-mon-dash-strip am-strip-below eval-dash-strip">
       <div class="am-strip-row-top">
         <div class="am-strip-cell am-strip-berry" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
           <img src="assets/items/${slugify(spData.berry)}berry.png" class="am-strip-icon" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/berries/${slugify(spData.berry)}.png'">
