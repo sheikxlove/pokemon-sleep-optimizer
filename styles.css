@@ -31171,26 +31171,33 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
   box-sizing: border-box !important;
 }
 
-/* Unified Compact Evaluator Settings Bar (v204 — Matches Visual Dashboard / Team Analysis / Production Comparison) */
-.eval-settings-bar {
+/* Card-Scoped Evaluator Header Actions & Compact Report Strip (v205) */
+.eval-card-header-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px 12px !important;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-sm);
+  gap: 6px;
 }
 
-.eval-settings-left,
-.eval-settings-right {
+.eval-report-controls-strip {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px 10px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.eval-report-controls-strip .toggle-group.mini-toggles {
+  padding: 2px;
+}
+
+.eval-report-controls-strip .toggle-group.mini-toggles .toggle-btn {
+  padding: 2px 7px;
+  font-size: 0.71rem;
+  height: 24px;
 }
 
 .eval-ctrl-group {
@@ -31200,40 +31207,30 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 }
 
 .eval-ctrl-group .ctrl-row-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-.eval-settings-bar .toggle-group.mini-toggles {
-  padding: 2px;
-}
-
-.eval-settings-bar .toggle-group.mini-toggles .toggle-btn {
-  padding: 3px 8px;
-  font-size: 0.74rem;
-  height: 26px;
-}
-
 .eval-cfg-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px !important;
-  font-size: 0.75rem !important;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px !important;
+  font-size: 0.73rem !important;
   font-weight: 700 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   white-space: nowrap;
 }
 
-.eval-settings-bar .eval-add-compact-btn {
-  height: 30px;
-  padding: 0 12px !important;
-  font-size: 0.76rem !important;
+.eval-card-header-actions .eval-add-compact-btn {
+  height: 28px;
+  padding: 0 10px !important;
+  font-size: 0.74rem !important;
   font-weight: 800 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   white-space: nowrap;
 }
 
@@ -31322,14 +31319,17 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 
 .eval-hmm-row {
   display: grid;
-  grid-template-columns: 124px 102px 1fr auto;
+  grid-template-columns: minmax(96px, auto) minmax(78px, auto) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
+  gap: 5px;
+  padding: 5px 7px;
   border-radius: 8px;
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
 }
 
 .eval-hmm-row.tier-god {
@@ -31385,10 +31385,12 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 .eval-hmm-row-meta {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.7rem;
+  gap: 3px;
+  font-size: 0.67rem;
   color: var(--text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .eval-hmm-row-meta strong {
@@ -31397,14 +31399,15 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 }
 
 .eval-hmm-row-verdict {
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 999px;
   white-space: nowrap;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .eval-hmm-row.tier-god .eval-hmm-row-verdict,
