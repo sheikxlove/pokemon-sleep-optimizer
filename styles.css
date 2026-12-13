@@ -31158,17 +31158,37 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
   color: #fca5a5 !important;
 }
 
-.comp-ta-actions .ta-hdr-action-link:not(.clear-x-btn) {
+.comp-ta-actions {
+  gap: 3px !important;
+  flex-wrap: nowrap !important;
+}
+
+.comp-ta-actions .species-act-link:not(.clear-x-btn),
+.ta-slot-actions-row .species-act-link:not(.clear-x-btn) {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   height: 22px !important;
   padding: 0 6px !important;
   border-radius: 6px !important;
+  border: 1px solid var(--border-default) !important;
+  background: var(--bg-card) !important;
   font-family: inherit !important;
   font-size: 0.7rem !important;
   font-weight: 800 !important;
+  line-height: 1 !important;
   box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+
+.comp-ta-actions .species-act-link.clone {
+  color: var(--text-secondary) !important;
+}
+
+.comp-ta-actions .species-act-link:not(.clear-x-btn):hover,
+.ta-slot-actions-row .species-act-link:not(.clear-x-btn):hover {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-strong) !important;
 }
 
 /* Card-Scoped Evaluator Header Actions & Compact Report Strip (v205) */

@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=210';
+} from './comparison.js?v=211';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=210';
+} from './state.js?v=211';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=210';
-import { renderIcon } from './icons.js?v=210';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=210';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=211';
+import { renderIcon } from './icons.js?v=211';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=211';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=210';
+} from './rosterFilters.js?v=211';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=210';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=210';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=210';
-import { openAddMonModalForSandbox } from './ui.js?v=210';
+} from './eventPlanner.js?v=211';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=211';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=211';
+import { openAddMonModalForSandbox } from './ui.js?v=211';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -1480,14 +1480,14 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     <div class="comp-slot-toolbar compact-header-strip">
       <div class="comp-slot-hdr-top">
         <span class="comp-slot-tag" style="color:${slotColor};">S${idx + 1}</span>
-        <div class="ta-slot-header-actions comp-ta-actions">
-          <button type="button" class="ta-hdr-action-link edit-link" data-act="quick-edit" title="Edit Species, Level, Nature, Mint, Ingredients & Subskills">Edit</button>
-          <span class="ta-hdr-sep">|</span>
-          <button type="button" class="ta-hdr-action-link swap-link" data-act="load-box" title="Swap with a Pokémon from your Box">Swap</button>
-          <span class="ta-hdr-sep">|</span>
-          <button type="button" class="ta-hdr-action-link clone-link" data-act="clone-slot" title="Duplicate into another slot to test What-If changes">Duplicate</button>
-          <span class="ta-hdr-sep">|</span>
-          <button type="button" class="ta-hdr-action-link clear-link clear-x-btn" data-act="clear-slot" title="Clear Slot ${idx + 1}" aria-label="Clear Slot ${idx + 1}">&times;</button>
+        <div class="species-actions-row ta-slot-actions-row comp-ta-actions">
+          <button type="button" class="species-act-link edit" data-act="quick-edit" title="Edit Species, Level, Nature, Mint, Ingredients & Subskills">Edit</button>
+          <span class="species-act-divider">|</span>
+          <button type="button" class="species-act-link duplicate" data-act="load-box" title="Swap with a Pokémon from your Box">Swap</button>
+          <span class="species-act-divider">|</span>
+          <button type="button" class="species-act-link clone" data-act="clone-slot" title="Duplicate into another slot to test What-If changes">Duplicate</button>
+          <span class="species-act-divider">|</span>
+          <button type="button" class="species-act-link delete clear-x-btn" data-act="clear-slot" title="Clear Slot ${idx + 1}" aria-label="Clear Slot ${idx + 1}">&times;</button>
         </div>
       </div>
       <span class="comp-delta-pill ${deltaBannerCls}" title="${db.subText || db.text}">${db.text}</span>
