@@ -1,11 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks } from './evaluator.js?v=200';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=200';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=200';
-import { renderApp } from './ui.js?v=200';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=200';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=200';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=200';
-import { renderIcon } from './icons.js?v=200';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=201';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=201';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=201';
+import { renderApp, openAddMonModalForSandbox } from './ui.js?v=201';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=201';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=201';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=201';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=201';
+import { renderIcon } from './icons.js?v=201';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -124,7 +125,169 @@ export function wipeEvaluatorReport(msg = "Please select a valid candidate Poké
   resetLiveBanner();
 }
 
+let hmmState = {
+  friendshipLevel: 10, // 1 | 10 | 40 | 100
+  spreadConstraint: 'any', // 'any' | 'exact' | 'mono_a'
+  subskillSeeds: 0 // 0 | 1 | 2
+};
+
+function fmtCatches(n) {
+  if (!Number.isFinite(n) || n > 9999) return '999+';
+  return Math.round(n).toLocaleString();
+}
+
+function renderHowManyMorePanel(evalLevel) {
+  const ctrlEl = document.getElementById('eval-hmm-controls');
+  const resEl = document.getElementById('eval-hmm-results');
+  if (!ctrlEl || !resEl) return;
+
+  ctrlEl.innerHTML = `
+    <div class="eval-hmm-ctrl-row">
+      <div class="eval-hmm-grp">
+        <span class="eval-hmm-lbl">FL:</span>
+        <div class="toggle-group mini-toggles">
+          ${[
+            { v: 1, l: '1–9 (0G)' },
+            { v: 10, l: '10+ (1G)' },
+            { v: 40, l: '40+ (2G)' },
+            { v: 100, l: '100+ (3G)' }
+          ].map(o => `<button type="button" class="toggle-btn ${hmmState.friendshipLevel === o.v ? 'active' : ''}" data-hmm-fl="${o.v}">${o.l}</button>`).join('')}
+        </div>
+      </div>
+      <div class="eval-hmm-grp">
+        <span class="eval-hmm-lbl">Spread:</span>
+        <div class="toggle-group mini-toggles">
+          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'any' ? 'active' : ''}" data-hmm-spread="any" title="Any random ingredient spread">Any</button>
+          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'exact' ? 'active' : ''}" data-hmm-spread="exact" title="Must match your exact A/B/C ingredient spread">Exact</button>
+          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'mono_a' ? 'active' : ''}" data-hmm-spread="mono_a" title="Must roll Mono-A (AAA) spread">Mono A</button>
+        </div>
+      </div>
+      <div class="eval-hmm-grp">
+        <span class="eval-hmm-lbl">Seeds:</span>
+        <div class="toggle-group mini-toggles">
+          ${[0, 1, 2].map(s => `<button type="button" class="toggle-btn ${hmmState.subskillSeeds === s ? 'active' : ''}" data-hmm-seeds="${s}">${s}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  ctrlEl.querySelectorAll('[data-hmm-fl]').forEach(b => {
+    b.addEventListener('click', () => {
+      hmmState.friendshipLevel = parseInt(b.dataset.hmmFl, 10) || 1;
+      renderHowManyMorePanel(evalLevel);
+    });
+  });
+  ctrlEl.querySelectorAll('[data-hmm-spread]').forEach(b => {
+    b.addEventListener('click', () => {
+      hmmState.spreadConstraint = b.dataset.hmmSpread || 'any';
+      renderHowManyMorePanel(evalLevel);
+    });
+  });
+  ctrlEl.querySelectorAll('[data-hmm-seeds]').forEach(b => {
+    b.addEventListener('click', () => {
+      hmmState.subskillSeeds = parseInt(b.dataset.hmmSeeds, 10) || 0;
+      renderHowManyMorePanel(evalLevel);
+    });
+  });
+
+  const effectiveNat = resolveEffectiveNature(formState.nature, formState.minted);
+  const hmm = calculateHowManyMore({
+    ...formState,
+    effectiveNature: effectiveNat
+  }, {
+    evalLevel: evalLevel || 60,
+    friendshipLevel: hmmState.friendshipLevel,
+    spreadConstraint: hmmState.spreadConstraint,
+    subskillSeeds: hmmState.subskillSeeds,
+    sampleCount: 1500
+  });
+
+  if (!hmm) {
+    resEl.innerHTML = '<div style="font-size:0.76rem; color:var(--text-muted);">Select a species to compute catch odds.</div>';
+    return;
+  }
+
+  const statCards = [
+    { key: 'totalStrength', label: 'Total Strength', icon: 'assets/icons/Sleep_Strength_Icon_S.png', data: hmm.totalStrength },
+    { key: 'berryOutput', label: 'Berry Output', icon: 'assets/icons/Sleep_Berry_Icon_S.png', data: hmm.berryOutput },
+    { key: 'ingredientCount', label: 'Ingredient Count', icon: 'assets/icons/Sleep_Ingredient_Icon_S.png', data: hmm.ingredientCount },
+    { key: 'skillTriggers', label: 'Skill Triggers', icon: 'assets/main_skill_seed.png', data: hmm.skillTriggers }
+  ];
+
+  resEl.innerHTML = statCards.map(sc => {
+    const d = sc.data;
+    const pTxt = d.beatProbabilityPct <= 0 ? '<0.1%' : (d.beatProbabilityPct < 1 ? `${d.beatProbabilityPct.toFixed(2)}%` : `${d.beatProbabilityPct.toFixed(1)}%`);
+    const tierCls = d.medianCatches50 >= 25 ? 'tier-god' : (d.medianCatches50 >= 10 ? 'tier-strong' : (d.medianCatches50 >= 4 ? 'tier-solid' : 'tier-hunt'));
+    return `
+      <div class="eval-hmm-stat-card ${tierCls}">
+        <div class="eval-hmm-stat-hdr">
+          <img src="${sc.icon}" class="eval-hmm-stat-ico" alt="" onerror="this.style.display='none'"/>
+          <span>${sc.label}</span>
+        </div>
+        <div class="eval-hmm-main-num">~${fmtCatches(d.medianCatches50)} <small>more (50%)</small></div>
+        <div class="eval-hmm-sub-row">
+          <span>Beat: <strong>${pTxt}</strong></span>
+          <span>90%: <strong>${fmtCatches(d.catches90)}</strong></span>
+        </div>
+        <div class="eval-hmm-verdict">${d.verdictLabel}</div>
+      </div>
+    `;
+  }).join('');
+}
+
 export function initEvaluatorForm() {
+  // Wire Load from Box & New / Edit Modal Buttons (v201)
+  const loadBoxBtn = document.getElementById('eval-load-box-btn');
+  if (loadBoxBtn && !loadBoxBtn._bound) {
+    loadBoxBtn._bound = true;
+    loadBoxBtn.addEventListener('click', () => {
+      openSharedRosterPickerModal({
+        mode: 'pick',
+        closeOnSelect: true,
+        title: () => 'Load Box Pokémon into Evaluator',
+        getSelectedIds: () => [],
+        checkSpecialLimit: false,
+        onToggle: (monId, monObj) => {
+          const mon = monObj || (globalData || []).find(m => m.id === monId);
+          if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
+            window.loadCandidateIntoEvaluator(mon);
+          }
+        }
+      });
+    });
+  }
+  const openModalBtn = document.getElementById('eval-open-modal-btn');
+  if (openModalBtn && !openModalBtn._bound) {
+    openModalBtn._bound = true;
+    openModalBtn.addEventListener('click', () => {
+      const subArr = [];
+      [10, 25, 50, 70, 80].forEach(lvl => {
+        if (formState.subskills?.[lvl]) subArr.push({ level: lvl, name: formState.subskills[lvl] });
+      });
+      openAddMonModalForSandbox({
+        title: 'Edit / New Evaluator Candidate',
+        initialData: formState.species ? {
+          Pokemon: formState.species,
+          Nickname: formState.nickname || formState.species,
+          Level: formState.level || 30,
+          Nature: formState.nature || 'Hardy',
+          Mint: !!formState.minted,
+          Evolutions: formState.evolutions || 0,
+          'Skill Seeds': formState.skillSeeds || 0,
+          'Ingredient A': formState.ingredients?.[1] || '',
+          'Ingredient B': formState.ingredients?.[30] || '',
+          'Ingredient C': formState.ingredients?.[60] || '',
+          Subskills: JSON.stringify(subArr),
+          'Main Skill': formState.mainSkill || ''
+        } : null,
+        onSave: (mon) => {
+          if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
+            window.loadCandidateIntoEvaluator(mon);
+          }
+        }
+      });
+    });
+  }
   window.switchEvalMobilePane = function(pane) {
     const setupPane = document.getElementById('eval-setup-pane');
     const reportPane = document.getElementById('eval-report-pane');
@@ -803,6 +966,7 @@ export function renderEvaluatorTab() {
     </div>
   `;
   document.getElementById('eval-production-stats').innerHTML = prodHtml;
+  renderHowManyMorePanel(benchmarkLevel);
 
   // 3. Hybrid / Specialist Detection Tags (inside collapsible <details>)
   const subNames = subskills.map(s => s.name);

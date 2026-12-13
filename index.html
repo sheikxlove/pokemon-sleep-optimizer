@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=200" />
+  <link rel="stylesheet" href="styles.css?v=201" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=200"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=200"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=200"></script>
+  <script type="module" src="src/icons.js?v=201"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=201"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=201"></script>
 </head>
 
 <body>
@@ -143,7 +143,7 @@
         <polyline points="7 10 12 15 17 10" />
         <line x1="12" y1="15" x2="12" y2="3" />
       </svg>
-      <span>Import Evaluator</span>
+      <span>Pok&eacute;mon Evaluator</span>
     </button>
     <button class="tab-btn" data-target="pokedex-tab" onclick="window.switchTab('pokedex-tab')">
       <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -291,7 +291,20 @@
               <span id="global-good-camp-badge" class="sr-only-hidden">OFF</span>
             </button>
 
-            <!-- 4. Compact Combined Helping Bonus Pill (Matches Mobile HB + Stepper) -->
+            <!-- 4. Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
+            <button type="button" class="pill-switch pill-solo-energy has-large-icon active" id="pill-solo-energy"
+              title="Max Energy ON: 2.22x peak helping speed (80%+ energy). OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
+              <span class="pill-track">
+                <span class="pill-check-icon">ON</span>
+                <span class="pill-thumb"></span>
+              </span>
+              <span class="pill-label">
+                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Energy" onerror="this.style.display='none'" />
+                Max Energy
+              </span>
+            </button>
+
+            <!-- 5. Compact Combined Helping Bonus Pill (Matches Mobile HB + Stepper) -->
             <div class="mob-hb-control-pill desk-hb-control-pill" id="global-teammate-hb-pills"
               title="Helping Bonus: Toggle Full Team Aura (~5x Value) &amp; simulate 0–4 teammate HB stacks">
               <button type="button" id="global-hb-mode-btn" class="mob-hb-mode-btn pill-hb-mode active"
@@ -307,17 +320,14 @@
               </div>
             </div>
 
-            <!-- 5. Solo Energy Mode Pill Switch (ON = 2.22x Peak, OFF = Normal 24h Energy Curve) -->
-            <button type="button" class="pill-switch pill-solo-energy has-large-icon active" id="pill-solo-energy"
-              title="Max Energy ON: 2.22x peak helping speed (80%+ energy). OFF: Normal 24h energy decay curve with 3 meals and self-healing.">
+            <!-- 6. Optional Inline Modifiers Toggle -->
+            <button type="button" class="pill-switch pill-show-modifiers active" id="dash-pill-modifiers"
+              title="Show or hide inline Island, Expert, and Event modifier badges beside affected stats">
               <span class="pill-track">
                 <span class="pill-check-icon">ON</span>
                 <span class="pill-thumb"></span>
               </span>
-              <span class="pill-label">
-                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="Energy" onerror="this.style.display='none'" />
-                Max Energy
-              </span>
+              <span class="pill-label">Modifiers</span>
             </button>
           </div>
         </div>
@@ -721,6 +731,14 @@
                 <button type="button" class="toggle-btn active" data-val="daily">Daily</button>
                 <button type="button" class="toggle-btn" data-val="weekly">Weekly</button>
               </div>
+              <button type="button" class="pill-switch pill-show-modifiers active" id="team-pill-modifiers"
+                title="Show or hide inline Island, Expert, and Event modifier badges beside affected stats">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">Modifiers</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1193,6 +1211,15 @@
                   <button type="button" class="mob-hb-stepper-btn" id="comp-hb-plus" aria-label="Increase teammate HB">+</button>
                 </div>
               </div>
+
+              <button type="button" class="pill-switch pill-show-modifiers active" id="comp-pill-modifiers"
+                title="Show or hide inline Island, Expert, and Event modifier badges beside affected stats">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label">Modifiers</span>
+              </button>
             </div>
           </div>
 
@@ -1201,9 +1228,12 @@
           <div id="comp-berry-pin-strip" class="event-spotlight-quick-bar" style="display:none;"></div>
         </div>
 
-        <!-- Separate Compact Comparison Focus & Slot Actions Bar (Matches Team Analysis & Auto Team Generator) -->
+        <!-- Separate Compact Comparison Sessions, Focus & Auto-Fill Bar (Matches Team Analysis Workspace Bar) -->
         <div class="comp-workspace-bar">
           <div class="comp-workspace-left">
+            <button type="button" id="comp-sessions-btn" class="secondary-btn comp-ws-btn comp-sessions-trigger-btn"
+              onclick="window.openCompSessionsModal && window.openCompSessionsModal()"
+              title="Switch, save, rename or create multiple Comparison sessions">Comp 1 (1)</button>
             <span class="ctrl-row-label comp-desk-focus-lbl">Focus:</span>
             <div id="comp-focus-toggles" class="toggle-group mini-toggles comp-desk-focus-toggles">
               <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
@@ -1232,9 +1262,6 @@
           </div>
 
           <div class="comp-workspace-right">
-            <button type="button" id="comp-sessions-btn" class="secondary-btn comp-ws-btn comp-sessions-trigger-btn"
-              onclick="window.openCompSessionsModal && window.openCompSessionsModal()"
-              title="Switch, save, rename or create multiple Comparison sessions">Comp 1 (1)</button>
             <div class="comp-autofill-group" title="Auto-fill Slots 2–5 with your highest-producing Box Pokémon matching Slot 1">
               <span class="ctrl-row-label comp-autofill-lbl">Auto-Fill:</span>
               <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn comp-ws-btn"
@@ -1408,8 +1435,12 @@
           <div id="eval-setup-pane" class="card eval-setup-pane mobile-active-pane"
             style="padding:20px; display:flex; flex-direction:column; gap:16px; min-width:0;">
             <div class="eval-card-header-row"
-              style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:10px; flex-wrap:wrap; gap:8px;">
-              <h2 style="margin:0;">Candidate Pokémon</h2>
+              style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border-default); padding-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h2 style="margin:0;">Pok&eacute;mon Evaluator</h2>
+                <button type="button" id="eval-load-box-btn" class="secondary-btn eval-top-act-btn" title="Import an existing Pokémon from your Box to evaluate">Load from Box</button>
+                <button type="button" id="eval-open-modal-btn" class="secondary-btn eval-top-act-btn" title="Enter or edit candidate using the Add Pokémon modal">New / Edit</button>
+              </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <label style="font-size:0.8rem; font-weight:bold; color:#64748b;">Benchmark:</label>
                 <div id="eval-benchmark-toggles" class="toggle-group">
@@ -1684,8 +1715,15 @@
                 <div class="eval-box-hdr"><span>Species Ceiling</span></div>
                 <div id="eval-ceiling-stats"></div>
               </div>
+              <div class="eval-box full-width eval-box-tight eval-hmm-box">
+                <div class="eval-box-hdr">
+                  <span>How Many More? (Catch Odds Guide)</span>
+                </div>
+                <div id="eval-hmm-controls" class="eval-hmm-controls"></div>
+                <div id="eval-hmm-results" class="eval-hmm-grid"></div>
+              </div>
               <div class="eval-box full-width eval-box-tight">
-                <div class="eval-box-hdr"><span>Box Rank</span></div>
+                <div class="eval-box-hdr"><span>Box Rank (Current Box Benchmarks)</span></div>
                 <div id="eval-benchmarks"></div>
               </div>
             </div>
@@ -2471,9 +2509,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=200"></script>
-  <script src="candies.js?v=200"></script>
-  <script type="module" src="src/main.js?v=200"></script>
+  <script src="recipes.js?v=201"></script>
+  <script src="candies.js?v=201"></script>
+  <script type="module" src="src/main.js?v=201"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=200';
-import { calcProduction } from './calculator.js?v=200';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=200';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=200';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=200';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=201';
+import { calcProduction } from './calculator.js?v=201';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=201';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=201';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=201';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -506,5 +506,254 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
   });
 
   return results;
+}
+
+// ============================================================================
+// "How Many More?" Species Catch Probability Engine (Canonical Pokemon Sleep)
+// Computes catch odds simultaneously across Total Strength, Berry Output,
+// Ingredient Count, and Skill Triggers using FL guaranteed gold subskills,
+// canonical 25 natures, 17 unique subskills, and 1/3-2/3 ingredient spreads.
+// ============================================================================
+const HMM_NATURES = [
+  'Hardy', 'Lonely', 'Brave', 'Adamant', 'Naughty',
+  'Bold', 'Docile', 'Relaxed', 'Impish', 'Lax',
+  'Timid', 'Hasty', 'Serious', 'Jolly', 'Naive',
+  'Modest', 'Mild', 'Quiet', 'Bashful', 'Rash',
+  'Calm', 'Gentle', 'Sassy', 'Careful', 'Quirky'
+];
+
+const HMM_GOLD_SUBSKILLS = [
+  'Berry Finding S', 'Helping Bonus', 'Skill Level Up M',
+  'Sleep EXP Bonus', 'Research EXP Bonus', 'Dream Shard Bonus', 'Energy Recovery Bonus'
+];
+
+const HMM_NON_GOLD_SUBSKILLS = [
+  'Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M', 'Skill Level Up S', 'Inventory Up L',
+  'Helping Speed S', 'Ingredient Finder S', 'Skill Trigger S', 'Inventory Up M', 'Inventory Up S'
+];
+
+const HMM_ALL_SUBSKILLS = [...HMM_GOLD_SUBSKILLS, ...HMM_NON_GOLD_SUBSKILLS];
+
+const HMM_SEED_UPGRADES = {
+  'Helping Speed S': 'Helping Speed M',
+  'Ingredient Finder S': 'Ingredient Finder M',
+  'Skill Trigger S': 'Skill Trigger M',
+  'Skill Level Up S': 'Skill Level Up M',
+  'Inventory Up S': 'Inventory Up M',
+  'Inventory Up M': 'Inventory Up L'
+};
+
+function sampleWithoutReplacement(pool, count, rng) {
+  const arr = pool.slice();
+  const out = [];
+  const n = Math.min(count, arr.length);
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(rng() * (arr.length - i));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+    out.push(arr[i]);
+  }
+  return out;
+}
+
+function summarizeCatchOdds(betterCount, totalCount, spreadMult = 1.0) {
+  const rawP = totalCount > 0 ? (betterCount / totalCount) : 0;
+  const p = Math.max(0, Math.min(1, rawP * spreadMult));
+  if (p <= 0) {
+    return {
+      beatProbabilityPct: 0,
+      expectedCatches: Infinity,
+      medianCatches50: Infinity,
+      catches90: Infinity,
+      betterCount,
+      verdictLabel: 'God Roll'
+    };
+  }
+  if (p >= 0.9999) {
+    return {
+      beatProbabilityPct: 100,
+      expectedCatches: 1,
+      medianCatches50: 1,
+      catches90: 1,
+      betterCount,
+      verdictLabel: 'Keep Hunting'
+    };
+  }
+  const expected = 1 / p;
+  const med50 = Math.max(1, Math.ceil(Math.log(0.5) / Math.log(1 - p)));
+  const c90 = Math.max(1, Math.ceil(Math.log(0.1) / Math.log(1 - p)));
+  let verdictLabel = 'Keep Hunting';
+  if (med50 >= 25) verdictLabel = 'Top Tier — Invest';
+  else if (med50 >= 10) verdictLabel = 'Strong Keeper';
+  else if (med50 >= 4) verdictLabel = 'Solid Roll';
+  return {
+    beatProbabilityPct: p * 100,
+    expectedCatches: expected,
+    medianCatches50: med50,
+    catches90: c90,
+    betterCount,
+    verdictLabel
+  };
+}
+
+export function calculateHowManyMore(candidate, options = {}) {
+  const stats = getPokemonStats(candidate?.species);
+  if (!stats) return null;
+
+  const evalLevel = Math.max(10, parseInt(options.evalLevel, 10) || 60);
+  const friendshipLevel = parseInt(options.friendshipLevel, 10) || 1;
+  const spreadConstraint = options.spreadConstraint || 'any'; // 'any' | 'exact' | 'mono_a'
+  const subskillSeeds = Math.max(0, Math.min(2, parseInt(options.subskillSeeds, 10) || 0));
+  const sampleCount = Math.max(400, Math.min(3000, parseInt(options.sampleCount, 10) || 1500));
+
+  const goldSlots = friendshipLevel >= 100 ? 3 : (friendshipLevel >= 40 ? 2 : (friendshipLevel >= 10 ? 1 : 0));
+  const eventCfg = getEffectiveEventConfigForTab('evaluator');
+  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
+  const favBerries = resolvedEnv.favBerries;
+  const expertSettings = resolvedEnv.expertSettings;
+
+  const ingA = candidate.ingredients?.[1] || stats.ingredients?.lvl1?.[0]?.name || '';
+  const ingB = candidate.ingredients?.[30] || stats.ingredients?.lvl30?.[0]?.name || ingA;
+  const ingC = candidate.ingredients?.[60] || stats.ingredients?.lvl60?.[0]?.name || ingB;
+  const evos = parseInt(candidate.evolutions, 10) || 0;
+  const skillSeeds = parseInt(candidate.skillSeeds, 10) || 0;
+  const customSkill = candidate.mainSkill || null;
+
+  const unlockedSlots = [10, 25, 50, 70, 80].filter(l => evalLevel >= l);
+  const candSubs = unlockedSlots
+    .map(l => ({ level: l, name: candidate.subskills?.[l] || null }))
+    .filter(s => s.name);
+
+  const candProd = calcProduction(
+    stats.name, evalLevel, candidate.effectiveNature || candidate.nature || 'Hardy', candSubs,
+    ingB, ingC, evos, skillSeeds, favBerries, currentAreaBonus, isMaxSkillInvestment,
+    activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
+  );
+
+  const candTotal = candProd.totalStrength || 0;
+  const candBerry = candProd.dailyBerryStrength || 0;
+  const candIngMap = getCombinedIngMap(candProd);
+  const candIngCount = (spreadConstraint === 'mono_a')
+    ? (candIngMap[ingA] || 0)
+    : Object.values(candIngMap).reduce((s, v) => s + v, 0);
+  const candSkills = Number(candProd.expectedSkills || 0);
+
+  // Canonical ingredient spread pools & probabilities
+  const pool30 = Array.isArray(stats.ingredients?.lvl30) && stats.ingredients.lvl30.length > 0
+    ? stats.ingredients.lvl30.map(x => x.name) : [ingA];
+  const pool60 = Array.isArray(stats.ingredients?.lvl60) && stats.ingredients.lvl60.length > 0
+    ? stats.ingredients.lvl60.map(x => x.name) : [ingA];
+
+  // Exact spread probability for spreadConstraint
+  let spreadOdds = 1.0;
+  if (spreadConstraint === 'exact' || spreadConstraint === 'mono_a') {
+    const targetB = spreadConstraint === 'mono_a' ? ingA : ingB;
+    const targetC = spreadConstraint === 'mono_a' ? ingA : ingC;
+    let p30 = 1.0;
+    if (evalLevel >= 30 && pool30.length >= 2) {
+      p30 = (targetB === pool30[0]) ? (1 / 3) : (2 / 3);
+    }
+    let p60 = 1.0;
+    if (evalLevel >= 60 && pool60.length >= 3) {
+      p60 = 1 / 3;
+    } else if (evalLevel >= 60 && pool60.length === 2) {
+      p60 = (targetC === pool60[0]) ? (1 / 3) : (2 / 3);
+    }
+    spreadOdds = p30 * p60;
+  }
+
+  // Deterministic PRNG (Mulberry32) so results don't jitter on every re-render
+  let seed = 13374209 ^ (stats.dex || 1) ^ (evalLevel * 31) ^ (friendshipLevel * 97) ^ (subskillSeeds * 7);
+  const rng = () => {
+    seed |= 0;
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  let betterTotal = 0;
+  let betterBerry = 0;
+  let betterIng = 0;
+  let betterSkill = 0;
+
+  for (let i = 0; i < sampleCount; i++) {
+    const nat = HMM_NATURES[Math.floor(rng() * HMM_NATURES.length)];
+
+    // Draw 5 unique subskills respecting Friendship Level guaranteed Gold slots
+    const drawnGold = goldSlots > 0 ? sampleWithoutReplacement(HMM_GOLD_SUBSKILLS, goldSlots, rng) : [];
+    const remainingPool = HMM_ALL_SUBSKILLS.filter(s => !drawnGold.includes(s));
+    const drawnRest = sampleWithoutReplacement(remainingPool, 5 - drawnGold.length, rng);
+    const full5 = [...drawnGold, ...drawnRest];
+
+    // Apply optional Subskill Seeds to unlocked slots (prioritize production S->M upgrades)
+    if (subskillSeeds > 0) {
+      let seedsLeft = subskillSeeds;
+      const ownedSet = new Set(full5);
+      for (let sIdx = 0; sIdx < unlockedSlots.length && seedsLeft > 0; sIdx++) {
+        const upg = HMM_SEED_UPGRADES[full5[sIdx]];
+        if (upg && !ownedSet.has(upg)) {
+          ownedSet.delete(full5[sIdx]);
+          full5[sIdx] = upg;
+          ownedSet.add(upg);
+          seedsLeft--;
+        }
+      }
+    }
+
+    const rollSubs = unlockedSlots.map((lvl, idx) => ({ level: lvl, name: full5[idx] }));
+
+    // Ingredient spread for this roll
+    let rollB = ingB;
+    let rollC = ingC;
+    if (spreadConstraint === 'mono_a') {
+      rollB = ingA;
+      rollC = ingA;
+    } else if (spreadConstraint === 'any') {
+      if (pool30.length >= 2) {
+        rollB = rng() < (1 / 3) ? pool30[0] : pool30[1];
+      } else {
+        rollB = pool30[0] || ingA;
+      }
+      if (pool60.length >= 3) {
+        const r60 = rng();
+        rollC = r60 < (1 / 3) ? pool60[0] : (r60 < (2 / 3) ? pool60[1] : pool60[2]);
+      } else if (pool60.length === 2) {
+        rollC = rng() < (1 / 3) ? pool60[0] : pool60[1];
+      } else {
+        rollC = pool60[0] || rollB;
+      }
+    }
+
+    const rollProd = calcProduction(
+      stats.name, evalLevel, nat, rollSubs,
+      rollB, rollC, evos, skillSeeds, favBerries, currentAreaBonus, isMaxSkillInvestment,
+      activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
+    );
+
+    if ((rollProd.totalStrength || 0) > candTotal + 1e-3) betterTotal++;
+    if ((rollProd.dailyBerryStrength || 0) > candBerry + 1e-3) betterBerry++;
+    const rIngMap = getCombinedIngMap(rollProd);
+    const rIngCount = (spreadConstraint === 'mono_a')
+      ? (rIngMap[ingA] || 0)
+      : Object.values(rIngMap).reduce((s, v) => s + v, 0);
+    if (rIngCount > candIngCount + 1e-3) betterIng++;
+    if (Number(rollProd.expectedSkills || 0) > candSkills + 1e-4) betterSkill++;
+  }
+
+  return {
+    evalLevel,
+    friendshipLevel,
+    goldSlotsGuaranteed: goldSlots,
+    spreadConstraint,
+    spreadOddsPct: spreadOdds * 100,
+    subskillSeeds,
+    sampleCount,
+    totalStrength: summarizeCatchOdds(betterTotal, sampleCount, spreadOdds),
+    berryOutput: summarizeCatchOdds(betterBerry, sampleCount, spreadOdds),
+    ingredientCount: summarizeCatchOdds(betterIng, sampleCount, spreadOdds),
+    skillTriggers: summarizeCatchOdds(betterSkill, sampleCount, spreadOdds)
+  };
 }
 

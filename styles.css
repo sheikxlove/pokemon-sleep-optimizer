@@ -30778,6 +30778,346 @@ html[data-theme="dark"] .active-modifiers-strip .ev-buff-badge.mod-skill {
   margin-top: auto;
 }
 
+/* ==========================================================================
+   v201: Contextual Inline Modifiers Toggle, Boxed Comparison Actions,
+   Rich Saved Sessions, Intuitive Chart Controls & Pokemon Evaluator HMM Cards
+   ========================================================================== */
+body.hide-modifier-badges .inline-mod-tag,
+body.hide-modifier-badges .dash-col-mods {
+  display: none !important;
+}
+
+.inline-mod-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  vertical-align: middle;
+  margin-left: 3px;
+}
+
+.inline-mod-tag.mod-berry {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #15803d;
+}
+
+.inline-mod-tag.mod-ing {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  color: #b45309;
+}
+
+.inline-mod-tag.mod-skill {
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  color: #6d28d9;
+}
+
+.inline-mod-tag.mod-spd-pos {
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.48);
+  color: #1d4ed8;
+}
+
+.inline-mod-tag.mod-spd-neg {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #b91c1c;
+}
+
+html[data-theme="dark"] .inline-mod-tag.mod-berry {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(74, 222, 128, 0.5);
+  color: #86efac;
+}
+
+html[data-theme="dark"] .inline-mod-tag.mod-ing {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .inline-mod-tag.mod-skill {
+  background: rgba(139, 92, 246, 0.24);
+  border-color: rgba(167, 139, 250, 0.55);
+  color: #ddd6fe;
+}
+
+html[data-theme="dark"] .inline-mod-tag.mod-spd-pos {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(96, 165, 250, 0.52);
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .inline-mod-tag.mod-spd-neg {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.52);
+  color: #fca5a5;
+}
+
+.dash-col-mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+/* Boxed Action Buttons on Production Comparison Cards (Matches Team Analysis Boxed Edit/Swap) */
+.comp-ta-actions .ta-hdr-action-link {
+  border: 1px solid var(--border-default) !important;
+  background: var(--bg-subtle) !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
+  font-size: 0.67rem !important;
+}
+
+.comp-ta-actions .ta-hdr-action-link:hover {
+  border-color: var(--accent-blue) !important;
+  text-decoration: none !important;
+}
+
+.comp-ta-actions .ta-hdr-sep {
+  display: none !important;
+}
+
+.comp-ta-actions {
+  gap: 4px !important;
+}
+
+/* Rich Saved Comparison Sessions Cards */
+.comp-sess-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.comp-sess-meta-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.comp-sess-island-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.comp-sess-slot-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  min-width: 44px;
+}
+
+.comp-sess-slot-chip.leader {
+  border-color: #22c55e;
+  background: var(--bg-tint-green);
+}
+
+.comp-sess-slot-out {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Intuitive Graph Controls & Fixed Ideal Ceiling Pill-Switch Spacing */
+.comp-chart-zoom-bar {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px 10px !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.comp-chart-ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.comp-chart-ceiling-toggle.pill-switch {
+  height: 30px !important;
+  padding: 0 10px 0 6px !important;
+  gap: 7px !important;
+  font-size: 0.74rem !important;
+}
+
+.comp-chart-ceiling-toggle .pill-track {
+  width: 34px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+.comp-chart-ceiling-toggle .pill-thumb {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.comp-chart-ceiling-toggle.active .pill-thumb {
+  transform: translateX(16px) !important;
+}
+
+.comp-chart-ceiling-toggle .pill-check-icon {
+  font-size: 0.56rem !important;
+}
+
+@media (min-width: 1280px) {
+  #comp-breakpoint-cards.comp-breakpoint-cards-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Pokemon Evaluator Top Action Buttons & All-Stat "How Many More?" Catch Odds Cards */
+.eval-top-act-btn {
+  padding: 4px 10px !important;
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+  border-radius: 8px !important;
+}
+
+.eval-hmm-controls {
+  margin-bottom: 8px;
+}
+
+.eval-hmm-ctrl-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.eval-hmm-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.eval-hmm-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.eval-hmm-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .eval-hmm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.eval-hmm-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.eval-hmm-stat-card.tier-god {
+  border-color: rgba(234, 179, 8, 0.55);
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.eval-hmm-stat-card.tier-strong {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: var(--bg-tint-green);
+}
+
+.eval-hmm-stat-card.tier-solid {
+  border-color: rgba(59, 130, 246, 0.4);
+  background: var(--bg-tint-blue);
+}
+
+.eval-hmm-stat-hdr {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.eval-hmm-stat-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.eval-hmm-main-num {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.eval-hmm-main-num small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.eval-hmm-sub-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.eval-hmm-verdict {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent-blue-text);
+  margin-top: 2px;
+}
+
+.eval-hmm-stat-card.tier-god .eval-hmm-verdict {
+  color: #b45309;
+}
+
+html[data-theme="dark"] .eval-hmm-stat-card.tier-god .eval-hmm-verdict {
+  color: #fde047;
+}
+
+.eval-hmm-stat-card.tier-strong .eval-hmm-verdict {
+  color: var(--accent-green-text);
+}
+
+html[data-theme="dark"] .eval-hmm-stat-card.tier-strong .eval-hmm-verdict {
+  color: #86efac;
+}
+
 
 
 

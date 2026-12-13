@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=200';
+} from './comparison.js?v=201';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=200';
+} from './state.js?v=201';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=200';
-import { renderIcon } from './icons.js?v=200';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=200';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=201';
+import { renderIcon } from './icons.js?v=201';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=201';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=200';
+} from './rosterFilters.js?v=201';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=200';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=200';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=200';
-import { openAddMonModalForSandbox } from './ui.js?v=200';
+} from './eventPlanner.js?v=201';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=201';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=201';
+import { openAddMonModalForSandbox } from './ui.js?v=201';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -342,7 +342,7 @@ function saveCompSessions() {
     } catch (e) { }
 }
 
-function syncActiveCompSession() {
+function syncActiveCompSession(analysis = null) {
     if (!compSessionsStore.sessions || compSessionsStore.sessions.length === 0) {
         loadCompSessions();
     }
@@ -353,7 +353,18 @@ function syncActiveCompSession() {
     }
     active.focusMode = compState.focusMode;
     active.focusIngredient = compState.focusIngredient;
+    active.island = compState.island || currentIsland || 'Greengrass Isle';
+    active.areaBonus = compState.areaBonus || 0;
     active.slots = ensureFiveCompSlots(compState.slots);
+    if (analysis && Array.isArray(analysis.slotCards)) {
+        active.slotOutputs = analysis.slotCards.map(sc => {
+            if (sc.isEmpty) return null;
+            return {
+                val: sc.focusMetric?.shortFormatted || '',
+                isLeader: !!(sc.deltaBadge && sc.deltaBadge.isLeader)
+            };
+        });
+    }
     saveCompSessions();
     updateCompSessionsButtonLabels();
 }
@@ -372,14 +383,28 @@ function renderCompSessionsModalList() {
     const listEl = document.getElementById('comp-sessions-list');
     if (!listEl) return;
     listEl.innerHTML = '';
-    compSessionsStore.sessions.forEach((sess, idx) => {
+    compSessionsStore.sessions.forEach((sess) => {
         const isActive = sess.id === compSessionsStore.activeId;
-        const spritesHtml = ensureFiveCompSlots(sess.slots).map(sl => {
+        const focusBadge = sess.focusMode === 'specificIngredient'
+            ? `<span class="comp-sess-meta-pill"><img src="assets/ingredients/${slugify(sess.focusIngredient || 'Pure Oil')}.png" class="comp-sess-meta-icon" alt="" onerror="this.style.display='none'"/>${sess.focusIngredient || 'Ingredient'}/d</span>`
+            : (sess.focusMode === 'berryOutput'
+                ? `<span class="comp-sess-meta-pill"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="comp-sess-meta-icon" alt=""/>Berry Str</span>`
+                : (sess.focusMode === 'mainSkill'
+                    ? `<span class="comp-sess-meta-pill"><img src="assets/main_skill_seed.png" class="comp-sess-meta-icon" alt=""/>Main Skill</span>`
+                    : `<span class="comp-sess-meta-pill"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="comp-sess-meta-icon" alt=""/>Total Str</span>`));
+        const islandTxt = sess.island ? `${sess.island}${sess.areaBonus ? ` (+${sess.areaBonus}%)` : ''}` : (currentIsland || 'Greengrass Isle');
+        const spritesHtml = ensureFiveCompSlots(sess.slots).map((sl, sIdx) => {
             if (!sl || sl.isEmpty || !sl.species) {
-                return `<span class="comp-sess-empty-dot">&middot;</span>`;
+                return `<div class="comp-sess-slot-chip empty"><span class="comp-sess-empty-dot">&middot;</span></div>`;
             }
             const sp = getSpriteForSpeciesOrSlot(sl);
-            return `<img src="${sp}" class="comp-sess-mini-sprite" alt="${sl.nickname || sl.species}" title="${sl.nickname || sl.species}" onerror="this.src='assets/pokemon/default.png'"/>`;
+            const outObj = Array.isArray(sess.slotOutputs) ? sess.slotOutputs[sIdx] : null;
+            return `
+              <div class="comp-sess-slot-chip ${outObj?.isLeader ? 'leader' : ''}" title="${sl.nickname || sl.species}${outObj?.val ? ': ' + outObj.val : ''}">
+                <img src="${sp}" class="comp-sess-mini-sprite" alt="${sl.nickname || sl.species}" onerror="this.src='assets/pokemon/default.png'"/>
+                <span class="comp-sess-slot-out">${outObj?.val || (sl.nickname || sl.species).slice(0, 6)}</span>
+              </div>
+            `;
         }).join('');
         const row = document.createElement('div');
         row.className = `comp-session-row ${isActive ? 'active' : ''}`;
@@ -388,6 +413,8 @@ function renderCompSessionsModalList() {
             <div class="comp-sess-title-row">
               <strong class="comp-sess-name">${sess.name}</strong>
               ${isActive ? '<span class="comp-sess-active-tag">Active</span>' : ''}
+              ${focusBadge}
+              <span class="comp-sess-island-lbl">${islandTxt}</span>
             </div>
             <div class="comp-sess-sprites">${spritesHtml}</div>
           </div>
@@ -1081,6 +1108,7 @@ export function renderComparisonTab() {
     });
 
     // Render Bottom Level Scaling & Optimal Breakpoint Matrix
+    syncActiveCompSession(analysis);
     renderLevelScalingMatrixSection(analysis);
 }
 
@@ -1237,34 +1265,49 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
         return `<span class="ta-dash-sub-badge ${unlocked ? rawCls : 'sub-locked'}" title="Lv.${lvl}: ${sName} (${unlocked ? 'Active' : 'Unlocks at Lv.' + lvl})">${code}</span>`;
     }).join('');
 
-    // High-Visibility Active Modifiers Strip (Favored/Expert + Event Buffs + Mint)
+    // Contextual Inline Modifiers (placed beside Berry, Ingredients, Main Skill & Frequency; toggled via Modifiers ON/OFF)
     const expSet = analysis?.baselineEnv?.expertSettings;
-    const modBadges = [];
+    const isExpActive = !!(expSet && (expSet.isExpertMode || expSet.useExpertSlots));
+    const isCyanExp = (compState.island || '').toLowerCase().includes('cyan');
+    const berryModParts = [];
     if (isFav) {
-        const is24x = !!(expSet && (expSet.isExpertMode || expSet.useExpertSlots) && expSet.bonus === 'berry');
-        modBadges.push(`<span class="ev-buff-badge mod-fav" title="Favored Berry Multiplier (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x Fav' : '2.0x Fav'}</span>`);
+        const is24x = isExpActive && expSet.bonus === 'berry';
+        berryModParts.push(`<span class="inline-mod-tag mod-berry" title="Favored Berry (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x' : '2.0x'}</span>`);
     }
-    if (expSet && (expSet.isExpertMode || expSet.useExpertSlots)) {
-        const isMainFav = expSet.mainBerry === berryName;
-        if (isMainFav) {
-            modBadges.push(`<span class="ev-buff-badge mod-expert-pos" title="Expert Main Berry: Speed Boost & +1 Main Skill Lv">Main +Spd/+1Lv</span>`);
-        } else if (!isFav) {
-            modBadges.push(`<span class="ev-buff-badge mod-expert-neg" title="Expert Non-Favored Speed Penalty">Non-Fav -Spd</span>`);
-        }
-        if (expSet.bonus === 'ingredient' && isFav) {
-            modBadges.push(`<span class="ev-buff-badge mod-ing" title="Expert Ingredient Bonus (+1/+2)">+Ing</span>`);
-        } else if (expSet.bonus === 'skill' && isFav) {
-            modBadges.push(`<span class="ev-buff-badge mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x Skill</span>`);
-        }
+    const ingModParts = [];
+    if (isExpActive && expSet.bonus === 'ingredient' && isFav) {
+        ingModParts.push(`<span class="inline-mod-tag mod-ing" title="Expert Ingredient Bonus (+1/+2)">+1/+2</span>`);
+    }
+    const skillModParts = [];
+    if (isExpActive && expSet.bonus === 'skill' && isFav) {
+        skillModParts.push(`<span class="inline-mod-tag mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x</span>`);
+    }
+    if (isExpActive && expSet.mainBerry === berryName) {
+        skillModParts.push(`<span class="inline-mod-tag mod-skill" title="Expert Main Berry: +1 Main Skill Lv">+1 Lv</span>`);
+    }
+    const freqModParts = [];
+    if (isExpActive && expSet.mainBerry === berryName) {
+        const spdPct = isCyanExp ? '+20%' : '+10%';
+        freqModParts.push(`<span class="inline-mod-tag mod-spd-pos" title="Expert Main Berry Speed Boost (${spdPct})">${spdPct}</span>`);
+    } else if (isExpActive && !isFav) {
+        const penPct = isCyanExp ? '-35%' : '-15%';
+        freqModParts.push(`<span class="inline-mod-tag mod-spd-neg" title="Expert Non-Favored Speed Penalty (${penPct})">${penPct}</span>`);
     }
     if (prod.eventBadges && prod.eventBadges.length > 0) {
         prod.eventBadges.forEach(b => {
-            modBadges.push(`<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`);
+            const txt = String(b.text || '');
+            const lo = txt.toLowerCase();
+            if (lo.includes('ing')) ingModParts.push(`<span class="inline-mod-tag mod-ing" title="${b.title || txt}">${txt}</span>`);
+            else if (lo.includes('proc') || lo.includes('skill') || lo.includes('lv')) skillModParts.push(`<span class="inline-mod-tag mod-skill" title="${b.title || txt}">${txt}</span>`);
+            else if (lo.includes('spd') || lo.includes('freq') || lo.includes('help')) freqModParts.push(`<span class="inline-mod-tag mod-spd-pos" title="${b.title || txt}">${txt}</span>`);
+            else if (lo.includes('berry')) berryModParts.push(`<span class="inline-mod-tag mod-berry" title="${b.title || txt}">${txt}</span>`);
         });
     }
-    const eventBadgesHtml = modBadges.length > 0
-        ? `<div class="team-event-badges-row active-modifiers-strip">${modBadges.join('')}</div>`
-        : '';
+    const berryModHtml = berryModParts.join('');
+    const ingModHtml = ingModParts.join('');
+    const skillModHtml = skillModParts.join('');
+    const freqModHtml = freqModParts.join('');
+    const eventBadgesHtml = '';
 
     // Inline Subscript Ingredient Chain (A/B/C with drop counts, matching Team Analysis)
     const ingACount = stats.ingredients?.lvl1?.find(i => i.name === slot.ingA)?.count || stats.ingredients?.lvl1?.[0]?.count || 1;
@@ -1516,13 +1559,14 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
         <span class="font-bold">${ev.dailyBerries.toFixed(1)}/d</span>
         <span class="text-gray-400">&middot;</span>
         <span class="ta-str-readout font-bold text-green-600"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${ev.berryStrength.toLocaleString()}</span>
+        ${berryModHtml}
       </div>
     </div>
 
     <!-- Ingredient Stats Block (Matching Team Analysis) -->
     <div class="team-metric-block rx-direct-ing-block ${analysis.focusMode === 'specificIngredient' ? 'comp-focus-block' : ''}">
       <div class="rx-ing-header">
-        <span>INGREDIENTS (${ev.totalRegularIngPerDay.toFixed(1)}/D)</span>
+        <span>INGREDIENTS (${ev.totalRegularIngPerDay.toFixed(1)}/D) ${ingModHtml}</span>
         <strong class="ta-str-readout" style="color:#f97316;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${ev.ingStrength.toLocaleString()}</strong>
       </div>
       <div class="rx-ing-chips-row">
@@ -1537,7 +1581,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
           <img src="${skillIconUrl}" class="ta-main-skill-icon" alt="" />
           <strong class="rx-skill-name">${rawSkillName} ${skillBoostHtml}</strong>
         </div>
-        <span class="rx-skill-meta">${ev.expectedSkills.toFixed(2)} procs (Lv. ${prod.skillLevel})</span>
+        <span class="rx-skill-meta">${ev.expectedSkills.toFixed(2)} procs (Lv. ${prod.skillLevel}) ${skillModHtml}</span>
       </div>
       ${skillLinesHtml}
       ${(prod.hasHB && prod.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
@@ -1549,7 +1593,7 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
 
     <!-- Footer Stats Badges Row: Freq, Pack, Energy Band & Breakpoints -->
     <div class="comp-footer-badges-row">
-      <span class="comp-footer-badge" title="Frequency: ${prod.frequencyFormatted} (${prod.helpsPerDay} helps/day)">${prod.frequencyFormatted}</span>
+      <span class="comp-footer-badge" title="Frequency: ${prod.frequencyFormatted} (${prod.helpsPerDay} helps/day)">${prod.frequencyFormatted} ${freqModHtml}</span>
       <span class="comp-footer-badge" title="Carry Limit: ${prod.inventory} | Full Pack in ~${prod.timeToFullPackFormatted}">${prod.inventory} (~${prod.timeToFullPackFormatted})</span>
       <span class="comp-footer-badge energy inline-flex items-center gap-1 ${prod.energyFactor >= 2.2 ? 'band-peak' : (prod.energyFactor >= 1.8 ? 'band-high' : 'band-normal')}" title="${energyDesc}${hbStacks > 0 ? ` • +${hbStacks} Ext HB` : ''}"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-dock-icon" alt="En" /> ${prod.energyFactor >= 2.2 ? '2.22x' : `${prod.energyFactor.toFixed(2)}x`}${hbStacks > 0 ? ` +${hbStacks}HB` : ''}</span>
       ${spikePillHtml}
@@ -2429,15 +2473,21 @@ function buildScalingCurveSVG(activeCards, analysis) {
       <div class="comp-chart-title-row">
         <span class="comp-chart-title">${chartTitleHtml}</span>
         <div class="comp-chart-zoom-bar">
-          <span class="comp-zoom-lbl">Scale:</span>
-          <button type="button" class="comp-zoom-btn ${compChartYMode === 'zero' ? 'active' : ''}" data-chart-ymode="zero">From 0</button>
-          <button type="button" class="comp-zoom-btn ${compChartYMode === 'zoom' ? 'active' : ''}" data-chart-ymode="zoom">Zoom to Data</button>
-          <span class="comp-zoom-sep">|</span>
-          <span class="comp-zoom-lbl">Levels:</span>
-          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'all' ? 'active' : ''}" data-chart-range="all">10–80</button>
-          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'mid' ? 'active' : ''}" data-chart-range="mid">30–70</button>
-          <button type="button" class="comp-zoom-btn ${compChartLvlRange === 'endgame' ? 'active' : ''}" data-chart-range="endgame">50–80</button>
-          <span class="comp-zoom-sep">|</span>
+          <div class="comp-chart-ctrl-group">
+            <span class="comp-zoom-lbl">Scale:</span>
+            <div class="toggle-group mini-toggles">
+              <button type="button" class="toggle-btn ${compChartYMode === 'zero' ? 'active' : ''}" data-chart-ymode="zero">From 0</button>
+              <button type="button" class="toggle-btn ${compChartYMode === 'zoom' ? 'active' : ''}" data-chart-ymode="zoom">Zoom</button>
+            </div>
+          </div>
+          <div class="comp-chart-ctrl-group">
+            <span class="comp-zoom-lbl">Levels:</span>
+            <div class="toggle-group mini-toggles">
+              <button type="button" class="toggle-btn ${compChartLvlRange === 'all' ? 'active' : ''}" data-chart-range="all">10–80</button>
+              <button type="button" class="toggle-btn ${compChartLvlRange === 'mid' ? 'active' : ''}" data-chart-range="mid">30–70</button>
+              <button type="button" class="toggle-btn ${compChartLvlRange === 'endgame' ? 'active' : ''}" data-chart-range="endgame">50–80</button>
+            </div>
+          </div>
           <button type="button" class="pill-switch comp-chart-ceiling-toggle ${compChartShowCeilings ? 'active' : ''}" data-chart-ceilings="1" title="Toggle each species' dashed theoretical max-potential reference curve">
             <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
             <span class="pill-label">Ideal Ceiling</span>

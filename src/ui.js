@@ -33,6 +33,8 @@ import {
   setAreaBonus,
   saveIslandAreaBonus,
   getSavedIslandAreaBonus,
+  getShowModifierBadges,
+  setShowModifierBadges,
   loadAreaBonuses,
   isMaxSkillInvestment,
   getMaxSkillSeeds,
@@ -65,21 +67,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=200';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=200';
+} from './state.js?v=201';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=201';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=200';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=200";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=200";
-import { renderIcon } from './icons.js?v=200';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=200';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=200';
-import { renderComparisonTab } from './comparison_ui.js?v=200';
-import { renderPokedexTab } from './pokedex_ui.js?v=200';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=200';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=200';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=200';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=200';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=201';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=201";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=201";
+import { renderIcon } from './icons.js?v=201';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=201';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=201';
+import { renderComparisonTab } from './comparison_ui.js?v=201';
+import { renderPokedexTab } from './pokedex_ui.js?v=201';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=201';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=201';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=201';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=201';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -89,7 +91,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=200';
+} from './rosterFilters.js?v=201';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -348,6 +350,14 @@ export function syncAllCompactControls() {
     }
   });
 
+  const showMods = getShowModifierBadges();
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('hide-modifier-badges', !showMods);
+  }
+  document.querySelectorAll('.pill-show-modifiers').forEach(el => {
+    el.classList.toggle('active', showMods);
+  });
+
   const maxSeedState = getMaxSkillSeeds();
   document.querySelectorAll('.pill-max-skills').forEach(el => {
     el.classList.toggle('active', maxSeedState);
@@ -480,6 +490,16 @@ export function initGlobalBuffControls() {
         setSoloEnergyMode(nextMode);
         syncAllCompactControls();
         refreshActiveTab();
+        return;
+      }
+
+      // 5c. Inline Modifiers Visibility Toggle (Desktop & Mobile unified delegation)
+      const modBtn = e.target.closest('.pill-show-modifiers');
+      if (modBtn) {
+        e.preventDefault();
+        const nextVal = !getShowModifierBadges();
+        setShowModifierBadges(nextVal);
+        document.querySelectorAll('.pill-show-modifiers').forEach(el => el.classList.toggle('active', nextVal));
         return;
       }
 
@@ -2823,10 +2843,38 @@ export function renderRosterTable(data) {
       mobSubskillHTML += `<span class="mob-sub-badge ${tierCls} ${isLocked ? 'locked' : ''}" title="Lv.${sk.level}: ${safeSkName}">${escapeHtml(abbrev)}</span>`;
     });
 
-    // Event buff chips in species column
-    const eventBadgesHTML = (row.eventBadges && row.eventBadges.length > 0)
-      ? `<div style="display:inline-flex; gap:3px; align-items:center; flex-wrap:wrap; margin-left:4px;">${row.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''}" title="${escapeHtml(b.text)}">${escapeHtml(b.shortText || b.text)}</span>`).join('')}</div>`
-      : '';
+    // Contextual inline modifier chips for Visual Dashboard Berry / Ingredients / Skill columns (toggled via Modifiers ON/OFF)
+    const expCfgDash = getExpertSettings();
+    const isExpDash = !!(expCfgDash && (expCfgDash.isExpertMode || expCfgDash.useExpertSlots));
+    const dashBerryMods = [];
+    const dashIngMods = [];
+    const dashSkillMods = [];
+    if (isFavorite) {
+      const is24x = isExpDash && expCfgDash.bonus === 'berry';
+      dashBerryMods.push(`<span class="inline-mod-tag mod-berry" title="Favored Berry (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x' : '2.0x'}</span>`);
+    }
+    if (isExpDash && expCfgDash.bonus === 'ingredient' && isFavorite) {
+      dashIngMods.push(`<span class="inline-mod-tag mod-ing" title="Expert Ingredient Bonus (+1/+2)">+1/+2</span>`);
+    }
+    if (isExpDash && expCfgDash.bonus === 'skill' && isFavorite) {
+      dashSkillMods.push(`<span class="inline-mod-tag mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x</span>`);
+    }
+    if (isExpDash && expCfgDash.mainBerry === row.berry) {
+      dashSkillMods.push(`<span class="inline-mod-tag mod-skill" title="Expert Main Berry: +1 Main Skill Lv">+1 Lv</span>`);
+    }
+    if (row.eventBadges && row.eventBadges.length > 0) {
+      row.eventBadges.forEach(b => {
+        const txt = escapeHtml(b.shortText || b.text || '');
+        const lo = txt.toLowerCase();
+        if (lo.includes('ing')) dashIngMods.push(`<span class="inline-mod-tag mod-ing" title="${escapeHtml(b.text)}">${txt}</span>`);
+        else if (lo.includes('proc') || lo.includes('skill') || lo.includes('lv')) dashSkillMods.push(`<span class="inline-mod-tag mod-skill" title="${escapeHtml(b.text)}">${txt}</span>`);
+        else if (lo.includes('berry')) dashBerryMods.push(`<span class="inline-mod-tag mod-berry" title="${escapeHtml(b.text)}">${txt}</span>`);
+      });
+    }
+    const dashBerryModHtml = dashBerryMods.length > 0 ? `<div class="dash-col-mods">${dashBerryMods.join('')}</div>` : '';
+    const dashIngModHtml = dashIngMods.length > 0 ? `<div class="dash-col-mods">${dashIngMods.join('')}</div>` : '';
+    const dashSkillModHtml = dashSkillMods.length > 0 ? `<div class="dash-col-mods">${dashSkillMods.join('')}</div>` : '';
+    const eventBadgesHTML = '';
 
     // Total Strength Gauge & Delta Badge (4-Color Stacked Bar: Berry Green, Ing Orange, Skill Blue, HB Aura Purple)
     const totalStrNum = row.strNum || 1;
@@ -2898,9 +2946,9 @@ export function renderRosterTable(data) {
             </div>
           </div>
         </td>
-        <td class="col-berry">${berryHTML}</td>
-        <td class="col-ings">${ingHTML}</td>
-        <td class="col-skill">${skillHTML}</td>
+        <td class="col-berry">${berryHTML}${dashBerryModHtml}</td>
+        <td class="col-ings">${ingHTML}${dashIngModHtml}</td>
+        <td class="col-skill">${skillHTML}${dashSkillModHtml}</td>
         <td class="col-total">
           <div style="display:flex; flex-direction:column; align-items:flex-end; text-align:right; white-space:nowrap;">
             <strong style="color:#15803d; font-size:1.05rem; white-space:nowrap; line-height:1.2;">${Math.floor(row.strNum).toLocaleString()}</strong>
@@ -2919,7 +2967,7 @@ export function renderRosterTable(data) {
     // Build Compact Mobile Roster Card
     const safeMobTitleTarget = escapeHtml(row.nickname || row.species);
     const mobEventBadgesHTML = hasBuffs
-      ? `<div class="mob-card-ev-badges" style="display:flex; gap:2px; flex-wrap:wrap; margin-top:2px;">${row.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''} mini" title="${escapeHtml(b.text)}">${escapeHtml(b.shortText || b.text)}</span>`).join('')}</div>`
+      ? `<div class="mob-card-ev-badges inline-mod-tag" style="display:flex; gap:2px; flex-wrap:wrap; margin-top:2px;">${row.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''} mini" title="${escapeHtml(b.text)}">${escapeHtml(b.shortText || b.text)}</span>`).join('')}</div>`
       : '';
 
     let mobIngStrDeltaHtml = '';

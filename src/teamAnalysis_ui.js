@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=200';
+import { simulateTeam } from './teamAnalysis.js?v=201';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=200';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=200';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=200';
-import { renderIcon } from './icons.js?v=200';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=200';
+} from './state.js?v=201';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=201';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=201';
+import { renderIcon } from './icons.js?v=201';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=201';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=200';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=200';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=200';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=200';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=200';
+} from './eventPlanner.js?v=201';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=201';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=201';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=201';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=201';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=200';
+} from './rosterFilters.js?v=201';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3436,31 +3436,46 @@ export function renderTeamAnalysisTab() {
 
     const berryMultiplier = member.berryMultiplier || (isFav ? 2.0 : 1.0);
     const hasEventBadges = Array.isArray(member.eventBadges) && member.eventBadges.length > 0;
-    const modBadges = [];
+    const isExpActive = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots));
+    const isCyanExp = (teamState.island || '').toLowerCase().includes('cyan');
+    const evBadgesList = hasEventBadges ? member.eventBadges : [];
+    const berryModParts = [];
     if (isFav) {
-      const is24x = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
-      modBadges.push(`<span class="ev-buff-badge mod-fav" title="Favored Berry Multiplier (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x Fav' : '2.0x Fav'}</span>`);
+      const is24x = isExpActive && expertSettings.bonus === 'berry';
+      berryModParts.push(`<span class="inline-mod-tag mod-berry" title="Favored Berry (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x' : '2.0x'}</span>`);
     }
-    if (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) {
-      if (member.isMainFav) {
-        modBadges.push(`<span class="ev-buff-badge mod-expert-pos" title="Expert Main Berry: Speed Boost & +1 Main Skill Lv">Main +Spd/+1Lv</span>`);
-      } else if (!isFav) {
-        modBadges.push(`<span class="ev-buff-badge mod-expert-neg" title="Expert Non-Favored Speed Penalty">Non-Fav -Spd</span>`);
-      }
-      if (expertSettings.bonus === 'ingredient' && isFav) {
-        modBadges.push(`<span class="ev-buff-badge mod-ing" title="Expert Ingredient Bonus (+1/+2)">+Ing</span>`);
-      } else if (expertSettings.bonus === 'skill' && isFav) {
-        modBadges.push(`<span class="ev-buff-badge mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x Skill</span>`);
-      }
+    const ingModParts = [];
+    if (isExpActive && expertSettings.bonus === 'ingredient' && isFav) {
+      ingModParts.push(`<span class="inline-mod-tag mod-ing" title="Expert Ingredient Bonus (+1/+2)">+1/+2</span>`);
     }
-    if (hasEventBadges) {
-      member.eventBadges.forEach(b => {
-        modBadges.push(`<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`);
-      });
+    const skillModParts = [];
+    if (isExpActive && expertSettings.bonus === 'skill' && isFav) {
+      skillModParts.push(`<span class="inline-mod-tag mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x</span>`);
     }
-    const eventBadgesHtml = modBadges.length > 0
-      ? `<div class="team-event-badges-row active-modifiers-strip">${modBadges.join('')}</div>`
-      : '';
+    if (isExpActive && member.isMainFav) {
+      skillModParts.push(`<span class="inline-mod-tag mod-skill" title="Expert Main Berry: +1 Main Skill Lv">+1 Lv</span>`);
+    }
+    const freqModParts = [];
+    if (isExpActive && member.isMainFav) {
+      const spdPct = isCyanExp ? '+20%' : '+10%';
+      freqModParts.push(`<span class="inline-mod-tag mod-spd-pos" title="Expert Main Berry Speed Boost (${spdPct})">${spdPct}</span>`);
+    } else if (isExpActive && !isFav) {
+      const penPct = isCyanExp ? '-35%' : '-15%';
+      freqModParts.push(`<span class="inline-mod-tag mod-spd-neg" title="Expert Non-Favored Speed Penalty (${penPct})">${penPct}</span>`);
+    }
+    evBadgesList.forEach(b => {
+      const txt = String(b.text || '');
+      const lo = txt.toLowerCase();
+      if (lo.includes('ing')) ingModParts.push(`<span class="inline-mod-tag mod-ing" title="${b.title || txt}">${txt}</span>`);
+      else if (lo.includes('proc') || lo.includes('skill') || lo.includes('lv')) skillModParts.push(`<span class="inline-mod-tag mod-skill" title="${b.title || txt}">${txt}</span>`);
+      else if (lo.includes('spd') || lo.includes('freq') || lo.includes('help')) freqModParts.push(`<span class="inline-mod-tag mod-spd-pos" title="${b.title || txt}">${txt}</span>`);
+      else if (lo.includes('berry')) berryModParts.push(`<span class="inline-mod-tag mod-berry" title="${b.title || txt}">${txt}</span>`);
+    });
+    const berryModHtml = berryModParts.join('');
+    const ingModHtml = ingModParts.join('');
+    const skillModHtml = skillModParts.join('');
+    const freqModHtml = freqModParts.join('');
+    const eventBadgesHtml = '';
 
     const skillBoostHtml = member.rawSkillLevelBoost > 0
       ? `<span class="skill-boost-pill" title="Base Lv. ${member.unboostedSkillLevel} +${member.rawSkillLevelBoost} Event Boost (strictly capped at natural max Lv. ${member.maxSkillLevel})">[Boosted +${member.rawSkillLevelBoost}]</span>`
@@ -3566,6 +3581,7 @@ export function renderTeamAnalysisTab() {
               <span class="font-bold">${member.dailyBerries}${pSuffix}</span>
               <span class="text-gray-400">&middot;</span>
               <span class="ta-str-readout font-bold text-green-600"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.berryStrength.toLocaleString()}</span>
+              ${berryModHtml}
             </div>
           </div>
         ` : ''}
@@ -3574,7 +3590,7 @@ export function renderTeamAnalysisTab() {
         ${vis.ingredientStats ? `
           <div class="team-metric-block rx-direct-ing-block">
             <div class="rx-ing-header">
-              <span>INGREDIENTS (${dp.ingredient.count}${pSuffix})</span>
+              <span>INGREDIENTS (${dp.ingredient.count}${pSuffix}) ${ingModHtml}</span>
               <strong class="ta-str-readout" style="color:#f97316;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.ingStrength.toLocaleString()}</strong>
             </div>
             <div class="rx-ing-chips-row">
@@ -3599,7 +3615,7 @@ export function renderTeamAnalysisTab() {
                 <img src="${skillIconUrl}" class="ta-main-skill-icon" alt="" />
                 <strong class="rx-skill-name">${sp.skillName}</strong>
               </div>
-              <span class="rx-skill-meta">${sp.procsCount} procs (Lv. ${sp.skillLevel})</span>
+              <span class="rx-skill-meta">${sp.procsCount} procs (Lv. ${sp.skillLevel}) ${skillModHtml}</span>
             </div>
             <div class="rx-skill-base-vals">
               ${sp.baseSkillChipsHtml || `<span class="rx-val-chip str"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Str" />+${(member.skillStrength || 0).toLocaleString()}</span>`}
@@ -3625,7 +3641,7 @@ export function renderTeamAnalysisTab() {
           <div class="team-metric-block freq-pack-block">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; line-height:1.2;">
               <div>
-                <span style="color:#64748b;">Freq:</span> <strong style="color:#0f172a;">${member.frequencyFormatted}</strong>
+                <span style="color:#64748b;">Freq:</span> <strong style="color:#0f172a;">${member.frequencyFormatted}</strong> ${freqModHtml}
                 <span style="color:#94a3b8; font-size:0.62rem;">(${member.helpsPerDay}${pSuffix})</span>
               </div>
               <div title="Carry Limit: ${member.inventory} | Time to Full Pack: ~${member.timeToFullPackFormatted}">

@@ -6,15 +6,15 @@
 // Ingredient Dilution Stopping Points (e.g., A-A-B / A-B-C Lv. 60 dilution).
 // ============================================================================
 
-import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature } from './calculator.js?v=200';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=200';
-import { getVal } from './excelParser.js?v=200';
-import { getTeammateHBStacks, getHBMode } from './state.js?v=200';
+import { calcProduction, ENERGY_FACTOR, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature } from './calculator.js?v=201';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=201';
+import { getVal } from './excelParser.js?v=201';
+import { getTeammateHBStacks, getHBMode } from './state.js?v=201';
 import {
   createDefaultEventConfig,
   normalizeEventConfig,
   resolveEffectiveBerriesAndExpert
-} from './eventPlanner.js?v=200';
+} from './eventPlanner.js?v=201';
 
 export const COMP_STORAGE_KEY = 'prod_comparison';
 export const MILESTONE_LEVELS = [30, 50, 60, 70, 80];
@@ -739,7 +739,9 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
     { from: 70, to: 80 }
   ];
 
+  const currentActualLvl = slot.overrideLevel ?? slot.actualLevel ?? 30;
   let bestSpike = null;
+  let bestFutureSpike = null;
   transitions.forEach(({ from, to }) => {
     const vFrom = metricByLevel[from]?.value || 0;
     const vTo = metricByLevel[to]?.value || 0;
@@ -754,15 +756,21 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
     }
 
     const cause = describeMilestoneUnlock(slot, to, focusMode, focusIngredient) || 'Level Scaling';
+    const spikeObj = {
+      level: to,
+      fromLevel: from,
+      pctGain,
+      absGain,
+      cause,
+      wasZeroUnlock: vFrom <= 0.0001 && vTo > 0
+    };
     if (!bestSpike || pctGain > bestSpike.pctGain || (vFrom === 0 && absGain > bestSpike.absGain)) {
-      bestSpike = {
-        level: to,
-        fromLevel: from,
-        pctGain,
-        absGain,
-        cause,
-        wasZeroUnlock: vFrom <= 0.0001 && vTo > 0
-      };
+      bestSpike = spikeObj;
+    }
+    if (to > currentActualLvl) {
+      if (!bestFutureSpike || pctGain > bestFutureSpike.pctGain || (vFrom === 0 && absGain > bestFutureSpike.absGain)) {
+        bestFutureSpike = spikeObj;
+      }
     }
   });
 
@@ -779,24 +787,34 @@ export function analyzeSlotBreakpoints(slot, baselineEnv, focusMode, focusIngred
   });
 
   let spikeBadge = null;
-  if (maxVal > 0 && bestSpike && bestSpike.pctGain >= 3) {
-    if (bestSpike.wasZeroUnlock) {
+  const chosenSpike = (bestFutureSpike && bestFutureSpike.pctGain >= 3) ? bestFutureSpike : null;
+  if (maxVal > 0 && chosenSpike) {
+    if (chosenSpike.wasZeroUnlock) {
       spikeBadge = {
         type: 'unlock',
-        level: bestSpike.level,
-        text: `Unlocks at Lv. ${bestSpike.level} (${bestSpike.cause})`,
-        detail: `Target output begins at Lv. ${bestSpike.level} via ${bestSpike.cause}.`
+        level: chosenSpike.level,
+        text: `Unlocks at Lv. ${chosenSpike.level} (${chosenSpike.cause})`,
+        detail: `Target output begins at Lv. ${chosenSpike.level} via ${chosenSpike.cause}.`
       };
     } else {
-      const icon = bestSpike.level === 60 ? '' : '';
-      const label = bestSpike.pctGain >= 25 ? 'Major Spike' : 'Power Spike';
+      const label = chosenSpike.pctGain >= 25 ? 'Next Major Spike' : 'Next Spike';
       spikeBadge = {
         type: 'spike',
-        level: bestSpike.level,
-        text: `${icon} ${label} at Lv. ${bestSpike.level} (+${bestSpike.pctGain.toFixed(0)}% from ${bestSpike.cause})`,
-        detail: `Jumps from ${metricByLevel[bestSpike.fromLevel].shortFormatted} at Lv.${bestSpike.fromLevel} to ${metricByLevel[bestSpike.level].shortFormatted} at Lv.${bestSpike.level}.`
+        level: chosenSpike.level,
+        text: `${label} at Lv. ${chosenSpike.level} (+${chosenSpike.pctGain.toFixed(0)}% from ${chosenSpike.cause})`,
+        detail: `Jumps from ${metricByLevel[chosenSpike.fromLevel].shortFormatted} at Lv.${chosenSpike.fromLevel} to ${metricByLevel[chosenSpike.level].shortFormatted} at Lv.${chosenSpike.level}.`
       };
     }
+  } else if (maxVal > 0 && bestSpike && currentActualLvl >= bestSpike.level) {
+    const lv80Gain = (currentActualLvl < 80 && bestFutureSpike)
+      ? ` Next: Lv.${bestFutureSpike.level} (+${bestFutureSpike.pctGain.toFixed(0)}%).`
+      : '';
+    spikeBadge = {
+      type: 'none',
+      level: currentActualLvl,
+      text: `Past Main Spike (Lv. ${currentActualLvl})`,
+      detail: `Already unlocked Lv.${bestSpike.level} (${bestSpike.cause}).${lv80Gain}`
+    };
   } else if (maxVal <= 0 && focusMode === 'specificIngredient') {
     spikeBadge = {
       type: 'none',

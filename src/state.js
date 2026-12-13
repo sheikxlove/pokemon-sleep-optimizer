@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=200";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=200";
+import { calcProduction } from "./calculator.js?v=201";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=201";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1787,5 +1787,29 @@ export async function pullStateFromServer() {
     serverSyncMeta.connected = false;
     notifySyncUI();
     return false;
+  }
+}
+
+const MODIFIER_BADGES_STORAGE_KEY = 'pks_show_modifier_badges_v1';
+let showModifierBadges = (() => {
+  try {
+    const saved = localStorage.getItem(MODIFIER_BADGES_STORAGE_KEY);
+    return saved === null ? true : saved === 'true';
+  } catch (e) {
+    return true;
+  }
+})();
+
+export function getShowModifierBadges() {
+  return !!showModifierBadges;
+}
+
+export function setShowModifierBadges(val) {
+  showModifierBadges = !!val;
+  try {
+    localStorage.setItem(MODIFIER_BADGES_STORAGE_KEY, String(showModifierBadges));
+  } catch (e) { }
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('hide-modifier-badges', !showModifierBadges);
   }
 }
