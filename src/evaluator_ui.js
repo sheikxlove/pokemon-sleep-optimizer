@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=206';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=206';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=206';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=206';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=206';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=206';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=206';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=206';
-import { renderIcon } from './icons.js?v=206';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=207';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=207';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=207';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=207';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=207';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=207';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=207';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=207';
+import { renderIcon } from './icons.js?v=207';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -201,6 +201,7 @@ function renderHowManyMorePanel(evalLevel) {
     friendshipLevel: hmmState.friendshipLevel,
     spreadConstraint: hmmState.spreadConstraint,
     subskillSeeds: hmmState.subskillSeeds,
+    includeHBBonus: !!formState.includeHBBonus,
     sampleCount: 1500
   });
 
@@ -936,8 +937,24 @@ export function renderEvaluatorTab() {
   const ingStr = Math.floor(prod.dailyIngredientStrength || 0);
   const dispMainSkill = formState.mainSkill || spData.main_skill || 'Main Skill';
 
+  const includeHBBonus = !!formState.includeHBBonus;
+  const hbDisplayMult = (includeHBBonus && prod.hasHB) ? 1.20 : 1.0;
+
+  // Update HB +20% button state/label so it is obvious whether the candidate has Helping Bonus unlocked
+  const hbLblEl = document.getElementById('eval-hb-bonus-label');
+  const hbBtnEl = document.getElementById('eval-hb-bonus-toggle');
+  if (hbLblEl) {
+    hbLblEl.textContent = (includeHBBonus && !prod.hasHB) ? 'HB +20% (No HB)' : 'HB +20%';
+  }
+  if (hbBtnEl) {
+    hbBtnEl.title = prod.hasHB
+      ? 'ON: Credits +20% team speed value for this candidate\'s unlocked Helping Bonus (updates Daily Str, Ceiling, Verdict, and How Many More?).'
+      : `This candidate does not have Helping Bonus unlocked at Lv.${benchmarkLevel} — add Helping Bonus to apply +20% team speed credit.`;
+  }
+
   const skillIconSrc = getMainSkillIconPath(dispMainSkill) || 'assets/main_skill_seed.png';
-  const totalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
+  const baseTotalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
+  const totalDayStr = Math.floor(baseTotalDayStr * hbDisplayMult);
 
   const skillRateVal = prod.skillRate != null ? (prod.skillRate > 1 ? prod.skillRate : prod.skillRate * 100) : null;
   const ingRateVal = prod.ingRate != null ? (prod.ingRate > 1 ? prod.ingRate : prod.ingRate * 100) : null;
@@ -967,8 +984,8 @@ export function renderEvaluatorTab() {
           <span class="am-strip-str-orange">+${ingStr.toLocaleString()} Str${ingRatePct ? ` <span class="am-strip-muted">&middot; ${ingRatePct}</span>` : ''}</span>
         </div>
 
-        <div class="am-strip-cell am-strip-total" title="Total Daily Strength">
-          <span class="am-strip-total-lbl">DAILY STR</span>
+        <div class="am-strip-cell am-strip-total" title="${hbDisplayMult > 1 ? `Total Daily Strength including +20% HB Team Credit (Base: ${baseTotalDayStr.toLocaleString()})` : 'Total Daily Strength'}">
+          <span class="am-strip-total-lbl">${hbDisplayMult > 1 ? 'DAILY STR (+20% HB)' : 'DAILY STR'}</span>
           <strong class="am-strip-total-val">${totalDayStr.toLocaleString()}</strong>
         </div>
       </div>
@@ -1003,9 +1020,6 @@ export function renderEvaluatorTab() {
   const ingsToDisplay = distinctCandidateIngs.length > 0 ? distinctCandidateIngs : [ingA || spData.ingredients?.lvl1?.[0]?.name || 'Fancy Apple'];
 
   const ceil = calculateSpeciesCeiling(spData, benchmarkLevel, formState.evolutions, { ingA, ingB, ingC, mainSkill: formState.mainSkill }, null, evalEventCfg);
-
-  const includeHBBonus = !!formState.includeHBBonus;
-  const hbDisplayMult = (includeHBBonus && prod.hasHB) ? 1.20 : 1.0;
 
   const v = determineVerdict(prod, ceil, evalFocus, includeHBBonus);
   const verdictContainer = document.getElementById('eval-verdict-container');

@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=206';
-import { calcProduction } from './calculator.js?v=206';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=206';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=206';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=206';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=207';
+import { calcProduction } from './calculator.js?v=207';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=207';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=207';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=207';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -605,6 +605,7 @@ export function calculateHowManyMore(candidate, options = {}) {
   const friendshipLevel = parseInt(options.friendshipLevel, 10) || 1;
   const spreadConstraint = options.spreadConstraint || 'any'; // 'any' | 'exact' | 'mono_a'
   const subskillSeeds = Math.max(0, Math.min(2, parseInt(options.subskillSeeds, 10) || 0));
+  const includeHBBonus = !!options.includeHBBonus;
   const sampleCount = Math.max(400, Math.min(3000, parseInt(options.sampleCount, 10) || 1500));
 
   const goldSlots = friendshipLevel >= 100 ? 3 : (friendshipLevel >= 40 ? 2 : (friendshipLevel >= 10 ? 1 : 0));
@@ -631,13 +632,14 @@ export function calculateHowManyMore(candidate, options = {}) {
     activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
   );
 
-  const candTotal = candProd.totalStrength || 0;
-  const candBerry = candProd.dailyBerryStrength || 0;
+  const candHbMult = (includeHBBonus && candProd.hasHB) ? 1.20 : 1.0;
+  const candTotal = (candProd.totalStrength || 0) * candHbMult;
+  const candBerry = (candProd.dailyBerryStrength || 0) * candHbMult;
   const candIngMap = getCombinedIngMap(candProd);
-  const candIngCount = (spreadConstraint === 'mono_a')
+  const candIngCount = ((spreadConstraint === 'mono_a')
     ? (candIngMap[ingA] || 0)
-    : Object.values(candIngMap).reduce((s, v) => s + v, 0);
-  const candSkills = Number(candProd.expectedSkills || 0);
+    : Object.values(candIngMap).reduce((s, v) => s + v, 0)) * candHbMult;
+  const candSkills = Number(candProd.expectedSkills || 0) * candHbMult;
 
   // Canonical ingredient spread pools & probabilities
   const pool30 = Array.isArray(stats.ingredients?.lvl30) && stats.ingredients.lvl30.length > 0
@@ -732,14 +734,15 @@ export function calculateHowManyMore(candidate, options = {}) {
       activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
     );
 
-    if ((rollProd.totalStrength || 0) > candTotal + 1e-3) betterTotal++;
-    if ((rollProd.dailyBerryStrength || 0) > candBerry + 1e-3) betterBerry++;
+    const rollHbMult = (includeHBBonus && rollProd.hasHB) ? 1.20 : 1.0;
+    if ((rollProd.totalStrength || 0) * rollHbMult > candTotal + 1e-3) betterTotal++;
+    if ((rollProd.dailyBerryStrength || 0) * rollHbMult > candBerry + 1e-3) betterBerry++;
     const rIngMap = getCombinedIngMap(rollProd);
-    const rIngCount = (spreadConstraint === 'mono_a')
+    const rIngCount = ((spreadConstraint === 'mono_a')
       ? (rIngMap[ingA] || 0)
-      : Object.values(rIngMap).reduce((s, v) => s + v, 0);
+      : Object.values(rIngMap).reduce((s, v) => s + v, 0)) * rollHbMult;
     if (rIngCount > candIngCount + 1e-3) betterIng++;
-    if (Number(rollProd.expectedSkills || 0) > candSkills + 1e-4) betterSkill++;
+    if (Number(rollProd.expectedSkills || 0) * rollHbMult > candSkills + 1e-4) betterSkill++;
   }
 
   return {

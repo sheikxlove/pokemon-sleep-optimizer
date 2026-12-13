@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=206" />
+  <link rel="stylesheet" href="styles.css?v=207" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=206"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=206"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=206"></script>
+  <script type="module" src="src/icons.js?v=207"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=207"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=207"></script>
 </head>
 
 <body>
@@ -1468,20 +1468,11 @@
 
           <div id="eval-report-pane" class="eval-output-card card eval-report-pane">
             <div class="eval-header eval-report-topbar">
-              <div class="eval-report-title-group">
-                <h2 style="margin:0; font-size:1.05rem;">Report</h2>
-                <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold eval-hb-pill" title="OFF (Recommended): Individual output without HB inflation. ON: Applies +20% HB team speed credit to Verdict and Ceiling bars.">
-                  <span class="pill-track">
-                    <span class="pill-check-icon">ON</span>
-                    <span class="pill-thumb"></span>
-                  </span>
-                  <span class="pill-label">HB +20%</span>
-                </button>
-              </div>
+              <h2 style="margin:0; font-size:1.05rem;">Report</h2>
               <span class="eval-baseline-note" title="Weekly Event bonuses are excluded in Pokémon Evaluator for pure baseline scoring">Baseline (No Events)</span>
             </div>
 
-            <!-- Compact Inline Report Controls: Benchmark Level + Focus -->
+            <!-- Compact Inline Report Controls: Benchmark + HB +20% + Focus -->
             <div class="eval-report-controls-strip">
               <div class="eval-ctrl-group">
                 <span class="ctrl-row-label">Benchmark:</span>
@@ -1495,6 +1486,13 @@
                   <button type="button" class="toggle-btn" data-val="80">80</button>
                 </div>
               </div>
+              <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold eval-hb-pill" title="When ON, credits +20% team speed value to a candidate that has Helping Bonus unlocked at the Benchmark level (updates Ceiling, Verdict, and How Many More?).">
+                <span class="pill-track">
+                  <span class="pill-check-icon">ON</span>
+                  <span class="pill-thumb"></span>
+                </span>
+                <span class="pill-label" id="eval-hb-bonus-label">HB +20%</span>
+              </button>
               <div class="eval-ctrl-group">
                 <span class="ctrl-row-label">Focus:</span>
                 <div id="eval-focus-toggles" class="toggle-group mini-toggles">
@@ -2318,9 +2316,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=206"></script>
-  <script src="candies.js?v=206"></script>
-  <script type="module" src="src/main.js?v=206"></script>
+  <script src="recipes.js?v=207"></script>
+  <script src="candies.js?v=207"></script>
+  <script type="module" src="src/main.js?v=207"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
