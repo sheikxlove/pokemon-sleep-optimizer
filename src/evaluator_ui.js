@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=202';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=202';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=202';
-import { renderApp, openAddMonModalForSandbox } from './ui.js?v=202';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=202';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=202';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=202';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=202';
-import { renderIcon } from './icons.js?v=202';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=203';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=203';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=203';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=203';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=203';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=203';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=203';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=203';
+import { renderIcon } from './icons.js?v=203';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -46,6 +46,8 @@ export let formState = {
   ingredients: { 1: null, 30: null, 60: null },
   evolutions: 0,
   skillSeeds: 0,
+  mainSkillLevel: 1,
+  sleepHours: 0,
   focus: "Auto",
   includeHBBonus: false, // Default OFF (recommended): prevents HB +20% verdict inflation
   activeSubslot: null // Track currently focused slot for direct badge assignment
@@ -249,8 +251,8 @@ export function initEvaluatorForm() {
         checkSpecialLimit: false,
         onToggle: (monId, monObj) => {
           const mon = monObj || (globalData || []).find(m => m.id === monId);
-          if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
-            window.loadCandidateIntoEvaluator(mon);
+          if (mon) {
+            setEvaluatorCandidate(mon);
           }
         }
       });
@@ -274,6 +276,7 @@ export function initEvaluatorForm() {
           Mint: !!formState.minted,
           Evolutions: formState.evolutions || 0,
           'Skill Seeds': formState.skillSeeds || 0,
+          'Sleep Hours': formState.sleepHours || 0,
           'Ingredient A': formState.ingredients?.[1] || '',
           'Ingredient B': formState.ingredients?.[30] || '',
           'Ingredient C': formState.ingredients?.[60] || '',
@@ -281,8 +284,8 @@ export function initEvaluatorForm() {
           'Main Skill': formState.mainSkill || ''
         } : null,
         onSave: (mon) => {
-          if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
-            window.loadCandidateIntoEvaluator(mon);
+          if (mon) {
+            setEvaluatorCandidate(mon);
           }
         }
       });
@@ -318,154 +321,132 @@ export function initEvaluatorForm() {
   }
 }
 
+function updateEvalNatureUI() {
+  const lbl = document.getElementById('eval-nature-label');
+  const nat = formState.nature || 'Hardy';
+  const minted = !!formState.minted;
+  if (lbl) {
+    const eff = minted ? '(Minted / Neutral)' : (NATURES[nat] || '(Neutral)');
+    lbl.innerHTML = `${minted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}<strong>${nat}</strong> <span style="font-size:0.75rem; color:#64748b;">${eff}</span>`;
+  }
+  const mintBtn = document.getElementById('eval-mint-btn');
+  if (mintBtn) {
+    mintBtn.classList.toggle('active', minted);
+    mintBtn.setAttribute('aria-pressed', minted ? 'true' : 'false');
+  }
+}
+
 function setupNaturePicker() {
-  const nGrid = document.getElementById('eval-nature-grid');
-  if (!nGrid) return;
-  nGrid.innerHTML = '';
-
-  const natureCategories = {
-    "Speed Up (+Spd)": ["Adamant", "Lonely", "Brave", "Naughty"],
-    "Energy Up (+Eng)": ["Bold", "Relaxed", "Impish", "Lax"],
-    "EXP Up (+EXP)": ["Timid", "Hasty", "Jolly", "Naive"],
-    "Ingredient Up (+Ing)": ["Modest", "Mild", "Quiet", "Rash"],
-    "Skill Up (+Skill)": ["Calm", "Gentle", "Sassy", "Careful"],
-    "Neutral": ["Hardy", "Docile", "Serious", "Bashful", "Quirky"]
-  };
-
-  Object.entries(natureCategories).forEach(([cat, names]) => {
-    const catDiv = document.createElement('div');
-    catDiv.style.marginBottom = '6px';
-    catDiv.innerHTML = `<div style="font-size:0.7rem; font-weight:bold; color:#64748b; margin-bottom:4px;">${cat}</div>`;
-
-    const grid = document.createElement('div');
-    grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-    grid.style.gap = '6px';
-
-    names.forEach(n => {
-      const eff = NATURES[n];
-      const chip = document.createElement('div');
-      chip.className = 'nature-chip';
-      if (n === formState.nature) chip.classList.add('active');
-      chip.innerHTML = `<strong>${n}</strong>${eff ? `<br><span style="font-size:0.6rem;">${eff}</span>` : ''}`;
-      chip.addEventListener('click', () => {
-        nGrid.querySelectorAll('.nature-chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-        formState.nature = n;
-        document.getElementById('eval-nature-label').innerHTML = `<strong>${n}</strong> ${eff}`;
-        nGrid.style.display = 'none';
-        renderEvaluatorTab();
-      });
-      grid.appendChild(chip);
-    });
-    catDiv.appendChild(grid);
-    nGrid.appendChild(catDiv);
-  });
-
+  updateEvalNatureUI();
   const toggle = document.getElementById('eval-nature-toggle');
-  if (toggle) {
+  if (toggle && !toggle._bound) {
+    toggle._bound = true;
     toggle.addEventListener('click', () => {
       if (typeof window.openNaturePickerModal === 'function') {
         window.openNaturePickerModal(formState.nature, !!formState.minted, (pickedNat, pickedMinted) => {
           formState.nature = pickedNat;
           formState.minted = !!pickedMinted;
-          const lbl = document.getElementById('eval-nature-label');
-          if (lbl) {
-            const eff = formState.minted ? '(Minted / Neutral)' : (NATURES[pickedNat] || '(Neutral)');
-            lbl.innerHTML = `${formState.minted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}<strong>${pickedNat}</strong> <span style="font-size:0.75rem; color:#64748b;">${eff}</span>`;
-          }
+          updateEvalNatureUI();
           renderEvaluatorTab();
         });
-      } else {
-        nGrid.style.display = nGrid.style.display === 'none' ? 'flex' : 'none';
       }
+    });
+  }
+  const mintBtn = document.getElementById('eval-mint-btn');
+  if (mintBtn && !mintBtn._bound) {
+    mintBtn._bound = true;
+    mintBtn.addEventListener('click', () => {
+      formState.minted = !formState.minted;
+      updateEvalNatureUI();
+      renderEvaluatorTab();
     });
   }
 }
 
 function setupSpeciesAutocomplete() {
-  const spInput = document.getElementById('eval-species-input');
-  const dropdown = document.getElementById('eval-species-autocomplete');
-  if (!spInput || !dropdown) return;
-
-  spInput.addEventListener('input', () => {
-    const rawVal = spInput.value.trim();
-    const val = rawVal.toLowerCase();
-    dropdown.innerHTML = '';
-    if (!rawVal) {
-      dropdown.style.display = 'none';
-      formState.species = '';
-      wipeEvaluatorReport("Please select a valid candidate Pokémon.");
-      return;
-    }
-
-    // Try resolving directly via getPokemonStats (handles name, base name, dex ID, and alias)
-    const exactOrResolved = getPokemonStats(rawVal);
-    if (exactOrResolved && (exactOrResolved.name.toLowerCase() === val || (exactOrResolved.dex && String(exactOrResolved.dex) === rawVal) || (exactOrResolved.id && String(exactOrResolved.id) === rawVal))) {
-      selectSpecies(exactOrResolved.name);
-    }
-
-    const matches = Object.values(POKEMON_BASE_STATS).filter(p => {
-      if (p.name && p.name.toLowerCase().includes(val)) return true;
-      if (p.species && p.species.toLowerCase().includes(val)) return true;
-      if (p.dex && String(p.dex).toLowerCase().includes(val)) return true;
-      if (p.id && String(p.id).toLowerCase().includes(val)) return true;
-      return false;
-    });
-
-    if (matches.length > 0) {
-      dropdown.style.display = 'block';
-      matches.slice(0, 10).forEach(m => {
-        const div = document.createElement('div');
-        div.style.padding = '8px';
-        div.style.cursor = 'pointer';
-        div.textContent = m.name;
-        div.addEventListener('click', () => {
-          spInput.value = m.name;
-          dropdown.style.display = 'none';
-          selectSpecies(m.name);
-        });
-        div.addEventListener('mouseover', () => div.style.background = '#f1f5f9');
-        div.addEventListener('mouseout', () => div.style.background = 'white');
-        dropdown.appendChild(div);
+  const openPicker = () => {
+    if (typeof window.openSpeciesPickerModal === 'function') {
+      window.openSpeciesPickerModal(formState.species || '', (chosen) => {
+        if (chosen) selectSpecies(chosen);
       });
+    }
+  };
+  const spTrigger = document.getElementById('eval-species-trigger');
+  const spriteTrigger = document.getElementById('eval-sprite-trigger');
+  if (spTrigger && !spTrigger._bound) {
+    spTrigger._bound = true;
+    spTrigger.addEventListener('click', openPicker);
+  }
+  if (spriteTrigger && !spriteTrigger._bound) {
+    spriteTrigger._bound = true;
+    spriteTrigger.addEventListener('click', openPicker);
+  }
+}
+
+function getEvalUnlockedSLUBonus(level) {
+  let bonus = 0;
+  Object.entries(formState.subskills || {}).forEach(([lvl, name]) => {
+    if (!name || Number(lvl) > level) return;
+    const low = String(name).toLowerCase().trim();
+    if (low === 'skill level up m') bonus += 2;
+    else if (low === 'skill level up s') bonus += 1;
+  });
+  return bonus;
+}
+
+function syncEvalMainSkillLevelUI(stats, desiredLevel = null) {
+  const level = parseInt(document.getElementById('eval-level')?.value) || formState.level || 30;
+  const evos = formState.evolutions || 0;
+  const customSkill = (stats && stats.name === 'Mew') ? (formState.mainSkill || 'Versatile (Metronome)') : null;
+  const dispSkill = customSkill || (stats ? stats.main_skill : 'Main Skill');
+  const maxLvl = stats ? getSpeciesMaxSkillLevel(stats, customSkill) : 6;
+  const freeFloor = Math.min(maxLvl, 1 + evos + getEvalUnlockedSLUBonus(level));
+
+  if (desiredLevel !== null) {
+    formState.mainSkillLevel = Math.max(freeFloor, Math.min(maxLvl, desiredLevel));
+  } else {
+    const impliedFromSeeds = freeFloor + (formState.skillSeeds || 0);
+    formState.mainSkillLevel = Math.max(freeFloor, Math.min(maxLvl, formState.mainSkillLevel || impliedFromSeeds));
+  }
+  formState.skillSeeds = Math.max(0, formState.mainSkillLevel - freeFloor);
+
+  const iconPath = getMainSkillIconPath(dispSkill);
+  const lvlIcon = document.getElementById('eval-skill-level-icon');
+  if (lvlIcon && iconPath) lvlIcon.src = iconPath;
+
+  const impliedEl = document.getElementById('eval-seeds-implied');
+  if (impliedEl) {
+    impliedEl.textContent = formState.skillSeeds > 0 ? `+${formState.skillSeeds} Seed${formState.skillSeeds > 1 ? 's' : ''}` : 'Base';
+  }
+
+  document.querySelectorAll('#eval-seeds-grid .seed-btn').forEach(btn => {
+    const lvlVal = parseInt(btn.dataset.lvl, 10) || 1;
+    if (lvlVal <= maxLvl) {
+      btn.style.display = 'inline-block';
+      btn.disabled = lvlVal < freeFloor;
+      btn.classList.toggle('disabled', lvlVal < freeFloor);
+      btn.classList.toggle('active', lvlVal === formState.mainSkillLevel);
     } else {
-      dropdown.style.display = 'none';
-      if (!exactOrResolved) {
-        wipeEvaluatorReport("Please select a valid candidate Pokémon.");
-      }
+      btn.style.display = 'none';
+      btn.classList.remove('active');
     }
   });
+}
 
-  spInput.addEventListener('change', () => {
-    const rawVal = spInput.value.trim();
-    if (rawVal) {
-      const stats = getPokemonStats(rawVal);
-      if (stats) {
-        selectSpecies(stats.name);
-      } else {
-        wipeEvaluatorReport("Please select a valid candidate Pokémon.");
-      }
-    } else {
-      wipeEvaluatorReport("Please select a valid candidate Pokémon.");
-    }
-  });
-
-  spInput.addEventListener('blur', () => {
-    const rawVal = spInput.value.trim();
-    if (rawVal) {
-      const stats = getPokemonStats(rawVal);
-      if (stats && formState.species !== stats.name) {
-        selectSpecies(stats.name);
-      }
-    }
-  });
-
-  document.addEventListener('click', (e) => {
-    if (e.target !== spInput) {
-      dropdown.style.display = 'none';
-    }
-  });
+function updateEvalRibbonPreview() {
+  const el = document.getElementById('eval-ribbon-preview');
+  if (!el) return;
+  const r = getGoodNightRibbonBonus(formState.sleepHours || 0, formState.species || '');
+  if (!r || r.tier === 0) {
+    el.innerHTML = `<span style="color:#64748b;">No Ribbon (&lt;200h)</span>`;
+    return;
+  }
+  const freqTxt = r.freqReduction > 0 ? `, -${Math.round(r.freqReduction * 100)}% Freq` : '';
+  el.innerHTML = `
+    <img src="${r.assetUrl}" alt="Ribbon Lv.${r.tier}" style="width:22px; height:22px; object-fit:contain;" />
+    <span style="color:var(--text-primary); font-weight:700;">Lv.${r.tier}</span>
+    <span style="color:#15803d; font-weight:700;">(+${r.carryBonus} Pack${freqTxt})</span>
+  `;
 }
 
 export function selectSpecies(speciesName, preserveEvos = false) {
@@ -478,10 +459,16 @@ export function selectSpecies(speciesName, preserveEvos = false) {
   formState.species = stats.name;
   const spInput = document.getElementById('eval-species-input');
   if (spInput && spInput.value !== stats.name) spInput.value = stats.name;
+  const spTrigName = document.getElementById('eval-species-trigger-name');
+  if (spTrigName) {
+    spTrigName.textContent = stats.name;
+    spTrigName.classList.remove('am-species-trigger-placeholder');
+  }
 
   // Sprite
-  const dex = String(stats.dex || stats.id || '').padStart(3, '0');
-  const spriteUrl = (dex ? `assets/pokemon/${dex}.png` : `assets/pokemon/${slugify(stats.name)}.png`) + `?v=${SPRITE_CACHE_V}`;
+  const dexRaw = String(stats.dex || stats.id || '');
+  const dexFile = dexRaw.includes('-') ? dexRaw : dexRaw.padStart(3, '0');
+  const spriteUrl = (dexRaw ? `assets/pokemon/${dexFile}.png` : `assets/pokemon/${slugify(stats.name)}.png`) + `?v=${SPRITE_CACHE_V}`;
   const spriteEl = document.getElementById('eval-mon-sprite');
   if (spriteEl) {
     spriteEl.src = spriteUrl;
@@ -489,7 +476,7 @@ export function selectSpecies(speciesName, preserveEvos = false) {
     spriteEl.style.display = 'block';
   }
 
-  // Evolutions stepper bounds
+  // Evolutions stepper bounds (adaptable — hide when 0-evo species)
   let maxEvos = 0;
   let basePriorEvos = 0;
   if (stats?.evolution_info) {
@@ -504,15 +491,16 @@ export function selectSpecies(speciesName, preserveEvos = false) {
     basePriorEvos = familyMembers.indexOf(slug) > 0 ? familyMembers.indexOf(slug) : 0;
   }
 
+  const evosWrap = document.getElementById('eval-evos-wrap');
+  if (evosWrap) evosWrap.style.display = maxEvos > 0 ? 'block' : 'none';
+
   document.querySelectorAll('#eval-evos-grid .evo-btn').forEach(b => {
     const val = parseInt(b.dataset.val) || 0;
     if (val <= maxEvos) {
       b.style.display = 'inline-block';
     } else {
       b.style.display = 'none';
-      if (b.classList.contains('active')) {
-        b.classList.remove('active');
-      }
+      b.classList.remove('active');
     }
   });
 
@@ -523,6 +511,11 @@ export function selectSpecies(speciesName, preserveEvos = false) {
     targetBtn.classList.add('active');
     formState.evolutions = chosenEvos;
   }
+
+  // Sync Main Skill Level & Ribbon preview
+  const desiredSkillLvl = preserveEvos ? (1 + chosenEvos + getEvalUnlockedSLUBonus(formState.level || 30) + (formState.skillSeeds || 0)) : null;
+  syncEvalMainSkillLevelUI(stats, desiredSkillLvl);
+  updateEvalRibbonPreview();
 
 
   // Ingredients Options
@@ -608,6 +601,8 @@ function setupEvolutionSteppers() {
       document.querySelectorAll('#eval-evos-grid .evo-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       formState.evolutions = parseInt(btn.dataset.val) || 0;
+      const stats = getPokemonStats(formState.species);
+      if (stats) syncEvalMainSkillLevelUI(stats);
       renderEvaluatorTab();
     });
   });
@@ -616,36 +611,34 @@ function setupEvolutionSteppers() {
 function setupSkillSeedSteppers() {
   document.querySelectorAll('#eval-seeds-grid .seed-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#eval-seeds-grid .seed-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      formState.skillSeeds = parseInt(btn.dataset.val) || 0;
+      if (btn.disabled) return;
+      const lvlVal = parseInt(btn.dataset.lvl, 10) || 1;
+      const stats = getPokemonStats(formState.species);
+      syncEvalMainSkillLevelUI(stats, lvlVal);
       renderEvaluatorTab();
     });
   });
 }
 
-function setupSlotBadges() {
-  document.querySelectorAll('#eval-assigned-slots .eval-slot-badge').forEach(badge => {
-    badge.addEventListener('click', () => {
-      const lvl = parseInt(badge.dataset.lvl);
-      if (formState.activeSubslot === lvl) {
-        // Toggle unselect active slot
-        formState.activeSubslot = null;
-        badge.classList.remove('active-slot');
-      } else {
-        document.querySelectorAll('#eval-assigned-slots .eval-slot-badge').forEach(b => b.classList.remove('active-slot'));
-        formState.activeSubslot = lvl;
-        badge.classList.add('active-slot');
-      }
-    });
-  });
+const EVAL_SUB_SHORT = {
+  'Berry Finding S': 'BFS', 'Helping Bonus': 'HB', 'Helping Speed M': 'HSM', 'Helping Speed S': 'HSS',
+  'Ingredient Finder M': 'IFM', 'Ingredient Finder S': 'IFS', 'Skill Trigger M': 'STM', 'Skill Trigger S': 'STS',
+  'Skill Level Up M': 'SLUM', 'Skill Level Up S': 'SLUS', 'Inventory Up L': 'InvL', 'Inventory Up M': 'InvM',
+  'Inventory Up S': 'InvS', 'Energy Recovery Bonus': 'ERB', 'Sleep EXP Bonus': 'SEB',
+  'Research EXP Bonus': 'ResEXP', 'Dream Shard Bonus': 'DSB'
+};
+const EVAL_GOLD_SUBS = new Set(['Berry Finding S', 'Helping Bonus', 'Skill Level Up M', 'Sleep EXP Bonus', 'Research EXP Bonus', 'Dream Shard Bonus', 'Energy Recovery Bonus']);
+const EVAL_SILVER_SUBS = new Set(['Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M', 'Skill Level Up S', 'Inventory Up L', 'Inventory Up M']);
 
+function setupSlotBadges() {
   const clearBtn = document.getElementById('eval-clear-subskills-btn');
-  if (clearBtn) {
+  if (clearBtn && !clearBtn._bound) {
+    clearBtn._bound = true;
     clearBtn.addEventListener('click', () => {
       formState.subskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
       formState.activeSubslot = null;
-      document.querySelectorAll('#eval-assigned-slots .eval-slot-badge').forEach(b => b.classList.remove('active-slot'));
+      const stats = getPokemonStats(formState.species);
+      if (stats) syncEvalMainSkillLevelUI(stats);
       renderSubskillPool();
       renderEvaluatorTab();
     });
@@ -653,25 +646,34 @@ function setupSlotBadges() {
 }
 
 function updateSlotBadgesUI() {
-  const levels = [10, 25, 50, 70, 80];
-  levels.forEach(lvl => {
-    const badge = document.querySelector(`#eval-assigned-slots .eval-slot-badge[data-lvl="${lvl}"]`);
-    if (!badge) return;
-    const txt = badge.querySelector('.slot-text');
-    const skill = formState.subskills[lvl];
-    if (skill) {
-      txt.textContent = skill;
-      const color = rarityColors[skill];
-      const rStyle = rarityStyles[color] || rarityStyles.white;
-      badge.style.background = rStyle.bg;
-      badge.style.borderColor = rStyle.border;
-      txt.style.color = rStyle.text;
-    } else {
-      txt.textContent = '--';
-      badge.style.background = '#f1f5f9';
-      badge.style.borderColor = '#cbd5e1';
-      txt.style.color = '#64748b';
+  const slotsContainer = document.getElementById('eval-assigned-slots');
+  if (!slotsContainer) return;
+  slotsContainer.className = 'team-subskills-row am-dash-subskills-row';
+  slotsContainer.innerHTML = [10, 25, 50, 70, 80].map(lvl => {
+    const assigned = formState.subskills[lvl];
+    if (assigned) {
+      const shortCode = EVAL_SUB_SHORT[assigned] || assigned.slice(0, 4);
+      const tierCls = EVAL_GOLD_SUBS.has(assigned) ? 'sub-gold' : (EVAL_SILVER_SUBS.has(assigned) ? 'sub-silver' : 'sub-white');
+      return `<button type="button" class="team-subskill-pill am-dash-sub-pill assigned ${tierCls}" data-lvl="${lvl}" title="Lv.${lvl}: ${assigned} (Click to remove)">
+        <span class="sub-lvl">Lv.${lvl}</span>
+        <span class="sub-code">${shortCode}</span>
+      </button>`;
     }
+    return `<div class="team-subskill-pill am-dash-sub-pill sub-locked" data-lvl="${lvl}" title="Lv.${lvl}: Empty">
+      <span class="sub-lvl">Lv.${lvl}</span>
+      <span class="sub-code">--</span>
+    </div>`;
+  }).join('');
+
+  slotsContainer.querySelectorAll('.am-dash-sub-pill.assigned').forEach(p => {
+    p.addEventListener('click', () => {
+      const lvl = parseInt(p.dataset.lvl);
+      formState.subskills[lvl] = null;
+      const stats = getPokemonStats(formState.species);
+      if (stats) syncEvalMainSkillLevelUI(stats);
+      renderSubskillPool();
+      renderEvaluatorTab();
+    });
   });
 }
 
@@ -693,21 +695,21 @@ function renderSubskillPool() {
 
   Object.entries(subskillGroups).forEach(([groupName, skills]) => {
     const groupDiv = document.createElement('div');
-    groupDiv.style.marginBottom = '6px';
-    groupDiv.innerHTML = `<div style="font-size:0.7rem; font-weight:bold; color:#64748b; margin-bottom:4px; text-transform:uppercase;">${groupName}</div>`;
+    groupDiv.style.marginBottom = '3px';
+    groupDiv.innerHTML = `<div style="font-size:0.62rem; font-weight:800; color:#64748b; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.03em;">${groupName}</div>`;
 
     const chipContainer = document.createElement('div');
     chipContainer.style.display = 'flex';
     chipContainer.style.flexWrap = 'wrap';
-    chipContainer.style.gap = '8px';
+    chipContainer.style.gap = '4px';
 
     skills.forEach(skill => {
       const chip = document.createElement('div');
-      chip.style.borderRadius = '12px';
-      chip.style.fontSize = '0.75rem';
-      chip.style.fontWeight = 'bold';
+      chip.style.borderRadius = '10px';
+      chip.style.fontSize = '0.7rem';
+      chip.style.fontWeight = '700';
       chip.style.cursor = 'pointer';
-      chip.style.transition = 'all 0.15s ease';
+      chip.style.transition = 'all 0.12s ease';
 
       const rStyle = rarityStyles[rarityColors[skill]] || rarityStyles.white;
       const usedLvl = usedMap[skill];
@@ -717,14 +719,14 @@ function renderSubskillPool() {
         chip.style.background = rStyle.bg;
         chip.style.border = `1px solid ${rStyle.border}`;
         chip.style.color = rStyle.text;
-        chip.style.boxShadow = '0 0 0 2px #2563eb';
-        chip.innerHTML = `<span class="subskill-level-badge">Lv. ${usedLvl}</span><span>${skill}</span>`;
+        chip.style.boxShadow = '0 0 0 1.5px #2563eb';
+        chip.innerHTML = `<span class="subskill-level-badge">Lv.${usedLvl}</span><span>${skill}</span>`;
       } else {
         chip.className = '';
         chip.style.display = 'inline-flex';
         chip.style.alignItems = 'center';
-        chip.style.gap = '6px';
-        chip.style.padding = '4px 8px';
+        chip.style.gap = '4px';
+        chip.style.padding = '3px 7px';
         chip.style.background = rStyle.bg;
         chip.style.border = `1px solid ${rStyle.border}`;
         chip.style.color = rStyle.text;
@@ -733,15 +735,8 @@ function renderSubskillPool() {
 
       chip.addEventListener('click', () => {
         if (usedLvl) {
-          // Unassign if already used
           formState.subskills[usedLvl] = null;
-        } else if (formState.activeSubslot) {
-          // Assign directly to active slot
-          formState.subskills[formState.activeSubslot] = skill;
-          formState.activeSubslot = null;
-          document.querySelectorAll('#eval-assigned-slots .eval-slot-badge').forEach(b => b.classList.remove('active-slot'));
         } else {
-          // Assign to next available level slot
           const levels = [10, 25, 50, 70, 80];
           for (let l of levels) {
             if (!formState.subskills[l]) {
@@ -750,6 +745,8 @@ function renderSubskillPool() {
             }
           }
         }
+        const stats = getPokemonStats(formState.species);
+        if (stats) syncEvalMainSkillLevelUI(stats);
         renderSubskillPool();
         renderEvaluatorTab();
       });
@@ -788,10 +785,23 @@ function setupInputs() {
   if (lvlInput) {
     const handleLvl = () => {
       formState.level = Math.max(1, Math.min(100, parseInt(lvlInput.value) || 1));
+      const stats = getPokemonStats(formState.species);
+      if (stats) syncEvalMainSkillLevelUI(stats);
       renderEvaluatorTab();
     };
     lvlInput.addEventListener('input', handleLvl);
     lvlInput.addEventListener('change', handleLvl);
+  }
+
+  const sleepInput = document.getElementById('eval-sleep-hours');
+  if (sleepInput) {
+    const handleSleep = () => {
+      formState.sleepHours = Math.max(0, parseInt(sleepInput.value, 10) || 0);
+      updateEvalRibbonPreview();
+      renderEvaluatorTab();
+    };
+    sleepInput.addEventListener('input', handleSleep);
+    sleepInput.addEventListener('change', handleSleep);
   }
 
   const nickInput = document.getElementById('eval-nickname');
@@ -883,7 +893,8 @@ export function renderEvaluatorTab() {
     resolvedEnv.expertSettings,
     evalEventCfg,
     formState.mainSkill || null,
-    ingA || null
+    ingA || null,
+    formState.sleepHours || 0
   );
 
   if (!prod || prod.error) {
@@ -1215,6 +1226,7 @@ function handleAddToBox() {
     "Mint": !!formState.minted,
     "Evolutions": formState.evolutions,
     "Skill Seeds": formState.skillSeeds,
+    "Sleep Hours": formState.sleepHours || 0,
     "Ingredient A": formState.ingredients[1],
     "Ingredient B": formState.ingredients[30] || formState.ingredients[1],
     "Ingredient C": formState.ingredients[60] || formState.ingredients[1],
@@ -1254,6 +1266,7 @@ export function setEvaluatorCandidate(candidate) {
   formState.minted = isMonMinted(candidate);
   formState.evolutions = parseInt(candidate.priorEvolutions ?? candidate.evolutions ?? candidate.Evolutions) || 0;
   formState.skillSeeds = parseInt(candidate.skillSeeds ?? candidate['Skill Seeds']) || 0;
+  formState.sleepHours = Math.max(0, parseInt(candidate.sleepHours ?? candidate['Sleep Hours'] ?? candidate['Sleep Time']) || 0);
 
   // Subskills
   formState.subskills = { 10: null, 25: null, 50: null, 70: null, 80: null };
@@ -1323,6 +1336,11 @@ export function setEvaluatorCandidate(candidate) {
   // Update DOM inputs
   const spInput = document.getElementById('eval-species-input');
   if (spInput) spInput.value = stats.name;
+  const spTrigName = document.getElementById('eval-species-trigger-name');
+  if (spTrigName) {
+    spTrigName.textContent = stats.name;
+    spTrigName.classList.remove('am-species-trigger-placeholder');
+  }
 
   const lvlInput = document.getElementById('eval-level');
   if (lvlInput) lvlInput.value = formState.level;
@@ -1330,12 +1348,10 @@ export function setEvaluatorCandidate(candidate) {
   const nickInput = document.getElementById('eval-nickname');
   if (nickInput) nickInput.value = formState.nickname;
 
-  const natLabel = document.getElementById('eval-nature-label');
-  if (natLabel) natLabel.innerHTML = `<strong>${formState.nature}</strong> ${NATURES[formState.nature] || ''}`;
+  const sleepInput = document.getElementById('eval-sleep-hours');
+  if (sleepInput) sleepInput.value = formState.sleepHours || 0;
 
-  document.querySelectorAll('#eval-nature-grid .nature-chip').forEach(c => {
-    c.classList.toggle('active', c.querySelector('strong')?.textContent.trim() === formState.nature);
-  });
+  updateEvalNatureUI();
 
   if (candidate.benchmarkLevel) {
     document.querySelectorAll('#eval-benchmark-toggles .toggle-btn').forEach(b => {
@@ -1349,10 +1365,6 @@ export function setEvaluatorCandidate(candidate) {
     });
   }
 
-  document.querySelectorAll('#eval-seeds-grid .seed-btn').forEach(b => {
-    b.classList.toggle('active', parseInt(b.dataset.val) === formState.skillSeeds);
-  });
-
   renderSubskillPool();
   selectSpecies(stats.name, true);
 }
@@ -1363,6 +1375,7 @@ if (typeof window !== 'undefined') {
   window.selectSpecies = selectSpecies;
   window.setEvaluatorCandidate = setEvaluatorCandidate;
   window.loadCandidatePokemon = setEvaluatorCandidate;
+  window.loadCandidateIntoEvaluator = setEvaluatorCandidate;
   window.isValidCandidate = isValidCandidate;
   window.wipeEvaluatorReport = wipeEvaluatorReport;
 }

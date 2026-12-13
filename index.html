@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=202" />
+  <link rel="stylesheet" href="styles.css?v=203" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=202"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=202"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=202"></script>
+  <script type="module" src="src/icons.js?v=203"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=203"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=203"></script>
 </head>
 
 <body>
@@ -1323,55 +1323,51 @@
               </div>
             </div>
 
-            <div class="eval-form-columns"
-              style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box;">
-              <!-- Left Column: Core Identifiers & Species Info -->
-              <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
-                <!-- Species & Level -->
-                <div style="display: flex; gap: 10px; align-items: flex-end;">
-                  <div
-                    style="width: 50px; height: 50px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <div class="add-mon-form-columns add-mon-compact-cols eval-form-columns">
+              <!-- Left Column: Exact 1:1 Mirror of Add New Pokémon Modal -->
+              <div class="add-mon-left-col">
+                <!-- Row 1: Sprite + Visual Species Picker Trigger + Level -->
+                <div style="display: flex; gap: 8px; align-items: flex-end;">
+                  <div class="am-sprite-box" id="eval-sprite-trigger" title="Click to choose Pokémon" style="cursor:pointer;">
                     <img id="eval-mon-sprite" src="assets/pokemon/default.png" style="max-width:100%; max-height:100%;">
                   </div>
-                  <div style="flex: 2; position: relative;">
-                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Species</label>
-                    <input type="text" id="eval-species-input" placeholder="e.g. Charizard"
-                      style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;"
-                      autocomplete="off">
-                    <div id="eval-species-autocomplete" class="autocomplete-dropdown"
-                      style="display:none; position:absolute; top:100%; left:0; right:0; background:white; border:1px solid #cbd5e1; border-radius:4px; max-height:200px; overflow-y:auto; z-index:20; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
+                  <div style="flex: 2.2; position: relative;">
+                    <label class="am-field-label">Species</label>
+                    <input type="hidden" id="eval-species-input" value="">
+                    <button type="button" id="eval-species-trigger" class="am-species-picker-trigger" title="Open visual Pokémon picker">
+                      <span id="eval-species-trigger-name" class="am-species-trigger-placeholder">Select Pok&eacute;mon...</span>
+                      <span class="am-species-trigger-cta">Browse</span>
+                    </button>
+                  </div>
+                  <div style="flex: 0.85; min-width: 64px;">
+                    <label class="am-field-label">Level</label>
+                    <input type="number" id="eval-level" value="30" min="1" max="100" class="am-input">
+                  </div>
+                </div>
+
+                <!-- Row 2: Nickname + Nature Picker + Neutralizing Mint -->
+                <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: nowrap;">
+                  <div style="flex: 0.9; min-width: 90px;">
+                    <label class="am-field-label">Nickname</label>
+                    <input type="text" id="eval-nickname" placeholder="Optional" class="am-input">
+                  </div>
+                  <div id="eval-nature-container" style="flex: 1.35; min-width: 0;">
+                    <label class="am-field-label" style="margin-bottom:3px; display:block;">Nature</label>
+                    <div style="display:flex; gap:5px; align-items:stretch;">
+                      <button type="button" id="eval-nature-toggle" class="am-nature-pill-btn" style="flex:1; min-width:0;" title="Click to choose Nature">
+                        <span id="eval-nature-label" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>Hardy</strong> <span style="font-size:0.75rem; color:#64748b;">(Neutral)</span></span>
+                        <span style="font-size:0.7rem; color:#2563eb; font-weight:700; flex-shrink:0;">Pick</span>
+                      </button>
+                      <button type="button" id="eval-mint-btn" class="am-mint-toggle-btn" title="Neutralizing Mint: treats this Pokémon's nature as Neutral (1.0x) while keeping its original Nature name">
+                        <img src="assets/icons/120px-Sleep_Neutralizing_Mint.png" class="am-mint-btn-ico" alt="Mint" />
+                        <span>Mint</span>
+                      </button>
                     </div>
                   </div>
-                  <div style="flex: 1;">
-                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Level</label>
-                    <input type="number" id="eval-level" value="30" min="1" max="100"
-                      style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
-                  </div>
                 </div>
 
-                <!-- Nickname -->
-                <div>
-                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Nickname (Optional)</label>
-                  <input type="text" id="eval-nickname" placeholder="Nickname (Optional)"
-                    style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
-                </div>
-
-                <!-- Nature -->
-                <div>
-                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Nature</label>
-                  <div
-                    style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:8px 12px; border-radius:6px; cursor:pointer; border:1px solid #cbd5e1;"
-                    id="eval-nature-toggle">
-                    <span id="eval-nature-label" style="font-weight:500;">Hardy (Neutral)</span>
-                  </div>
-                  <div id="eval-nature-grid"
-                    style="display:none; flex-direction:column; gap:6px; margin-top:8px; max-height:220px; overflow-y:auto; padding-right:5px;">
-                    <!-- Nature categories injected via JS -->
-                  </div>
-                </div>
-
-                <!-- Main Skill (for Mew Versatile — Zero Dropdown, Opens Shared Picker Modal) -->
-                <div id="eval-skill-container" class="am-mew-skill-bar" style="display:none; margin-top:4px;">
+                <!-- Mew Versatile Skill Picker Trigger (No Dropdown — Opens Shared Picker Modal) -->
+                <div id="eval-skill-container" class="am-mew-skill-bar" style="display:none;">
                   <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                     <img id="eval-mew-skill-icon" src="assets/icons/120px-Sleep_Skill_Metronome.png" alt="" style="width:22px; height:22px; object-fit:contain; flex-shrink:0;" />
                     <div style="min-width:0;">
@@ -1384,117 +1380,80 @@
 
                 <!-- Ingredients (Lv. 1, Lv. 30, Lv. 60) -->
                 <div>
-                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Ingredients</label>
-                  <div style="display: flex; gap: 8px; margin-top: 5px; align-items: flex-start;">
+                  <label class="am-field-label">Ingredients</label>
+                  <div style="display: flex; gap: 6px; margin-top: 3px; align-items: flex-start;">
                     <div class="ing-slot-box" id="eval-ing-slot-A" data-lvl="1"
-                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
-                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 1</div>
-                      <div id="eval-ing-img-A"
-                        style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;">
-                      </div>
+                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:3px; font-weight:bold;">Lv. 1</div>
+                      <div id="eval-ing-img-A" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
                     </div>
                     <div class="ing-slot-box" id="eval-ing-slot-B" data-lvl="30"
-                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
-                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 30</div>
-                      <div id="eval-ing-img-B"
-                        style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;">
-                      </div>
+                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:3px; font-weight:bold;">Lv. 30</div>
+                      <div id="eval-ing-img-B" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
                     </div>
                     <div class="ing-slot-box" id="eval-ing-slot-C" data-lvl="60"
-                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc; height:fit-content;">
-                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:4px; font-weight:bold;">Lv. 60</div>
-                      <div id="eval-ing-img-C"
-                        style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;">
-                      </div>
+                      style="flex:1; border:1px solid #cbd5e1; border-radius:8px; padding:4px; text-align:center; background:#f8fafc;">
+                      <div style="font-size:0.65rem; color:#64748b; margin-bottom:3px; font-weight:bold;">Lv. 60</div>
+                      <div id="eval-ing-img-C" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;"></div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Evolution & Skill Seed Steppers -->
-                <div class="eval-evos-seeds-row" style="display:flex; gap:15px;">
-                  <div style="flex:1;">
-                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Prior Evolutions</label>
-                    <div id="eval-evos-grid" style="display:flex; gap:5px; margin-top:5px;">
-                      <button class="evo-btn active" data-val="0">0</button>
-                      <button class="evo-btn" data-val="1">1</button>
-                      <button class="evo-btn" data-val="2">2</button>
+                <!-- Adaptable Prior Evolutions + Main Skill Level (with Official Skill Icon) -->
+                <div class="add-mon-evos-seeds-row" style="display:flex; gap:10px; align-items:flex-start;">
+                  <div id="eval-evos-wrap" style="flex:0 0 auto; display:none;">
+                    <label class="am-field-label">Prior Evolutions</label>
+                    <div id="eval-evos-grid" style="display:flex; gap:4px; margin-top:4px;">
+                      <button type="button" class="evo-btn active" data-val="0">0</button>
+                      <button type="button" class="evo-btn" data-val="1" style="display:none;">1</button>
+                      <button type="button" class="evo-btn" data-val="2" style="display:none;">2</button>
                     </div>
                   </div>
-                  <div style="flex:1;">
-                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Skill Seeds</label>
-                    <div id="eval-seeds-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;">
-                      <button class="seed-btn active" data-val="0">0</button>
-                      <button class="seed-btn" data-val="1">1</button>
-                      <button class="seed-btn" data-val="2">2</button>
-                      <button class="seed-btn" data-val="3">3</button>
-                      <button class="seed-btn" data-val="4">4</button>
-                      <button class="seed-btn" data-val="5">5</button>
-                      <button class="seed-btn" data-val="6">6</button>
-                      <button class="seed-btn" data-val="7">7</button>
+                  <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <label class="am-field-label" style="display:inline-flex; align-items:center; gap:5px; margin:0;">
+                        <img id="eval-skill-level-icon" src="assets/icons/Skill Icon.webp" alt="" class="spec-badge-icon spec-skill spec-size-sm" />
+                        <span>Main Skill Level</span>
+                      </label>
+                      <span id="eval-seeds-implied" style="font-size:0.7rem; color:#64748b; font-weight:600;">Base</span>
                     </div>
+                    <div id="eval-seeds-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
+                      <button type="button" class="seed-btn active" data-lvl="1">1</button>
+                      <button type="button" class="seed-btn" data-lvl="2">2</button>
+                      <button type="button" class="seed-btn" data-lvl="3">3</button>
+                      <button type="button" class="seed-btn" data-lvl="4">4</button>
+                      <button type="button" class="seed-btn" data-lvl="5">5</button>
+                      <button type="button" class="seed-btn" data-lvl="6">6</button>
+                      <button type="button" class="seed-btn" data-lvl="7" style="display:none;">7</button>
+                      <button type="button" class="seed-btn" data-lvl="8" style="display:none;">8</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Good-Night Ribbon (Sleep Hours) -->
+                <div class="add-mon-ribbon-row" style="padding:7px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <label for="eval-sleep-hours" style="font-size:0.78rem; font-weight:700; color:#475569; white-space:nowrap;">Good-Night Ribbon (Hours)</label>
+                    <input type="number" id="eval-sleep-hours" min="0" max="99999" step="10" value="0" placeholder="0"
+                      style="width:80px; padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; font-size:0.82rem; color:#0f172a; background:#ffffff;" />
+                  </div>
+                  <div id="eval-ribbon-preview" style="display:flex; align-items:center; gap:5px; font-size:0.74rem; color:#64748b; font-weight:600;">
+                    <span>No Ribbon (&lt;200h)</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Right Column: Categorized Subskill Pill Grid & Assigned Slots -->
-              <div style="display: flex; flex-direction: column; gap: 14px;">
-                <!-- Assigned Slots Header -->
-                <div>
-                  <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Assigned Subskill Slots</label>
-                  <div
-                    style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; margin-top:5px; width:100%; box-sizing:border-box;"
-                    id="eval-assigned-slots">
-                    <div class="eval-slot-badge" data-lvl="10"
-                      style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
-                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.10</div>
-                      <div class="slot-text"
-                        style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                        title="Lv. 10">--</div>
-                    </div>
-                    <div class="eval-slot-badge" data-lvl="25"
-                      style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
-                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.25</div>
-                      <div class="slot-text"
-                        style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                        title="Lv. 25">--</div>
-                    </div>
-                    <div class="eval-slot-badge" data-lvl="50"
-                      style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
-                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.50</div>
-                      <div class="slot-text"
-                        style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                        title="Lv. 50">--</div>
-                    </div>
-                    <div class="eval-slot-badge" data-lvl="70"
-                      style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
-                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.70</div>
-                      <div class="slot-text"
-                        style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                        title="Lv. 70">--</div>
-                    </div>
-                    <div class="eval-slot-badge" data-lvl="80"
-                      style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:6px 2px; text-align:center; font-size:0.75rem; cursor:pointer; min-width:0; overflow:hidden;">
-                      <div style="font-weight:bold; color:#64748b; font-size:0.65rem;">Lv.80</div>
-                      <div class="slot-text"
-                        style="font-weight:600; color:#334155; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                        title="Lv. 80">--</div>
-                    </div>
-                  </div>
+              <!-- Right Column: Compact Subskills (Exact Match to Add Pokémon Modal) -->
+              <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="am-field-label" style="margin:0;">Subskills (Lv. 10 - 80)</label>
+                  <button id="eval-clear-subskills-btn" type="button" class="secondary-btn"
+                    style="font-size:0.72rem; padding:2px 8px; color:#ef4444; border:1px solid #fecaca; background:#fef2f2; border-radius:6px; cursor:pointer; font-weight:700;">Clear
+                    All</button>
                 </div>
-
-                <!-- Subskill Pool (Exact Match to Add Mon Modal) -->
-                <div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <label style="font-size:0.85rem; font-weight:bold; color:#475569;">Available Subskills</label>
-                    <button id="eval-clear-subskills-btn"
-                      style="background:none; border:none; color:#ef4444; font-size:0.75rem; font-weight:bold; cursor:pointer;">Clear
-                      All</button>
-                  </div>
-                  <div id="eval-subskill-pool"
-                    style="display:flex; flex-direction:column; gap:10px; margin-top:5px; max-height:360px; overflow-y:auto; padding:10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
-                    <!-- Categorized Chips injected via JS -->
-                  </div>
-                </div>
+                <div id="eval-assigned-slots" class="team-subskills-row am-dash-subskills-row"></div>
+                <div id="eval-subskill-pool" class="add-mon-subskill-pool"></div>
               </div>
             </div>
 
@@ -2391,9 +2350,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=202"></script>
-  <script src="candies.js?v=202"></script>
-  <script type="module" src="src/main.js?v=202"></script>
+  <script src="recipes.js?v=203"></script>
+  <script src="candies.js?v=203"></script>
+  <script type="module" src="src/main.js?v=203"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

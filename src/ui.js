@@ -67,21 +67,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=202';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=202';
+} from './state.js?v=203';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=203';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=202';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=202";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=202";
-import { renderIcon } from './icons.js?v=202';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=202';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=202';
-import { renderComparisonTab } from './comparison_ui.js?v=202';
-import { renderPokedexTab } from './pokedex_ui.js?v=202';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=202';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=202';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=202';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=202';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=203';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=203";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=203";
+import { renderIcon } from './icons.js?v=203';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=203';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=203';
+import { renderComparisonTab } from './comparison_ui.js?v=203';
+import { renderPokedexTab } from './pokedex_ui.js?v=203';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=203';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=203';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=203';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=203';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -91,7 +91,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=202';
+} from './rosterFilters.js?v=203';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -3887,7 +3887,7 @@ function renderSubskillPool() {
 let selectedMewSkill = 'Metronome';
 let selectedMainSkillLevel = 1;
 
-function getSpeciesMaxSkillLevel(stats, customSkillName = null) {
+export function getSpeciesMaxSkillLevel(stats, customSkillName = null) {
   const raw = String(customSkillName || stats?.main_skill || '').trim();
   const versatileMatch = raw.match(/^Versatile\s*\((.*?)\)$/i);
   const clean = versatileMatch ? versatileMatch[1].trim() : raw;
@@ -4691,7 +4691,7 @@ export function setupAddMonModal() {
       return (a.name || '').localeCompare(b.name || '');
     });
 
-    const currentVal = (document.getElementById('add-mon-species')?.value || '').trim().toLowerCase();
+    const currentVal = (amSpeciesPickerCurrentOverride !== null ? amSpeciesPickerCurrentOverride : (document.getElementById('add-mon-species')?.value || '')).trim().toLowerCase();
     grid.innerHTML = entries.map(([k, st]) => {
       const dexRaw = String(st.dex || st.id || '0');
       const dexFile = dexRaw.includes('-') ? dexRaw : dexRaw.padStart(3, '0');
@@ -4714,7 +4714,12 @@ export function setupAddMonModal() {
     }).join('');
   };
 
-  const openAmSpeciesPicker = () => {
+  let amSpeciesPickerOnSelect = null;
+  let amSpeciesPickerCurrentOverride = null;
+
+  const openAmSpeciesPicker = (currentSpeciesOverride = null, onSelectOverride = null) => {
+    amSpeciesPickerCurrentOverride = typeof currentSpeciesOverride === 'string' ? currentSpeciesOverride : null;
+    amSpeciesPickerOnSelect = typeof onSelectOverride === 'function' ? onSelectOverride : null;
     const modal = document.getElementById('add-mon-species-picker-modal');
     if (!modal) return;
     const typeWrap = document.getElementById('am-picker-type-pills');
@@ -4739,12 +4744,15 @@ export function setupAddMonModal() {
   const closeAmSpeciesPicker = () => {
     const modal = document.getElementById('add-mon-species-picker-modal');
     if (modal) modal.style.display = 'none';
+    amSpeciesPickerOnSelect = null;
+    amSpeciesPickerCurrentOverride = null;
   };
+  window.openSpeciesPickerModal = openAmSpeciesPicker;
 
   const spTrigger = document.getElementById('add-mon-species-trigger');
   const spSpriteTrigger = document.getElementById('add-mon-sprite-trigger');
-  if (spTrigger) spTrigger.addEventListener('click', openAmSpeciesPicker);
-  if (spSpriteTrigger) spSpriteTrigger.addEventListener('click', openAmSpeciesPicker);
+  if (spTrigger) spTrigger.addEventListener('click', () => openAmSpeciesPicker());
+  if (spSpriteTrigger) spSpriteTrigger.addEventListener('click', () => openAmSpeciesPicker());
 
   const closePickerBtn = document.getElementById('close-am-species-picker-btn');
   if (closePickerBtn) closePickerBtn.addEventListener('click', closeAmSpeciesPicker);
@@ -4775,6 +4783,12 @@ export function setupAddMonModal() {
       const tile = e.target.closest('button[data-pick-species]');
       if (!tile) return;
       const chosen = tile.dataset.pickSpecies;
+      if (typeof amSpeciesPickerOnSelect === 'function') {
+        const cb = amSpeciesPickerOnSelect;
+        closeAmSpeciesPicker();
+        cb(chosen);
+        return;
+      }
       const spInput = document.getElementById('add-mon-species');
       if (spInput) spInput.value = chosen;
       handleSpeciesSelect(chosen);
