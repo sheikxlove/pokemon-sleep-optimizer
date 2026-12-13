@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=212';
+import { simulateTeam } from './teamAnalysis.js?v=213';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=212';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=212';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=212';
-import { renderIcon } from './icons.js?v=212';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=212';
+} from './state.js?v=213';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=213';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=213';
+import { renderIcon } from './icons.js?v=213';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=213';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=212';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=212';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=212';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=212';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=212';
+} from './eventPlanner.js?v=213';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=213';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=213';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=213';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=213';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=212';
+} from './rosterFilters.js?v=213';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -278,8 +278,8 @@ function resolveSessionMembers(slotsArr) {
   const activeBench = getBenchmarkLevel();
   const isCurBench = isCurrentBenchmark(activeBench);
   return (slotsArr || []).slice(0, 5).map(s => {
-    if (!s || (!s.monNickname && !s.monId)) return null;
-    const mon = (globalData || []).find((m, idx) => {
+    if (!s || (!s.monNickname && !s.monId && !s.customMon)) return null;
+    const mon = s.customMon || (globalData || []).find((m, idx) => {
       if (s.monId && (m.id === s.monId || `mon_${idx}` === s.monId)) return true;
       const nick = getVal(m, 'Nickname') || getVal(m, 'Pokemon');
       return nick === s.monNickname;
@@ -3236,10 +3236,10 @@ export function renderTeamAnalysisTab() {
   const container = document.getElementById('team-slots-grid');
   if (!container) return;
 
-  // 1. Resolve slots against active roster
+  // 1. Resolve slots against active roster (or inline custom sandbox mon)
   const resolvedSlots = teamState.slots.map(s => {
-    if (!s.monNickname && !s.monId) return null;
-    const mon = (globalData || []).find(m => {
+    if (!s || (!s.monNickname && !s.monId && !s.customMon)) return null;
+    const mon = s.customMon || (globalData || []).find(m => {
       if (s.monId && m.id === s.monId) return true;
       const n = (getVal(m, 'Nickname') || getVal(m, 'Pokemon') || '').toString().trim();
       return s.monNickname && n.toLowerCase() === s.monNickname.toLowerCase();
@@ -3364,16 +3364,46 @@ export function renderTeamAnalysisTab() {
     card.dataset.slotIndex = i;
 
     if (!member) {
-      // Empty Slot — make entire card clickable so tapping '+' or blank slot opens picker
-      card.style.cursor = 'pointer';
+      // Empty Slot — Consistent Evaluator-style Load from Box + Custom Build buttons
       card.innerHTML = `
-        <div class="team-col-header empty-header">
-          <span style="font-size:0.75rem; font-weight:bold; color:#64748b; text-transform:uppercase;">Slot ${i + 1}</span>
-          <div style="font-size:2rem; margin:16px 0; color:#cbd5e1;">+</div>
-          <button type="button" class="primary-btn team-swap-btn" data-slot="${i}">Select Pokémon</button>
+        <div class="team-col-header empty-header unified-empty-slot">
+          <span class="empty-slot-label">SLOT ${i + 1}</span>
+          <div class="empty-slot-actions">
+            <button type="button" class="secondary-btn comp-ws-btn empty-slot-act-btn" data-act="load-box" data-slot="${i}" title="Import an existing Pokémon from your Box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Load from Box</span>
+            </button>
+            <button type="button" class="secondary-btn comp-ws-btn empty-slot-act-btn" data-act="custom-build" data-slot="${i}" title="Test a custom Pokémon that is not in your Box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Custom Build</span>
+            </button>
+          </div>
         </div>
       `;
-      card.addEventListener('click', () => openTeamPicker(i));
+      card.querySelector('[data-act="load-box"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTeamPicker(i);
+      });
+      card.querySelector('[data-act="custom-build"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof window.openAddMonModalForSandbox === 'function') {
+          window.openAddMonModalForSandbox({
+            title: `Custom Pokémon for Slot ${i + 1}`,
+            initialData: null,
+            onSave: (mon) => {
+              if (!mon) return;
+              teamState.slots[i] = {
+                monNickname: mon.Nickname || mon.Pokemon || 'Custom',
+                monId: null,
+                customMon: { ...mon, id: `ta_custom_${Date.now()}_${i}` },
+                overrideLevel: null
+              };
+              saveTeamState();
+              renderTeamAnalysisTab();
+            }
+          });
+        }
+      });
       container.appendChild(card);
       continue;
     }
@@ -3687,6 +3717,24 @@ export function renderTeamAnalysisTab() {
     card.querySelectorAll('.team-edit-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        const curSlot = teamState.slots[i];
+        if (curSlot && curSlot.customMon && typeof window.openAddMonModalForSandbox === 'function') {
+          window.openAddMonModalForSandbox({
+            title: `Edit Custom Pokémon (Slot ${i + 1})`,
+            initialData: curSlot.customMon,
+            onSave: (updated) => {
+              if (!updated) return;
+              teamState.slots[i] = {
+                ...curSlot,
+                monNickname: updated.Nickname || updated.Pokemon || 'Custom',
+                customMon: { ...updated, id: curSlot.customMon.id || `ta_custom_${Date.now()}_${i}` }
+              };
+              saveTeamState();
+              renderTeamAnalysisTab();
+            }
+          });
+          return;
+        }
         const monId = btn.dataset.monId;
         if (monId && typeof window.openEditMonModal === 'function') {
           window.openEditMonModal(monId);

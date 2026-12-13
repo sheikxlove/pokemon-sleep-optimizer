@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=212';
+} from './comparison.js?v=213';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=212';
+} from './state.js?v=213';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=212';
-import { renderIcon } from './icons.js?v=212';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=212';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=213';
+import { renderIcon } from './icons.js?v=213';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=213';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=212';
+} from './rosterFilters.js?v=213';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=212';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=212';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=212';
-import { openAddMonModalForSandbox } from './ui.js?v=212';
+} from './eventPlanner.js?v=213';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=213';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=213';
+import { openAddMonModalForSandbox } from './ui.js?v=213';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -1219,18 +1219,23 @@ function buildComparisonSlotCard(sc, idx, analysis, energyDesc) {
     card.className = `comp-slot-card team-member-col-card ${isLeaderCard ? 'comp-leader-card' : ''}`;
     card.style.setProperty('--slot-accent', slotColor);
 
-    // Empty Slot View (Always 5 Fixed Slots)
+    // Empty Slot View (Always 5 Fixed Slots — Matches Team Analysis & Evaluator Load from Box)
     if (sc.isEmpty) {
         card.innerHTML = `
       <div class="comp-slot-toolbar">
         <span class="comp-slot-tag" style="color:${slotColor};">S${idx + 1}</span>
       </div>
-      <div class="team-col-header empty-header comp-empty-box">
-        <div style="font-size:2.1rem; margin-bottom:8px;"></div>
-        <div style="font-size:0.84rem; font-weight:800; color:#334155; margin-bottom:10px;">Empty Comparison Slot</div>
-        <div style="display:flex; flex-direction:column; gap:8px; width:100%; max-width:210px;">
-          <button type="button" class="primary-btn comp-empty-action-btn" data-act="load-box">Load from Box</button>
-          <button type="button" class="secondary-btn comp-empty-action-btn" data-act="new-sandbox">New Sandbox Build</button>
+      <div class="team-col-header empty-header comp-empty-box unified-empty-slot">
+        <span class="empty-slot-label">SLOT ${idx + 1}</span>
+        <div class="empty-slot-actions">
+          <button type="button" class="secondary-btn comp-ws-btn empty-slot-act-btn" data-act="load-box" title="Import an existing Pokémon from your Box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Load from Box</span>
+          </button>
+          <button type="button" class="secondary-btn comp-ws-btn empty-slot-act-btn" data-act="new-sandbox" title="Test a custom Pokémon that is not in your Box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Custom Build</span>
+          </button>
         </div>
       </div>
     `;
