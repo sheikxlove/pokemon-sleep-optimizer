@@ -31159,8 +31159,16 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 }
 
 .comp-ta-actions {
-  gap: 3px !important;
+  gap: 2px !important;
   flex-wrap: nowrap !important;
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
+}
+
+.comp-ta-actions .species-act-divider {
+  font-size: 0.64rem !important;
+  margin: 0 !important;
+  opacity: 0.55 !important;
 }
 
 .comp-ta-actions .species-act-link:not(.clear-x-btn),
@@ -31179,6 +31187,19 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
   line-height: 1 !important;
   box-sizing: border-box !important;
   white-space: nowrap !important;
+}
+
+.comp-ta-actions .species-act-link:not(.clear-x-btn) {
+  padding: 0 4px !important;
+  font-size: 0.65rem !important;
+  height: 21px !important;
+}
+
+.comp-ta-actions .clear-x-btn {
+  min-width: 20px !important;
+  height: 21px !important;
+  padding: 0 4px !important;
+  font-size: 0.85rem !important;
 }
 
 .comp-ta-actions .species-act-link.clone {
