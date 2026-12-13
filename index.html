@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=199" />
+  <link rel="stylesheet" href="styles.css?v=200" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=199"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=199"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=199"></script>
+  <script type="module" src="src/icons.js?v=200"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=200"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=200"></script>
 </head>
 
 <body>
@@ -1030,7 +1030,7 @@
           <div class="opt-mobile-topbar-row">
             <span id="comp-mobile-island-pill" class="team-mobile-ctx-pill" onclick="openIslandModal('comparison-tab')" style="cursor:pointer;">Greengrass Isle</span>
             <div class="opt-mobile-topbar-btns">
-              <button type="button" id="comp-mobile-add-slot-btn" class="mobile-drawer-toggle-btn opt-mob-run-btn" onclick="window.addCompSlot && window.addCompSlot()">+ Slot</button>
+              <button type="button" id="comp-mobile-sessions-btn" class="mobile-drawer-toggle-btn team-mob-sessions-btn" onclick="window.openCompSessionsModal && window.openCompSessionsModal()">Sessions</button>
             </div>
           </div>
           <!-- Always-Visible Visual Dashboard-Style Mobile Settings Strip -->
@@ -1232,12 +1232,20 @@
           </div>
 
           <div class="comp-workspace-right">
-            <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn comp-ws-btn"
-              title="Auto-fills Slots 2–5 with your highest-producing Box Pokémon for Slot 1's ingredient (or active Specific Ingredient focus)">Top Box: Same Ing</button>
-            <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn comp-ws-btn"
-              title="Auto-fills Slots 2–5 with your highest-producing Box Pokémon sharing Slot 1's Main Skill">Top Box: Same Skill</button>
-            <button type="button" id="comp-add-slot-btn" class="primary-btn comp-ws-btn"
-              title="Add comparison column (up to 5)">Add Slot (3/5)</button>
+            <button type="button" id="comp-sessions-btn" class="secondary-btn comp-ws-btn comp-sessions-trigger-btn"
+              onclick="window.openCompSessionsModal && window.openCompSessionsModal()"
+              title="Switch, save, rename or create multiple Comparison sessions">Comp 1 (1)</button>
+            <div class="comp-autofill-group" title="Auto-fill Slots 2–5 with your highest-producing Box Pokémon matching Slot 1">
+              <span class="ctrl-row-label comp-autofill-lbl">Auto-Fill:</span>
+              <button type="button" id="comp-fill-same-ing-btn" class="secondary-btn comp-ws-btn"
+                title="Replaces Slots 2–5 with your top Box Pokémon for Slot 1's ingredient (or active Specific Ingredient focus)">
+                <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Same Ing
+              </button>
+              <button type="button" id="comp-fill-same-skill-btn" class="secondary-btn comp-ws-btn"
+                title="Replaces Slots 2–5 with your top Box Pokémon sharing Slot 1's Main Skill">
+                <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Same Skill
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1280,6 +1288,21 @@
           <!-- Optimal Power Spike & Stopping Level Summary Cards -->
           <div id="comp-breakpoint-cards" class="comp-breakpoint-cards-grid"></div>
         </section>
+      </div>
+    </div>
+
+    <!-- Comparison Sessions Modal (Mirrors Team Analysis Saved Teams) -->
+    <div id="comp-sessions-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10035;"
+      onclick="if(event.target===this) window.closeCompSessionsModal && window.closeCompSessionsModal()">
+      <div class="modal-content bottom-sheet-content comp-sessions-modal-box" style="max-width: 580px; width: 94%; max-height: 84vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border-default);">
+          <h3 style="margin:0; font-size:1.05rem; font-weight:800;">Saved Comparison Sessions</h3>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" id="comp-sessions-new-btn" class="primary-btn" style="padding:5px 11px; font-size:0.76rem; font-weight:800;">+ New Session</button>
+            <button type="button" class="modal-close-btn" onclick="window.closeCompSessionsModal && window.closeCompSessionsModal()" aria-label="Close">&times;</button>
+          </div>
+        </div>
+        <div id="comp-sessions-list" class="comp-sessions-list" style="padding:12px 16px; overflow-y:auto; flex:1 1 auto; display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
 
@@ -2448,9 +2471,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=199"></script>
-  <script src="candies.js?v=199"></script>
-  <script type="module" src="src/main.js?v=199"></script>
+  <script src="recipes.js?v=200"></script>
+  <script src="candies.js?v=200"></script>
+  <script type="module" src="src/main.js?v=200"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"

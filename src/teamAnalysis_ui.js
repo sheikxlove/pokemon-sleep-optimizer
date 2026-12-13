@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=199';
+import { simulateTeam } from './teamAnalysis.js?v=200';
 import {
   globalData,
   getAccountKey,
@@ -27,11 +27,11 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark
-} from './state.js?v=199';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=199';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=199';
-import { renderIcon } from './icons.js?v=199';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=199';
+} from './state.js?v=200';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=200';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=200';
+import { renderIcon } from './icons.js?v=200';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=200';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +54,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=199';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=199';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=199';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=199';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=199';
+} from './eventPlanner.js?v=200';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=200';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=200';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=200';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=200';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +72,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=199';
+} from './rosterFilters.js?v=200';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -3138,7 +3138,7 @@ function buildMobileTeamSlotHTML({
               <span class="species-act-divider">|</span>
               <button type="button" class="species-act-link duplicate team-swap-btn" data-slot="${slotIndex}">Swap</button>
               <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link delete team-clear-btn" data-slot="${slotIndex}" title="Clear Slot ${slotIndex + 1}">Clear</button>
+              <button type="button" class="species-act-link delete team-clear-btn clear-x-btn" data-slot="${slotIndex}" title="Clear Slot ${slotIndex + 1}" aria-label="Clear Slot ${slotIndex + 1}">&times;</button>
             </div>
           </div>
           <div class="ta-mob-subline">
@@ -3436,8 +3436,30 @@ export function renderTeamAnalysisTab() {
 
     const berryMultiplier = member.berryMultiplier || (isFav ? 2.0 : 1.0);
     const hasEventBadges = Array.isArray(member.eventBadges) && member.eventBadges.length > 0;
-    const eventBadgesHtml = hasEventBadges
-      ? `<div class="team-event-badges-row">${member.eventBadges.map(b => `<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`).join('')}</div>`
+    const modBadges = [];
+    if (isFav) {
+      const is24x = !!(expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
+      modBadges.push(`<span class="ev-buff-badge mod-fav" title="Favored Berry Multiplier (${is24x ? '2.4x Expert' : '2.0x'})">${is24x ? '2.4x Fav' : '2.0x Fav'}</span>`);
+    }
+    if (expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots)) {
+      if (member.isMainFav) {
+        modBadges.push(`<span class="ev-buff-badge mod-expert-pos" title="Expert Main Berry: Speed Boost & +1 Main Skill Lv">Main +Spd/+1Lv</span>`);
+      } else if (!isFav) {
+        modBadges.push(`<span class="ev-buff-badge mod-expert-neg" title="Expert Non-Favored Speed Penalty">Non-Fav -Spd</span>`);
+      }
+      if (expertSettings.bonus === 'ingredient' && isFav) {
+        modBadges.push(`<span class="ev-buff-badge mod-ing" title="Expert Ingredient Bonus (+1/+2)">+Ing</span>`);
+      } else if (expertSettings.bonus === 'skill' && isFav) {
+        modBadges.push(`<span class="ev-buff-badge mod-skill" title="Expert Skill Trigger Bonus (1.25x)">1.25x Skill</span>`);
+      }
+    }
+    if (hasEventBadges) {
+      member.eventBadges.forEach(b => {
+        modBadges.push(`<span class="ev-buff-badge ${b.cls || ''}" title="${b.title || ''}">${b.text}</span>`);
+      });
+    }
+    const eventBadgesHtml = modBadges.length > 0
+      ? `<div class="team-event-badges-row active-modifiers-strip">${modBadges.join('')}</div>`
       : '';
 
     const skillBoostHtml = member.rawSkillLevelBoost > 0
@@ -3484,7 +3506,7 @@ export function renderTeamAnalysisTab() {
               <span class="species-act-divider">|</span>
               <button type="button" class="species-act-link duplicate team-swap-btn" data-slot="${i}" title="Swap Pokémon in Slot ${i + 1}">Swap</button>
               <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link delete team-clear-btn" data-slot="${i}" title="Empty Slot ${i + 1}">Clear</button>
+              <button type="button" class="species-act-link delete team-clear-btn clear-x-btn" data-slot="${i}" title="Clear Slot ${i + 1}" aria-label="Clear Slot ${i + 1}">&times;</button>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:6px; width:100%;">
