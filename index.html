@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=201" />
+  <link rel="stylesheet" href="styles.css?v=202" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=201"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=201"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=201"></script>
+  <script type="module" src="src/icons.js?v=202"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=202"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=202"></script>
 </head>
 
 <body>
@@ -958,86 +958,6 @@
     </div>
 
     <!-- Team Slot Member Picker Modal (Box/Roster Cards + Clean Toolbar + Popup Filter Modal) -->
-    <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
-      <div class="modal-content bottom-sheet-content team-picker-dialog picker-dashboard-dialog"
-        style="max-width: 1080px; width: 96%; height: min(88vh, 800px); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
-        <div class="bottom-sheet-drag-handle mob-only-block"></div>
-        <div class="modal-header team-picker-modal-header">
-          <div style="min-width:0; flex:1;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <h3 id="team-picker-title" style="margin: 0;">Select Pokémon for Slot</h3>
-              <span id="team-picker-island-ctx"
-                style="font-size: 0.76rem; color: #2563eb; font-weight: 700;"></span>
-              <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
-            </div>
-            <div id="team-picker-meal-ctx" class="team-picker-meal-ctx" style="display:none;"></div>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button type="button" id="team-picker-clear-slot-btn" class="team-session-action-btn danger"
-              title="Empty this team slot">Clear Slot</button>
-            <button id="team-picker-close-btn" class="modal-close-btn">&times;</button>
-          </div>
-        </div>
-
-        <!-- Clean 2-Row Picker Toolbar (Row 1: Search, Specialty Icons, Fav Berry, All Filters Modal | Row 2: Single-Line Sort) -->
-        <div class="team-picker-unified-body" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;">
-          <div class="picker-clean-toolbar" style="position:relative;">
-            <div class="picker-tb-row-1">
-              <input type="search" id="team-picker-search"
-                placeholder="Search species, nickname, nature, ing, skill, tag..."
-                class="modal-search-input picker-toolbar-search" autocomplete="off" />
-              <div id="team-picker-spec-pills" class="picker-spec-icon-bar">
-                <button type="button" class="mob-spec-pill active" data-spec="ALL" title="All Specialties">All</button>
-                <button type="button" class="mob-spec-pill" data-spec="Berries" title="Berry Specialists">
-                  <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="Berries" />
-                </button>
-                <button type="button" class="mob-spec-pill" data-spec="Ingredients" title="Ingredient Specialists">
-                  <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-md" alt="Ingredients" />
-                </button>
-                <button type="button" class="mob-spec-pill" data-spec="Skills" title="Skill Specialists">
-                  <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-md" alt="Skills" />
-                </button>
-                <button type="button" class="mob-spec-pill" data-spec="All" title="All-Specialty Mythicals (Mew / Darkrai)">
-                  <img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-md" alt="All-Spec" />
-                </button>
-              </div>
-              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle" style="display:inline-flex;align-items:center;gap:4px;">
-                <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
-                <span>Fav Berry</span>
-              </button>
-              <button type="button" id="team-picker-filter-toggle-btn" class="dashboard-filter-btn">
-                <span>All Filters</span>
-                <span id="team-picker-filter-badge" class="pill-badge" style="display:none; margin-left:4px;">0</span>
-              </button>
-              <button type="button" id="team-picker-filter-reset-btn" class="dashboard-reset-btn" style="display:none;">Reset</button>
-            </div>
-
-            <div class="picker-tb-row-2">
-              <span class="ctrl-row-label picker-sort-inline-lbl">Sort:</span>
-              <div id="team-picker-sort-pills" class="toggle-group mini-toggles picker-sort-strip-single">
-                <button type="button" class="toggle-btn picker-sort-btn active" data-sort="totalStr">Strength</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="berryStr">Berry</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="ingYield">Ing</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="skillProcs">Skill</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="level">Level</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="dex">Dex #</button>
-                <button type="button" class="toggle-btn picker-sort-btn" data-sort="species">A&ndash;Z</button>
-              </div>
-              <button type="button" id="team-picker-sort-dir-btn" class="dashboard-sort-dir-btn picker-sort-dir-inline" title="Toggle Sort Direction">Desc</button>
-            </div>
-
-            <div id="team-picker-sort-ing-popover" class="dash-sort-ing-popover picker-sort-ing-pop" style="display:none;"></div>
-          </div>
-
-          <!-- Scrollable Box/Roster-Style Cards Grid (2-col Desktop, 1-col Mobile) -->
-          <div class="team-picker-right-col picker-cards-scroll-wrap" style="flex:1; min-height:0; overflow-y:auto;">
-            <div id="team-picker-grid" class="picker-roster-cards-grid">
-              <!-- Box/Roster cards injected via teamAnalysis_ui.js -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- TAB: PRODUCTION COMPARISON (2 to 5 Isolated Side-by-Side Slots + Breakpoint Matrix) -->
     <div id="comparison-tab" class="tab-content tab-panel">
@@ -1220,6 +1140,10 @@
                 </span>
                 <span class="pill-label">Modifiers</span>
               </button>
+
+              <button type="button" id="comp-sessions-btn" class="secondary-btn comp-ws-btn comp-sessions-trigger-btn"
+                onclick="window.openCompSessionsModal && window.openCompSessionsModal()"
+                title="Switch, save, rename or create multiple Comparison sessions">Comp 1 (1)</button>
             </div>
           </div>
 
@@ -1228,12 +1152,9 @@
           <div id="comp-berry-pin-strip" class="event-spotlight-quick-bar" style="display:none;"></div>
         </div>
 
-        <!-- Separate Compact Comparison Sessions, Focus & Auto-Fill Bar (Matches Team Analysis Workspace Bar) -->
+        <!-- Separate Compact Comparison Focus & Auto-Fill Bar (Matches Team Analysis Workspace Bar) -->
         <div class="comp-workspace-bar">
           <div class="comp-workspace-left">
-            <button type="button" id="comp-sessions-btn" class="secondary-btn comp-ws-btn comp-sessions-trigger-btn"
-              onclick="window.openCompSessionsModal && window.openCompSessionsModal()"
-              title="Switch, save, rename or create multiple Comparison sessions">Comp 1 (1)</button>
             <span class="ctrl-row-label comp-desk-focus-lbl">Focus:</span>
             <div id="comp-focus-toggles" class="toggle-group mini-toggles comp-desk-focus-toggles">
               <button type="button" class="toggle-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Total Strength</button>
@@ -1372,48 +1293,7 @@
     </div>
 
     <div id="evaluator-tab" class="tab-content tab-panel">
-      <!-- Per-Tab Event Status Banner: Import Evaluator -->
-      <div id="evaluator-event-banner" class="tab-event-status-banner" style="display: none;"></div>
-
-      <div class="evaluator-container" style="flex-direction: column; gap: 14px;">
-        <div class="dashboard-ctrl-row-2 eval-island-meal-row">
-          <div class="ctrl-subgroup island-subgroup">
-            <span class="ctrl-row-label">Target Island:</span>
-            <div id="eval-island-trigger-card" class="trigger-card compact-island-card island-trigger-card"
-              onclick="openIslandModal('evaluator-tab')">
-              <img class="compact-island-art active-island-art" src="assets/Islands/Greengrass_Isle.png" alt="Island" />
-              <div class="island-info">
-                <span id="eval-active-island-name" class="active-island-name">Greengrass Isle</span>
-                <div id="eval-island-berry-slots" class="island-berry-slots"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="ctrl-subgroup meal-subgroup">
-            <span class="ctrl-row-label">Meals:</span>
-            <div id="eval-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
-              onclick="openMealModal()" title="Click to plan meals">
-              <div class="meal-info">
-                <div id="eval-active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
-                  <div class="meal-slot-icon-box preview-slot-1" id="eval-preview-slot-1" data-slot="1"></div>
-                  <div class="meal-slot-icon-box preview-slot-2" id="eval-preview-slot-2" data-slot="2"></div>
-                  <div class="meal-slot-icon-box preview-slot-3" id="eval-preview-slot-3" data-slot="3"></div>
-                </div>
-                <button type="button" class="meal-card-clear-btn" id="eval-meal-card-clear-btn"
-                  onclick="event.stopPropagation(); window.clearAllPlannedMeals();" title="Clear all planned meals"
-                  aria-label="Clear all planned meals">
-                  <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
-                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <div class="evaluator-container" style="flex-direction: column; gap: 12px;">
         <!-- Mobile 2-Tab Switcher for Evaluator -->
         <div id="eval-mobile-tabs" class="eval-mobile-tabs mob-only-flex">
           <button type="button" class="eval-mob-tab-btn active" data-eval-pane="setup"
@@ -1436,22 +1316,10 @@
             style="padding:20px; display:flex; flex-direction:column; gap:16px; min-width:0;">
             <div class="eval-card-header-row"
               style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border-default); padding-bottom:10px; flex-wrap:wrap; gap:8px;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <h2 style="margin:0;">Pok&eacute;mon Evaluator</h2>
+              <h2 style="margin:0;">Candidate Pok&eacute;mon</h2>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <button type="button" id="eval-load-box-btn" class="secondary-btn eval-top-act-btn" title="Import an existing Pokémon from your Box to evaluate">Load from Box</button>
                 <button type="button" id="eval-open-modal-btn" class="secondary-btn eval-top-act-btn" title="Enter or edit candidate using the Add Pokémon modal">New / Edit</button>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <label style="font-size:0.8rem; font-weight:bold; color:#64748b;">Benchmark:</label>
-                <div id="eval-benchmark-toggles" class="toggle-group">
-                  <button class="toggle-btn active" data-val="Current">C</button>
-                  <button class="toggle-btn" data-val="25">25</button>
-                  <button class="toggle-btn" data-val="30">30</button>
-                  <button class="toggle-btn" data-val="50">50</button>
-                  <button class="toggle-btn" data-val="60">60</button>
-                  <button class="toggle-btn" data-val="70">70</button>
-                  <button class="toggle-btn" data-val="80">80</button>
-                </div>
               </div>
             </div>
 
@@ -1687,14 +1555,28 @@
               <button id="eval-add-btn" class="primary-btn eval-add-compact-btn">Add to Box</button>
             </div>
 
-            <!-- Compact Focus Toggles -->
-            <div class="focus-toggles-container eval-focus-inline">
-              <div id="eval-focus-toggles" class="toggle-group mini-toggles" style="width:100%;">
-                <button class="toggle-btn active" data-val="Auto" title="Auto Specialty Focus"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
-                <button class="toggle-btn" data-val="Berries" title="Berry Focus"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
-                <button class="toggle-btn" data-val="Ingredients" title="Ingredient Focus"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
-                <button class="toggle-btn" data-val="Skills" title="Skill Focus"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
-                <button class="toggle-btn" data-val="All" title="All-Specialty Focus"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" /> All</button>
+            <!-- Right-Side Evaluation Configuration: Benchmark Level + Focus Toggles -->
+            <div class="eval-report-config-bar">
+              <div class="eval-report-bench-row">
+                <span class="ctrl-row-label" style="font-size:0.72rem;">Benchmark:</span>
+                <div id="eval-benchmark-toggles" class="toggle-group mini-toggles">
+                  <button class="toggle-btn active" data-val="Current">C</button>
+                  <button class="toggle-btn" data-val="25">25</button>
+                  <button class="toggle-btn" data-val="30">30</button>
+                  <button class="toggle-btn" data-val="50">50</button>
+                  <button class="toggle-btn" data-val="60">60</button>
+                  <button class="toggle-btn" data-val="70">70</button>
+                  <button class="toggle-btn" data-val="80">80</button>
+                </div>
+              </div>
+              <div class="focus-toggles-container eval-focus-inline">
+                <div id="eval-focus-toggles" class="toggle-group mini-toggles" style="width:100%;">
+                  <button class="toggle-btn active" data-val="Auto" title="Auto Specialty Focus"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
+                  <button class="toggle-btn" data-val="Berries" title="Berry Focus"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
+                  <button class="toggle-btn" data-val="Ingredients" title="Ingredient Focus"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
+                  <button class="toggle-btn" data-val="Skills" title="Skill Focus"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
+                  <button class="toggle-btn" data-val="All" title="All-Specialty Focus"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" /> All</button>
+                </div>
               </div>
             </div>
 
@@ -2509,10 +2391,92 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=201"></script>
-  <script src="candies.js?v=201"></script>
-  <script type="module" src="src/main.js?v=201"></script>
+  <script src="recipes.js?v=202"></script>
+  <script src="candies.js?v=202"></script>
+  <script type="module" src="src/main.js?v=202"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
+  <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
+    <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
+      <div class="modal-content bottom-sheet-content team-picker-dialog picker-dashboard-dialog"
+        style="max-width: 1080px; width: 96%; height: min(88vh, 800px); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
+        <div class="bottom-sheet-drag-handle mob-only-block"></div>
+        <div class="modal-header team-picker-modal-header">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h3 id="team-picker-title" style="margin: 0;">Select Pokémon for Slot</h3>
+              <span id="team-picker-island-ctx"
+                style="font-size: 0.76rem; color: #2563eb; font-weight: 700;"></span>
+              <span id="team-picker-count-label" class="picker-count-label">0 Pokémon</span>
+            </div>
+            <div id="team-picker-meal-ctx" class="team-picker-meal-ctx" style="display:none;"></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" id="team-picker-clear-slot-btn" class="team-session-action-btn danger"
+              title="Empty this team slot">Clear Slot</button>
+            <button id="team-picker-close-btn" class="modal-close-btn">&times;</button>
+          </div>
+        </div>
+
+        <!-- Clean 2-Row Picker Toolbar (Row 1: Search, Specialty Icons, Fav Berry, All Filters Modal | Row 2: Single-Line Sort) -->
+        <div class="team-picker-unified-body" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;">
+          <div class="picker-clean-toolbar" style="position:relative;">
+            <div class="picker-tb-row-1">
+              <input type="search" id="team-picker-search"
+                placeholder="Search species, nickname, nature, ing, skill, tag..."
+                class="modal-search-input picker-toolbar-search" autocomplete="off" />
+              <div id="team-picker-spec-pills" class="picker-spec-icon-bar">
+                <button type="button" class="mob-spec-pill active" data-spec="ALL" title="All Specialties">All</button>
+                <button type="button" class="mob-spec-pill" data-spec="Berries" title="Berry Specialists">
+                  <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-md" alt="Berries" />
+                </button>
+                <button type="button" class="mob-spec-pill" data-spec="Ingredients" title="Ingredient Specialists">
+                  <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-md" alt="Ingredients" />
+                </button>
+                <button type="button" class="mob-spec-pill" data-spec="Skills" title="Skill Specialists">
+                  <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-md" alt="Skills" />
+                </button>
+                <button type="button" class="mob-spec-pill" data-spec="All" title="All-Specialty Mythicals (Mew / Darkrai)">
+                  <img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-md" alt="All-Spec" />
+                </button>
+              </div>
+              <button type="button" id="team-picker-fav-filter-btn" class="team-picker-pill fav-toggle" style="display:inline-flex;align-items:center;gap:4px;">
+                <img src="assets/icons/Sleep_Berry_Icon_S.png" class="ta-dock-icon" alt="" />
+                <span>Fav Berry</span>
+              </button>
+              <button type="button" id="team-picker-filter-toggle-btn" class="dashboard-filter-btn">
+                <span>All Filters</span>
+                <span id="team-picker-filter-badge" class="pill-badge" style="display:none; margin-left:4px;">0</span>
+              </button>
+              <button type="button" id="team-picker-filter-reset-btn" class="dashboard-reset-btn" style="display:none;">Reset</button>
+            </div>
+
+            <div class="picker-tb-row-2">
+              <span class="ctrl-row-label picker-sort-inline-lbl">Sort:</span>
+              <div id="team-picker-sort-pills" class="toggle-group mini-toggles picker-sort-strip-single">
+                <button type="button" class="toggle-btn picker-sort-btn active" data-sort="totalStr">Strength</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="berryStr">Berry</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="ingYield">Ing</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="skillProcs">Skill</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="level">Level</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="dex">Dex #</button>
+                <button type="button" class="toggle-btn picker-sort-btn" data-sort="species">A&ndash;Z</button>
+              </div>
+              <button type="button" id="team-picker-sort-dir-btn" class="dashboard-sort-dir-btn picker-sort-dir-inline" title="Toggle Sort Direction">Desc</button>
+            </div>
+
+            <div id="team-picker-sort-ing-popover" class="dash-sort-ing-popover picker-sort-ing-pop" style="display:none;"></div>
+          </div>
+
+          <!-- Scrollable Box/Roster-Style Cards Grid (2-col Desktop, 1-col Mobile) -->
+          <div class="team-picker-right-col picker-cards-scroll-wrap" style="flex:1; min-height:0; overflow-y:auto;">
+            <div id="team-picker-grid" class="picker-roster-cards-grid">
+              <!-- Box/Roster cards injected via teamAnalysis_ui.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   <!-- Island Picker Modal -->
   <div id="island-picker-modal"
     onclick="if(event.target===this) closeIslandModal()"

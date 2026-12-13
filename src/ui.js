@@ -67,21 +67,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=201';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=201';
+} from './state.js?v=202';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=202';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=201';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=201";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=201";
-import { renderIcon } from './icons.js?v=201';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=201';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=201';
-import { renderComparisonTab } from './comparison_ui.js?v=201';
-import { renderPokedexTab } from './pokedex_ui.js?v=201';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=201';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=201';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=201';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=201';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=202';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=202";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=202";
+import { renderIcon } from './icons.js?v=202';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=202';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=202';
+import { renderComparisonTab } from './comparison_ui.js?v=202';
+import { renderPokedexTab } from './pokedex_ui.js?v=202';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=202';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=202';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=202';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=202';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -91,7 +91,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=201';
+} from './rosterFilters.js?v=202';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2866,6 +2866,9 @@ export function renderRosterTable(data) {
       row.eventBadges.forEach(b => {
         const txt = escapeHtml(b.shortText || b.text || '');
         const lo = txt.toLowerCase();
+        // Avoid duplicating +Lv or Proc badges already rendered inline inside skillHTML
+        if (lo.includes('lv') && row.rawSkillLevelBoost > 0) return;
+        if ((lo.includes('proc') || lo.includes('skill')) && row.skillTriggerMult > 1) return;
         if (lo.includes('ing')) dashIngMods.push(`<span class="inline-mod-tag mod-ing" title="${escapeHtml(b.text)}">${txt}</span>`);
         else if (lo.includes('proc') || lo.includes('skill') || lo.includes('lv')) dashSkillMods.push(`<span class="inline-mod-tag mod-skill" title="${escapeHtml(b.text)}">${txt}</span>`);
         else if (lo.includes('berry')) dashBerryMods.push(`<span class="inline-mod-tag mod-berry" title="${escapeHtml(b.text)}">${txt}</span>`);

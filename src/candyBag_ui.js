@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=201';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=201';
-import { renderIcon } from './icons.js?v=201';
+} from './state.js?v=202';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=202';
+import { renderIcon } from './icons.js?v=202';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'

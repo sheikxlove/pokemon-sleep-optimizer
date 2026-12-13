@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=201';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=201';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=201';
-import { renderApp, openAddMonModalForSandbox } from './ui.js?v=201';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=201';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=201';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=201';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=201';
-import { renderIcon } from './icons.js?v=201';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=202';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=202';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=202';
+import { renderApp, openAddMonModalForSandbox } from './ui.js?v=202';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=202';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=202';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=202';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=202';
+import { renderIcon } from './icons.js?v=202';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -1052,29 +1052,38 @@ export function renderEvaluatorTab() {
     const grad = getGradient(itemPct);
 
     ingCeilingsHtml += `
-      <div class="eval-ceil-row" title="${ingName}: ${candYield.toFixed(1)} / ${peakYield.toFixed(1)} per day (${itemPct.toFixed(1)}% of Species Peak)">
-        <img src="assets/ingredients/${slugify(ingName)}.png" class="eval-ceil-ico" alt="${ingName}" onerror="this.style.display='none'">
-        <span class="eval-ceil-nums"><strong>${candYield.toFixed(1)}</strong><span>/${peakYield.toFixed(1)}</span></span>
+      <div class="eval-ceil-row eval-ceil-row-labeled" title="${ingName}: ${candYield.toFixed(1)} / ${peakYield.toFixed(1)} per day (${itemPct.toFixed(1)}% of Species Max)">
+        <div class="eval-ceil-lbl-col">
+          <img src="assets/ingredients/${slugify(ingName)}.png" class="eval-ceil-ico" alt="${ingName}" onerror="this.style.display='none'">
+          <span class="eval-ceil-name">${ingName}</span>
+        </div>
+        <span class="eval-ceil-nums"><strong>${candYield.toFixed(1)}</strong><span> / ${peakYield.toFixed(1)}</span></span>
         <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${itemPct.toFixed(1)}%; background:${grad};"></div></div>
-        <span class="eval-ceil-pct" style="color:${color};">${itemPct.toFixed(0)}%</span>
+        <span class="eval-ceil-pct-pill" style="color:${color}; border-color:${color}44; background:${color}14;">${itemPct.toFixed(0)}%</span>
       </div>
     `;
   });
 
   document.getElementById('eval-ceiling-stats').innerHTML = `
     <div class="eval-ceil-list">
-      <div class="eval-ceil-row" title="${spData.berry} Berry: ${candBerry.toFixed(1)} / ${peakBerryVal.toFixed(1)} per day (${bPct.toFixed(1)}% of Peak)">
-        <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-ceil-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
-        <span class="eval-ceil-nums"><strong>${candBerry.toFixed(1)}</strong><span>/${peakBerryVal.toFixed(1)}</span></span>
-        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${bPct.toFixed(1)}%; background:linear-gradient(90deg, #f59e0b, #ef4444);"></div></div>
-        <span class="eval-ceil-pct" style="color:${getColor(bPct)};">${bPct.toFixed(0)}%</span>
+      <div class="eval-ceil-row eval-ceil-row-labeled" title="${spData.berry} Berry: ${candBerry.toFixed(1)} / ${peakBerryVal.toFixed(1)} per day (${bPct.toFixed(1)}% of Species Max)">
+        <div class="eval-ceil-lbl-col">
+          <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-ceil-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">
+          <span class="eval-ceil-name">Berries/d</span>
+        </div>
+        <span class="eval-ceil-nums"><strong>${candBerry.toFixed(1)}</strong><span> / ${peakBerryVal.toFixed(1)}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${bPct.toFixed(1)}%; background:${getGradient(bPct)};"></div></div>
+        <span class="eval-ceil-pct-pill" style="color:${getColor(bPct)}; border-color:${getColor(bPct)}44; background:${getColor(bPct)}14;">${bPct.toFixed(0)}%</span>
       </div>
       ${ingCeilingsHtml}
-      <div class="eval-ceil-row" title="${dispMainSkill}: ${candSkill.toFixed(2)} / ${peakSkillVal.toFixed(2)} procs/day (${sPct.toFixed(1)}% of Peak)">
-        <img src="${skillIconSrc}" class="eval-ceil-ico" alt="Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
-        <span class="eval-ceil-nums"><strong>${candSkill.toFixed(2)}</strong><span>/${peakSkillVal.toFixed(2)}</span></span>
-        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${sPct.toFixed(1)}%; background:linear-gradient(90deg, #3b82f6, #6366f1);"></div></div>
-        <span class="eval-ceil-pct" style="color:${getColor(sPct)};">${sPct.toFixed(0)}%</span>
+      <div class="eval-ceil-row eval-ceil-row-labeled" title="${dispMainSkill}: ${candSkill.toFixed(2)} / ${peakSkillVal.toFixed(2)} procs/day (${sPct.toFixed(1)}% of Species Max)">
+        <div class="eval-ceil-lbl-col">
+          <img src="${skillIconSrc}" class="eval-ceil-ico" alt="Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
+          <span class="eval-ceil-name">Procs/d</span>
+        </div>
+        <span class="eval-ceil-nums"><strong>${candSkill.toFixed(2)}</strong><span> / ${peakSkillVal.toFixed(2)}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${sPct.toFixed(1)}%; background:${getGradient(sPct)};"></div></div>
+        <span class="eval-ceil-pct-pill" style="color:${getColor(sPct)}; border-color:${getColor(sPct)}44; background:${getColor(sPct)}14;">${sPct.toFixed(0)}%</span>
       </div>
     </div>
   `;
