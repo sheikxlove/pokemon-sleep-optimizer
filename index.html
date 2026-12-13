@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=203" />
+  <link rel="stylesheet" href="styles.css?v=204" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=203"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=203"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=203"></script>
+  <script type="module" src="src/icons.js?v=204"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=204"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=204"></script>
 </head>
 
 <body>
@@ -1309,18 +1309,63 @@
             </svg> Evaluation Report <span id="eval-mob-verdict-badge" class="eval-mob-verdict-badge"></span></button>
         </div>
 
+        <!-- Unified Compact Evaluator Configuration Bar (Matches Visual Dashboard / Team Analysis / Production Comparison) -->
+        <div id="eval-settings-bar" class="ta-settings-bar eval-settings-bar">
+          <div class="eval-settings-left">
+            <div class="ta-ctrl-group eval-ctrl-group">
+              <span class="ctrl-row-label">Benchmark:</span>
+              <div id="eval-benchmark-toggles" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn active" data-val="Current">C</button>
+                <button type="button" class="toggle-btn" data-val="25">25</button>
+                <button type="button" class="toggle-btn" data-val="30">30</button>
+                <button type="button" class="toggle-btn" data-val="50">50</button>
+                <button type="button" class="toggle-btn" data-val="60">60</button>
+                <button type="button" class="toggle-btn" data-val="70">70</button>
+                <button type="button" class="toggle-btn" data-val="80">80</button>
+              </div>
+            </div>
+
+            <div class="ta-ctrl-group eval-ctrl-group">
+              <span class="ctrl-row-label">Focus:</span>
+              <div id="eval-focus-toggles" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn active" data-val="Auto" title="Auto Specialty Focus"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
+                <button type="button" class="toggle-btn" data-val="Berries" title="Berry Focus"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
+                <button type="button" class="toggle-btn" data-val="Ingredients" title="Ingredient Focus"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
+                <button type="button" class="toggle-btn" data-val="Skills" title="Skill Focus"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
+                <button type="button" class="toggle-btn" data-val="All" title="All-Specialty Focus"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" /> All</button>
+              </div>
+            </div>
+
+            <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold eval-hb-pill" title="OFF (Recommended): Individual output without HB inflation. ON: Applies +20% HB team speed credit to Verdict and Ceiling bars.">
+              <span class="pill-track">
+                <span class="pill-check-icon">ON</span>
+                <span class="pill-thumb"></span>
+              </span>
+              <span class="pill-label">HB +20%</span>
+            </button>
+          </div>
+
+          <div class="eval-settings-right">
+            <button type="button" id="eval-load-box-btn" class="secondary-btn comp-ws-btn eval-cfg-btn" title="Import an existing Pokémon from your Box to evaluate">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Load from Box</span>
+            </button>
+            <button type="button" id="eval-reset-btn" class="secondary-btn comp-ws-btn eval-cfg-btn" title="Reset candidate form fields">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Reset</span>
+            </button>
+            <button type="button" id="eval-add-btn" class="primary-btn eval-add-compact-btn" title="Save this candidate Pokémon to your Box">+ Add to Box</button>
+          </div>
+        </div>
+
         <div id="eval-main-grid" class="eval-main-grid"
-          style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box;">
+          style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; width: 100%; box-sizing: border-box;">
           <!-- Candidate Pokémon Form Card (2 Columns like Add Mon modal) -->
           <div id="eval-setup-pane" class="card eval-setup-pane mobile-active-pane"
-            style="padding:20px; display:flex; flex-direction:column; gap:16px; min-width:0;">
+            style="padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0;">
             <div class="eval-card-header-row"
-              style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border-default); padding-bottom:10px; flex-wrap:wrap; gap:8px;">
-              <h2 style="margin:0;">Candidate Pok&eacute;mon</h2>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <button type="button" id="eval-load-box-btn" class="secondary-btn eval-top-act-btn" title="Import an existing Pokémon from your Box to evaluate">Load from Box</button>
-                <button type="button" id="eval-open-modal-btn" class="secondary-btn eval-top-act-btn" title="Enter or edit candidate using the Add Pokémon modal">New / Edit</button>
-              </div>
+              style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-default); padding-bottom:8px; flex-wrap:wrap; gap:8px;">
+              <h2 style="margin:0; font-size:1.05rem;">Candidate Pok&eacute;mon</h2>
             </div>
 
             <div class="add-mon-form-columns add-mon-compact-cols eval-form-columns">
@@ -1501,42 +1546,8 @@
 
           <div id="eval-report-pane" class="eval-output-card card eval-report-pane">
             <div class="eval-header eval-report-topbar">
-              <div class="eval-report-title-group">
-                <h2>Report</h2>
-                <button type="button" id="eval-hb-bonus-toggle" class="pill-switch pill-switch-gold" title="OFF (Recommended): Individual output without HB inflation. ON: Applies +20% HB team speed credit to Verdict and Ceiling bars.">
-                  <span class="pill-track">
-                    <span class="pill-check-icon">ON</span>
-                    <span class="pill-thumb"></span>
-                  </span>
-                  <span class="pill-label">HB +20%</span>
-                </button>
-              </div>
-              <button id="eval-add-btn" class="primary-btn eval-add-compact-btn">Add to Box</button>
-            </div>
-
-            <!-- Right-Side Evaluation Configuration: Benchmark Level + Focus Toggles -->
-            <div class="eval-report-config-bar">
-              <div class="eval-report-bench-row">
-                <span class="ctrl-row-label" style="font-size:0.72rem;">Benchmark:</span>
-                <div id="eval-benchmark-toggles" class="toggle-group mini-toggles">
-                  <button class="toggle-btn active" data-val="Current">C</button>
-                  <button class="toggle-btn" data-val="25">25</button>
-                  <button class="toggle-btn" data-val="30">30</button>
-                  <button class="toggle-btn" data-val="50">50</button>
-                  <button class="toggle-btn" data-val="60">60</button>
-                  <button class="toggle-btn" data-val="70">70</button>
-                  <button class="toggle-btn" data-val="80">80</button>
-                </div>
-              </div>
-              <div class="focus-toggles-container eval-focus-inline">
-                <div id="eval-focus-toggles" class="toggle-group mini-toggles" style="width:100%;">
-                  <button class="toggle-btn active" data-val="Auto" title="Auto Specialty Focus"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Auto</button>
-                  <button class="toggle-btn" data-val="Berries" title="Berry Focus"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
-                  <button class="toggle-btn" data-val="Ingredients" title="Ingredient Focus"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
-                  <button class="toggle-btn" data-val="Skills" title="Skill Focus"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
-                  <button class="toggle-btn" data-val="All" title="All-Specialty Focus"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-xs" alt="" /> All</button>
-                </div>
-              </div>
+              <h2 style="margin:0; font-size:1.05rem;">Report</h2>
+              <span class="eval-baseline-note" title="Weekly Event bonuses are excluded in Pokémon Evaluator for pure baseline scoring">Baseline (No Events)</span>
             </div>
 
             <div class="eval-verdict-row">
@@ -1558,10 +1569,10 @@
               </div>
               <div class="eval-box full-width eval-box-tight eval-hmm-box">
                 <div class="eval-box-hdr">
-                  <span>How Many More? (Catch Odds Guide)</span>
+                  <span>How Many More?</span>
                 </div>
                 <div id="eval-hmm-controls" class="eval-hmm-controls"></div>
-                <div id="eval-hmm-results" class="eval-hmm-grid"></div>
+                <div id="eval-hmm-results" class="eval-hmm-list"></div>
               </div>
               <div class="eval-box full-width eval-box-tight">
                 <div class="eval-box-hdr"><span>Box Rank (Current Box Benchmarks)</span></div>
@@ -2350,9 +2361,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=203"></script>
-  <script src="candies.js?v=203"></script>
-  <script type="module" src="src/main.js?v=203"></script>
+  <script src="recipes.js?v=204"></script>
+  <script src="candies.js?v=204"></script>
+  <script type="module" src="src/main.js?v=204"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

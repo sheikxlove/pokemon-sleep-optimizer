@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=203';
-import { calcProduction } from './calculator.js?v=203';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=203';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=203';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=203';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=204';
+import { calcProduction } from './calculator.js?v=204';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=204';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=204';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=204';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -23,11 +23,11 @@ function getCombinedIngMap(prod) {
   return map;
 }
 
-export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null, customEventCfg = undefined) {
-  const eventCfg = customEventCfg !== undefined ? customEventCfg : getEffectiveEventConfigForTab('evaluator');
-  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
-  const favBerries = resolvedEnv.favBerries;
-  const expertSettings = resolvedEnv.expertSettings;
+export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null, customEventCfg = null) {
+  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  const eventCfg = null;
+  const favBerries = getActiveFavoriteBerries();
+  const expertSettings = getExpertSettings();
   const unlockedLevels = [10, 25, 50, 70, 80].filter(l => benchmarkLevel >= l);
   const defaultIngA = speciesData.ingredients?.lvl1?.[0]?.name;
   const defaultIngB = speciesData.ingredients?.lvl30?.[0]?.name;
@@ -230,16 +230,16 @@ export function determineVerdict(candidateOutput, ceiling, specialty, includeHBB
   return { score: "Keep Searching", pct: p, cls: "verdict-search" };
 }
 
-export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty, customEventCfg = undefined) {
+export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty, customEventCfg = null) {
   let results = [];
   const roster = Array.isArray(globalData) ? globalData : (globalData.roster || []);
   
   if (roster.length === 0) return results;
 
-  const eventCfg = customEventCfg !== undefined ? customEventCfg : getEffectiveEventConfigForTab('evaluator');
-  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
-  const favBerries = resolvedEnv.favBerries;
-  const expertSettings = resolvedEnv.expertSettings;
+  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  const eventCfg = null;
+  const favBerries = getActiveFavoriteBerries();
+  const expertSettings = getExpertSettings();
 
   // Helper to extract mon data cleanly
   const extractMonData = (m) => {
@@ -608,10 +608,10 @@ export function calculateHowManyMore(candidate, options = {}) {
   const sampleCount = Math.max(400, Math.min(3000, parseInt(options.sampleCount, 10) || 1500));
 
   const goldSlots = friendshipLevel >= 100 ? 3 : (friendshipLevel >= 40 ? 2 : (friendshipLevel >= 10 ? 1 : 0));
-  const eventCfg = getEffectiveEventConfigForTab('evaluator');
-  const resolvedEnv = resolveEffectiveBerriesAndExpert(getActiveFavoriteBerries(), getExpertSettings(), eventCfg);
-  const favBerries = resolvedEnv.favBerries;
-  const expertSettings = resolvedEnv.expertSettings;
+  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  const eventCfg = null;
+  const favBerries = getActiveFavoriteBerries();
+  const expertSettings = getExpertSettings();
 
   const ingA = candidate.ingredients?.[1] || stats.ingredients?.lvl1?.[0]?.name || '';
   const ingB = candidate.ingredients?.[30] || stats.ingredients?.lvl30?.[0]?.name || ingA;
