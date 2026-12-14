@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=230';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=230';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=230';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=230';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=230';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=230';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=230';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=230';
-import { renderIcon } from './icons.js?v=230';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=231';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=231';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=231';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=231';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=231';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=231';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=231';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=231';
+import { renderIcon } from './icons.js?v=231';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -248,27 +248,79 @@ function renderHowManyMorePanel(evalLevel) {
   return hmm;
 }
 
+const EVAL_SUBSKILL_CODES = {
+  "Berry Finding S": "BFS", "Helping Bonus": "HB", "Helping Speed M": "HSM", "Helping Speed S": "HSS",
+  "Ingredient Finder M": "IFM", "Ingredient Finder S": "IFS", "Skill Trigger M": "STM", "Skill Trigger S": "STS",
+  "Skill Level Up M": "SLUM", "Skill Level Up S": "SLUS", "Inventory Up L": "InvL", "Inventory Up M": "InvM", "Inventory Up S": "InvS",
+  "Energy Recovery Bonus": "ERB", "Sleep EXP Bonus": "SEB", "Research EXP Bonus": "REB", "Dream Shard Bonus": "DSB"
+};
+
+function openEvalLoadFromBox() {
+  openSharedRosterPickerModal({
+    mode: 'pick',
+    closeOnSelect: true,
+    neutralBaseline: true,
+    title: () => 'Load Box Pokémon into Evaluator',
+    getSelectedIds: () => [],
+    checkSpecialLimit: false,
+    onToggle: (monId, monObj) => {
+      const mon = monObj || (globalData || []).find(m => m.id === monId);
+      if (mon) {
+        setEvaluatorCandidate(mon);
+      }
+    }
+  });
+}
+
+function openEvalCandidateModal(isNew = false) {
+  let initialData = null;
+  if (!isNew && formState && formState.species) {
+    const subArr = [];
+    [10, 25, 50, 70, 80].forEach(lvl => {
+      if (formState.subskills?.[lvl]) {
+        subArr.push({ level: lvl, name: formState.subskills[lvl] });
+      }
+    });
+    initialData = {
+      Pokemon: formState.species,
+      Nickname: formState.nickname || formState.species,
+      Level: formState.level || 30,
+      Nature: formState.nature || 'Hardy',
+      Mint: !!formState.minted,
+      Evolutions: formState.evolutions || 0,
+      'Skill Seeds': formState.skillSeeds || 0,
+      'Sleep Hours': formState.sleepHours || 0,
+      'Ingredient A': formState.ingredients?.[1] || '',
+      'Ingredient B': formState.ingredients?.[30] || '',
+      'Ingredient C': formState.ingredients?.[60] || '',
+      Subskills: JSON.stringify(subArr),
+      'Main Skill': formState.mainSkill || ''
+    };
+  }
+  openAddMonModalForSandbox({
+    title: isNew ? 'New Candidate Pokémon' : `Edit Candidate (${formState.nickname || formState.species})`,
+    initialData,
+    onSave: (mon) => {
+      if (mon) setEvaluatorCandidate(mon);
+    }
+  });
+}
+
 export function initEvaluatorForm() {
-  // Wire Load from Box & New / Edit Modal Buttons (v201)
+  window.openEvalCandidateModal = openEvalCandidateModal;
+  window.openEvalLoadFromBox = openEvalLoadFromBox;
+  window.handleEvalAddToBox = handleAddToBox;
+
+  // Wire Load from Box & New Candidate Modal Buttons
   const loadBoxBtn = document.getElementById('eval-load-box-btn');
   if (loadBoxBtn && !loadBoxBtn._bound) {
     loadBoxBtn._bound = true;
-    loadBoxBtn.addEventListener('click', () => {
-      openSharedRosterPickerModal({
-        mode: 'pick',
-        closeOnSelect: true,
-        neutralBaseline: true,
-        title: () => 'Load Box Pokémon into Evaluator',
-        getSelectedIds: () => [],
-        checkSpecialLimit: false,
-        onToggle: (monId, monObj) => {
-          const mon = monObj || (globalData || []).find(m => m.id === monId);
-          if (mon) {
-            setEvaluatorCandidate(mon);
-          }
-        }
-      });
-    });
+    loadBoxBtn.addEventListener('click', openEvalLoadFromBox);
+  }
+  const newCandBtn = document.getElementById('eval-new-candidate-btn');
+  if (newCandBtn && !newCandBtn._bound) {
+    newCandBtn._bound = true;
+    newCandBtn.addEventListener('click', () => openEvalCandidateModal(true));
   }
   const resetBtn = document.getElementById('eval-reset-btn');
   if (resetBtn && !resetBtn._bound) {
@@ -971,6 +1023,7 @@ export function renderEvaluatorTab() {
   const skillIconSrc = getMainSkillIconPath(dispMainSkill) || 'assets/main_skill_seed.png';
   const baseTotalDayStr = Math.floor(prod.totalStrength != null ? prod.totalStrength : (berryStr + ingStr + (prod.dailySkillStrength || 0)));
   const totalDayStr = Math.floor(baseTotalDayStr * hbDisplayMult);
+  const skillStr = Math.floor(prod.dailySkillStrength || 0);
 
   const rawSkillRate = Number(prod.skillRate);
   const rawIngRate = Number(prod.ingRate);
@@ -979,39 +1032,122 @@ export function renderEvaluatorTab() {
   const skillRatePct = skillRateVal != null ? `${skillRateVal.toFixed(1)}%` : '';
   const ingRatePct = ingRateVal != null ? `${ingRateVal.toFixed(1)}%` : '';
 
+  const candNick = (formState.nickname || '').trim() || spData.name;
+  const showSpecSub = candNick.toLowerCase() !== spData.name.toLowerCase();
+  const dexId = spData.dex || spData.id || 0;
+  const spriteSrc = dexId ? `assets/pokemon/${dexId}.png?v=${SPRITE_CACHE_V}` : `assets/pokemon/${slugify(spData.name)}.png?v=${SPRITE_CACHE_V}`;
+  const lvlBadgeHtml = (benchmarkLevel !== curLvl)
+    ? `<span class="eval-dash-lvl">Lv. ${curLvl} &rarr; <strong>${benchmarkLevel}</strong></span>`
+    : `<span class="eval-dash-lvl">Lv. ${curLvl}</span>`;
+
+  const ingACnt = spData.ingredients?.lvl1?.find(i => i.name === ingA)?.count || spData.ingredients?.lvl1?.[0]?.count || 1;
+  const ingBCnt = spData.ingredients?.lvl30?.find(i => i.name === ingB)?.count || spData.ingredients?.lvl30?.[0]?.count || 2;
+  const ingCCnt = spData.ingredients?.lvl60?.find(i => i.name === ingC)?.count || spData.ingredients?.lvl60?.[0]?.count || 3;
+  const spreadHtml = `
+    <div class="ta-ing-sub-chain eval-dash-spread" title="${ingA} (${ingACnt}) / ${ingB} (${ingBCnt}) / ${ingC} (${ingCCnt})">
+      <span class="ta-ing-sub-item"><img src="assets/ingredients/${slugify(ingA)}.png" alt="${ingA}" onerror="this.style.display='none'" /><sub>${ingACnt}</sub></span>
+      <span class="ta-ing-sub-item ${benchmarkLevel < 30 ? 'locked' : ''}"><img src="assets/ingredients/${slugify(ingB)}.png" alt="${ingB}" onerror="this.style.display='none'" /><sub>${ingBCnt}</sub></span>
+      <span class="ta-ing-sub-item ${benchmarkLevel < 60 ? 'locked' : ''}"><img src="assets/ingredients/${slugify(ingC)}.png" alt="${ingC}" onerror="this.style.display='none'" /><sub>${ingCCnt}</sub></span>
+    </div>
+  `;
+  const naturePillHtml = `<span class="ta-nature-pill eval-dash-nature" title="${formState.nature} ${NATURES[formState.nature] || '(Neutral)'}${formState.minted ? ' — Minted (Neutralized)' : ''}">${formState.minted ? `<img src="${MINT_ICON_PATH}" class="eval-mint-mini" alt="Mint" onerror="this.style.display='none'"/>` : ''}${formState.nature || 'Hardy'}</span>`;
+
+  const subBadgesHtml = [10, 25, 50, 70, 80].map(lvl => {
+    const sName = formState.subskills?.[lvl];
+    if (!sName) return `<span class="eval-dash-sub sub-locked" title="Lv.${lvl}: Empty">--</span>`;
+    const unlocked = benchmarkLevel >= lvl;
+    const rarity = rarityColors[sName] || 'white';
+    const code = EVAL_SUBSKILL_CODES[sName] || sName.slice(0, 3).toUpperCase();
+    return `<span class="eval-dash-sub ${unlocked ? `sub-${rarity}` : 'sub-locked'}" title="Lv.${lvl}: ${sName}${unlocked ? '' : ' (Locked)'}">${code}</span>`;
+  }).join('');
+
+  const strSum = Math.max(1, berryStr + ingStr + skillStr);
+  const ratioBerryPct = Math.round((berryStr / strSum) * 100);
+  const ratioIngPct = Math.round((ingStr / strSum) * 100);
+  const ratioSkillPct = Math.max(0, 100 - ratioBerryPct - ratioIngPct);
+
+  const skillExtraHtml = skillStr > 0
+    ? `<span class="eval-dash-skill-val">+${skillStr.toLocaleString()} Str</span>`
+    : (prod.skillYields?.energy > 0
+      ? `<span class="eval-dash-skill-val energy">+${Number(prod.skillYields.energy).toFixed(1)} Energy</span>`
+      : (prod.skillYields?.ingredients > 0
+        ? `<span class="eval-dash-skill-val ing">+${Number(prod.skillYields.ingredients).toFixed(1)} Ing</span>`
+        : ''));
+
   const prodHtml = `
-    <div class="add-mon-dash-strip am-strip-below eval-dash-strip">
-      <div class="am-strip-row-top">
-        <div class="am-strip-cell am-strip-berry" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
-          <img src="assets/items/${slugify(spData.berry)}berry.png" class="am-strip-icon" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/berries/${slugify(spData.berry)}.png'">
-          <div class="am-strip-col">
-            <div class="am-strip-top"><strong>${berryCount}</strong> <span class="am-strip-muted">${spData.berry}</span></div>
-            <span class="am-strip-str-green">+${berryStr.toLocaleString()} Str</span>
+    <div class="eval-dash-table-wrap">
+      <div class="eval-dash-thead">
+        <div>Species / Build</div>
+        <div>Berry</div>
+        <div>Ingredients</div>
+        <div>Main Skill</div>
+        <div class="eval-dash-th-right">Total Strength</div>
+      </div>
+      <div class="eval-dash-row">
+        <div class="eval-dash-col-species">
+          <img src="${spriteSrc}" class="eval-dash-sprite" alt="${spData.name}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+          <div class="eval-dash-ident">
+            <div class="eval-dash-actions">
+              <button type="button" class="eval-dash-act edit" onclick="window.openEvalCandidateModal && window.openEvalCandidateModal(false)">Edit</button>
+              <span class="eval-dash-sep">|</span>
+              <button type="button" class="eval-dash-act swap" onclick="window.openEvalLoadFromBox && window.openEvalLoadFromBox()">Swap</button>
+              <span class="eval-dash-sep">|</span>
+              <button type="button" class="eval-dash-act save" onclick="window.handleEvalAddToBox && window.handleEvalAddToBox()">+ Add to Box</button>
+            </div>
+            <div class="eval-dash-name-row">
+              <strong class="eval-dash-nick">${candNick}</strong>
+              ${showSpecSub ? `<span class="eval-dash-spec">${spData.name}</span>` : ''}
+              ${lvlBadgeHtml}
+            </div>
+            <div class="eval-dash-meta-row">
+              ${spreadHtml}
+              ${naturePillHtml}
+            </div>
+            <div class="eval-dash-subs-row">${subBadgesHtml}</div>
           </div>
         </div>
 
-        <div class="am-strip-cell am-strip-ings" title="Daily Ingredients: ${ingCount}/day (+${ingStr.toLocaleString()} Str)${ingRatePct ? ` (Ing Rate: ${ingRatePct})` : ''}">
-          <div class="am-strip-ing-list">
+        <div class="eval-dash-col-berry" title="${spData.berry} Berry: ${berryCount}/day (+${berryStr.toLocaleString()} Str)">
+          <div class="eval-dash-berry-top">
+            <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-dash-berry-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/berries/${slugify(spData.berry)}.png'">
+            <strong class="eval-dash-metric-num">${berryCount}</strong>
+          </div>
+          <div class="eval-dash-str-green">+${berryStr.toLocaleString()} Str</div>
+        </div>
+
+        <div class="eval-dash-col-ing" title="Daily Ingredients: ${ingCount}/day (+${ingStr.toLocaleString()} Str)${ingRatePct ? ` (Ing Rate: ${ingRatePct})` : ''}">
+          <div class="eval-dash-ing-pills">
             ${ingYieldsList.length > 0 ? ingYieldsList.map(ing => `
-              <span class="am-strip-ing-pill" title="${ing.name}: ${ing.amount.toFixed(1)}/d (+${Math.round(ing.strength).toLocaleString()} Str)">
+              <span class="eval-dash-ing-pill" title="${ing.name}: ${ing.amount.toFixed(1)}/d (+${Math.round(ing.strength).toLocaleString()} Str)">
                 <img src="assets/ingredients/${slugify(ing.name)}.png" alt="${ing.name}" />
                 <strong>${ing.amount.toFixed(1)}</strong>
               </span>
             `).join('') : '<span class="am-strip-muted">--</span>'}
           </div>
-          <span class="am-strip-str-orange">+${ingStr.toLocaleString()} Str${ingRatePct ? ` <span class="am-strip-muted">&middot; ${ingRatePct}</span>` : ''}</span>
+          <div class="eval-dash-str-orange">+${ingStr.toLocaleString()}${ingRatePct ? ` <span class="eval-dash-muted">&middot; ${ingRatePct}</span>` : ''}</div>
         </div>
 
-        <div class="am-strip-cell am-strip-total" title="${hbDisplayMult > 1 ? `Total Daily Strength including +20% HB Team Credit (Base: ${baseTotalDayStr.toLocaleString()})` : 'Total Daily Strength'}">
-          <span class="am-strip-total-lbl">${hbDisplayMult > 1 ? 'DAILY STR (+20% HB)' : 'DAILY STR'}</span>
-          <strong class="am-strip-total-val">${totalDayStr.toLocaleString()}</strong>
+        <div class="eval-dash-col-skill" title="${dispMainSkill} (Lv.${prod.skillLevel || 1}): ${skillCount} procs/day${skillRatePct ? ` (Trigger Rate: ${skillRatePct})` : ''}">
+          <div class="eval-dash-skill-hdr">
+            <img src="${skillIconSrc}" class="eval-dash-skill-ico" alt="Main Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
+            <strong class="eval-dash-skill-name">${dispMainSkill}</strong>
+            <span class="eval-dash-skill-lvl">(Lv. ${prod.skillLevel || 1})</span>
+          </div>
+          <div class="eval-dash-skill-sub">
+            <strong>${skillCount}</strong> procs${skillRatePct ? ` <span class="eval-dash-muted">&middot; ${skillRatePct}</span>` : ''}
+            ${skillExtraHtml ? ` &middot; ${skillExtraHtml}` : ''}
+          </div>
         </div>
-      </div>
 
-      <div class="am-strip-row-bottom" title="${dispMainSkill} (Lv.${prod.skillLevel || 1}): ${skillCount} procs/day${skillRatePct ? ` (Trigger Rate: ${skillRatePct})` : ''}">
-        <img src="${skillIconSrc}" class="am-strip-skill-icon-sm" alt="Main Skill" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'">
-        <span class="am-strip-skill-title">${dispMainSkill} <span class="am-strip-muted">(Lv.${prod.skillLevel || 1})</span></span>
-        <span class="am-strip-skill-procs"><strong>${skillCount}</strong> procs/d${skillRatePct ? ` <span class="am-strip-muted">&middot; ${skillRatePct}</span>` : ''}</span>
+        <div class="eval-dash-col-total" title="${hbDisplayMult > 1 ? `Total Daily Strength including +20% HB Team Credit (Base: ${baseTotalDayStr.toLocaleString()})` : 'Total Daily Strength'}">
+          <div class="eval-dash-total-val">${totalDayStr.toLocaleString()}</div>
+          ${hbDisplayMult > 1 ? '<span class="eval-dash-hb-tag">+20% HB</span>' : ''}
+          <div class="eval-dash-ratio-bar" title="${ratioBerryPct}% Berry | ${ratioIngPct}% Ing | ${ratioSkillPct}% Skill">
+            <span class="ratio-b" style="width:${ratioBerryPct}%;"></span>
+            <span class="ratio-i" style="width:${ratioIngPct}%;"></span>
+            <span class="ratio-s" style="width:${ratioSkillPct}%;"></span>
+          </div>
+        </div>
       </div>
     </div>
   `;
