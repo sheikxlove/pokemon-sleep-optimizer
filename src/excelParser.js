@@ -3,8 +3,8 @@
 // 4. ROBUST NULL-SAFE EXCEL FILE PARSER
 // ============================================================================
 
-import { globalData, setGlobalData } from './state.js?v=226';
-import { getPokemonStats } from './pokemonData.js?v=226';
+import { globalData, setGlobalData } from './state.js?v=227';
+import { getPokemonStats } from './pokemonData.js?v=227';
 function refreshUIAfterDataLoad() {
   if (typeof window !== 'undefined') {
     if (typeof window.renderApp === 'function') window.renderApp();
@@ -84,7 +84,7 @@ export function slugify(text) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-export const SPRITE_CACHE_V = '226';
+export const SPRITE_CACHE_V = '227';
 
 export function getSpriteFromMonData(mon) {
   const withV = (url) => `${url}?v=${SPRITE_CACHE_V}`;

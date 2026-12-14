@@ -32093,6 +32093,32 @@ html[data-theme="dark"] .eval-bench-lvl-badge {
   object-fit: contain;
 }
 
+.session-mon-ings-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.session-mon-ings-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  white-space: nowrap;
+}
+
+.session-mon-ings-row img {
+  width: 13px !important;
+  height: 13px !important;
+  object-fit: contain;
+}
+
 .session-mon-str-val {
   display: inline-flex;
   align-items: center;

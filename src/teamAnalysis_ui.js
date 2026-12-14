@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=226';
+import { simulateTeam } from './teamAnalysis.js?v=227';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=226';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=226';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=226';
-import { renderIcon } from './icons.js?v=226';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=226';
+} from './state.js?v=227';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=227';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=227';
+import { renderIcon } from './icons.js?v=227';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=227';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=226';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=226';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=226';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=226';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=226';
+} from './eventPlanner.js?v=227';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=227';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=227';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=227';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=227';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=226';
+} from './rosterFilters.js?v=227';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -426,7 +426,11 @@ export function syncActiveSessionFromState(simResult = null) {
       const bPct = Number((m.berryPct || 0).toFixed(0));
       const iPct = Number((m.ingPct || 0).toFixed(0));
       const sPct = Number((m.skillPct || 0).toFixed(0));
-      return { ...p, berryCount: bCount, ingCount: iCount, skillProcs: sProcs, totalStr: tStr, berrySlug: bSlug, skillIcon: skIcon, nature: nat, sharePct, bPct, iPct, sPct };
+      const iList = (m.ingYields || [])
+        .map(y => ({ name: y.name, qty: Number(((y.amount || 0) / mult).toFixed(1)) }))
+        .filter(y => y.qty > 0)
+        .slice(0, 3);
+      return { ...p, berryCount: bCount, ingCount: iCount, ingList: iList, skillProcs: sProcs, totalStr: tStr, berrySlug: bSlug, skillIcon: skIcon, nature: nat, sharePct, bPct, iPct, sPct };
     });
   }
   active.previewSprites = active.memberPreviews.map(m => (m ? m.sprite : null));
@@ -649,12 +653,16 @@ export function renderTeamSessionsStrip() {
       }
       const hasMiniStats = Number.isFinite(m.totalStr);
       const fmtCompactStr = (v) => v >= 100000 ? `${(v / 1000).toFixed(0)}k` : (v >= 10000 ? `${(v / 1000).toFixed(1)}k` : v.toLocaleString());
+      const ingIconsMiniHtml = Array.isArray(m.ingList) && m.ingList.length > 0
+        ? `<div class="session-mon-ings-row">${m.ingList.map(ig => `<span title="${escapeSafeText(ig.name)}: ${ig.qty}/d"><img src="assets/ingredients/${slugify(ig.name)}.png" alt="${escapeSafeText(ig.name)}" onerror="this.style.display='none'"/>${ig.qty}</span>`).join('')}</div>`
+        : '';
       const miniStatsHtml = hasMiniStats ? `
         <div class="session-mon-stats-row">
           <span title="Berries/d"><img src="assets/items/${m.berrySlug || 'grepa'}berry.png" onerror="this.src='assets/icons/Berry Icon.webp'" alt=""/>${m.berryCount}</span>
-          <span title="Ingredients/d"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing" alt=""/>${m.ingCount}</span>
-          <span title="Skill Procs/d"><img src="${m.skillIcon || 'assets/icons/Skill Icon.webp'}" onerror="this.src='assets/icons/Skill Icon.webp'" alt=""/>${m.skillProcs}</span>
+          <span title="Total Ingredients/d"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing" alt=""/>${m.ingCount}</span>
+          <span title="Skill Procs/d"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill" alt=""/>${m.skillProcs}</span>
         </div>
+        ${ingIconsMiniHtml}
         <div class="session-mon-str-footer">
           <strong class="session-mon-str-val" title="Daily Strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" alt=""/>${fmtCompactStr(m.totalStr)}/d</strong>
           ${Number.isFinite(m.sharePct) ? `<span class="session-mon-share">${m.sharePct}% share</span>` : ''}
