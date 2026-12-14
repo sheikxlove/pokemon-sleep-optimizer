@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=229';
+} from './teamOptimizer.js?v=230';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=229';
+} from './weeklyOptimizer.js?v=230';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=229';
+} from './intraDayOptimizer.js?v=230';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=229';
+} from './excelParser.js?v=230';
 import {
   ISLAND_DB,
   currentIsland,
@@ -44,26 +44,26 @@ import {
   expertWeeklyBonus,
   setExpertWeeklyBonus,
   getRecipeLevel
-} from './state.js?v=229';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=229';
-import { renderIcon } from './icons.js?v=229';
-import { escapeHtml, recipeSlugify } from './ui.js?v=229';
+} from './state.js?v=230';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=230';
+import { renderIcon } from './icons.js?v=230';
+import { escapeHtml, recipeSlugify } from './ui.js?v=230';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=229';
-import { simulateTeam } from './teamAnalysis.js?v=229';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=229';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=229';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=229';
+} from './teamAnalysis_ui.js?v=230';
+import { simulateTeam } from './teamAnalysis.js?v=230';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=230';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=230';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=230';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=229';
+} from './rosterFilters.js?v=230';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -72,7 +72,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=229';
+} from './eventPlanner.js?v=230';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -1147,15 +1147,27 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
   const specialBadgeHtml = (team.specialType && team.specialType !== 'standard') ? renderLegalityBadge(team) : '';
 
   // Concise dish icons for Meal chip with live Recipe Level subscript (full recipe names in hover tooltip)
+  const resolveDishImg = (rawName) => {
+    const clean = typeof rawName === 'string' ? rawName.trim() : (rawName?.name || '').trim();
+    if (!clean || /^mixed\b/i.test(clean) || clean === 'Optimal Recipe') {
+      return { src: 'assets/icons/Sleep_Pot_Icon_S.png', isMixed: true };
+    }
+    const list = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+    const found = list.find(r => r.name === clean);
+    const file = found?.image || `${recipeSlugify(clean)}.png`;
+    return { src: `assets/dishes/${file}`, isMixed: false };
+  };
   const cookedList = Array.isArray(audit?.cookedRecipesList) && audit.cookedRecipesList.length > 0
     ? audit.cookedRecipesList
     : (team.optimalRecipeName ? [team.optimalRecipeName, team.optimalRecipeName, team.optimalRecipeName] : []);
   const mealIconsHtml = cookedList.slice(0, 3).map(rName => {
     const cleanName = typeof rName === 'string' ? rName : (rName?.name || '');
     if (!cleanName) return '';
-    const rLvl = getRecipeLevel(cleanName);
-    return `<span class="recipe-dish-wrap" title="${escapeHtml(cleanName)} (Lv.${rLvl})"><img src="assets/dishes/${recipeSlugify(cleanName)}.png" class="opt-stat-dish-icon" alt="${escapeHtml(cleanName)}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(cleanName)}.png'"/><span class="recipe-lvl-sub">${rLvl}</span></span>`;
-  }).join('') || `<img src="assets/dishes/${recipeSlugify(team.optimalRecipeName || '')}.png" class="opt-stat-dish-icon" alt="" onerror="this.style.display='none'"/>`;
+    const { src, isMixed } = resolveDishImg(cleanName);
+    const rLvl = isMixed ? null : getRecipeLevel(cleanName);
+    const tip = isMixed ? `${cleanName} (Fallback Pot)` : `${cleanName} (Lv.${rLvl})`;
+    return `<span class="recipe-dish-wrap" title="${escapeHtml(tip)}"><img src="${src}" class="opt-stat-dish-icon" alt="${escapeHtml(cleanName)}" onerror="this.onerror=null; this.src='assets/icons/Sleep_Pot_Icon_S.png'"/>${rLvl !== null ? `<span class="recipe-lvl-sub">${rLvl}</span>` : ''}</span>`;
+  }).join('') || `<img src="${resolveDishImg(team.optimalRecipeName || '').src}" class="opt-stat-dish-icon" alt="" onerror="this.onerror=null; this.src='assets/icons/Sleep_Pot_Icon_S.png'"/>`;
 
   const expertNote = audit?.expertBonus && audit.expertBonus !== 'none'
     ? (audit.expertBonus === 'berry' ? ' | Expert Berry 2.4x' : (audit.expertBonus === 'ingredient' ? ' | Expert Ing +1/+1.5' : ' | Expert Skill 1.25x'))
@@ -1572,7 +1584,7 @@ function renderWeeklyResults(res) {
               <div class="weekly-meals-strip">
                 ${(day.meals || []).map(meal => `
                   <span class="weekly-meal-chip" title="${meal.slot}: ${escapeHtml(meal.name)} (Pot ${meal.potCap}, Crit ${meal.critPct}%)">
-                    <img src="assets/dishes/${recipeSlugify(meal.name)}.png" alt="" onerror="this.style.display='none'"/>
+                    <img src="${/^mixed\b/i.test(meal.name || '') ? 'assets/icons/Sleep_Pot_Icon_S.png' : `assets/dishes/${recipeSlugify(meal.name)}.png`}" alt="" onerror="this.onerror=null; this.src='assets/icons/Sleep_Pot_Icon_S.png'"/>
                     <span><b>${meal.slot[0]}:</b> ${escapeHtml(meal.name)}</span>
                     <small>${meal.critPct}%</small>
                   </span>
