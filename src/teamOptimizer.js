@@ -22,9 +22,9 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=215';
-import { getBerryStrength } from './berryData.js?v=215';
-import { simulateTeam } from './teamAnalysis.js?v=215';
+} from './calculator.js?v=216';
+import { getBerryStrength } from './berryData.js?v=216';
+import { simulateTeam } from './teamAnalysis.js?v=216';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -33,14 +33,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=215';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=215';
+} from './pokemonData.js?v=216';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=216';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=215';
-import { getVal } from './excelParser.js?v=215';
+} from './eventPlanner.js?v=216';
+import { getVal } from './excelParser.js?v=216';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -1247,6 +1247,7 @@ export function solveOptimal3MealsTyped(
       recipePower: bestRecPow,
       fillerPower: bestFillerPow,
       recipeIngredientsUsed: bestRecUsed,
+      plannedMatchedCount: lockedCount,
       c0: bc0,
       c1: bc1,
       c2: bc2
@@ -1709,6 +1710,9 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
     objScore = teamBerryStr + Math.max(0, teamSkillStr - tastyCritStr) + (0.25 * bestDailyMealStr);
   } else if (objective === 'dream_shards') {
     objScore = (effectiveDreamShards * 100) + (totalStr * 0.02);
+  }
+  if (Array.isArray(ctx.plannedRecipeIndices) && ctx.plannedRecipeIndices.length > 0 && mealRes.plannedMatchedCount > 0) {
+    objScore += mealRes.plannedMatchedCount * 1e9;
   }
 
   return {
@@ -2516,6 +2520,7 @@ self.onmessage = function(e) {
 
     let bestMealPower = -1.0;
     let c0 = -1, c1 = -1, c2 = -1;
+    let plannedMatchedCount = 0;
 
     if (hasPlannedMeals) {
       const pLen = plannedIdxList.length;
@@ -2544,6 +2549,7 @@ self.onmessage = function(e) {
         else lc2 = pIdx;
         lockedCount++;
       }
+      plannedMatchedCount = lockedCount;
 
       bestMealPower = basePow + evalPotFillerWorker(workPool, dailyMaxPotSlots - baseUsed, randomFillerQty);
       c0 = lc0; c1 = lc1; c2 = lc2;
@@ -2714,6 +2720,9 @@ self.onmessage = function(e) {
       objScore = teamBerryStr + Math.max(0, teamSkillStr - tastyCritStr) + (0.25 * bestDailyMealStr);
     } else if (objMode === 'dream_shards') {
       objScore = (effectiveDreamShards * 100) + (totalStr * 0.02);
+    }
+    if (hasPlannedMeals && plannedMatchedCount > 0) {
+      objScore += plannedMatchedCount * 1e9;
     }
 
     pushTopTeam(
@@ -3739,7 +3748,15 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
             const exactStr = Math.round(sim.dailyEquivalentStrength || 0);
             if (exactStr > 0) {
               t.totalStr = exactStr;
-              t.score = exactStr;
+              let plannedBonus = 0;
+              if (plannedRecipeNames.length > 0 && Array.isArray(sim.cookedRecipesList)) {
+                const remPlan = [...plannedRecipeNames];
+                sim.cookedRecipesList.forEach(r => {
+                  const idx = remPlan.indexOf(r?.name);
+                  if (idx >= 0) { remPlan.splice(idx, 1); plannedBonus += 1e9; }
+                });
+              }
+              t.score = exactStr + plannedBonus;
               t.berryStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0));
               t.mealStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0));
               t.skillStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0));

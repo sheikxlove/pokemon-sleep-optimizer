@@ -31599,33 +31599,52 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 }
 
 .meal-slot-icon-box.filled {
-  min-width: 44px !important;
-  padding: 3px 5px 5px !important;
+  min-width: 52px !important;
+  padding: 3px 6px 6px !important;
 }
 
 .meal-slot-dish-frame.filled-frame {
-  width: 34px !important;
-  height: 34px !important;
+  width: 42px !important;
+  height: 42px !important;
   overflow: visible !important;
 }
 
 .meal-slot-dish-art {
-  width: 32px !important;
-  height: 32px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
   object-fit: contain !important;
 }
 
 .ta-planned-dish-art,
 .opt-stat-dish-icon {
-  width: 26px !important;
-  height: 26px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
   object-fit: contain !important;
   display: block;
 }
 
+.opt-stat-meal-icons {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-right: 4px !important;
+}
+
+.opt-stat-pill.meals {
+  padding-top: 3px !important;
+  padding-bottom: 5px !important;
+  min-height: 38px !important;
+}
+
 .ta-mob-dish-art {
-  width: 22px !important;
-  height: 22px !important;
+  width: 26px !important;
+  height: 26px !important;
   object-fit: contain !important;
   display: block;
 }
@@ -31633,18 +31652,23 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 .team-dock-planned-badge {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  padding: 2px 8px !important;
+  gap: 8px !important;
+  padding: 3px 10px 5px !important;
 }
 
 .team-dock-planned-item {
-  margin: 0 1px;
+  margin: 0 2px;
+}
+
+.recipe-dish-wrap {
+  padding-bottom: 4px;
+  margin-right: 2px;
 }
 
 .recipe-lvl-sub {
   position: absolute !important;
-  right: -4px !important;
-  bottom: -3px !important;
+  right: -5px !important;
+  bottom: -2px !important;
   font-size: 9px !important;
   font-weight: 800 !important;
   line-height: 1.05 !important;
