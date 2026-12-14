@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=216';
+import { simulateTeam } from './teamAnalysis.js?v=217';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=216';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=216';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=216';
-import { renderIcon } from './icons.js?v=216';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=216';
+} from './state.js?v=217';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=217';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=217';
+import { renderIcon } from './icons.js?v=217';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=217';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=216';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=216';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=216';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=216';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=216';
+} from './eventPlanner.js?v=217';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=217';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=217';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=217';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=217';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=216';
+} from './rosterFilters.js?v=217';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -4118,7 +4118,7 @@ function updateTeamAggregateDock(sim) {
       const mealIcons = plannedMeals.map(m => {
         const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
         const rLvl = getRecipeLevel(m.name);
-        return `<span class="team-dock-planned-item recipe-dish-wrap" title="${slotLbl}: ${escapeSafeText(m.name)} (Lv.${rLvl})"><img src="assets/dishes/${m.image}" class="ta-planned-dish-art" alt="${escapeSafeText(m.name)}" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">Lv.${rLvl}</span></span>`;
+        return `<span class="team-dock-planned-item recipe-dish-wrap" title="${slotLbl}: ${escapeSafeText(m.name)} (Lv.${rLvl})"><img src="assets/dishes/${m.image}" class="ta-planned-dish-art" alt="${escapeSafeText(m.name)}" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">${rLvl}</span></span>`;
       }).join('');
       potHtml += ` <span class="team-dock-planned-badge" title="Total Strength accounts for selected Meal Plan: ${mealNames}">Meals Included: ${mealIcons}</span>`;
     }
@@ -4245,7 +4245,7 @@ function updateTeamAggregateDock(sim) {
     const mealMobPill = plannedMeals.length > 0
       ? `<span class="ta-mob-pill meal-plan" title="Total Strength includes selected Meal Plan">${plannedMeals.map(m => {
           const rLvl = getRecipeLevel(m.name);
-          return `<span class="recipe-dish-wrap recipe-dish-wrap-sm"><img src="assets/dishes/${m.image}" class="ta-mob-dish-art" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">Lv.${rLvl}</span></span>`;
+          return `<span class="recipe-dish-wrap recipe-dish-wrap-sm"><img src="assets/dishes/${m.image}" class="ta-mob-dish-art" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">${rLvl}</span></span>`;
         }).join('')} Meals</span>`
       : '';
 
