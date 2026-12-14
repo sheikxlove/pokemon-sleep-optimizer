@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=228';
+} from './comparison.js?v=229';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=228';
+} from './state.js?v=229';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=228';
-import { renderIcon } from './icons.js?v=228';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=228';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=229';
+import { renderIcon } from './icons.js?v=229';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=229';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=228';
+} from './rosterFilters.js?v=229';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=228';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=228';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=228';
-import { openAddMonModalForSandbox } from './ui.js?v=228';
+} from './eventPlanner.js?v=229';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=229';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=229';
+import { openAddMonModalForSandbox } from './ui.js?v=229';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -150,7 +150,28 @@ let editingSlotIds = new Set(); // Track which slotIds currently have Quick Edit
 let focusedSubskillMilestoneBySlot = {}; // slotId -> 10|25|50|70|80
 let activeCompPickerSlotIdx = null;
 let activeMobileCompSlot = 0;
+let mobileCompViewMode = (typeof localStorage !== 'undefined' && localStorage.getItem('ps_comp_mob_view')) || 'single'; // 'single' | 'stack'
+let lastCompMobileBreakpoint = (typeof window !== 'undefined' && window.innerWidth <= 768);
 let berryPinStripOpen = false;
+
+function applyMobileCompSlotVisibility(grid) {
+    if (!grid) return;
+    const isStack = mobileCompViewMode === 'stack';
+    grid.classList.toggle('mob-stack-all', isStack);
+    const cards = grid.querySelectorAll('.comp-slot-card');
+    if (activeMobileCompSlot >= cards.length) {
+        activeMobileCompSlot = Math.max(0, cards.length - 1);
+    }
+    cards.forEach((c, idx) => {
+        c.classList.toggle('mob-slot-active', idx === activeMobileCompSlot);
+    });
+    const viewToggle = document.getElementById('comp-mob-view-toggle');
+    if (viewToggle) {
+        viewToggle.querySelectorAll('[data-mobview]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mobview === mobileCompViewMode);
+        });
+    }
+}
 
 const COMP_PICKER_STORAGE_KEY = 'comp_picker_saved_filters';
 
@@ -259,34 +280,31 @@ export function initComparisonTab() {
         if (btn) btn.classList.toggle('active', bar.classList.contains('mob-controls-open'));
     };
 
-    const carousel = document.getElementById('comp-slots-grid');
-    if (carousel) {
-        let scrollTimer = null;
-        carousel.addEventListener('scroll', () => {
-            if (window.innerWidth > 768) return;
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(() => {
-                const cards = carousel.querySelectorAll('.comp-slot-card');
-                if (!cards.length) return;
-                const center = carousel.scrollLeft + carousel.clientWidth / 2;
-                let closest = 0;
-                let minDist = Infinity;
-                cards.forEach((c, idx) => {
-                    const dist = Math.abs((c.offsetLeft + c.offsetWidth / 2) - center);
-                    if (dist < minDist) {
-                        minDist = dist;
-                        closest = idx;
-                    }
-                });
-                if (closest !== activeMobileCompSlot) {
-                    activeMobileCompSlot = closest;
-                    document.querySelectorAll('#comp-mobile-slot-bar .team-mob-slot-btn').forEach((b, idx) => {
-                        b.classList.toggle('active', idx === activeMobileCompSlot);
-                    });
-                }
-            }, 60);
-        }, { passive: true });
+    const mobViewToggle = document.getElementById('comp-mob-view-toggle');
+    if (mobViewToggle) {
+        mobViewToggle.querySelectorAll('[data-mobview]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                mobileCompViewMode = btn.dataset.mobview === 'stack' ? 'stack' : 'single';
+                try { localStorage.setItem('ps_comp_mob_view', mobileCompViewMode); } catch (e) { }
+                applyMobileCompSlotVisibility(document.getElementById('comp-slots-grid'));
+            });
+        });
     }
+
+    let compResizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(compResizeTimer);
+        compResizeTimer = setTimeout(() => {
+            const isMob = window.innerWidth <= 768;
+            if (isMob !== lastCompMobileBreakpoint) {
+                lastCompMobileBreakpoint = isMob;
+                const compTab = document.getElementById('comparison-tab');
+                if (compTab && compTab.classList.contains('active')) {
+                    renderComparisonTab();
+                }
+            }
+        }, 120);
+    }, { passive: true });
 
     loadComparisonState();
     setupComparisonControls();
@@ -1152,6 +1170,7 @@ export function renderComparisonTab() {
         const cardEl = buildComparisonSlotCard(sc, idx, analysis, energyDesc);
         grid.appendChild(cardEl);
     });
+    applyMobileCompSlotVisibility(grid);
 
     // Render Bottom Level Scaling & Optimal Breakpoint Matrix
     syncActiveCompSession(analysis);
@@ -1181,16 +1200,21 @@ function renderMobileCompSlotBar(analysis, grid) {
         activeMobileCompSlot = Math.max(0, analysis.slotCards.length - 1);
     }
 
+    const activeCount = analysis.slotCards.filter(c => !c.isEmpty).length;
+
     analysis.slotCards.forEach((sc, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `team-mob-slot-btn ${idx === activeMobileCompSlot ? 'active' : ''}`;
+        const isLeader = !sc.isEmpty && !!sc.deltaBadge?.isLeader && activeCount > 1;
+        btn.className = `team-mob-slot-btn ${idx === activeMobileCompSlot ? 'active' : ''} ${isLeader ? 'mob-slot-leader' : ''}`;
         if (!sc.isEmpty) {
             const spUrl = getSpriteForSpeciesOrSlot(sc.slot);
+            const focusShort = sc.focusMetric?.shortFormatted || '';
             btn.innerHTML = `
-        <span class="mob-slot-idx" style="color:${COMP_SLOT_COLORS[idx]};">${sc.deltaBadge?.isLeader ? '#1' : `S${idx + 1}`}</span>
+        <span class="mob-slot-idx" style="color:${isLeader ? '#16a34a' : COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length]};">${isLeader ? '#1' : `S${idx + 1}`}</span>
         <img src="${spUrl}" class="mob-slot-mini-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
         <span class="mob-slot-mini-name">${sc.slot.nickname}</span>
+        ${focusShort ? `<span class="mob-slot-mini-val ${isLeader ? 'leader' : ''}">${focusShort}</span>` : ''}
       `;
         } else {
             btn.innerHTML = `
@@ -1202,9 +1226,12 @@ function renderMobileCompSlotBar(analysis, grid) {
         btn.addEventListener('click', () => {
             activeMobileCompSlot = idx;
             bar.querySelectorAll('.team-mob-slot-btn').forEach((b, j) => b.classList.toggle('active', j === idx));
-            const cards = grid.querySelectorAll('.comp-slot-card');
-            if (cards[idx]) {
-                cards[idx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            applyMobileCompSlotVisibility(grid);
+            if (mobileCompViewMode === 'stack') {
+                const cards = grid.querySelectorAll('.comp-slot-card');
+                if (cards[idx]) {
+                    cards[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
             }
         });
         bar.appendChild(btn);
@@ -2267,19 +2294,127 @@ function renderLevelScalingMatrixSection(analysis) {
         }
 
         const focusMatHdr = getFocusHeaderBadgeHtml(analysis, true);
+
+        // Mobile Stacked Milestone Cards (Zero Horizontal Scroll on <= 768px)
+        const mobMilestoneCardsHtml = analysis.matrixRows.map(row => {
+            const slotRowsHtml = row.cells.map((cell, cIdx) => {
+                const sc = analysis.slotCards[cIdx];
+                if (!cell || !sc || sc.isEmpty) return '';
+                const col = COMP_SLOT_COLORS[cIdx % COMP_SLOT_COLORS.length];
+                const sp = getSpriteForSpeciesOrSlot(sc.slot);
+                const m = cell.metric;
+                const isWin = cell.isWinner && activeCards.length > 1;
+                let stepHtml = '';
+                if (typeof cell.stepDeltaPct === 'number' && Math.abs(cell.stepDeltaPct) >= 0.5) {
+                    const isNeg = cell.stepDeltaPct < 0;
+                    stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
+                }
+                let unlockHtml = '';
+                if (cell.unlockNote) {
+                    const slotIngMatch = String(cell.unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
+                    if (slotIngMatch) {
+                        const slotLetter = slotIngMatch[1].toUpperCase();
+                        const ingName = slotIngMatch[2].trim();
+                        unlockHtml = `<span class="comp-mat-unlock-chip comp-mat-ing-chip" title="${cell.unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
+                    } else {
+                        unlockHtml = `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`;
+                    }
+                }
+                return `
+                  <div class="comp-mob-ms-row ${isWin ? 'winner-row' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-row' : ''}">
+                    <div class="comp-mob-ms-slot">
+                      <span class="comp-mob-ms-dot" style="background:${col};">S${cIdx + 1}</span>
+                      <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+                      <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
+                    </div>
+                    <div class="comp-mob-ms-vals">
+                      ${unlockHtml}
+                      ${stepHtml}
+                      <strong class="comp-mat-num">${m ? m.shortFormatted : '0'}</strong>
+                    </div>
+                  </div>
+                `;
+            }).join('');
+
+            return `
+              <div class="comp-mob-ms-card">
+                <div class="comp-mob-ms-hdr">
+                  <div class="comp-mob-ms-hdr-left">
+                    <strong>${row.label}</strong>
+                    ${row.crossoverNote ? `<span class="comp-row-xover-pill" title="${row.crossoverNote}">Lead Shift</span>` : ''}
+                  </div>
+                  <div class="comp-mob-ms-hdr-right">${focusMatHdr}</div>
+                </div>
+                <div class="comp-mob-ms-rows">${slotRowsHtml}</div>
+              </div>
+            `;
+        }).join('');
+
+        let mobCeilingCardHtml = '';
+        if (Array.isArray(analysis.speciesCeilings) && analysis.speciesCeilings.length > 0) {
+            const ceilBySpecies = new Map(analysis.speciesCeilings.map(c => [c.species, c]));
+            const mobCeilRows = analysis.slotCards.map((sc, cIdx) => {
+                if (sc.isEmpty) return '';
+                const ceil = ceilBySpecies.get(sc.slot.species);
+                if (!ceil) return '';
+                const col = COMP_SLOT_COLORS[cIdx % COMP_SLOT_COLORS.length];
+                const sp = getSpriteForSpeciesOrSlot(sc.slot);
+                const m80 = ceil.matrixEvaluations?.[80];
+                const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
+                const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
+                return `
+                  <div class="comp-mob-ms-row ceiling-row">
+                    <div class="comp-mob-ms-slot-wrap">
+                      <div class="comp-mob-ms-slot">
+                        <span class="comp-mob-ms-dot" style="background:${col};">S${cIdx + 1}</span>
+                        <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+                        <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
+                      </div>
+                      <div class="comp-mat-ceiling-desc">${ceil.ceilingDesc}</div>
+                    </div>
+                    <div class="comp-mob-ms-vals">
+                      <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}%` : 'N/A'}</span>
+                      <strong class="comp-mat-num" style="color:#b45309;">${m80 ? m80.shortFormatted : '0'}</strong>
+                    </div>
+                  </div>
+                `;
+            }).join('');
+
+            if (mobCeilRows) {
+                mobCeilingCardHtml = `
+                  <div class="comp-mob-ms-card ceiling-card">
+                    <div class="comp-mob-ms-hdr">
+                      <div class="comp-mob-ms-hdr-left">
+                        ${renderIcon('star', { size: 13, className: 'icon-amber' })}
+                        <strong style="color:#92400e;">Species Ceiling (Lv. 80)</strong>
+                      </div>
+                      <span class="comp-mob-ms-ceil-sub">Max Potential</span>
+                    </div>
+                    <div class="comp-mob-ms-rows">${mobCeilRows}</div>
+                  </div>
+                `;
+            }
+        }
+
         tableMount.innerHTML = `
-      <table class="comp-milestone-table">
-        <thead>
-          <tr>
-            <th class="comp-mat-th lvl-col">${focusMatHdr}</th>
-            ${colHeaders}
-          </tr>
-        </thead>
-        <tbody>
-          ${bodyRows}
-          ${ceilingRowsHtml}
-        </tbody>
-      </table>
+      <div class="comp-milestone-desktop-only">
+        <table class="comp-milestone-table">
+          <thead>
+            <tr>
+              <th class="comp-mat-th lvl-col">${focusMatHdr}</th>
+              ${colHeaders}
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+            ${ceilingRowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <div class="comp-milestone-mobile-list">
+        ${mobMilestoneCardsHtml}
+        ${mobCeilingCardHtml}
+      </div>
     `;
     }
 
@@ -2465,14 +2600,23 @@ function buildScalingCurveSVG(activeCards, analysis) {
     const yMax = maxVal + Math.max((maxVal - yMin) * 0.08, maxVal * 0.04);
     const ySpan = Math.max(1e-6, yMax - yMin);
 
-    const width = 1060;
-    const height = 360;
-    const padL = 70;
-    const padR = 44;
-    const padT = 36;
-    const padB = 42;
+    const isMobileChart = (typeof window !== 'undefined' && window.innerWidth <= 768);
+    const width = isMobileChart ? 420 : 1060;
+    const height = isMobileChart ? 265 : 360;
+    const padL = isMobileChart ? 44 : 70;
+    const padR = isMobileChart ? 18 : 44;
+    const padT = isMobileChart ? 24 : 36;
+    const padB = isMobileChart ? 34 : 42;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
+    const yFontSize = isMobileChart ? 10.5 : 13;
+    const xFontSize = isMobileChart ? 11 : 14;
+    const slotMarkerR = isMobileChart ? 12 : 18;
+    const ceilMarkerR = isMobileChart ? 11 : 17;
+    const slotImgSize = isMobileChart ? 18 : 28;
+    const ceilImgSize = isMobileChart ? 16 : 26;
+    const slotStrokeW = isMobileChart ? 2.6 : 3.4;
+    const ceilStrokeW = isMobileChart ? 2.2 : 3;
 
     const xForIdx = (i) => levels.length <= 1 ? (padL + plotW / 2) : (padL + (i / (levels.length - 1)) * plotW);
     const yForVal = (v) => padT + plotH - (Math.max(0, v - yMin) / ySpan) * plotH;
@@ -2485,7 +2629,7 @@ function buildScalingCurveSVG(activeCards, analysis) {
         const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : (val >= 20 ? Math.round(val) : val.toFixed(1));
         gridLines += `
       <line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="4,4" />
-      <text x="${padL - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="13" font-weight="700">${label}</text>
+      <text x="${padL - (isMobileChart ? 6 : 12)}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="${yFontSize}" font-weight="700">${label}</text>
     `;
     }
 
@@ -2493,9 +2637,10 @@ function buildScalingCurveSVG(activeCards, analysis) {
     let xLabels = '';
     levels.forEach((lvl, i) => {
         const x = xForIdx(i);
+        const xTxt = (isMobileChart && levels.length > 5) ? `${lvl}` : `Lv.${lvl}`;
         xLabels += `
       <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#f1f5f9" stroke-width="1.2" />
-      <text x="${x.toFixed(1)}" y="${height - 12}" text-anchor="middle" fill="#334155" font-size="14" font-weight="800">Lv.${lvl}</text>
+      <text x="${x.toFixed(1)}" y="${height - (isMobileChart ? 10 : 12)}" text-anchor="middle" fill="#334155" font-size="${xFontSize}" font-weight="800">${xTxt}</text>
     `;
     });
 
@@ -2518,16 +2663,17 @@ function buildScalingCurveSVG(activeCards, analysis) {
                 return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
             });
             const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-            linesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="3" stroke-dasharray="8,5" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.9" />`;
+            linesSvg += `<polyline fill="none" stroke="${ceilCol}" stroke-width="${ceilStrokeW}" stroke-dasharray="${isMobileChart ? '6,4' : '8,5'}" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" opacity="0.9" />`;
             pts.forEach((p, pIdx) => {
                 const clipId = `comp-clip-ceil-${cIdx}-${pIdx}`;
-                const r = 17;
-                defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 2.2}" /></clipPath>`;
+                const r = ceilMarkerR;
+                const halfImg = ceilImgSize / 2;
+                defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r - 1.8).toFixed(1)}" /></clipPath>`;
                 markersSvg += `
                   <g class="comp-svg-pt ceiling-pt">
-                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#fffbeb" stroke="${ceilCol}" stroke-width="2.8" stroke-dasharray="4,2.5" />
-                    <image href="${ceilSprite}" x="${(p.x - 13).toFixed(1)}" y="${(p.y - 13).toFixed(1)}" width="26" height="26" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
-                    <circle cx="${(p.x + 12.5).toFixed(1)}" cy="${(p.y - 12.5).toFixed(1)}" r="4.5" fill="${ceilCol}" stroke="#ffffff" stroke-width="1.4" />
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#fffbeb" stroke="${ceilCol}" stroke-width="${isMobileChart ? 2 : 2.8}" stroke-dasharray="4,2.5" />
+                    <image href="${ceilSprite}" x="${(p.x - halfImg).toFixed(1)}" y="${(p.y - halfImg).toFixed(1)}" width="${ceilImgSize}" height="${ceilImgSize}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                    <circle cx="${(p.x + r * 0.72).toFixed(1)}" cy="${(p.y - r * 0.72).toFixed(1)}" r="${isMobileChart ? 3.2 : 4.5}" fill="${ceilCol}" stroke="#ffffff" stroke-width="1.2" />
                     <title>${ceil.species} Potential Ceiling @ Lv.${p.lvl}: ${p.label} (${ceil.ceilingDesc})</title>
                   </g>
                 `;
@@ -2553,15 +2699,16 @@ function buildScalingCurveSVG(activeCards, analysis) {
             return { x: xForIdx(i), y: yForVal(v), lvl, label: m?.shortFormatted || '0' };
         });
         const polyPts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        linesSvg += `<polyline fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
+        linesSvg += `<polyline fill="none" stroke="${col}" stroke-width="${slotStrokeW}" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />`;
         pts.forEach((p, pIdx) => {
             const clipId = `comp-clip-slot-${sIdx}-${pIdx}`;
-            const r = 18;
-            defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r - 2.2}" /></clipPath>`;
+            const r = slotMarkerR;
+            const halfImg = slotImgSize / 2;
+            defsSvg += `<clipPath id="${clipId}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r - 1.8).toFixed(1)}" /></clipPath>`;
             markersSvg += `
               <g class="comp-svg-pt slot-pt">
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${col}" stroke-width="3.2" />
-                <image href="${slotSprite}" x="${(p.x - 14).toFixed(1)}" y="${(p.y - 14).toFixed(1)}" width="28" height="28" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${col}" stroke-width="${isMobileChart ? 2.4 : 3.2}" />
+                <image href="${slotSprite}" x="${(p.x - halfImg).toFixed(1)}" y="${(p.y - halfImg).toFixed(1)}" width="${slotImgSize}" height="${slotImgSize}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet" />
                 <title>S${sc.slotIndex + 1} ${sc.slot.nickname} @ Lv.${p.lvl}: ${p.label}</title>
               </g>
             `;

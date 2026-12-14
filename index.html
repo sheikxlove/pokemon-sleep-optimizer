@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=228" />
+  <link rel="stylesheet" href="styles.css?v=229" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=228"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=228"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=228"></script>
+  <script type="module" src="src/icons.js?v=229"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=229"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=229"></script>
 </head>
 
 <body>
@@ -1010,12 +1010,11 @@
             </div>
             <div class="opt-mob-dish-row comp-mob-focus-row" id="comp-mob-focus-pills">
               <button type="button" class="opt-mob-dish-btn active" data-focus="totalStrength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="opt-mob-dish-icon" alt=""/> Strength</button>
-              <button type="button" class="opt-mob-dish-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="opt-mob-dish-icon" alt=""/> Berry</button>
-              <button type="button" class="opt-mob-dish-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="opt-mob-dish-icon" alt=""/> Ing</button>
-              <button type="button" class="opt-mob-dish-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="opt-mob-dish-icon" alt=""/> Skill</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="berryOutput"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt=""/> Berry</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="specificIngredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt=""/> Ing</button>
+              <button type="button" class="opt-mob-dish-btn" data-focus="mainSkill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt=""/> Skill</button>
             </div>
           </div>
-          <div id="comp-mobile-slot-bar" class="team-mobile-slot-bar"></div>
         </div>
 
         <!-- Unified Compact Controls Card (Visual Dashboard & Team Analysis 2-Row Parity) -->
@@ -1194,8 +1193,15 @@
                 <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Same Skill
               </button>
             </div>
+            <div id="comp-mob-view-toggle" class="toggle-group mini-toggles comp-mob-view-toggle" title="Switch between focusing 1 slot at a time or stacking all slots vertically">
+              <button type="button" class="toggle-btn active" data-mobview="single">Single</button>
+              <button type="button" class="toggle-btn" data-mobview="stack">Stack All</button>
+            </div>
           </div>
         </div>
+
+        <!-- Mobile 5-Slot Live Comparison Strip (<= 768px, directly above slot cards) -->
+        <div id="comp-mobile-slot-bar" class="team-mobile-slot-bar comp-mob-slot-bar"></div>
 
         <!-- Side-by-Side Isolated Comparison Slots Grid (2 to 5 Columns) -->
         <div id="comp-slots-grid" class="comp-slots-grid">
@@ -2318,9 +2324,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=228"></script>
-  <script src="candies.js?v=228"></script>
-  <script type="module" src="src/main.js?v=228"></script>
+  <script src="recipes.js?v=229"></script>
+  <script src="candies.js?v=229"></script>
+  <script type="module" src="src/main.js?v=229"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

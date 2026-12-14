@@ -32410,6 +32410,336 @@ html[data-theme="dark"] .bp-val-arrow strong {
   margin: 0 2px;
 }
 
+/* ==========================================================================
+   v229: Production Comparison — Zero-Horizontal-Scroll Mobile Redesign
+   ========================================================================== */
+.comp-mob-view-toggle,
+.comp-mob-slot-bar,
+.comp-milestone-mobile-list {
+  display: none;
+}
+
+.comp-milestone-desktop-only {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  #comparison-tab .comp-workspace-wrapper,
+  #comp-matrix-section {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+
+  .comp-workspace-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .comp-workspace-bar .comp-workspace-right {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .comp-mob-view-toggle {
+    display: inline-flex !important;
+    flex-shrink: 0;
+  }
+
+  /* Live 5-Slot Comparison Strip directly above slot cards */
+  #comp-mobile-slot-bar.comp-mob-slot-bar {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    width: 100% !important;
+    margin: 0 0 8px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #comp-mobile-slot-bar .team-mob-slot-btn {
+    padding: 5px 2px 4px !important;
+    min-height: 74px !important;
+    gap: 2px !important;
+  }
+
+  #comp-mobile-slot-bar .team-mob-slot-btn.mob-slot-leader {
+    border-color: rgba(22, 163, 74, 0.55);
+    background: rgba(22, 163, 74, 0.06);
+  }
+
+  #comp-mobile-slot-bar .team-mob-slot-btn.mob-slot-leader.active {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
+  }
+
+  #comp-mobile-slot-bar .mob-slot-mini-sprite {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  .mob-slot-mini-val {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border-radius: 4px;
+    padding: 1px 4px;
+    line-height: 1.15;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mob-slot-mini-val.leader {
+    color: #15803d;
+    background: rgba(22, 163, 74, 0.14);
+  }
+
+  html[data-theme="dark"] .mob-slot-mini-val.leader {
+    color: #4ade80;
+    background: rgba(34, 197, 94, 0.18);
+  }
+
+  /* Zero-Horizontal-Scroll Slot Cards (Single Focus or Vertical Stack All) */
+  #comp-slots-grid.comp-slots-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-x: visible !important;
+    scroll-snap-type: none !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #comp-slots-grid.comp-slots-grid:not(.mob-stack-all) .comp-slot-card {
+    display: none !important;
+  }
+
+  #comp-slots-grid.comp-slots-grid:not(.mob-stack-all) .comp-slot-card.mob-slot-active,
+  #comp-slots-grid.comp-slots-grid.mob-stack-all .comp-slot-card {
+    display: flex !important;
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    scroll-snap-align: none !important;
+  }
+
+  /* Viewport-Fitting Responsive SVG Scaling Chart (No 660px Horizontal Scroll) */
+  #comp-scaling-chart {
+    overflow-x: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 8px !important;
+  }
+
+  #comp-scaling-chart svg.comp-scaling-svg,
+  #comp-scaling-chart svg {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    display: block !important;
+  }
+
+  .comp-chart-title-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .comp-chart-zoom-bar {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  .comp-chart-legend {
+    gap: 5px !important;
+  }
+
+  .comp-chart-legend-item {
+    font-size: 0.68rem !important;
+    padding: 2px 6px !important;
+  }
+
+  /* Replace 672px Milestone Table with 100%-Width Stacked Milestone Cards */
+  #comp-milestone-table-wrap {
+    overflow-x: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .comp-milestone-desktop-only {
+    display: none !important;
+  }
+
+  .comp-milestone-mobile-list {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .comp-mob-ms-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 11px;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .comp-mob-ms-card.ceiling-card {
+    border-color: rgba(217, 119, 6, 0.45);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, var(--bg-card) 100%);
+  }
+
+  .comp-mob-ms-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-default);
+    font-size: 0.78rem;
+  }
+
+  .comp-mob-ms-hdr-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .comp-mob-ms-hdr-right {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .comp-mob-ms-ceil-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #b45309;
+  }
+
+  html[data-theme="dark"] .comp-mob-ms-ceil-sub {
+    color: #fcd34d;
+  }
+
+  .comp-mob-ms-rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .comp-mob-ms-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border-subtle, var(--border-default));
+  }
+
+  .comp-mob-ms-row:last-child {
+    border-bottom: none;
+  }
+
+  .comp-mob-ms-row.winner-row {
+    background: rgba(22, 163, 74, 0.08);
+  }
+
+  html[data-theme="dark"] .comp-mob-ms-row.winner-row {
+    background: rgba(34, 197, 94, 0.12);
+  }
+
+  .comp-mob-ms-row.dilution-row {
+    background: rgba(239, 68, 68, 0.06);
+  }
+
+  .comp-mob-ms-slot-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .comp-mob-ms-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .comp-mob-ms-dot {
+    font-size: 0.58rem;
+    font-weight: 900;
+    color: #ffffff;
+    padding: 1px 4px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+
+  .comp-mob-ms-sprite {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .comp-mob-ms-nick {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .comp-mob-ms-vals {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .comp-mob-ms-vals .comp-mat-num {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--text-heading);
+  }
+
+  .comp-mob-ms-row.winner-row .comp-mob-ms-vals .comp-mat-num {
+    color: #15803d;
+  }
+
+  html[data-theme="dark"] .comp-mob-ms-row.winner-row .comp-mob-ms-vals .comp-mat-num {
+    color: #4ade80;
+  }
+}
+
+
 
 
 
