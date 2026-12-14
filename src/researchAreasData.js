@@ -9333,6 +9333,84 @@ export const EXPERT_AREA_BASE_MAP = {
   "Cyan Expert": "Cyan Beach"
 };
 
+// Official Expert Mode 35-tier Snorlax Rank Strength Thresholds (Basic 1 - Master 20)
+export const EXPERT_SNORLAX_RANKS = {
+  "Greengrass Expert": [
+    { rank: "Basic 1", strength: 0 },
+    { rank: "Basic 2", strength: 41895 },
+    { rank: "Basic 3", strength: 96358 },
+    { rank: "Basic 4", strength: 157104 },
+    { rank: "Basic 5", strength: 228205 },
+    { rank: "Great 1", strength: 309675 },
+    { rank: "Great 2", strength: 414995 },
+    { rank: "Great 3", strength: 539088 },
+    { rank: "Great 4", strength: 684812 },
+    { rank: "Great 5", strength: 839478 },
+    { rank: "Ultra 1", strength: 997610 },
+    { rank: "Ultra 2", strength: 1178280 },
+    { rank: "Ultra 3", strength: 1374658 },
+    { rank: "Ultra 4", strength: 1580857 },
+    { rank: "Ultra 5", strength: 1797364 },
+    { rank: "Master 1", strength: 2014314 },
+    { rank: "Master 2", strength: 2251791 },
+    { rank: "Master 3", strength: 2501141 },
+    { rank: "Master 4", strength: 2760321 },
+    { rank: "Master 5", strength: 3057187 },
+    { rank: "Master 6", strength: 3361630 },
+    { rank: "Master 7", strength: 3667816 },
+    { rank: "Master 8", strength: 4014149 },
+    { rank: "Master 9", strength: 4378519 },
+    { rank: "Master 10", strength: 4778794 },
+    { rank: "Master 11", strength: 5184989 },
+    { rank: "Master 12", strength: 5614239 },
+    { rank: "Master 13", strength: 6067795 },
+    { rank: "Master 14", strength: 6541407 },
+    { rank: "Master 15", strength: 7152862 },
+    { rank: "Master 16", strength: 7780648 },
+    { rank: "Master 17", strength: 8414117 },
+    { rank: "Master 18", strength: 9067058 },
+    { rank: "Master 19", strength: 9752517 },
+    { rank: "Master 20", strength: 10981171 }
+  ],
+  "Cyan Expert": [
+    { rank: "Basic 1", strength: 0 },
+    { rank: "Basic 2", strength: 41895 },
+    { rank: "Basic 3", strength: 96358 },
+    { rank: "Basic 4", strength: 157104 },
+    { rank: "Basic 5", strength: 228205 },
+    { rank: "Great 1", strength: 309675 },
+    { rank: "Great 2", strength: 418230 },
+    { rank: "Great 3", strength: 548434 },
+    { rank: "Great 4", strength: 698799 },
+    { rank: "Great 5", strength: 860468 },
+    { rank: "Ultra 1", strength: 1037612 },
+    { rank: "Ultra 2", strength: 1235275 },
+    { rank: "Ultra 3", strength: 1444644 },
+    { rank: "Ultra 4", strength: 1665846 },
+    { rank: "Ultra 5", strength: 1907355 },
+    { rank: "Master 1", strength: 2194292 },
+    { rank: "Master 2", strength: 2495790 },
+    { rank: "Master 3", strength: 2813784 },
+    { rank: "Master 4", strength: 3141221 },
+    { rank: "Master 5", strength: 3489192 },
+    { rank: "Master 6", strength: 3851643 },
+    { rank: "Master 7", strength: 4237798 },
+    { rank: "Master 8", strength: 4654094 },
+    { rank: "Master 9", strength: 5118523 },
+    { rank: "Master 10", strength: 5609891 },
+    { rank: "Master 11", strength: 6124856 },
+    { rank: "Master 12", strength: 6656321 },
+    { rank: "Master 13", strength: 7217801 },
+    { rank: "Master 14", strength: 7802011 },
+    { rank: "Master 15", strength: 8552888 },
+    { rank: "Master 16", strength: 9410567 },
+    { rank: "Master 17", strength: 10274627 },
+    { rank: "Master 18", strength: 11147108 },
+    { rank: "Master 19", strength: 12160074 },
+    { rank: "Master 20", strength: 14780152 }
+  ]
+};
+
 export function getResearchAreaData(islandName) {
   if (!islandName) return RESEARCH_AREAS_DATA['Greengrass Isle'];
   const baseName = EXPERT_AREA_BASE_MAP[islandName] || islandName;
@@ -9340,17 +9418,21 @@ export function getResearchAreaData(islandName) {
 }
 
 export function getSnorlaxRankForStrength(islandName, weeklyStrength) {
+  const expertRanks = islandName && EXPERT_SNORLAX_RANKS[islandName];
   const area = getResearchAreaData(islandName);
-  if (!area || !Array.isArray(area.snorlaxRanks) || area.snorlaxRanks.length === 0) {
+  const rankTable = Array.isArray(expertRanks) && expertRanks.length > 0
+    ? expertRanks
+    : (area && Array.isArray(area.snorlaxRanks) ? area.snorlaxRanks : []);
+  if (rankTable.length === 0) {
     return { rank: 'Basic 1', strength: 0, nextRank: null, nextStrength: null };
   }
   const str = Math.max(0, Number(weeklyStrength) || 0);
-  let current = area.snorlaxRanks[0];
-  let next = area.snorlaxRanks[1] || null;
-  for (let i = 0; i < area.snorlaxRanks.length; i++) {
-    if (str >= area.snorlaxRanks[i].strength) {
-      current = area.snorlaxRanks[i];
-      next = area.snorlaxRanks[i + 1] || null;
+  let current = rankTable[0];
+  let next = rankTable[1] || null;
+  for (let i = 0; i < rankTable.length; i++) {
+    if (str >= rankTable[i].strength) {
+      current = rankTable[i];
+      next = rankTable[i + 1] || null;
     } else {
       break;
     }

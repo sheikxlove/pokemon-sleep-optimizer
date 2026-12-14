@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=213';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=213';
-import { getBerryStrength } from './berryData.js?v=213';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=213';
-import { renderIcon } from './icons.js?v=213';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=213';
+} from './calculator.js?v=214';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=214';
+import { getBerryStrength } from './berryData.js?v=214';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=214';
+import { renderIcon } from './icons.js?v=214';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=214';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=213';
+} from './eventPlanner.js?v=214';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -2305,9 +2305,103 @@ export function simulateTeam(teamSlots, options = {}) {
   let recipeUsedMap = {};
   let fillerUsedMap = {};
   let cookedRecipesList = [];
-  const hasPlannedMeals = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
+  const plannedRecipeNames = Array.isArray(options.plannedRecipeNames) ? options.plannedRecipeNames.filter(Boolean).slice(0, 3) : [];
+  const hasPlannedMeals = Boolean(plannedRecipeNames.length === 0 && activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
 
-  if (hasPlannedMeals) {
+  if (plannedRecipeNames.length > 0) {
+    // Explicit Planned Meals Mode (Auto Team Generator / Meal Plan Parity):
+    // Lock each affordable planned meal first; fill only remaining open slots (out of 3) optimally, then pot filler.
+    const allRecs = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : candidateRecipes;
+    const featIng = cookingMetrics?.featuredIngredient || null;
+    const featMult = (featIng && (cookingMetrics?.featuredIngDishMult || 1.0) > 1.0) ? cookingMetrics.featuredIngDishMult : 1.0;
+    const maxMealCap = Math.floor(dailyMaxPotSlots / 3);
+    const workPool = { ...dailyPool };
+    const lockedItems = [];
+
+    for (const rName of plannedRecipeNames) {
+      const rec = allRecs.find(r => r && r.name === rName);
+      if (!rec || !rec.ingredients) continue;
+      if ((rec.potSize || 0) > maxMealCap) continue;
+      const entries = Object.entries(rec.ingredients);
+      const reqSum = entries.reduce((s, [, q]) => s + (q || 0), 0);
+      if (recipeIngredientsUsed + reqSum > dailyMaxPotSlots) continue;
+      let ok = true;
+      for (const [ingN, reqQ] of entries) {
+        if ((workPool[ingN] || 0) < reqQ) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const [ingN, reqQ] of entries) {
+        workPool[ingN] = Math.max(0, (workPool[ingN] || 0) - reqQ);
+        recipeUsedMap[ingN] = (recipeUsedMap[ingN] || 0) + reqQ;
+        recipeIngredientsUsed += reqQ;
+      }
+      const basePow = getRecipeEffectivePower(rec) || rec.basePower || 0;
+      const hasFeat = featIng && (rec.ingredients[featIng] || 0) > 0;
+      totalRecipePower += hasFeat ? (basePow * featMult) : basePow;
+      cookedRecipesList.push(rec);
+      lockedItems.push(rec);
+    }
+
+    const openSlots = Math.max(0, 3 - plannedRecipeNames.length);
+    let remPot = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+    if (openSlots > 0 && remPot > 0) {
+      // Fill only the remaining open meal slot(s) with best affordable category recipe(s)
+      const openSol = solveOptimal3MealsForPool(
+        workPool,
+        candidateRecipes,
+        remPot,
+        0,
+        RANDOM_FILLER_BASE_VAL,
+        null,
+        cookingMetrics
+      );
+      const pickedOpen = (openSol.cookedRecipesList || []).slice(0, openSlots);
+      for (const rec of pickedOpen) {
+        if (!rec || !rec.ingredients) continue;
+        const entries = Object.entries(rec.ingredients);
+        const reqSum = entries.reduce((s, [, q]) => s + (q || 0), 0);
+        if (recipeIngredientsUsed + reqSum > dailyMaxPotSlots) continue;
+        let ok = true;
+        for (const [ingN, reqQ] of entries) {
+          if ((workPool[ingN] || 0) < reqQ) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (const [ingN, reqQ] of entries) {
+          workPool[ingN] = Math.max(0, (workPool[ingN] || 0) - reqQ);
+          recipeUsedMap[ingN] = (recipeUsedMap[ingN] || 0) + reqQ;
+          recipeIngredientsUsed += reqQ;
+        }
+        const basePow = getRecipeEffectivePower(rec) || rec.basePower || 0;
+        const hasFeat = featIng && (rec.ingredients[featIng] || 0) > 0;
+        totalRecipePower += hasFeat ? (basePow * featMult) : basePow;
+        cookedRecipesList.push(rec);
+      }
+      remPot = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+    }
+
+    // Fill remaining pot space with surplus ingredients + random filler
+    const surplusIngs = Object.entries(workPool)
+      .map(([name, qty]) => ({
+        name,
+        qty,
+        baseVal: (INGREDIENT_BASE_STRENGTH[name] || 90) * ((featIng && name === featIng) ? featMult : 1.0),
+        isRandom: false
+      }))
+      .filter(item => item.qty > 0);
+    if (teamRandomFillerDaily > 0) {
+      surplusIngs.push({ name: '__RANDOM_FILLER__', qty: teamRandomFillerDaily, baseVal: RANDOM_FILLER_BASE_VAL, isRandom: true });
+    }
+    surplusIngs.sort((a, b) => b.baseVal - a.baseVal);
+    for (const item of surplusIngs) {
+      if (remPot <= 0) break;
+      const useAmt = Math.min(item.qty, remPot);
+      totalFillerPower += useAmt * item.baseVal;
+      if (item.isRandom) randomFillerUsed += useAmt;
+      else fillerUsedMap[item.name] = (fillerUsedMap[item.name] || 0) + useAmt;
+      totalFillerUsed += useAmt;
+      remPot -= useAmt;
+    }
+  } else if (hasPlannedMeals) {
     // Evaluate against the user's selected Meal Plan targets & multipliers
     Object.entries(activeMealIngredients).forEach(([ingName, mealData]) => {
       const avail = dailyPool[ingName] || 0;

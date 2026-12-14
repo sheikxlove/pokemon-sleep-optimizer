@@ -22,9 +22,9 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=213';
-import { getBerryStrength } from './berryData.js?v=213';
-import { simulateTeam } from './teamAnalysis.js?v=213';
+} from './calculator.js?v=214';
+import { getBerryStrength } from './berryData.js?v=214';
+import { simulateTeam } from './teamAnalysis.js?v=214';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -33,14 +33,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=213';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=213';
+} from './pokemonData.js?v=214';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=214';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=213';
-import { getVal } from './excelParser.js?v=213';
+} from './eventPlanner.js?v=214';
+import { getVal } from './excelParser.js?v=214';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -1055,7 +1055,8 @@ export function solveOptimal3MealsTyped(
   randomFillerBaseVal = RANDOM_FILLER_BASE_VAL,
   targetRecipeIdx = -1,
   targetMinCooks = 0,
-  reservePool = null
+  reservePool = null,
+  plannedRecipeIndices = null
 ) {
   const { R, recipePowers, recipePots, recipeSparseCount, recipeSparseIdx, recipeSparseQty } = recipeTable;
   const cap0 = Array.isArray(maxMealCaps) ? maxMealCaps[0] : maxMealCaps;
@@ -1140,6 +1141,117 @@ export function solveOptimal3MealsTyped(
   let bestFillerPow = 0.0;
   let bestRecUsed = 0;
   let bc0 = -1, bc1 = -1, bc2 = -1;
+
+  // Explicit Planned Meals Mode (Breakfast / Lunch / Dinner selected by user):
+  // Lock affordable planned meals first; optimize only remaining open slots (out of 3), then pot filler.
+  const hasPlanned = Array.isArray(plannedRecipeIndices) && plannedRecipeIndices.length > 0;
+  if (hasPlanned) {
+    const pLen = Math.min(3, plannedRecipeIndices.length);
+    const openSlots = Math.max(0, 3 - pLen);
+    const locked = [-1, -1, -1];
+    let lockedCount = 0;
+    let basePow = 0.0;
+    let baseUsed = 0;
+
+    for (let i = 0; i < pLen; i++) {
+      const pIdx = plannedRecipeIndices[i];
+      if (pIdx < 0 || pIdx >= R) continue;
+      if (recipePots[pIdx] > maxSingleCap) continue;
+      const scP = recipeSparseCount[pIdx];
+      const bP = pIdx * 6;
+      let okP = true;
+      let reqSum = 0;
+      for (let j = 0; j < scP; j++) {
+        const q = recipeSparseQty[bP + j];
+        reqSum += q;
+        if (work[recipeSparseIdx[bP + j]] < q) { okP = false; break; }
+      }
+      if (!okP || baseUsed + reqSum > dailyMaxPotSlots) continue;
+      for (let j = 0; j < scP; j++) {
+        work[recipeSparseIdx[bP + j]] -= recipeSparseQty[bP + j];
+      }
+      baseUsed += reqSum;
+      basePow += recipePowers[pIdx];
+      locked[lockedCount++] = pIdx;
+    }
+
+    const tryPlannedCombo = (extraA, extraB, extraPow, extraUsed) => {
+      const totUsed = baseUsed + extraUsed;
+      if (totUsed > dailyMaxPotSlots) return;
+      const r0 = locked[0];
+      const r1 = lockedCount > 1 ? locked[1] : extraA;
+      const r2 = lockedCount > 2 ? locked[2] : (lockedCount > 1 ? extraA : extraB);
+      const p0 = r0 >= 0 ? recipePots[r0] : 0;
+      const p1 = r1 >= 0 ? recipePots[r1] : 0;
+      const p2 = r2 >= 0 ? recipePots[r2] : 0;
+      if (!fitsMealPotCaps(p0, p1, p2)) return;
+      const fPow = evalFillerPower(work, dailyMaxPotSlots - totUsed);
+      const tot = basePow + extraPow + fPow;
+      if (tot > bestTotal) {
+        bestTotal = tot;
+        bestRecPow = basePow + extraPow;
+        bestFillerPow = fPow;
+        bestRecUsed = totUsed;
+        bc0 = r0; bc1 = r1; bc2 = r2;
+      }
+    };
+
+    tryPlannedCombo(-1, -1, 0.0, 0);
+
+    if (openSlots >= 1) {
+      for (let a = 0; a < affCount; a++) {
+        const rA = affIdx[a];
+        const scA = recipeSparseCount[rA];
+        const bA = rA * 6;
+        let okA = true;
+        for (let j = 0; j < scA; j++) {
+          if (work[recipeSparseIdx[bA + j]] < recipeSparseQty[bA + j]) { okA = false; break; }
+        }
+        if (!okA) continue;
+        let usedA = 0;
+        for (let j = 0; j < scA; j++) {
+          const q = recipeSparseQty[bA + j];
+          work[recipeSparseIdx[bA + j]] -= q;
+          usedA += q;
+        }
+        const powA = recipePowers[rA];
+        tryPlannedCombo(rA, -1, powA, usedA);
+
+        if (openSlots >= 2) {
+          for (let b = a; b < affCount; b++) {
+            const rB = affIdx[b];
+            const scB = recipeSparseCount[rB];
+            const bB = rB * 6;
+            let okB = true;
+            for (let j = 0; j < scB; j++) {
+              if (work[recipeSparseIdx[bB + j]] < recipeSparseQty[bB + j]) { okB = false; break; }
+            }
+            if (!okB) continue;
+            let usedB = usedA;
+            for (let j = 0; j < scB; j++) {
+              const q = recipeSparseQty[bB + j];
+              work[recipeSparseIdx[bB + j]] -= q;
+              usedB += q;
+            }
+            tryPlannedCombo(rA, rB, powA + recipePowers[rB], usedB);
+            for (let j = 0; j < scB; j++) work[recipeSparseIdx[bB + j]] += recipeSparseQty[bB + j];
+          }
+        }
+        for (let j = 0; j < scA; j++) work[recipeSparseIdx[bA + j]] += recipeSparseQty[bA + j];
+      }
+    }
+
+    return {
+      valid: bestTotal >= 0,
+      totalPower: bestTotal >= 0 ? bestTotal : 0,
+      recipePower: bestRecPow,
+      fillerPower: bestFillerPow,
+      recipeIngredientsUsed: bestRecUsed,
+      c0: bc0,
+      c1: bc1,
+      c2: bc2
+    };
+  }
 
   const tryCandidate = (r0, r1, r2, recPow, recUsed, tHits) => {
     if (targetMinCooks > 0 && tHits < targetMinCooks) return;
@@ -1566,7 +1678,7 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
   const mealRes = solveOptimal3MealsTyped(
     dailyPool, recipeTable, maxMealCapacity, dailyMaxPotSlots,
     sortedIngIndices, ingBase, randomFillerQty, RANDOM_FILLER_BASE_VAL,
-    targetRecipeIdx, targetMinCooks
+    targetRecipeIdx, targetMinCooks, null, ctx.plannedRecipeIndices || null
   );
   if (!mealRes.valid) return null;
 
@@ -1850,6 +1962,7 @@ self.onmessage = function(e) {
     objective,
     targetRecipeIdx,
     targetMinCooks,
+    plannedRecipeIndices,
     randomFillerBaseVal,
     initialPruneFloor,
     enableBranchAndBound,
@@ -1862,9 +1975,11 @@ self.onmessage = function(e) {
   const objMode = objective || 'total';
   const reqTargetIdx = (typeof targetRecipeIdx === 'number') ? targetRecipeIdx : -1;
   const reqTargetMin = (reqTargetIdx >= 0 && Number(targetMinCooks) > 0) ? Math.min(3, Number(targetMinCooks)) : 0;
+  const plannedIdxList = Array.isArray(plannedRecipeIndices) ? plannedRecipeIndices.filter(x => x >= 0).slice(0, 3) : [];
+  const hasPlannedMeals = plannedIdxList.length > 0;
   const randFillerVal = Number(randomFillerBaseVal) || 144.3;
   const mealCeiling = Number(globalMaxMealCeiling) || 0;
-  const useBnB = !!enableBranchAndBound && objMode === 'total' && reqTargetMin === 0 && mealCeiling > 0;
+  const useBnB = !!enableBranchAndBound && objMode === 'total' && reqTargetMin === 0 && !hasPlannedMeals && mealCeiling > 0;
   const dracoExtraSelfBerries = Number(eonDracoExtraSelf) || 0;
   const hpBoostedPerTargetTbl = Array.isArray(eonHealPulseBoostTable) ? eonHealPulseBoostTable : [0, 1, 2, 2, 3, 4, 4];
   const hpBasePerTargetTbl = Array.isArray(eonHealPulseBaseTable) ? eonHealPulseBaseTable : [0, 1, 2, 2, 3, 4, 4];
@@ -2402,81 +2517,170 @@ self.onmessage = function(e) {
     let bestMealPower = -1.0;
     let c0 = -1, c1 = -1, c2 = -1;
 
-    if (reqTargetMin === 0) {
-      bestMealPower = evalPotFillerWorker(workPool, dailyMaxPotSlots, randomFillerQty);
-    }
+    if (hasPlannedMeals) {
+      const pLen = plannedIdxList.length;
+      const openSlots = Math.max(0, 3 - pLen);
+      let lc0 = -1, lc1 = -1, lc2 = -1, lockedCount = 0;
+      let basePow = 0.0;
+      let baseUsed = 0;
+      for (let pi = 0; pi < pLen; pi++) {
+        const pIdx = plannedIdxList[pi];
+        if (pIdx < 0 || pIdx >= R || recipePots[pIdx] > maxMealCapacity) continue;
+        const scP = recipeSparseCount[pIdx];
+        const bP = pIdx * 6;
+        let okP = true;
+        let reqSum = 0;
+        for (let j = 0; j < scP; j++) {
+          const q = recipeSparseQty[bP + j];
+          reqSum += q;
+          if (workPool[recipeSparseIdx[bP + j]] < q) { okP = false; break; }
+        }
+        if (!okP || baseUsed + reqSum > dailyMaxPotSlots) continue;
+        for (let j = 0; j < scP; j++) workPool[recipeSparseIdx[bP + j]] -= recipeSparseQty[bP + j];
+        baseUsed += reqSum;
+        basePow += recipePowers[pIdx];
+        if (lockedCount === 0) lc0 = pIdx;
+        else if (lockedCount === 1) lc1 = pIdx;
+        else lc2 = pIdx;
+        lockedCount++;
+      }
 
-    // Fast-path check: 3x Top Recipe (prunes weaker combinations rapidly)
-    for (let a = 0; a < affCount; a++) {
-      const rA = affIdx[a];
-      const scA = recipeSparseCount[rA];
-      const bA = rA * 6;
-      let okA = true;
-      for (let j = 0; j < scA; j++) {
-        if (workPool[recipeSparseIdx[bA + j]] < recipeSparseQty[bA + j]) { okA = false; break; }
+      bestMealPower = basePow + evalPotFillerWorker(workPool, dailyMaxPotSlots - baseUsed, randomFillerQty);
+      c0 = lc0; c1 = lc1; c2 = lc2;
+
+      if (openSlots >= 1) {
+        for (let a = 0; a < affCount; a++) {
+          const rA = affIdx[a];
+          const scA = recipeSparseCount[rA];
+          const bA = rA * 6;
+          let okA = true;
+          for (let j = 0; j < scA; j++) {
+            if (workPool[recipeSparseIdx[bA + j]] < recipeSparseQty[bA + j]) { okA = false; break; }
+          }
+          if (!okA) continue;
+          let usedA = baseUsed;
+          for (let j = 0; j < scA; j++) {
+            const q = recipeSparseQty[bA + j];
+            workPool[recipeSparseIdx[bA + j]] -= q;
+            usedA += q;
+          }
+          if (usedA <= dailyMaxPotSlots) {
+            const totA = basePow + recipePowers[rA] + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedA, randomFillerQty);
+            if (totA > bestMealPower) {
+              bestMealPower = totA;
+              c0 = lc0;
+              c1 = lockedCount > 1 ? lc1 : rA;
+              c2 = lockedCount > 1 ? rA : -1;
+            }
+          }
+          if (openSlots >= 2) {
+            for (let b = a; b < affCount; b++) {
+              const rB = affIdx[b];
+              const scB = recipeSparseCount[rB];
+              const bB = rB * 6;
+              let okB = true;
+              for (let j = 0; j < scB; j++) {
+                if (workPool[recipeSparseIdx[bB + j]] < recipeSparseQty[bB + j]) { okB = false; break; }
+              }
+              if (!okB) continue;
+              let usedB = usedA;
+              for (let j = 0; j < scB; j++) {
+                const q = recipeSparseQty[bB + j];
+                workPool[recipeSparseIdx[bB + j]] -= q;
+                usedB += q;
+              }
+              if (usedB <= dailyMaxPotSlots) {
+                const totAB = basePow + recipePowers[rA] + recipePowers[rB] + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedB, randomFillerQty);
+                if (totAB > bestMealPower) {
+                  bestMealPower = totAB;
+                  c0 = lc0;
+                  c1 = rA;
+                  c2 = rB;
+                }
+              }
+              for (let j = 0; j < scB; j++) workPool[recipeSparseIdx[bB + j]] += recipeSparseQty[bB + j];
+            }
+          }
+          for (let j = 0; j < scA; j++) workPool[recipeSparseIdx[bA + j]] += recipeSparseQty[bA + j];
+        }
       }
-      if (!okA) continue;
-      let usedA = 0;
-      for (let j = 0; j < scA; j++) {
-        const q = recipeSparseQty[bA + j];
-        workPool[recipeSparseIdx[bA + j]] -= q;
-        usedA += q;
-      }
-      const powA = recipePowers[rA];
-      const tA = (a === targetAffPos) ? 1 : 0;
-      if (reqTargetMin === 0 || tA >= reqTargetMin) {
-        const totA = powA + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedA, randomFillerQty);
-        if (totA > bestMealPower) { bestMealPower = totA; c0 = rA; c1 = -1; c2 = -1; }
+    } else {
+      if (reqTargetMin === 0) {
+        bestMealPower = evalPotFillerWorker(workPool, dailyMaxPotSlots, randomFillerQty);
       }
 
-      for (let b = a; b < affCount; b++) {
-        const rB = affIdx[b];
-        const scB = recipeSparseCount[rB];
-        const bB = rB * 6;
-        let okB = true;
-        for (let j = 0; j < scB; j++) {
-          if (workPool[recipeSparseIdx[bB + j]] < recipeSparseQty[bB + j]) { okB = false; break; }
+      // Fast-path check: 3x Top Recipe (prunes weaker combinations rapidly)
+      for (let a = 0; a < affCount; a++) {
+        const rA = affIdx[a];
+        const scA = recipeSparseCount[rA];
+        const bA = rA * 6;
+        let okA = true;
+        for (let j = 0; j < scA; j++) {
+          if (workPool[recipeSparseIdx[bA + j]] < recipeSparseQty[bA + j]) { okA = false; break; }
         }
-        if (!okB) continue;
-        let usedB = usedA;
-        for (let j = 0; j < scB; j++) {
-          const q = recipeSparseQty[bB + j];
-          workPool[recipeSparseIdx[bB + j]] -= q;
-          usedB += q;
+        if (!okA) continue;
+        let usedA = 0;
+        for (let j = 0; j < scA; j++) {
+          const q = recipeSparseQty[bA + j];
+          workPool[recipeSparseIdx[bA + j]] -= q;
+          usedA += q;
         }
-        const powAB = powA + recipePowers[rB];
-        const tAB = tA + ((b === targetAffPos) ? 1 : 0);
-        if (reqTargetMin === 0 || tAB >= reqTargetMin) {
-          const totAB = powAB + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedB, randomFillerQty);
-          if (totAB > bestMealPower) { bestMealPower = totAB; c0 = rA; c1 = rB; c2 = -1; }
+        const powA = recipePowers[rA];
+        const tA = (a === targetAffPos) ? 1 : 0;
+        if (reqTargetMin === 0 || tA >= reqTargetMin) {
+          const totA = powA + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedA, randomFillerQty);
+          if (totA > bestMealPower) { bestMealPower = totA; c0 = rA; c1 = -1; c2 = -1; }
         }
 
-        for (let c = b; c < affCount; c++) {
-          const rC = affIdx[c];
-          const scC = recipeSparseCount[rC];
-          const bC = rC * 6;
-          let okC = true;
-          for (let j = 0; j < scC; j++) {
-            if (workPool[recipeSparseIdx[bC + j]] < recipeSparseQty[bC + j]) { okC = false; break; }
+        for (let b = a; b < affCount; b++) {
+          const rB = affIdx[b];
+          const scB = recipeSparseCount[rB];
+          const bB = rB * 6;
+          let okB = true;
+          for (let j = 0; j < scB; j++) {
+            if (workPool[recipeSparseIdx[bB + j]] < recipeSparseQty[bB + j]) { okB = false; break; }
           }
-          if (!okC) continue;
-          let usedC = usedB;
-          for (let j = 0; j < scC; j++) {
-            const q = recipeSparseQty[bC + j];
-            workPool[recipeSparseIdx[bC + j]] -= q;
-            usedC += q;
+          if (!okB) continue;
+          let usedB = usedA;
+          for (let j = 0; j < scB; j++) {
+            const q = recipeSparseQty[bB + j];
+            workPool[recipeSparseIdx[bB + j]] -= q;
+            usedB += q;
           }
-          const powABC = powAB + recipePowers[rC];
-          const tABC = tAB + ((c === targetAffPos) ? 1 : 0);
-          if (reqTargetMin === 0 || tABC >= reqTargetMin) {
-            const totABC = powABC + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedC, randomFillerQty);
-            if (totABC > bestMealPower) { bestMealPower = totABC; c0 = rA; c1 = rB; c2 = rC; }
+          const powAB = powA + recipePowers[rB];
+          const tAB = tA + ((b === targetAffPos) ? 1 : 0);
+          if (reqTargetMin === 0 || tAB >= reqTargetMin) {
+            const totAB = powAB + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedB, randomFillerQty);
+            if (totAB > bestMealPower) { bestMealPower = totAB; c0 = rA; c1 = rB; c2 = -1; }
           }
-          for (let j = 0; j < scC; j++) workPool[recipeSparseIdx[bC + j]] += recipeSparseQty[bC + j];
+
+          for (let c = b; c < affCount; c++) {
+            const rC = affIdx[c];
+            const scC = recipeSparseCount[rC];
+            const bC = rC * 6;
+            let okC = true;
+            for (let j = 0; j < scC; j++) {
+              if (workPool[recipeSparseIdx[bC + j]] < recipeSparseQty[bC + j]) { okC = false; break; }
+            }
+            if (!okC) continue;
+            let usedC = usedB;
+            for (let j = 0; j < scC; j++) {
+              const q = recipeSparseQty[bC + j];
+              workPool[recipeSparseIdx[bC + j]] -= q;
+              usedC += q;
+            }
+            const powABC = powAB + recipePowers[rC];
+            const tABC = tAB + ((c === targetAffPos) ? 1 : 0);
+            if (reqTargetMin === 0 || tABC >= reqTargetMin) {
+              const totABC = powABC + evalPotFillerWorker(workPool, dailyMaxPotSlots - usedC, randomFillerQty);
+              if (totABC > bestMealPower) { bestMealPower = totABC; c0 = rA; c1 = rB; c2 = rC; }
+            }
+            for (let j = 0; j < scC; j++) workPool[recipeSparseIdx[bC + j]] += recipeSparseQty[bC + j];
+          }
+          for (let j = 0; j < scB; j++) workPool[recipeSparseIdx[bB + j]] += recipeSparseQty[bB + j];
         }
-        for (let j = 0; j < scB; j++) workPool[recipeSparseIdx[bB + j]] += recipeSparseQty[bB + j];
+        for (let j = 0; j < scA; j++) workPool[recipeSparseIdx[bA + j]] += recipeSparseQty[bA + j];
       }
-      for (let j = 0; j < scA; j++) workPool[recipeSparseIdx[bA + j]] += recipeSparseQty[bA + j];
     }
 
     if (bestMealPower < 0) return;
@@ -3178,6 +3382,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const mealEnergyBonus = cookingMetrics.bonusMealEnergy ? (cookingMetrics.dailyMealEnergyInjected || 15) : 0;
     const critBonusMult = Math.max(0, (cookingSummary.weekdayCritMult || 2.0) - 1.0);
 
+    const plannedRecipeNames = Array.isArray(params.plannedRecipeNames) ? params.plannedRecipeNames.filter(Boolean).slice(0, 3) : [];
     const allRecipes = window.RECIPES_DATA || [];
     const catRecipes = (category && category !== 'ALL')
       ? allRecipes
@@ -3185,6 +3390,13 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a))
       : [...allRecipes]
           .sort((a, b) => getRecipeEffectivePower(b) - getRecipeEffectivePower(a));
+    // Ensure any user-planned meals are always included at the front of catRecipes so ingredient buckets & recipeTable include them
+    for (const pName of plannedRecipeNames) {
+      if (!catRecipes.some(r => r.name === pName)) {
+        const found = allRecipes.find(r => r.name === pName);
+        if (found) catRecipes.unshift(found);
+      }
+    }
 
     const featIngIdx = cookingMetrics.featuredIngredient
       ? (INGREDIENT_INDEX_MAP[cookingMetrics.featuredIngredient] ?? -1)
@@ -3221,6 +3433,9 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
     const targetMinCooks = (targetRecipeIdx >= 0 && targetRecipe)
       ? Math.max(1, Math.min(3, Number(targetRecipe.minCooksPerDay) || 1))
       : 0;
+    const plannedRecipeIndices = plannedRecipeNames
+      .map(n => serializedRecipes.findIndex(r => r.name === n))
+      .filter(idx => idx >= 0);
 
     const userBasePot = Math.max(21, Math.min(87, Number(params.basePotSize) || 87));
     const effectiveBasePot = Math.round((userBasePot + (cookingSummary.potFlatBonus || 0)) * (isGoodCamp ? 1.5 : 1.0) * (cookingSummary.potSizeMult || 1.0));
@@ -3293,6 +3508,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       critBonusMult,
       eonHealPulseBoostTable,
       eonHealPulseBaseTable,
+      plannedRecipeIndices,
       objective,
       targetRecipeIdx,
       targetMinCooks,
@@ -3468,6 +3684,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
         objective,
         targetRecipeIdx,
         targetMinCooks,
+        plannedRecipeIndices,
         randomFillerBaseVal: RANDOM_FILLER_BASE_VAL,
         initialPruneFloor: stage1Result.pruneFloor || 0,
         enableBranchAndBound: true,
@@ -3510,7 +3727,8 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           morningTriggerBank: !!morningTriggerBank,
           forceMaxEnergy: !!forceMaxEnergy,
           basePotSize: params.basePotSize || 87,
-          category: category || 'ALL'
+          category: category || 'ALL',
+          plannedRecipeNames
         };
         for (let i = 0; i < topK.length; i++) {
           const t = topK[i];

@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=213';
+import { simulateTeam } from './teamAnalysis.js?v=214';
 import {
   globalData,
   getAccountKey,
@@ -26,12 +26,13 @@ import {
   getIsGoodCampActive,
   setIsGoodCampActive,
   setMaxSkillInvestment,
-  setBenchmark
-} from './state.js?v=213';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=213';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=213';
-import { renderIcon } from './icons.js?v=213';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=213';
+  setBenchmark,
+  getRecipeLevel
+} from './state.js?v=214';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=214';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=214';
+import { renderIcon } from './icons.js?v=214';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=214';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -54,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=213';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=213';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=213';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=213';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=213';
+} from './eventPlanner.js?v=214';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=214';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=214';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=214';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=214';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -72,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=213';
+} from './rosterFilters.js?v=214';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -4113,10 +4114,11 @@ function updateTeamAggregateDock(sim) {
       potHtml += ` <span class="chip-surplus-tag" title="Surplus ingredients beyond pot capacity provide 0 Snorlax Strength. Add a Pot Expansion specialist or swap helpers to use them!">+${surplus} Surplus</span>`;
     }
     if (plannedMeals.length > 0) {
-      const mealNames = plannedMeals.map(m => escapeSafeText(m.name)).join(' / ');
+      const mealNames = plannedMeals.map(m => `${escapeSafeText(m.name)} (Lv.${getRecipeLevel(m.name)})`).join(' / ');
       const mealIcons = plannedMeals.map(m => {
         const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
-        return `<span class="team-dock-planned-item" title="${slotLbl}: ${escapeSafeText(m.name)}"><img src="assets/dishes/${m.image}" class="w-4 h-4 object-contain" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /></span>`;
+        const rLvl = getRecipeLevel(m.name);
+        return `<span class="team-dock-planned-item recipe-dish-wrap" title="${slotLbl}: ${escapeSafeText(m.name)} (Lv.${rLvl})"><img src="assets/dishes/${m.image}" class="ta-planned-dish-art" alt="${escapeSafeText(m.name)}" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">Lv.${rLvl}</span></span>`;
       }).join('');
       potHtml += ` <span class="team-dock-planned-badge" title="Total Strength accounts for selected Meal Plan: ${mealNames}">Meals Included: ${mealIcons}</span>`;
     }
@@ -4241,7 +4243,10 @@ function updateTeamAggregateDock(sim) {
       : `<span class="ta-mob-pill ${sim.isReadyForSleepSwap ? 'energy-ready' : (bedtime >= 100 ? 'energy-good' : 'energy-warn')}">General Decay ${decayMult}x &middot; +${heal} En</span>`;
 
     const mealMobPill = plannedMeals.length > 0
-      ? `<span class="ta-mob-pill meal-plan" title="Total Strength includes selected Meal Plan">${plannedMeals.map(m => `<img src="assets/dishes/${m.image}" class="w-3 h-3 object-contain inline-block" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" />`).join('')} Meals Included</span>`
+      ? `<span class="ta-mob-pill meal-plan" title="Total Strength includes selected Meal Plan">${plannedMeals.map(m => {
+          const rLvl = getRecipeLevel(m.name);
+          return `<span class="recipe-dish-wrap recipe-dish-wrap-sm"><img src="assets/dishes/${m.image}" class="ta-mob-dish-art" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" /><span class="recipe-lvl-sub">Lv.${rLvl}</span></span>`;
+        }).join('')} Meals</span>`
       : '';
 
     const basketHtml = sim.ingredientBasket.length > 0

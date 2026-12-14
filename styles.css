@@ -31588,6 +31588,89 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
   flex-shrink: 0;
 }
 
+/* Larger Recipe Dish Icons + Live Recipe Level Subscripts (v214 — All Tabs) */
+.recipe-dish-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.meal-slot-icon-box.filled {
+  min-width: 44px !important;
+  padding: 3px 5px 5px !important;
+}
+
+.meal-slot-dish-frame.filled-frame {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+.meal-slot-dish-art {
+  width: 32px !important;
+  height: 32px !important;
+  object-fit: contain !important;
+}
+
+.ta-planned-dish-art,
+.opt-stat-dish-icon {
+  width: 26px !important;
+  height: 26px !important;
+  object-fit: contain !important;
+  display: block;
+}
+
+.ta-mob-dish-art {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain !important;
+  display: block;
+}
+
+.team-dock-planned-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 2px 8px !important;
+}
+
+.team-dock-planned-item {
+  margin: 0 1px;
+}
+
+.recipe-lvl-sub {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+html[data-theme="dark"] .recipe-lvl-sub {
+  background: rgba(248, 250, 252, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.75);
+}
+
+.recipe-dish-wrap-sm .recipe-lvl-sub {
+  font-size: 0.5rem;
+  padding: 1px 2px;
+  right: -3px;
+  bottom: -2px;
+}
+
 
 
 

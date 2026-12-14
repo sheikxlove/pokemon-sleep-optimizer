@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=213';
+} from './teamOptimizer.js?v=214';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=213';
+} from './weeklyOptimizer.js?v=214';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=213';
+} from './intraDayOptimizer.js?v=214';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=213';
+} from './excelParser.js?v=214';
 import {
   ISLAND_DB,
   currentIsland,
@@ -42,27 +42,28 @@ import {
   getBenchmarkLevel,
   isCurrentBenchmark,
   expertWeeklyBonus,
-  setExpertWeeklyBonus
-} from './state.js?v=213';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=213';
-import { renderIcon } from './icons.js?v=213';
-import { escapeHtml, recipeSlugify } from './ui.js?v=213';
+  setExpertWeeklyBonus,
+  getRecipeLevel
+} from './state.js?v=214';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=214';
+import { renderIcon } from './icons.js?v=214';
+import { escapeHtml, recipeSlugify } from './ui.js?v=214';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=213';
-import { simulateTeam } from './teamAnalysis.js?v=213';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=213';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=213';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=213';
+} from './teamAnalysis_ui.js?v=214';
+import { simulateTeam } from './teamAnalysis.js?v=214';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=214';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=214';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=214';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=213';
+} from './rosterFilters.js?v=214';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -71,7 +72,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=213';
+} from './eventPlanner.js?v=214';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -244,6 +245,7 @@ function getOptimizerSignature(modeOverride = null) {
     optState.objective || 'total',
     optState.targetRecipeName || '',
     optState.targetMinCooks || 1,
+    getActivePlannedMealNames(),
     getIsGoodCampActive(), getBenchmarkLevel(), !!isMaxSkillInvestment,
     optState.enforceBedtimeEnergy, optState.morningTriggerBank, optState.forceMaxEnergy,
     [...optState.pinnedMonIds].sort(), [...optState.excludedMonIds].sort(),
@@ -257,6 +259,12 @@ function getOptimizerSignature(modeOverride = null) {
       optState.perDayPins
     ] : optState.speedPreset
   ]);
+}
+
+function getActivePlannedMealNames() {
+  const slots = (typeof window !== 'undefined' && window.appState?.plannedMeals) ? window.appState.plannedMeals : null;
+  if (!slots) return [];
+  return [1, 2, 3].map(i => slots[i]?.name).filter(Boolean);
 }
 
 function formatSimCookedSummary(cookedList) {
@@ -287,7 +295,8 @@ function computeTeamBreakdown(team, ctx) {
       morningTriggerBank: !!optState.morningTriggerBank,
       forceMaxEnergy: !!optState.forceMaxEnergy,
       basePotSize: optState.basePotSize || 87,
-      category: optState.selectedCategory || 'ALL'
+      category: optState.selectedCategory || 'ALL',
+      plannedRecipeNames: ctx.plannedRecipeNames || getActivePlannedMealNames()
     });
     const activeMembers = (sim.members || []).filter(Boolean);
     const avgSpeedMult = activeMembers.length > 0
@@ -1134,14 +1143,15 @@ function renderStaticTeamCard(team, badgeLabel, badgeCls, dataIdxAttr, dataView)
   const showDreamShards = (optState.objective === 'dream_shards' || (team.dreamShards && team.dreamShards > 0));
   const specialBadgeHtml = (team.specialType && team.specialType !== 'standard') ? renderLegalityBadge(team) : '';
 
-  // Concise dish icons for Meal chip (dish icons only; full recipe names in hover tooltip)
+  // Concise dish icons for Meal chip with live Recipe Level subscript (full recipe names in hover tooltip)
   const cookedList = Array.isArray(audit?.cookedRecipesList) && audit.cookedRecipesList.length > 0
     ? audit.cookedRecipesList
     : (team.optimalRecipeName ? [team.optimalRecipeName, team.optimalRecipeName, team.optimalRecipeName] : []);
   const mealIconsHtml = cookedList.slice(0, 3).map(rName => {
     const cleanName = typeof rName === 'string' ? rName : (rName?.name || '');
     if (!cleanName) return '';
-    return `<img src="assets/dishes/${recipeSlugify(cleanName)}.png" class="opt-stat-dish-icon" alt="${escapeHtml(cleanName)}" onerror="this.style.display='none'"/>`;
+    const rLvl = getRecipeLevel(cleanName);
+    return `<span class="recipe-dish-wrap" title="${escapeHtml(cleanName)} (Lv.${rLvl})"><img src="assets/dishes/${recipeSlugify(cleanName)}.png" class="opt-stat-dish-icon" alt="${escapeHtml(cleanName)}" onerror="this.onerror=null; this.src='assets/recipes/${recipeSlugify(cleanName)}.png'"/><span class="recipe-lvl-sub">Lv.${rLvl}</span></span>`;
   }).join('') || `<img src="assets/dishes/${recipeSlugify(team.optimalRecipeName || '')}.png" class="opt-stat-dish-icon" alt="" onerror="this.style.display='none'"/>`;
 
   const expertNote = audit?.expertBonus && audit.expertBonus !== 'none'
@@ -2374,7 +2384,8 @@ function startOptimization(passedRoster) {
     enforceBedtimeEnergy: optState.enforceBedtimeEnergy,
     morningTriggerBank: optState.morningTriggerBank,
     forceMaxEnergy: optState.forceMaxEnergy,
-    basePotSize: optState.basePotSize || 87
+    basePotSize: optState.basePotSize || 87,
+    plannedRecipeNames: getActivePlannedMealNames()
   }, {
     onProgress: (prog) => {
       optState.progressInfo = prog;
