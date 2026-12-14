@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=225';
+} from './comparison.js?v=226';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=225';
+} from './state.js?v=226';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=225';
-import { renderIcon } from './icons.js?v=225';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=225';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=226';
+import { renderIcon } from './icons.js?v=226';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=226';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=225';
+} from './rosterFilters.js?v=226';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=225';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=225';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=225';
-import { openAddMonModalForSandbox } from './ui.js?v=225';
+} from './eventPlanner.js?v=226';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=226';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=226';
+import { openAddMonModalForSandbox } from './ui.js?v=226';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -2344,7 +2344,10 @@ function renderLevelScalingMatrixSection(analysis) {
                 const m = s.match(/Jumps from\s+([^\s]+)\s+at\s+Lv\.?\s*(\d+)\s+to\s+([^\s]+)\s+at\s+Lv\.?\s*(\d+)\.?/i);
                 if (m) {
                     const [, valA, lvlA, valB, lvlB] = m;
-                    return `<span class="bp-lvl-arrow">Lv. ${lvlA} <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${lvlB}</strong></span><span class="bp-detail-dot">&middot;</span><img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span class="bp-val-arrow"><span>${valA}</span> <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${valB}</strong></span>`;
+                    return `<div class="bp-detail-stacked">
+                      <div class="bp-lvl-arrow">Lv. ${lvlA} <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${lvlB}</strong></div>
+                      <div class="bp-val-arrow"><img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span>${valA}</span> <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${valB}</strong></div>
+                    </div>`;
                 }
                 return `<img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span>${enrichBpText(s)}</span>`;
             };
