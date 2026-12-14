@@ -22,11 +22,11 @@ import {
   SORTED_ING_INDICES,
   RANDOM_FILLER_BASE_VAL,
   SKILL_CODE
-} from './teamOptimizer.js?v=223';
-import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=223';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=223';
-import { getPokemonStats } from './pokemonData.js?v=223';
-import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=223';
+} from './teamOptimizer.js?v=224';
+import { getCategoryRecipesForWeekly, countSwapsBetweenDays } from './weeklyOptimizer.js?v=224';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=224';
+import { getPokemonStats } from './pokemonData.js?v=224';
+import { getBenchmarkLevel, isCurrentBenchmark } from './state.js?v=224';
 
 const HELPER_BOOST_TBL = [
   null,

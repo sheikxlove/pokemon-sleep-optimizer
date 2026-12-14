@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=223';
+import { simulateTeam } from './teamAnalysis.js?v=224';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=223';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=223';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=223';
-import { renderIcon } from './icons.js?v=223';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=223';
+} from './state.js?v=224';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=224';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=224';
+import { renderIcon } from './icons.js?v=224';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=224';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=223';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=223';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=223';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=223';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=223';
+} from './eventPlanner.js?v=224';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=224';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=224';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=224';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=224';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=223';
+} from './rosterFilters.js?v=224';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -415,13 +415,18 @@ export function syncActiveSessionFromState(simResult = null) {
     active.memberPreviews = active.memberPreviews.map((p, idx) => {
       const m = simResult.members[idx];
       if (!p || !m) return p;
-      const bCount = Number(((m.totalBerries || 0) / mult).toFixed(1));
+      const bCount = Number((Number(m.dailyBerries || 0) / mult).toFixed(1));
       const iCount = Number(((m.ingYields || []).reduce((s, y) => s + (y?.amount || 0), 0) / mult).toFixed(1));
-      const sProcs = Number(((m.expectedSkills || 0) / mult).toFixed(1));
+      const sProcs = Number((Number(m.expectedSkills || 0) / mult).toFixed(1));
       const tStr = Math.round((m.totalStrength || 0) / mult);
       const bSlug = slugify(m.berryName || m.config?.stats?.berry || 'grepa');
       const skIcon = getMainSkillIconPath(m.skillName || m.config?.stats?.main_skill || '') || 'assets/main_skill_seed.png';
-      return { ...p, berryCount: bCount, ingCount: iCount, skillProcs: sProcs, totalStr: tStr, berrySlug: bSlug, skillIcon: skIcon };
+      const nat = m.config?.nature || '';
+      const sharePct = Number((m.teamSharePct || 0).toFixed(0));
+      const bPct = Number((m.berryPct || 0).toFixed(0));
+      const iPct = Number((m.ingPct || 0).toFixed(0));
+      const sPct = Number((m.skillPct || 0).toFixed(0));
+      return { ...p, berryCount: bCount, ingCount: iCount, skillProcs: sProcs, totalStr: tStr, berrySlug: bSlug, skillIcon: skIcon, nature: nat, sharePct, bPct, iPct, sPct };
     });
   }
   active.previewSprites = active.memberPreviews.map(m => (m ? m.sprite : null));
@@ -646,19 +651,22 @@ export function renderTeamSessionsStrip() {
       const fmtCompactStr = (v) => v >= 100000 ? `${(v / 1000).toFixed(0)}k` : (v >= 10000 ? `${(v / 1000).toFixed(1)}k` : v.toLocaleString());
       const miniStatsHtml = hasMiniStats ? `
         <div class="session-mon-stats-row">
-          <span title="Berries/d"><img src="assets/items/${m.berrySlug || 'grepaberry'}berry.png" onerror="this.src='assets/icons/Berry Icon.webp'" alt=""/>${m.berryCount}</span>
-          <span title="Ingredients/d"><img src="assets/icons/Ingredient Icon.webp" alt=""/>${m.ingCount}</span>
+          <span title="Berries/d"><img src="assets/items/${m.berrySlug || 'grepa'}berry.png" onerror="this.src='assets/icons/Berry Icon.webp'" alt=""/>${m.berryCount}</span>
+          <span title="Ingredients/d"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing" alt=""/>${m.ingCount}</span>
           <span title="Skill Procs/d"><img src="${m.skillIcon || 'assets/icons/Skill Icon.webp'}" onerror="this.src='assets/icons/Skill Icon.webp'" alt=""/>${m.skillProcs}</span>
-          <strong class="session-mon-str-val" title="Daily Strength">${fmtCompactStr(m.totalStr)}</strong>
+        </div>
+        <div class="session-mon-str-footer">
+          <strong class="session-mon-str-val" title="Daily Strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" alt=""/>${fmtCompactStr(m.totalStr)}/d</strong>
+          ${Number.isFinite(m.sharePct) ? `<span class="session-mon-share">${m.sharePct}% share</span>` : ''}
         </div>
       ` : '';
       return `
-        <div class="session-modal-mon ${hasMiniStats ? 'has-stats' : ''}" title="${escapeSafeText(m.nick)} (Lv.${m.level})">
+        <div class="session-modal-mon ${hasMiniStats ? 'has-stats' : ''}" title="${escapeSafeText(m.nick)} (Lv.${m.level}${m.nature ? ', ' + m.nature : ''})">
           <div class="session-modal-mon-top">
             <img src="${m.sprite}" alt="${escapeSafeText(m.nick)}" onerror="this.src='assets/pokemon/default.png'" />
             <div class="session-modal-mon-meta">
               <span class="session-modal-mon-name">${escapeSafeText(m.nick)}</span>
-              <span class="session-modal-mon-lvl">Lv.${m.level}</span>
+              <span class="session-modal-mon-lvl">Lv.${m.level}${m.nature ? ` &middot; ${escapeSafeText(m.nature)}` : ''}</span>
             </div>
           </div>
           ${miniStatsHtml}
@@ -748,6 +756,11 @@ export function renderTeamSessionsStrip() {
           <div class="session-modal-str-box">
             <div class="session-modal-str-daily">${dailyVal.toLocaleString()} <span>Str/d</span></div>
             <div class="session-modal-str-weekly">Weekly: ${weeklyVal.toLocaleString()} Str</div>
+            ${(() => {
+              const sRank = getSnorlaxRankForStrength(sess.island || 'Greengrass Isle', weeklyVal);
+              const sRankIco = sRank ? getSnorlaxRankIconPath(sRank.rank) : '';
+              return sRank ? `<div class="session-modal-rank-pill"><img src="${sRankIco}" alt="" onerror="this.style.display='none'"/><span>${escapeSafeText(sRank.rank)}</span></div>` : '';
+            })()}
           </div>
         </div>
       </div>

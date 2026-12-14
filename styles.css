@@ -32094,9 +32094,58 @@ html[data-theme="dark"] .eval-bench-lvl-badge {
 }
 
 .session-mon-str-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: #15803d;
   font-weight: 900;
+  font-size: 0.7rem;
   white-space: nowrap;
+}
+
+.session-mon-str-val img {
+  width: 12px !important;
+  height: 12px !important;
+  object-fit: contain;
+}
+
+.session-mon-str-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.63rem;
+}
+
+.session-mon-share {
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.session-modal-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #b45309;
+}
+
+html[data-theme="dark"] .session-modal-rank-pill {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.session-modal-rank-pill img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 
 html[data-theme="dark"] .session-mon-str-val {

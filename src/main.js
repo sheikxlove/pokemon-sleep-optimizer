@@ -7,8 +7,8 @@ import {
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
   pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta,
   subscribeRecipeLevelChanges, loadRecipeLevels
-} from './state.js?v=223';
-import { handleFileSelect } from './excelParser.js?v=223';
+} from './state.js?v=224';
+import { handleFileSelect } from './excelParser.js?v=224';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
@@ -16,17 +16,17 @@ import {
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
   initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
-} from './ui.js?v=223';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=223';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=223';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=223';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=223';
-import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=223';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=223';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=223';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=223';
-import { initRecipeLevelsModal } from './recipeLevels_ui.js?v=223';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=223';
+} from './ui.js?v=224';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=224';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=224';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=224';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=224';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=224';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=224';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=224';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=224';
+import { initRecipeLevelsModal } from './recipeLevels_ui.js?v=224';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=224';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
