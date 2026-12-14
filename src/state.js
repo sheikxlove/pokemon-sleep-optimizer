@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=220";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=220";
+import { calcProduction } from "./calculator.js?v=221";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=221";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1211,37 +1211,83 @@ export let expertMainBerry = "";
 export let expertSubBerries = [];
 export let expertWeeklyBonus = "berry"; // 'berry', 'ingredient', 'skill'
 
+// Independent per-tab Island Profiles (Visual Dashboard, Team Analysis, Auto Team Generator, Production Comparison)
+const ISLAND_SCOPED_TABS = new Set(['dashboard-tab', 'team-analysis-tab', 'team-optimizer-tab', 'comparison-tab']);
+export let activeIslandTabId = 'dashboard-tab';
+let tabIslandProfiles = {};
+
+function snapshotCurrentIslandProfile() {
+  return {
+    currentIsland,
+    customFavoriteBerries: Array.isArray(customFavoriteBerries) ? customFavoriteBerries.slice(0, 3) : [],
+    expertMainBerry: typeof expertMainBerry === 'string' ? expertMainBerry : '',
+    expertSubBerries: Array.isArray(expertSubBerries) ? expertSubBerries.slice(0, 2) : [],
+    expertWeeklyBonus: typeof expertWeeklyBonus === 'string' ? expertWeeklyBonus : 'berry'
+  };
+}
+
+function applyIslandProfileSnapshot(prof) {
+  if (!prof || typeof prof !== 'object') return;
+  if (prof.currentIsland && ISLAND_DB[prof.currentIsland]) {
+    currentIsland = prof.currentIsland;
+  }
+  if (Array.isArray(prof.customFavoriteBerries)) {
+    customFavoriteBerries = prof.customFavoriteBerries.slice(0, 3);
+  }
+  if (typeof prof.expertMainBerry === 'string') expertMainBerry = prof.expertMainBerry;
+  if (Array.isArray(prof.expertSubBerries)) expertSubBerries = prof.expertSubBerries.slice(0, 2);
+  if (typeof prof.expertWeeklyBonus === 'string') expertWeeklyBonus = prof.expertWeeklyBonus;
+  currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
+}
+
 function saveIslandContext() {
+  if (ISLAND_SCOPED_TABS.has(activeIslandTabId)) {
+    tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
+  }
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(getAccountKey('island_context'), JSON.stringify({
-      currentIsland,
-      customFavoriteBerries,
-      expertMainBerry,
-      expertSubBerries,
-      expertWeeklyBonus
-    }));
+    localStorage.setItem(getAccountKey('island_context'), JSON.stringify(snapshotCurrentIslandProfile()));
+    localStorage.setItem(getAccountKey('tab_island_profiles'), JSON.stringify(tabIslandProfiles));
   } catch (e) { }
 }
 
 export function loadIslandContext() {
+  tabIslandProfiles = {};
   if (typeof localStorage === 'undefined') return;
   try {
     const raw = localStorage.getItem(getAccountKey('island_context'));
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.currentIsland && ISLAND_DB[parsed.currentIsland]) {
-        currentIsland = parsed.currentIsland;
+      applyIslandProfileSnapshot(JSON.parse(raw));
+    }
+    const rawProfiles = localStorage.getItem(getAccountKey('tab_island_profiles'));
+    if (rawProfiles) {
+      const parsedProfiles = JSON.parse(rawProfiles);
+      if (parsedProfiles && typeof parsedProfiles === 'object') {
+        tabIslandProfiles = parsedProfiles;
       }
-      if (Array.isArray(parsed.customFavoriteBerries)) {
-        customFavoriteBerries = parsed.customFavoriteBerries.slice(0, 3);
+    }
+    if (ISLAND_SCOPED_TABS.has(activeIslandTabId)) {
+      if (tabIslandProfiles[activeIslandTabId]) {
+        applyIslandProfileSnapshot(tabIslandProfiles[activeIslandTabId]);
+      } else {
+        tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
       }
-      if (typeof parsed.expertMainBerry === 'string') expertMainBerry = parsed.expertMainBerry;
-      if (Array.isArray(parsed.expertSubBerries)) expertSubBerries = parsed.expertSubBerries.slice(0, 2);
-      if (typeof parsed.expertWeeklyBonus === 'string') expertWeeklyBonus = parsed.expertWeeklyBonus;
-      currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
     }
   } catch (e) { }
+}
+
+export function setActiveIslandTab(tabId) {
+  if (!tabId || !ISLAND_SCOPED_TABS.has(tabId)) return;
+  if (ISLAND_SCOPED_TABS.has(activeIslandTabId) && !tabIslandProfiles[activeIslandTabId]) {
+    tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
+  }
+  activeIslandTabId = tabId;
+  if (tabIslandProfiles[tabId]) {
+    applyIslandProfileSnapshot(tabIslandProfiles[tabId]);
+  } else {
+    tabIslandProfiles[tabId] = snapshotCurrentIslandProfile();
+    saveIslandContext();
+  }
 }
 
 export function setCurrentIsland(islandName) {

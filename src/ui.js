@@ -26,6 +26,7 @@ import {
   ISLAND_DB,
   currentIsland,
   setCurrentIsland,
+  setActiveIslandTab,
   setCustomFavoriteBerry,
   getActiveFavoriteBerries,
   customFavoriteBerries,
@@ -67,21 +68,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=220';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=220';
+} from './state.js?v=221';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=221';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=220';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=220";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=220";
-import { renderIcon } from './icons.js?v=220';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=220';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=220';
-import { renderComparisonTab } from './comparison_ui.js?v=220';
-import { renderPokedexTab } from './pokedex_ui.js?v=220';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=220';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=220';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=220';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=220';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=221';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=221";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=221";
+import { renderIcon } from './icons.js?v=221';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=221';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=221';
+import { renderComparisonTab } from './comparison_ui.js?v=221';
+import { renderPokedexTab } from './pokedex_ui.js?v=221';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=221';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=221';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=221';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=221';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -91,7 +92,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=220';
+} from './rosterFilters.js?v=221';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -715,6 +716,7 @@ export function openIslandModal(tabContext) {
     ? (MODAL_TAB_CONTEXT_MAP[tabContext] || tabContext)
     : getActiveTabPanelId();
   islandModalContext = normalized;
+  setActiveIslandTab(normalized);
   loadAreaBonuses();
   const modal = document.getElementById('island-picker-modal');
   if (!modal) return;
@@ -814,7 +816,9 @@ function renderIslandGrid() {
 
     if (!isActive) {
       card.addEventListener('click', () => {
+        setActiveIslandTab(islandModalContext);
         if (isTeamModal && typeof window !== 'undefined' && typeof window.setTeamAnalysisIsland === 'function') {
+          setCurrentIsland(island);
           window.setTeamAnalysisIsland(island);
         } else {
           setCurrentIsland(island);
@@ -1814,7 +1818,9 @@ export function switchTab(targetId) {
     item.classList.toggle('active', item.dataset.tab === resolvedId);
   });
 
-  // 2b. Sync Mobile Event Planner tab context & context-aware Mobile Header Island pill
+  // 2b. Activate this tab's independent Island profile & sync Mobile Event Planner context
+  setActiveIslandTab(resolvedId);
+  updateIslandTriggerCard();
   if (typeof window !== 'undefined' && typeof window.setActiveEventTabContext === 'function') {
     window.setActiveEventTabContext(resolvedId);
   }
