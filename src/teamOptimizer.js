@@ -22,9 +22,9 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=217';
-import { getBerryStrength } from './berryData.js?v=217';
-import { simulateTeam } from './teamAnalysis.js?v=217';
+} from './calculator.js?v=218';
+import { getBerryStrength } from './berryData.js?v=218';
+import { simulateTeam } from './teamAnalysis.js?v=218';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -33,14 +33,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=217';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=217';
+} from './pokemonData.js?v=218';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=218';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=217';
-import { getVal } from './excelParser.js?v=217';
+} from './eventPlanner.js?v=218';
+import { getVal } from './excelParser.js?v=218';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -1701,8 +1701,8 @@ export function evaluateCandidateTeamFast(ctx, i0, i1, i2, i3, i4) {
   }
 
   const totalStr = teamBerryStr + bestDailyMealStr + teamSkillStr;
-  // Dream Shard Bonus subskill (+6% per stack on ~25,000 daily research shard baseline = ~1,500 Shards/stack)
-  const effectiveDreamShards = totalDreamShards + (dsbCount * 1500);
+  // Dream Shard Bonus only affects Sleep Research (0 direct daytime gameplay Dream Shards)
+  const effectiveDreamShards = totalDreamShards;
   let objScore = totalStr;
   if (objective === 'cooking') {
     objScore = bestDailyMealStr + tastyCritStr + (0.35 * (teamBerryStr + Math.max(0, teamSkillStr - tastyCritStr)));
@@ -1773,7 +1773,7 @@ export function runFullBoxDiscovery(eligiblePool, envCtx) {
   const byUB = [...allIndices].sort((a, b) => fData[b * FLOAT_STRIDE + 50] - fData[a * FLOAT_STRIDE + 50]);
   const byBerry = [...allIndices].sort((a, b) => (fData[b * FLOAT_STRIDE + 5] * fData[b * FLOAT_STRIDE + 6]) - (fData[a * FLOAT_STRIDE + 5] * fData[a * FLOAT_STRIDE + 6]));
   const byHealer = allIndices.filter(i => iData[i * INT_STRIDE + 9] >= 1).sort((a, b) => (fData[b * FLOAT_STRIDE + 74] * fData[b * FLOAT_STRIDE + 10]) - (fData[a * FLOAT_STRIDE + 74] * fData[a * FLOAT_STRIDE + 10]));
-  const byShards = [...allIndices].sort((a, b) => (fData[b * FLOAT_STRIDE + 74] * fData[b * FLOAT_STRIDE + 49] + iData[b * INT_STRIDE + 12] * 1500) - (fData[a * FLOAT_STRIDE + 74] * fData[a * FLOAT_STRIDE + 49] + iData[a * INT_STRIDE + 12] * 1500));
+  const byShards = [...allIndices].sort((a, b) => (fData[b * FLOAT_STRIDE + 74] * fData[b * FLOAT_STRIDE + 49]) - (fData[a * FLOAT_STRIDE + 74] * fData[a * FLOAT_STRIDE + 49]));
   const bySkillCarry = allIndices.filter(i => iData[i * INT_STRIDE + 18] === 1).sort((a, b) => fData[b * FLOAT_STRIDE + 50] - fData[a * FLOAT_STRIDE + 50]);
 
   const seeds = [];
@@ -2712,7 +2712,7 @@ self.onmessage = function(e) {
     }
 
     const totalStr = teamBerryStr + bestDailyMealStr + teamSkillStr;
-    const effectiveDreamShards = Math.round(totalDreamShards + (dsbCount * 1500));
+    const effectiveDreamShards = Math.round(totalDreamShards);
     let objScore = totalStr;
     if (objMode === 'cooking') {
       objScore = bestDailyMealStr + tastyCritStr + (0.35 * (teamBerryStr + Math.max(0, teamSkillStr - tastyCritStr)));
@@ -3107,7 +3107,7 @@ export function selectGuaranteedCandidatePool(eligiblePool, catRecipes, envOptio
       fBuf[fOff + 65] * fBuf[fOff + 13]
     );
     const rawTotalOut = berryOut + ingOut + skillOut;
-    const dreamShardScore = (procs * fBuf[fOff + 49]) + (iBuf[iOff + 12] * 1500);
+    const dreamShardScore = procs * fBuf[fOff + 49];
 
     const sCode = iBuf[iOff + 4];
     const hasHB = iBuf[iOff + 1] === 1;

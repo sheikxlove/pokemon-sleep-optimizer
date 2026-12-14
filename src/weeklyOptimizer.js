@@ -27,10 +27,10 @@ import {
   LUT_NEG_OFFSET,
   LUT_INFLOW_STEPS,
   SKILL_CODE
-} from './teamOptimizer.js?v=217';
-import { computeCookingEventMetrics } from './eventPlanner.js?v=217';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=217';
-import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=217';
+} from './teamOptimizer.js?v=218';
+import { computeCookingEventMetrics } from './eventPlanner.js?v=218';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=218';
+import { getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=218';
 
 export const WEEK_DAYS = [
   { idx: 0, key: 'mon', short: 'Mon', label: 'Monday' },
@@ -1081,7 +1081,7 @@ export function simulateWeeklySchedule(dayTeams, ctx, detailed = false) {
       Math.floor(skillStrSlots[3]) + Math.floor(skillStrSlots[4]) +
       magoZoneBonusStr + dayTastyCritStr;
 
-    const effDayDreamShards = Math.round(dayDreamShards + (dsbCount * 1500));
+    const effDayDreamShards = Math.round(dayDreamShards);
     const dayTotalStr = dayBerryStr + dayMealStr + daySkillStr;
     const dayWeight = 7 - d; // Mon=7x, Tue=6x, Wed=5x, Thu=4x, Fri=3x, Sat=2x, Sun=1x
 
