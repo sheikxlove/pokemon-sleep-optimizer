@@ -32235,13 +32235,54 @@ html[data-theme="dark"] .session-mon-str-val {
   flex-shrink: 0;
 }
 
+.comp-session-card-v2 {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+}
+
+.comp-sess-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.comp-sess-slots-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100%;
+  cursor: pointer;
+}
+
 .comp-sess-slot-chip.rich {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 5px 7px;
-  min-width: 92px;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 7px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.comp-sess-slot-chip.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .comp-sess-slot-top {
@@ -32256,31 +32297,43 @@ html[data-theme="dark"] .session-mon-str-val {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .comp-sess-slot-nick {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 68px;
 }
 
 .comp-sess-slot-lvl {
-  font-size: 0.6rem;
+  font-size: 0.61rem;
   font-weight: 700;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .comp-sess-slot-val-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border-default);
+  font-size: 0.72rem;
+  color: var(--text-primary);
+}
+
+.comp-sess-val-left {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.72rem;
-  color: var(--text-primary);
+  min-width: 0;
 }
 
 .comp-sess-val-ico {
@@ -32288,6 +32341,27 @@ html[data-theme="dark"] .session-mon-str-val {
   height: 14px;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+.comp-sess-pct-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.comp-sess-pct-tag.leader {
+  color: #15803d;
+}
+
+html[data-theme="dark"] .comp-sess-pct-tag.leader {
+  color: #4ade80;
+}
+
+@media (max-width: 640px) {
+  .comp-sess-slots-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 /* Breakpoint Card Lv. X -> Y Blue Arrow (Visual Dashboard Parity) */
