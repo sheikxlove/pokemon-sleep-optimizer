@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=218';
+} from './comparison.js?v=219';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=218';
+} from './state.js?v=219';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=218';
-import { renderIcon } from './icons.js?v=218';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=218';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=219';
+import { renderIcon } from './icons.js?v=219';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=219';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=218';
+} from './rosterFilters.js?v=219';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=218';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=218';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=218';
-import { openAddMonModalForSandbox } from './ui.js?v=218';
+} from './eventPlanner.js?v=219';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=219';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=219';
+import { openAddMonModalForSandbox } from './ui.js?v=219';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -2266,14 +2266,54 @@ function renderLevelScalingMatrixSection(analysis) {
                 const code = SUBSKILL_SHORT_CODES[sName] || sName.slice(0, 3).toUpperCase();
                 return `<span class="ta-dash-sub-badge ${unlocked ? rawCls : 'sub-locked'}" title="Lv.${lvl}: ${sName}">${code}</span>`;
             }).join('');
+            // Helper: highlight subskill short codes & [Ingredient Name] tokens with real badges/icons
+            const SUB_CODE_TO_FULL = {
+                BFS: 'Berry Finding S', HB: 'Helping Bonus', HSM: 'Helping Speed M', HSS: 'Helping Speed S',
+                IFM: 'Ingredient Finder M', IFS: 'Ingredient Finder S', STM: 'Skill Trigger M', STS: 'Skill Trigger S',
+                SLUM: 'Skill Level Up M', SLUS: 'Skill Level Up S', InvL: 'Inventory Up L', InvM: 'Inventory Up M', InvS: 'Inventory Up S'
+            };
+            const enrichBpText = (rawTxt) => {
+                let s = String(rawTxt || '');
+                // Replace [Ingredient Name] with inline ingredient art PNG + name
+                s = s.replace(/\[([^\]]+)\]/g, (_, ingName) => {
+                    const cleanIng = ingName.trim();
+                    return `<span class="bp-inline-ing"><img src="assets/ingredients/${slugify(cleanIng)}.png" class="bp-inline-ico" alt="${cleanIng}" onerror="this.style.display='none'"/>${cleanIng}</span>`;
+                });
+                // Replace known subskill short codes with colored subskill tier pill
+                s = s.replace(/\b(BFS|HB|HSM|HSS|IFM|IFS|STM|STS|SLUM|SLUS|InvL|InvM|InvS)\b/g, (code) => {
+                    const full = SUB_CODE_TO_FULL[code] || code;
+                    const cls = getSubskillChipClass(full);
+                    return `<span class="ta-dash-sub-badge bp-inline-sub ${cls}" title="${full}">${code}</span>`;
+                });
+                return s;
+            };
+
+            const focusIconSrc = (() => {
+                const f = analysis.focus || 'totalStrength';
+                if (f === 'berryOutput') return `assets/items/${slugify(stats.berry || 'grepa')}berry.png`;
+                if (f === 'specificIngredient') return `assets/ingredients/${slugify(analysis.focusIngredient || slot.ingA || 'fancyapple')}.png`;
+                if (f === 'mainSkill') return getMainSkillIconPath(slot.mainSkill || stats.main_skill || '') || 'assets/main_skill_seed.png';
+                return 'assets/icons/Sleep_Strength_Icon_S.png';
+            })();
+
+            const trendSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`;
+            const checkSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+            const warnSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+
             const spikeHtml = bp?.spikeBadge
-                ? `<div class="comp-bp-line spike"><strong>${bp.spikeBadge.text}</strong><span>${bp.spikeBadge.detail || ''}</span></div>`
+                ? `<div class="comp-bp-line spike">
+                    <div class="bp-line-head">${trendSvg}<strong>${enrichBpText(bp.spikeBadge.text)}</strong></div>
+                    ${bp.spikeBadge.detail ? `<div class="bp-line-detail"><img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span>${enrichBpText(bp.spikeBadge.detail)}</span></div>` : ''}
+                  </div>`
                 : '';
             const stopClass = bp?.stoppingWarning?.type === 'worth_it'
                 ? 'safe'
                 : (bp?.stoppingWarning?.type === 'diminishing' ? 'diminish' : 'warn');
+            const stopSvg = stopClass === 'safe' ? checkSvg : warnSvg;
             const stopHtml = bp?.stoppingWarning
-                ? `<div class="comp-bp-line ${stopClass}"><strong>${bp.stoppingWarning.text}</strong></div>`
+                ? `<div class="comp-bp-line ${stopClass}">
+                    <div class="bp-line-head">${stopSvg}<strong>${enrichBpText(bp.stoppingWarning.text)}</strong></div>
+                  </div>`
                 : '';
 
             return `

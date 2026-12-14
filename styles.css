@@ -31698,6 +31698,280 @@ html[data-theme="dark"] .recipe-lvl-sub {
   bottom: -2px !important;
 }
 
+/* ==========================================================================
+   v219: Breakpoint Card Icons, Always-Visible Traits, Plain-English HMM Table,
+   Minimal Selector Pills (w/ Subskill Seed Icon), & Enriched Box Rank Rows
+   ========================================================================== */
+.bp-line-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.3;
+}
+
+.bp-line-detail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.bp-status-svg {
+  flex-shrink: 0;
+}
+
+.bp-inline-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.bp-inline-ing {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="dark"] .bp-inline-ing {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bp-inline-sub {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 1px 5px !important;
+  font-size: 0.66rem !important;
+  vertical-align: middle;
+}
+
+/* Always-Visible Traits & Hybrid Notes Strip */
+.eval-tags-inline-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: -2px 0 4px 0;
+}
+
+.eval-tags-inline-row .tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+}
+
+/* Clean Minimal Selector Pills for How Many More? */
+.eval-hmm-pills-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.eval-hmm-pill-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.eval-hmm-seed-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.eval-hmm-seed-ico {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.eval-hmm-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.eval-hmm-chip {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.eval-hmm-chip:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.eval-hmm-chip.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  border-color: var(--accent-blue);
+  font-weight: 800;
+}
+
+/* Labeled 5-Column Plain-English How Many More? Table */
+.eval-hmm-table-hdr {
+  display: grid;
+  grid-template-columns: minmax(105px, 1.3fr) minmax(72px, 0.9fr) minmax(56px, 0.7fr) minmax(62px, 0.75fr) minmax(84px, auto);
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 3px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.eval-hmm-row {
+  grid-template-columns: minmax(105px, 1.3fr) minmax(72px, 0.9fr) minmax(56px, 0.7fr) minmax(62px, 0.75fr) minmax(84px, auto) !important;
+  gap: 6px !important;
+  padding: 5px 8px !important;
+}
+
+.eval-hmm-cell-num {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.eval-hmm-cell-num strong {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.eval-hmm-cell-num small {
+  font-size: 0.63rem;
+  color: var(--text-muted);
+}
+
+.eval-hmm-cell-pct {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.eval-hmm-row .eval-hmm-row-verdict {
+  justify-self: end;
+}
+
+/* Enriched Box Rank Header & Rows */
+.eval-bench-hdr {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eval-bench-lvl-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--accent-blue);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html[data-theme="dark"] .eval-bench-lvl-badge {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.eval-bench-row-rich {
+  display: grid !important;
+  grid-template-columns: minmax(92px, 1.1fr) auto minmax(112px, 1.2fr) auto auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px 8px !important;
+}
+
+.eval-bench-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.eval-bench-cat-name {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eval-bench-ldr-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.eval-bench-lmeta {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eval-bench-cmp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .eval-hmm-table-hdr {
+    display: none;
+  }
+
+  .eval-hmm-row {
+    grid-template-columns: 1fr auto !important;
+    row-gap: 3px;
+  }
+
+  .eval-bench-row-rich {
+    grid-template-columns: 1fr auto !important;
+    row-gap: 3px;
+  }
+}
+
 
 
 

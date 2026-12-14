@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=218';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=218';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=218';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=218';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=218';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=218';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=218';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=218';
-import { renderIcon } from './icons.js?v=218';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=219';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=219';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=219';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=219';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=219';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=219';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=219';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=219';
+import { renderIcon } from './icons.js?v=219';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -115,8 +115,8 @@ export function wipeEvaluatorReport(msg = "Please select a valid candidate Poké
 
   const tags = document.getElementById('eval-tags-container');
   if (tags) tags.innerHTML = '';
-  const tagsDetails = document.getElementById('eval-tags-details');
-  if (tagsDetails) tagsDetails.style.display = 'none';
+  const tagsRow = document.getElementById('eval-tags-row');
+  if (tagsRow) tagsRow.style.display = 'none';
 
   const mobBadge = document.getElementById('eval-mob-verdict-badge');
   if (mobBadge) {
@@ -141,33 +141,33 @@ function fmtCatches(n) {
 function renderHowManyMorePanel(evalLevel) {
   const ctrlEl = document.getElementById('eval-hmm-controls');
   const resEl = document.getElementById('eval-hmm-results');
-  if (!ctrlEl || !resEl) return;
+  if (!ctrlEl || !resEl) return null;
 
   ctrlEl.innerHTML = `
-    <div class="eval-hmm-ctrl-row">
-      <div class="eval-hmm-grp">
-        <span class="eval-hmm-lbl">FL:</span>
-        <div class="toggle-group mini-toggles">
+    <div class="eval-hmm-pills-bar">
+      <div class="eval-hmm-pill-grp">
+        <span class="eval-hmm-lbl">Friendship</span>
+        <div class="eval-hmm-seg">
           ${[
-            { v: 1, l: '0G' },
-            { v: 10, l: '1G' },
-            { v: 40, l: '2G' },
-            { v: 100, l: '3G' }
-          ].map(o => `<button type="button" class="toggle-btn ${hmmState.friendshipLevel === o.v ? 'active' : ''}" data-hmm-fl="${o.v}" title="Friendship Level ${o.v === 1 ? '1–9 (0 Gold)' : o.v + '+ (' + o.l + ')'}">${o.l}</button>`).join('')}
+            { v: 1, l: '0 Gold', t: 'Friendship Level 1–9 (0 guaranteed Gold slots)' },
+            { v: 10, l: '1 Gold', t: 'Friendship Level 10–39 (1 guaranteed Gold at Lv.10)' },
+            { v: 40, l: '2 Gold', t: 'Friendship Level 40–99 (2 guaranteed Gold at Lv.10/25)' },
+            { v: 100, l: '3 Gold', t: 'Friendship Level 100+ (3 guaranteed Gold at Lv.10/25/50)' }
+          ].map(o => `<button type="button" class="eval-hmm-chip ${hmmState.friendshipLevel === o.v ? 'active' : ''}" data-hmm-fl="${o.v}" title="${o.t}">${o.l}</button>`).join('')}
         </div>
       </div>
-      <div class="eval-hmm-grp">
-        <span class="eval-hmm-lbl">Spread:</span>
-        <div class="toggle-group mini-toggles">
-          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'any' ? 'active' : ''}" data-hmm-spread="any" title="Any random ingredient spread">Any</button>
-          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'exact' ? 'active' : ''}" data-hmm-spread="exact" title="Must match your exact A/B/C ingredient spread">Exact</button>
-          <button type="button" class="toggle-btn ${hmmState.spreadConstraint === 'mono_a' ? 'active' : ''}" data-hmm-spread="mono_a" title="Must roll Mono-A (AAA) spread">Mono</button>
+      <div class="eval-hmm-pill-grp">
+        <span class="eval-hmm-lbl">Spread</span>
+        <div class="eval-hmm-seg">
+          <button type="button" class="eval-hmm-chip ${hmmState.spreadConstraint === 'any' ? 'active' : ''}" data-hmm-spread="any" title="Any random ingredient spread">Any</button>
+          <button type="button" class="eval-hmm-chip ${hmmState.spreadConstraint === 'exact' ? 'active' : ''}" data-hmm-spread="exact" title="Must match your exact A/B/C ingredient spread">Exact</button>
+          <button type="button" class="eval-hmm-chip ${hmmState.spreadConstraint === 'mono_a' ? 'active' : ''}" data-hmm-spread="mono_a" title="Must roll Mono-A (AAA) spread">Mono</button>
         </div>
       </div>
-      <div class="eval-hmm-grp">
-        <span class="eval-hmm-lbl">Seeds:</span>
-        <div class="toggle-group mini-toggles">
-          ${[0, 1, 2].map(s => `<button type="button" class="toggle-btn ${hmmState.subskillSeeds === s ? 'active' : ''}" data-hmm-seeds="${s}">${s}</button>`).join('')}
+      <div class="eval-hmm-pill-grp">
+        <span class="eval-hmm-lbl eval-hmm-seed-lbl"><img src="assets/items/subskillseed.png" class="eval-hmm-seed-ico" alt="Subskill Seed" onerror="this.style.display='none'"/>Seeds</span>
+        <div class="eval-hmm-seg">
+          ${[0, 1, 2].map(s => `<button type="button" class="eval-hmm-chip ${hmmState.subskillSeeds === s ? 'active' : ''}" data-hmm-seeds="${s}" title="Simulate using up to ${s} Subskill Seed${s === 1 ? '' : 's'} on new catches">${s}</button>`).join('')}
         </div>
       </div>
     </div>
@@ -176,19 +176,19 @@ function renderHowManyMorePanel(evalLevel) {
   ctrlEl.querySelectorAll('[data-hmm-fl]').forEach(b => {
     b.addEventListener('click', () => {
       hmmState.friendshipLevel = parseInt(b.dataset.hmmFl, 10) || 1;
-      renderHowManyMorePanel(evalLevel);
+      renderEvaluatorTab();
     });
   });
   ctrlEl.querySelectorAll('[data-hmm-spread]').forEach(b => {
     b.addEventListener('click', () => {
       hmmState.spreadConstraint = b.dataset.hmmSpread || 'any';
-      renderHowManyMorePanel(evalLevel);
+      renderEvaluatorTab();
     });
   });
   ctrlEl.querySelectorAll('[data-hmm-seeds]').forEach(b => {
     b.addEventListener('click', () => {
       hmmState.subskillSeeds = parseInt(b.dataset.hmmSeeds, 10) || 0;
-      renderHowManyMorePanel(evalLevel);
+      renderEvaluatorTab();
     });
   });
 
@@ -207,7 +207,7 @@ function renderHowManyMorePanel(evalLevel) {
 
   if (!hmm) {
     resEl.innerHTML = '<div style="font-size:0.76rem; color:var(--text-muted);">Select a species to compute catch odds.</div>';
-    return;
+    return null;
   }
 
   const statCards = [
@@ -217,22 +217,35 @@ function renderHowManyMorePanel(evalLevel) {
     { key: 'skillTriggers', label: 'Skill Triggers', icon: 'assets/main_skill_seed.png', data: hmm.skillTriggers }
   ];
 
-  resEl.innerHTML = statCards.map(sc => {
+  const headerHtml = `
+    <div class="eval-hmm-table-hdr">
+      <span>Stat</span>
+      <span title="Median catches for a 50% coin-flip chance of finding a better one">50% Odds</span>
+      <span title="Catches needed for a 90% chance of finding a better one">90% Odds</span>
+      <span title="Chance any single new catch beats your Pokémon">Wild Beat %</span>
+      <span style="text-align:right;">Verdict</span>
+    </div>
+  `;
+
+  resEl.innerHTML = headerHtml + statCards.map(sc => {
     const d = sc.data;
     const pTxt = d.beatProbabilityPct <= 0 ? '<0.1%' : (d.beatProbabilityPct < 1 ? `${d.beatProbabilityPct.toFixed(2)}%` : `${d.beatProbabilityPct.toFixed(1)}%`);
-    const tierCls = d.medianCatches50 >= 25 ? 'tier-god' : (d.medianCatches50 >= 10 ? 'tier-strong' : (d.medianCatches50 >= 4 ? 'tier-solid' : 'tier-hunt'));
+    const tierCls = d.medianCatches50 > 20 ? 'tier-god' : (d.medianCatches50 >= 10 ? 'tier-solid' : 'tier-hunt');
     return `
       <div class="eval-hmm-row ${tierCls}">
         <div class="eval-hmm-row-lbl">
           <img src="${sc.icon}" class="eval-hmm-stat-ico" alt="" onerror="this.style.display='none'"/>
           <span>${sc.label}</span>
         </div>
-        <div class="eval-hmm-row-main" title="Median (50% chance) additional catches needed to find a better roll in ${sc.label}"><strong>~${fmtCatches(d.medianCatches50)}</strong> <span>more (50%)</span></div>
-        <div class="eval-hmm-row-meta"><span title="Probability that a single new catch beats your Pokémon in ${sc.label}">Beat <strong>${pTxt}</strong></span><span>&middot;</span><span title="Catches needed for a 90% chance of finding at least one better roll">90%: <strong>${fmtCatches(d.catches90)}</strong></span></div>
+        <div class="eval-hmm-cell-num" title="50% chance to find a better ${sc.label} within ~${fmtCatches(d.medianCatches50)} catches"><strong>~${fmtCatches(d.medianCatches50)}</strong> <small>catches</small></div>
+        <div class="eval-hmm-cell-num" title="90% chance to find a better ${sc.label} within ~${fmtCatches(d.catches90)} catches"><strong>~${fmtCatches(d.catches90)}</strong></div>
+        <div class="eval-hmm-cell-pct" title="${pTxt} of wild catches beat your Pokémon in ${sc.label}">${pTxt}</div>
         <span class="eval-hmm-row-verdict">${d.verdictLabel}</span>
       </div>
     `;
   }).join('');
+
+  return hmm;
 }
 
 export function initEvaluatorForm() {
@@ -1000,19 +1013,17 @@ export function renderEvaluatorTab() {
     </div>
   `;
   document.getElementById('eval-production-stats').innerHTML = prodHtml;
-  renderHowManyMorePanel(benchmarkLevel);
+  const hmmResult = renderHowManyMorePanel(benchmarkLevel);
 
-  // 3. Hybrid / Specialist Detection Tags (inside collapsible <details>)
+  // 3. Hybrid / Specialist Detection Tags (Always Visible Inline Row)
   const subNames = subskills.map(s => s.name);
   const tags = detectHybrids(formState.nature, subNames, spData.specialty);
   const tagsEl = document.getElementById('eval-tags-container');
-  const tagsDetails = document.getElementById('eval-tags-details');
-  const tagsCount = document.getElementById('eval-tags-count');
+  const tagsRow = document.getElementById('eval-tags-row');
   if (tagsEl) tagsEl.innerHTML = tags.map(t => `<span class="tag ${t.type}">${t.label}</span>`).join('');
-  if (tagsCount) tagsCount.textContent = String(tags.length);
-  if (tagsDetails) tagsDetails.style.display = tags.length > 0 ? 'block' : 'none';
+  if (tagsRow) tagsRow.style.display = tags.length > 0 ? 'flex' : 'none';
 
-  // 4. Theoretical Species Ceiling & Verdict
+  // 4. Theoretical Species Ceiling & Catch-Driven Verdict (<10 Keep Searching | 10-20 Temp Investment | >20 Settle)
   const evalFocus = formState.focus === "Auto" ? spData.specialty : formState.focus;
   const candidateUnlockedIngs = [];
   if (benchmarkLevel >= 1 && ingA) candidateUnlockedIngs.push(ingA);
@@ -1023,7 +1034,7 @@ export function renderEvaluatorTab() {
 
   const ceil = calculateSpeciesCeiling(spData, benchmarkLevel, formState.evolutions, { ingA, ingB, ingC, mainSkill: formState.mainSkill }, null, evalEventCfg);
 
-  const v = determineVerdict(prod, ceil, evalFocus, includeHBBonus);
+  const v = hmmResult ? determineCatchVerdict(hmmResult, evalFocus) : determineVerdict(prod, ceil, evalFocus, includeHBBonus);
   const verdictContainer = document.getElementById('eval-verdict-container');
   verdictContainer.className = `verdict-banner ${v.cls}`;
   verdictContainer.textContent = v.score + (formState.focus !== "Auto" ? ` (Focus: ${formState.focus})` : "") + (hbDisplayMult > 1 ? ' [HB +20%]' : '');
@@ -1119,13 +1130,24 @@ export function renderEvaluatorTab() {
     </div>
   `;
 
-  // 5. Box Benchmarking (Compact Single-Row Tiles)
+  // 5. Box Benchmarking (Enriched Rows + Explicit Benchmark Level Header Badge)
+  const benchBadge = document.getElementById('eval-bench-lvl-badge');
+  if (benchBadge) {
+    const isCur = benchToggle === 'Current' || benchToggle === 'C';
+    benchBadge.textContent = isCur
+      ? `Box Simulated at Lv.${benchmarkLevel} (Current)`
+      : `Box Simulated at Lv.${benchmarkLevel}`;
+    benchBadge.title = `Every comparable Pokémon in your Box is simulated apples-to-apples at Lv.${benchmarkLevel} (matching your active Benchmark level).`;
+  }
+
   const benches = generateBoxBenchmarks(prod, spData, benchmarkLevel, evalFocus, evalEventCfg);
   if (benches.length === 0) {
     document.getElementById('eval-benchmarks').innerHTML = '<div style="color:#64748b; font-size:0.78rem; padding:4px 0;">No comparable Pokémon in active box.</div>';
   } else {
     document.getElementById('eval-benchmarks').innerHTML = `<div class="eval-bench-list">${benches.map(b => {
       const dec = b.unit === 'procs' ? 2 : 1;
+      const unitLbl = b.unit === 'procs' ? 'procs/d' : '/d';
+      const catName = b.shortLabel || b.label || '';
       const diffFormatted = b.diff >= 0 ? `+${b.diff.toFixed(dec)}` : `${b.diff.toFixed(dec)}`;
       const pctFormatted = `${b.pctOfLeader.toFixed(0)}%`;
       const isNewLeader = b.diff > 0;
@@ -1134,26 +1156,42 @@ export function renderEvaluatorTab() {
 
       if (!b.leader) {
         return `
-          <div class="eval-bench-row is-first" title="${b.label}: First producer in your box">
-            <img src="${b.icon}" class="eval-bench-cat-ico" alt="${b.label}" onerror="this.style.display='none'">
+          <div class="eval-bench-row is-first" title="${b.label}: First producer in your box at Lv.${benchmarkLevel}">
+            <div class="eval-bench-cat">
+              <img src="${b.icon}" class="eval-bench-cat-ico" alt="${catName}" onerror="this.style.display='none'">
+              <span class="eval-bench-cat-name">${catName}</span>
+            </div>
             <span class="eval-bench-rank ahead">#1/1</span>
-            <span class="eval-bench-vals"><strong>${b.candidateVal.toFixed(dec)}</strong>/${b.unit === 'procs' ? 'd' : 'd'}</span>
-            <span class="eval-bench-delta ahead">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} First</span>
+            <span class="eval-bench-vals"><strong>${b.candidateVal.toFixed(dec)}</strong>${unitLbl}</span>
+            <span class="eval-bench-delta ahead">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} First in Box</span>
           </div>
         `;
       }
 
+      const ldrLvlTxt = (b.leader.simLevel && b.leader.level && b.leader.level !== b.leader.simLevel)
+        ? `Lv.${b.leader.level}→${b.leader.simLevel}`
+        : `Lv.${b.leader.simLevel || b.leader.level || benchmarkLevel}`;
+      const ldrNatTxt = b.leader.nature ? (b.leader.minted ? `${b.leader.nature} (Mint)` : b.leader.nature) : '';
+
       return `
-        <div class="eval-bench-row" title="${b.label} — Leader: ${b.leader.nickname} (Lv.${b.leader.level}, ${b.leader.val.toFixed(dec)} ${b.unit}/d) vs Candidate: ${b.candidateVal.toFixed(dec)} ${b.unit}/d (${diffFormatted}, ${pctFormatted})">
-          <img src="${b.icon}" class="eval-bench-cat-ico" alt="${b.label}" onerror="this.style.display='none'">
+        <div class="eval-bench-row eval-bench-row-rich" title="${b.label} (Simulated at Lv.${benchmarkLevel}) — Box Leader: ${b.leader.nickname} (${ldrLvlTxt}, ${ldrNatTxt}, ${b.leader.val.toFixed(dec)} ${b.unit}/d) vs Candidate: ${b.candidateVal.toFixed(dec)} ${b.unit}/d (${diffFormatted}, ${pctFormatted})">
+          <div class="eval-bench-cat">
+            <img src="${b.icon}" class="eval-bench-cat-ico" alt="${catName}" onerror="this.style.display='none'">
+            <span class="eval-bench-cat-name">${catName}</span>
+          </div>
           <span class="eval-bench-rank ${isNewLeader ? 'ahead' : ''}">#${b.rank}/${b.totalProducers}</span>
           <div class="eval-bench-leader">
             <img src="${b.leader.sprite}" class="eval-bench-sprite" alt="${b.leader.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-            <span class="eval-bench-lname">${b.leader.nickname}</span>
-            <span class="eval-bench-lval">${b.leader.val.toFixed(dec)}</span>
+            <div class="eval-bench-ldr-col">
+              <span class="eval-bench-lname">${b.leader.nickname}</span>
+              <span class="eval-bench-lmeta">${ldrLvlTxt}${ldrNatTxt ? ` &middot; ${ldrNatTxt}` : ''}</span>
+            </div>
           </div>
-          <span class="eval-bench-vs">vs</span>
-          <strong class="eval-bench-cval">${b.candidateVal.toFixed(dec)}</strong>
+          <div class="eval-bench-cmp">
+            <span class="eval-bench-lval" title="Box Leader at Lv.${benchmarkLevel}">${b.leader.val.toFixed(dec)}</span>
+            <span class="eval-bench-vs">vs</span>
+            <strong class="eval-bench-cval" title="Your Candidate at Lv.${benchmarkLevel}">${b.candidateVal.toFixed(dec)}</strong>
+          </div>
           <span class="eval-bench-delta ${deltaCls}">${isNewLeader ? renderIcon('star', { size: 10, className: 'w-3 h-3 icon-amber' }) + ' ' : ''}${diffFormatted} (${pctFormatted})</span>
         </div>
       `;

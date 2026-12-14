@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=218';
-import { calcProduction } from './calculator.js?v=218';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=218';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=218';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=218';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=219';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=219';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=219';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=219';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=219';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -248,6 +248,8 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     const nickname = getVal(m, 'Nickname') || m.nickname || species;
     const level = parseInt(getVal(m, 'Level') || m.level) || 30;
     const nature = getVal(m, 'Nature') || m.nature || 'Hardy';
+    const minted = isMonMinted(m);
+    const effectiveNature = resolveEffectiveNature(nature, minted);
     let subskills = [];
     const rawSubs = getVal(m, 'Subskills') || m.subskills;
     if (Array.isArray(rawSubs)) {
@@ -264,7 +266,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     const seeds = parseInt(getVal(m, 'Skill Seeds')) || 0;
     const mainSkill = getVal(m, 'Main Skill') || m.mainSkill || m.customSkill || null;
 
-    return { mon: m, species, nickname, level, nature, subskills, ingA, ingB, ingC, evos, seeds, mainSkill };
+    return { mon: m, species, nickname, level, nature, minted, effectiveNature, subskills, ingA, ingB, ingC, evos, seeds, mainSkill };
   };
 
   // Apples-to-apples Box Benchmarking: simulate every roster Pokemon at the active benchmarkLevel
@@ -273,7 +275,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     return calcProduction(
       info.species,
       simLevel,
-      info.nature,
+      info.effectiveNature,
       info.subskills,
       info.ingB,
       info.ingC,
@@ -320,6 +322,9 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
         nickname: info.nickname,
         species: info.species,
         level: info.level,
+        simLevel,
+        nature: info.nature,
+        minted: info.minted,
         sprite: getSpriteFromMonData(m),
         val: parseFloat(prod.totalBerries) || 0
       };
@@ -334,6 +339,8 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
 
     results.push({
       label: `${berryLabel} Leader`,
+      shortLabel: `${speciesData.berry} Berry`,
+      simLevel,
       icon: berryIcon,
       unit: 'berries',
       rank,
@@ -388,6 +395,9 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
         nickname: info.nickname,
         species: info.species,
         level: info.level,
+        simLevel,
+        nature: info.nature,
+        minted: info.minted,
         sprite: getSpriteFromMonData(m),
         val: parseFloat(prod.expectedSkills) || 0
       };
@@ -402,6 +412,8 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
 
     results.push({
       label: `Main Skill Leader`,
+      shortLabel: candidateOutput.mainSkill || speciesData.main_skill || 'Main Skill',
+      simLevel,
       icon: skillIcon,
       unit: 'procs',
       rank,
@@ -463,6 +475,9 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
           nickname: info.nickname,
           species: info.species,
           level: info.level,
+          simLevel,
+          nature: info.nature,
+          minted: info.minted,
           sprite: getSpriteFromMonData(m),
           val: ingAmt
         });
@@ -479,6 +494,8 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
 
       results.push({
         label: `${ingName} Leader`,
+        shortLabel: ingName,
+        simLevel,
         icon: ingIcon,
         unit: 'ings',
         rank,
@@ -492,6 +509,8 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     } else {
       results.push({
         label: `${ingName} Leader`,
+        shortLabel: ingName,
+        simLevel,
         icon: ingIcon,
         unit: 'ings',
         rank: 1,
@@ -567,7 +586,7 @@ function summarizeCatchOdds(betterCount, totalCount, spreadMult = 1.0) {
       medianCatches50: Infinity,
       catches90: Infinity,
       betterCount,
-      verdictLabel: 'God Roll'
+      verdictLabel: 'Settle'
     };
   }
   if (p >= 0.9999) {
@@ -577,16 +596,15 @@ function summarizeCatchOdds(betterCount, totalCount, spreadMult = 1.0) {
       medianCatches50: 1,
       catches90: 1,
       betterCount,
-      verdictLabel: 'Keep Hunting'
+      verdictLabel: 'Keep Searching'
     };
   }
   const expected = 1 / p;
   const med50 = Math.max(1, Math.ceil(Math.log(0.5) / Math.log(1 - p)));
   const c90 = Math.max(1, Math.ceil(Math.log(0.1) / Math.log(1 - p)));
-  let verdictLabel = 'Keep Hunting';
-  if (med50 >= 25) verdictLabel = 'Top Tier — Invest';
-  else if (med50 >= 10) verdictLabel = 'Strong Keeper';
-  else if (med50 >= 4) verdictLabel = 'Solid Roll';
+  let verdictLabel = 'Keep Searching';
+  if (med50 > 20) verdictLabel = 'Settle';
+  else if (med50 >= 10) verdictLabel = 'Temp Invest';
   return {
     beatProbabilityPct: p * 100,
     expectedCatches: expected,
@@ -595,6 +613,31 @@ function summarizeCatchOdds(betterCount, totalCount, spreadMult = 1.0) {
     betterCount,
     verdictLabel
   };
+}
+
+/**
+ * Catch-driven overall Verdict using How Many More? median (50%) catches on the active Focus track:
+ *   > 20 catches  -> Settle (permanent investment)
+ *   10-20 catches -> Temp Investment (solid bridge while hunting)
+ *   < 10 catches  -> Keep Searching
+ */
+export function determineCatchVerdict(hmm, focusSpecialty = 'All') {
+  if (!hmm) return { score: 'Keep Searching', cls: 'verdict-search', catches: 1 };
+  const f = String(focusSpecialty || 'All');
+  const track = f === 'Berries'
+    ? hmm.berryOutput
+    : (f === 'Ingredients'
+        ? hmm.ingredientCount
+        : (f === 'Skills' ? hmm.skillTriggers : hmm.totalStrength));
+  const med = track ? track.medianCatches50 : 1;
+  const catchesTxt = !Number.isFinite(med) || med > 999 ? '999+' : String(Math.round(med));
+  if (med > 20) {
+    return { score: `Settle (~${catchesTxt} catches to beat)`, cls: 'verdict-god', catches: med };
+  }
+  if (med >= 10) {
+    return { score: `Temp Investment (~${catchesTxt} catches to beat)`, cls: 'verdict-solid', catches: med };
+  }
+  return { score: `Keep Searching (~${catchesTxt} catches to beat)`, cls: 'verdict-search', catches: med };
 }
 
 export function calculateHowManyMore(candidate, options = {}) {
