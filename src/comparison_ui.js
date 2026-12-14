@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=224';
+} from './comparison.js?v=225';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=224';
+} from './state.js?v=225';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=224';
-import { renderIcon } from './icons.js?v=224';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=224';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=225';
+import { renderIcon } from './icons.js?v=225';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=225';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=224';
+} from './rosterFilters.js?v=225';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=224';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=224';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=224';
-import { openAddMonModalForSandbox } from './ui.js?v=224';
+} from './eventPlanner.js?v=225';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=225';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=225';
+import { openAddMonModalForSandbox } from './ui.js?v=225';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -2339,10 +2339,20 @@ function renderLevelScalingMatrixSection(analysis) {
             const checkSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
             const warnSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
 
+            const formatSpikeDetail = (rawDetail) => {
+                const s = String(rawDetail || '').trim();
+                const m = s.match(/Jumps from\s+([^\s]+)\s+at\s+Lv\.?\s*(\d+)\s+to\s+([^\s]+)\s+at\s+Lv\.?\s*(\d+)\.?/i);
+                if (m) {
+                    const [, valA, lvlA, valB, lvlB] = m;
+                    return `<span class="bp-lvl-arrow">Lv. ${lvlA} <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${lvlB}</strong></span><span class="bp-detail-dot">&middot;</span><img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span class="bp-val-arrow"><span>${valA}</span> <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${valB}</strong></span>`;
+                }
+                return `<img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span>${enrichBpText(s)}</span>`;
+            };
+
             const spikeHtml = bp?.spikeBadge
                 ? `<div class="comp-bp-line spike">
                     <div class="bp-line-head">${trendSvg}<strong>${enrichBpText(bp.spikeBadge.text)}</strong></div>
-                    ${bp.spikeBadge.detail ? `<div class="bp-line-detail"><img src="${focusIconSrc}" class="bp-inline-ico" alt="" onerror="this.style.display='none'"/><span>${enrichBpText(bp.spikeBadge.detail)}</span></div>` : ''}
+                    ${bp.spikeBadge.detail ? `<div class="bp-line-detail">${formatSpikeDetail(bp.spikeBadge.detail)}</div>` : ''}
                   </div>`
                 : '';
             const stopClass = bp?.stoppingWarning?.type === 'worth_it'

@@ -32276,14 +32276,31 @@ html[data-theme="dark"] .session-mon-str-val {
 }
 
 .bp-lvl-arrow-sym,
-.bp-lvl-arrow strong {
+.bp-lvl-arrow strong,
+.bp-val-arrow strong {
   color: #2563eb;
   font-weight: 900;
 }
 
 html[data-theme="dark"] .bp-lvl-arrow-sym,
-html[data-theme="dark"] .bp-lvl-arrow strong {
+html[data-theme="dark"] .bp-lvl-arrow strong,
+html[data-theme="dark"] .bp-val-arrow strong {
   color: #60a5fa;
+}
+
+.bp-val-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bp-detail-dot {
+  color: var(--text-muted);
+  font-weight: 800;
+  margin: 0 2px;
 }
 
 
