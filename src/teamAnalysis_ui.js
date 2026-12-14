@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=221';
+import { simulateTeam } from './teamAnalysis.js?v=222';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=221';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=221';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=221';
-import { renderIcon } from './icons.js?v=221';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=221';
+} from './state.js?v=222';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=222';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=222';
+import { renderIcon } from './icons.js?v=222';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=222';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=221';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=221';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=221';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=221';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=221';
+} from './eventPlanner.js?v=222';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=222';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=222';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=222';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=222';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=221';
+} from './rosterFilters.js?v=222';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -410,6 +410,20 @@ export function syncActiveSessionFromState(simResult = null) {
   active.updatedAt = new Date().toISOString();
   active.plannedMeals = getLivePlannedMealsSnapshot();
   active.memberPreviews = resolveSessionMembers(teamState.slots);
+  if (simResult && Array.isArray(simResult.members)) {
+    const mult = simResult.periodMultiplier || 1;
+    active.memberPreviews = active.memberPreviews.map((p, idx) => {
+      const m = simResult.members[idx];
+      if (!p || !m) return p;
+      const bCount = Number(((m.totalBerries || 0) / mult).toFixed(1));
+      const iCount = Number(((m.ingYields || []).reduce((s, y) => s + (y?.amount || 0), 0) / mult).toFixed(1));
+      const sProcs = Number(((m.expectedSkills || 0) / mult).toFixed(1));
+      const tStr = Math.round((m.totalStrength || 0) / mult);
+      const bSlug = slugify(m.berryName || m.config?.stats?.berry || 'grepa');
+      const skIcon = getMainSkillIconPath(m.skillName || m.config?.stats?.main_skill || '') || 'assets/main_skill_seed.png';
+      return { ...p, berryCount: bCount, ingCount: iCount, skillProcs: sProcs, totalStr: tStr, berrySlug: bSlug, skillIcon: skIcon };
+    });
+  }
   active.previewSprites = active.memberPreviews.map(m => (m ? m.sprite : null));
   if (simResult) {
     active.lastDailyStrength = Math.round(simResult.dailyEquivalentStrength || 0);
@@ -588,8 +602,17 @@ export function renderTeamSessionsStrip() {
       ? (activeSess.lastWeeklyStrength || ((activeSess.lastDailyStrength || 0) * 7))
       : (activeSess.lastDailyStrength || 0);
     const activeSuffix = isWeekly ? 'Str/wk' : 'Str/d';
-    if (btnNameEl) btnNameEl.textContent = activeSess.name || 'Team 1';
-    if (btnStrEl) btnStrEl.textContent = `${activeStr.toLocaleString()} ${activeSuffix}`;
+    if (btnNameEl) {
+      const miniSprites = (activeSess.memberPreviews || resolveSessionMembers(activeSess.slots) || [])
+        .filter(Boolean)
+        .slice(0, 5)
+        .map(m => `<img src="${m.sprite}" class="sessions-btn-mini-sprite" alt="${escapeSafeText(m.nick)}" onerror="this.src='assets/pokemon/default.png'" />`)
+        .join('');
+      btnNameEl.innerHTML = `${miniSprites ? `<span class="sessions-btn-sprites">${miniSprites}</span>` : ''}<span class="sessions-btn-title-txt">${escapeSafeText(activeSess.name || 'Team 1')}</span>`;
+    }
+    if (btnStrEl) {
+      btnStrEl.innerHTML = `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="sessions-btn-str-ico" alt="" />${activeStr.toLocaleString()}/${isWeekly ? 'wk' : 'd'}`;
+    }
     if (btnCountEl) btnCountEl.textContent = String(teamState.sessions.length);
     if (mobSessBtn) mobSessBtn.textContent = `${activeSess.name || 'Team 1'} (${teamState.sessions.length})`;
   }
@@ -619,13 +642,26 @@ export function renderTeamSessionsStrip() {
           </div>
         `;
       }
+      const hasMiniStats = Number.isFinite(m.totalStr);
+      const fmtCompactStr = (v) => v >= 100000 ? `${(v / 1000).toFixed(0)}k` : (v >= 10000 ? `${(v / 1000).toFixed(1)}k` : v.toLocaleString());
+      const miniStatsHtml = hasMiniStats ? `
+        <div class="session-mon-stats-row">
+          <span title="Berries/d"><img src="assets/items/${m.berrySlug || 'grepaberry'}berry.png" onerror="this.src='assets/icons/Berry Icon.webp'" alt=""/>${m.berryCount}</span>
+          <span title="Ingredients/d"><img src="assets/icons/Ingredient Icon.webp" alt=""/>${m.ingCount}</span>
+          <span title="Skill Procs/d"><img src="${m.skillIcon || 'assets/icons/Skill Icon.webp'}" onerror="this.src='assets/icons/Skill Icon.webp'" alt=""/>${m.skillProcs}</span>
+          <strong class="session-mon-str-val" title="Daily Strength">${fmtCompactStr(m.totalStr)}</strong>
+        </div>
+      ` : '';
       return `
-        <div class="session-modal-mon" title="${escapeSafeText(m.nick)} (Lv.${m.level})">
-          <img src="${m.sprite}" alt="${escapeSafeText(m.nick)}" onerror="this.src='assets/pokemon/default.png'" />
-          <div class="session-modal-mon-meta">
-            <span class="session-modal-mon-name">${escapeSafeText(m.nick)}</span>
-            <span class="session-modal-mon-lvl">Lv.${m.level}</span>
+        <div class="session-modal-mon ${hasMiniStats ? 'has-stats' : ''}" title="${escapeSafeText(m.nick)} (Lv.${m.level})">
+          <div class="session-modal-mon-top">
+            <img src="${m.sprite}" alt="${escapeSafeText(m.nick)}" onerror="this.src='assets/pokemon/default.png'" />
+            <div class="session-modal-mon-meta">
+              <span class="session-modal-mon-name">${escapeSafeText(m.nick)}</span>
+              <span class="session-modal-mon-lvl">Lv.${m.level}</span>
+            </div>
           </div>
+          ${miniStatsHtml}
         </div>
       `;
     }).join('');
@@ -641,18 +677,27 @@ export function renderTeamSessionsStrip() {
       : `<span class="session-modal-muted">No daily ingredients recorded yet</span>`;
 
     const mealsList = Array.isArray(sess.plannedMeals) ? sess.plannedMeals : [];
+    const sessSlotSvgs = {
+      1: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>',
+      2: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      3: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+    };
     const mealsHtml = mealsList.length > 0
       ? mealsList.map(m => {
-        const slotLbl = m.slot === 1 ? 'B' : (m.slot === 2 ? 'L' : 'D');
+        const slotNum = m.slot || 1;
+        const slotLbl = slotNum === 1 ? 'Breakfast' : (slotNum === 2 ? 'Lunch' : 'Dinner');
+        const rLvl = getRecipeLevel(m.name);
         return `
-            <span class="session-modal-meal-pill" title="${escapeSafeText(m.name)}">
-              <span class="meal-slot-tag">${slotLbl}</span>
-              <img src="assets/dishes/${m.image}" alt="" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" />
-              <span>${escapeSafeText(m.name)}</span>
+          <div class="session-meal-icon-slot" title="${slotLbl}: ${escapeSafeText(m.name)} (Lv.${rLvl})">
+            <span class="session-meal-time-ico">${sessSlotSvgs[slotNum] || ''}</span>
+            <span class="recipe-dish-wrap">
+              <img src="assets/dishes/${m.image}" class="session-meal-dish-art" alt="${escapeSafeText(m.name)}" onerror="this.onerror=null; this.src='assets/recipes/${slugify(m.name)}.png'" />
+              <span class="recipe-lvl-sub">${rLvl}</span>
             </span>
-          `;
+          </div>
+        `;
       }).join('')
-      : `<span class="session-modal-muted">None (Optimal Pot Scoring)</span>`;
+      : `<span class="session-modal-muted">None</span>`;
 
     const dailyVal = Math.round(sess.lastDailyStrength || 0);
     const weeklyVal = Math.round(sess.lastWeeklyStrength || (dailyVal * 7));
@@ -2435,7 +2480,24 @@ function setupPickerModal() {
 }
 
 function updatePickerContextHeader() {
+  const isNeutral = Boolean(activeExternalPickerConfig && activeExternalPickerConfig.neutralBaseline);
   const ctxSpan = document.getElementById('team-picker-island-ctx');
+  const favBtn = document.getElementById('team-picker-fav-btn');
+  if (favBtn) {
+    favBtn.style.display = isNeutral ? 'none' : '';
+    if (isNeutral) pickerState.favBerryOnly = false;
+  }
+  if (isNeutral) {
+    if (ctxSpan) {
+      ctxSpan.innerHTML = `<span class="eval-baseline-note">Neutral Baseline (No Island / No Events)</span>`;
+    }
+    const mealCtxEl = document.getElementById('team-picker-meal-ctx');
+    if (mealCtxEl) {
+      mealCtxEl.style.display = 'none';
+      mealCtxEl.innerHTML = '';
+    }
+    return;
+  }
   const { favBerries, expertSettings } = resolveTeamIslandContext();
   if (ctxSpan) {
     const berryIcons = favBerries.length > 0
@@ -2656,10 +2718,17 @@ function renderPickerMonGrid() {
     const seeds = parseInt(getVal(mon, 'Skill Seeds') || mon.skillSeeds) || 0;
     const customSkill = getVal(mon, 'Main Skill') || mon.mainSkill || mon.customSkill || null;
 
+    const isNeutralPicker = Boolean(extCfg && extCfg.neutralBaseline);
     const isMinted = isMonMinted(mon);
-    const monEvCfg = effectiveEventConfig
-      ? { ...effectiveEventConfig, _isMinted: isMinted }
-      : (isMinted ? { rules: [], _isMinted: true } : null);
+    const effPickerEvCfg = isNeutralPicker
+      ? (isMinted ? { rules: [], _isMinted: true } : null)
+      : (effectiveEventConfig
+          ? { ...effectiveEventConfig, _isMinted: isMinted }
+          : (isMinted ? { rules: [], _isMinted: true } : null));
+    const pickerFavBerries = isNeutralPicker ? [] : favBerries;
+    const pickerAreaBonus = isNeutralPicker ? 0 : teamState.areaBonus;
+    const pickerMealIngs = isNeutralPicker ? {} : activeMealIngredients;
+    const pickerExpert = isNeutralPicker ? null : expertSettings;
     const prod = calcProduction(
       stats.name,
       effLevel,
@@ -2669,18 +2738,18 @@ function renderPickerMonGrid() {
       ingC,
       evos,
       seeds,
-      favBerries,
-      teamState.areaBonus,
+      pickerFavBerries,
+      pickerAreaBonus,
       isMaxSkillInvestment,
-      activeMealIngredients,
-      expertSettings,
-      monEvCfg,
+      pickerMealIngs,
+      pickerExpert,
+      effPickerEvCfg,
       customSkill,
       ingA
     );
 
-    const isFav = favBerries.includes(stats.berry);
-    const isMain24x = !!(isFav && expertSettings && (expertSettings.isExpertMode || expertSettings.useExpertSlots) && expertSettings.bonus === 'berry');
+    const isFav = pickerFavBerries.includes(stats.berry);
+    const isMain24x = !!(isFav && pickerExpert && (pickerExpert.isExpertMode || pickerExpert.useExpertSlots) && pickerExpert.bonus === 'berry');
     const totalDailyIng = Object.values(prod.ingYields || {}).reduce((a, b) => a + b, 0);
     const matchesMeal = hasMealFilterBoost && (
       Boolean(activeMealIngredients[ingA]) ||

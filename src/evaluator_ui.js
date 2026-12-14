@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=221';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=221';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=221';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=221';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=221';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=221';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=221';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=221';
-import { renderIcon } from './icons.js?v=221';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=222';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=222';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=222';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=222';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=222';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=222';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=222';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=222';
+import { renderIcon } from './icons.js?v=222';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -212,9 +212,9 @@ function renderHowManyMorePanel(evalLevel) {
 
   const statCards = [
     { key: 'totalStrength', label: 'Total Strength', icon: 'assets/icons/Sleep_Strength_Icon_S.png', data: hmm.totalStrength },
-    { key: 'berryOutput', label: 'Berry Output', icon: 'assets/icons/Sleep_Berry_Icon_S.png', data: hmm.berryOutput },
-    { key: 'ingredientCount', label: 'Ingredient Count', icon: 'assets/icons/Sleep_Ingredient_Icon_S.png', data: hmm.ingredientCount },
-    { key: 'skillTriggers', label: 'Skill Triggers', icon: 'assets/main_skill_seed.png', data: hmm.skillTriggers }
+    { key: 'berryOutput', label: 'Berry Output', icon: 'assets/icons/Berry Icon.webp', data: hmm.berryOutput },
+    { key: 'ingredientCount', label: 'Ingredient Count', icon: 'assets/icons/Ingredient Icon.webp', data: hmm.ingredientCount },
+    { key: 'skillTriggers', label: 'Skill Triggers', icon: 'assets/icons/Skill Icon.webp', data: hmm.skillTriggers }
   ];
 
   const headerHtml = `
@@ -257,6 +257,7 @@ export function initEvaluatorForm() {
       openSharedRosterPickerModal({
         mode: 'pick',
         closeOnSelect: true,
+        neutralBaseline: true,
         title: () => 'Load Box Pokémon into Evaluator',
         getSelectedIds: () => [],
         checkSpecialLimit: false,

@@ -31795,8 +31795,8 @@ html[data-theme="dark"] .bp-inline-ing {
 }
 
 .eval-hmm-seed-ico {
-  width: 15px;
-  height: 15px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -31804,34 +31804,58 @@ html[data-theme="dark"] .bp-inline-ing {
 .eval-hmm-seg {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .eval-hmm-chip {
   appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.69rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.71rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: 7px;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   white-space: nowrap;
 }
 
 .eval-hmm-chip:hover {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border-color: var(--border-default);
+  background: var(--bg-subtle);
+  border-color: #3b82f6;
+  color: #2563eb;
 }
 
 .eval-hmm-chip.active {
-  background: var(--accent-blue);
-  color: #ffffff;
-  border-color: var(--accent-blue);
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
   font-weight: 800;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
+}
+
+html[data-theme="dark"] .eval-hmm-chip {
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .eval-hmm-chip:hover {
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .eval-hmm-chip.active {
+  background: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+.eval-hmm-row-lbl .eval-hmm-stat-ico {
+  width: 20px !important;
+  height: 20px !important;
 }
 
 /* Labeled 5-Column Plain-English How Many More? Table */
@@ -31970,6 +31994,247 @@ html[data-theme="dark"] .eval-bench-lvl-badge {
     grid-template-columns: 1fr auto !important;
     row-gap: 3px;
   }
+}
+
+/* ==========================================================================
+   v222: Icon-First Saved Team/Comparison Sessions, Sprite Switchers,
+   Metric Pill Icons, & Breakpoint Lv. X -> Y Arrow
+   ========================================================================== */
+.ta-metric-pill-ico {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#team-metric-pills-bar .team-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sessions-btn-sprites,
+.comp-sess-btn-sprites {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-right: 4px;
+}
+
+.sessions-btn-mini-sprite,
+.comp-sess-btn-sprite {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+}
+
+.sessions-btn-str-ico,
+.comp-sess-btn-focus-ico {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 2px;
+  flex-shrink: 0;
+}
+
+#comp-sessions-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+
+/* Saved Team Sessions: Data-Driven Pokemon Tiles & Icon-Only Meal Slots */
+.session-modal-mon.has-stats {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  padding: 6px 7px !important;
+}
+
+.session-modal-mon-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.session-modal-mon-top img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.session-mon-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border-default);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.session-mon-stats-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.session-mon-stats-row img {
+  width: 12px !important;
+  height: 12px !important;
+  object-fit: contain;
+}
+
+.session-mon-str-val {
+  color: #15803d;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .session-mon-str-val {
+  color: #4ade80;
+}
+
+.session-modal-meals-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+
+.session-meal-icon-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px 6px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  min-width: 44px;
+}
+
+.session-meal-time-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.session-meal-dish-art {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Saved Comparison Sessions: Island Art + Rich Slot Cards */
+.comp-sess-island-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  padding: 2px 8px 2px 4px;
+}
+
+.comp-sess-isle-ico {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.comp-sess-slot-chip.rich {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 5px 7px;
+  min-width: 92px;
+}
+
+.comp-sess-slot-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.comp-sess-slot-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.comp-sess-slot-nick {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 68px;
+}
+
+.comp-sess-slot-lvl {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.comp-sess-slot-val-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--text-primary);
+}
+
+.comp-sess-val-ico {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Breakpoint Card Lv. X -> Y Blue Arrow (Visual Dashboard Parity) */
+.bp-lvl-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.bp-lvl-arrow-sym,
+.bp-lvl-arrow strong {
+  color: #2563eb;
+  font-weight: 900;
+}
+
+html[data-theme="dark"] .bp-lvl-arrow-sym,
+html[data-theme="dark"] .bp-lvl-arrow strong {
+  color: #60a5fa;
 }
 
 

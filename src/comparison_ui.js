@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=221';
+} from './comparison.js?v=222';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=221';
+} from './state.js?v=222';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=221';
-import { renderIcon } from './icons.js?v=221';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=221';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=222';
+import { renderIcon } from './icons.js?v=222';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=222';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=221';
+} from './rosterFilters.js?v=222';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=221';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=221';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=221';
-import { openAddMonModalForSandbox } from './ui.js?v=221';
+} from './eventPlanner.js?v=222';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=222';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=222';
+import { openAddMonModalForSandbox } from './ui.js?v=222';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -369,14 +369,34 @@ function syncActiveCompSession(analysis = null) {
     updateCompSessionsButtonLabels();
 }
 
+function getCompFocusIconPath(focusMode, focusIngredient) {
+    if (focusMode === 'specificIngredient') {
+        return `assets/ingredients/${slugify(focusIngredient || 'Pure Oil')}.png`;
+    }
+    if (focusMode === 'berryOutput') return 'assets/icons/Berry Icon.webp';
+    if (focusMode === 'mainSkill') return 'assets/icons/Skill Icon.webp';
+    return 'assets/icons/Sleep_Strength_Icon_S.png';
+}
+
 function updateCompSessionsButtonLabels() {
     const active = compSessionsStore.sessions.find(s => s.id === compSessionsStore.activeId) || compSessionsStore.sessions[0];
     const total = compSessionsStore.sessions.length || 1;
-    const lbl = active ? `${active.name} (${total})` : `Comp 1 (1)`;
+    const fMode = active?.focusMode || compState.focusMode || 'totalStrength';
+    const fIng = active?.focusIngredient || compState.focusIngredient || 'Pure Oil';
+    const fIcon = getCompFocusIconPath(fMode, fIng);
+    const activeSprites = ensureFiveCompSlots(active?.slots || compState.slots)
+        .filter(sl => sl && !sl.isEmpty && sl.species)
+        .slice(0, 5)
+        .map(sl => `<img src="${getSpriteForSpeciesOrSlot(sl)}" class="comp-sess-btn-sprite" alt="" onerror="this.src='assets/pokemon/default.png'"/>`)
+        .join('');
     const deskBtn = document.getElementById('comp-sessions-btn');
-    if (deskBtn) deskBtn.textContent = lbl;
+    if (deskBtn) {
+        deskBtn.innerHTML = `<img src="${fIcon}" class="comp-sess-btn-focus-ico" alt="" onerror="this.style.display='none'"/>${activeSprites ? `<span class="comp-sess-btn-sprites">${activeSprites}</span>` : ''}<span>${active ? active.name : 'Comp 1'}</span><span class="sessions-btn-count">${total}</span>`;
+    }
     const mobBtn = document.getElementById('comp-mobile-sessions-btn');
-    if (mobBtn) mobBtn.textContent = lbl;
+    if (mobBtn) {
+        mobBtn.innerHTML = `<img src="${fIcon}" class="comp-sess-btn-focus-ico" alt="" onerror="this.style.display='none'"/><span>${active ? active.name : 'Comp 1'} (${total})</span>`;
+    }
 }
 
 function renderCompSessionsModalList() {
@@ -385,24 +405,38 @@ function renderCompSessionsModalList() {
     listEl.innerHTML = '';
     compSessionsStore.sessions.forEach((sess) => {
         const isActive = sess.id === compSessionsStore.activeId;
+        const fIcon = getCompFocusIconPath(sess.focusMode, sess.focusIngredient);
         const focusBadge = sess.focusMode === 'specificIngredient'
-            ? `<span class="comp-sess-meta-pill"><img src="assets/ingredients/${slugify(sess.focusIngredient || 'Pure Oil')}.png" class="comp-sess-meta-icon" alt="" onerror="this.style.display='none'"/>${sess.focusIngredient || 'Ingredient'}/d</span>`
+            ? `<span class="comp-sess-meta-pill"><img src="${fIcon}" class="comp-sess-meta-icon" alt="" onerror="this.style.display='none'"/>${sess.focusIngredient || 'Ingredient'}/d</span>`
             : (sess.focusMode === 'berryOutput'
-                ? `<span class="comp-sess-meta-pill"><img src="assets/icons/Sleep_Berry_Icon_S.png" class="comp-sess-meta-icon" alt=""/>Berry Str</span>`
+                ? `<span class="comp-sess-meta-pill"><img src="${fIcon}" class="comp-sess-meta-icon" alt=""/>Berry Str</span>`
                 : (sess.focusMode === 'mainSkill'
-                    ? `<span class="comp-sess-meta-pill"><img src="assets/main_skill_seed.png" class="comp-sess-meta-icon" alt=""/>Main Skill</span>`
-                    : `<span class="comp-sess-meta-pill"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="comp-sess-meta-icon" alt=""/>Total Str</span>`));
-        const islandTxt = sess.island ? `${sess.island}${sess.areaBonus ? ` (+${sess.areaBonus}%)` : ''}` : (currentIsland || 'Greengrass Isle');
+                    ? `<span class="comp-sess-meta-pill"><img src="${fIcon}" class="comp-sess-meta-icon" alt=""/>Main Skill</span>`
+                    : `<span class="comp-sess-meta-pill"><img src="${fIcon}" class="comp-sess-meta-icon" alt=""/>Total Str</span>`));
+        const isleName = sess.island || currentIsland || 'Greengrass Isle';
+        const isleArt = COMP_ISLAND_ART_MAP[isleName] || `assets/Islands/${isleName.replace(/ /g, '_')}.png`;
+        const islandPill = `<span class="comp-sess-island-pill" title="${isleName}${sess.areaBonus ? ` (+${sess.areaBonus}%)` : ''}"><img src="${isleArt}" class="comp-sess-isle-ico" alt="" onerror="this.style.display='none'"/><span>${isleName}${sess.areaBonus ? ` +${sess.areaBonus}%` : ''}</span></span>`;
         const spritesHtml = ensureFiveCompSlots(sess.slots).map((sl, sIdx) => {
             if (!sl || sl.isEmpty || !sl.species) {
                 return `<div class="comp-sess-slot-chip empty"><span class="comp-sess-empty-dot">&middot;</span></div>`;
             }
             const sp = getSpriteForSpeciesOrSlot(sl);
             const outObj = Array.isArray(sess.slotOutputs) ? sess.slotOutputs[sIdx] : null;
+            const dispName = sl.nickname || sl.species;
+            const lvl = sl.overrideLevel || sl.actualLevel || 30;
             return `
-              <div class="comp-sess-slot-chip ${outObj?.isLeader ? 'leader' : ''}" title="${sl.nickname || sl.species}${outObj?.val ? ': ' + outObj.val : ''}">
-                <img src="${sp}" class="comp-sess-mini-sprite" alt="${sl.nickname || sl.species}" onerror="this.src='assets/pokemon/default.png'"/>
-                <span class="comp-sess-slot-out">${outObj?.val || (sl.nickname || sl.species).slice(0, 6)}</span>
+              <div class="comp-sess-slot-chip rich ${outObj?.isLeader ? 'leader' : ''}" title="${dispName} (Lv.${lvl})${outObj?.val ? ': ' + outObj.val : ''}">
+                <div class="comp-sess-slot-top">
+                  <img src="${sp}" class="comp-sess-mini-sprite" alt="${dispName}" onerror="this.src='assets/pokemon/default.png'"/>
+                  <div class="comp-sess-slot-id">
+                    <span class="comp-sess-slot-nick">${dispName}</span>
+                    <span class="comp-sess-slot-lvl">Lv.${lvl}</span>
+                  </div>
+                </div>
+                <div class="comp-sess-slot-val-row">
+                  <img src="${fIcon}" class="comp-sess-val-ico" alt="" onerror="this.style.display='none'"/>
+                  <strong class="comp-sess-slot-out">${outObj?.val || '--'}</strong>
+                </div>
               </div>
             `;
         }).join('');
@@ -414,7 +448,7 @@ function renderCompSessionsModalList() {
               <strong class="comp-sess-name">${sess.name}</strong>
               ${isActive ? '<span class="comp-sess-active-tag">Active</span>' : ''}
               ${focusBadge}
-              <span class="comp-sess-island-lbl">${islandTxt}</span>
+              ${islandPill}
             </div>
             <div class="comp-sess-sprites">${spritesHtml}</div>
           </div>
@@ -2289,12 +2323,17 @@ function renderLevelScalingMatrixSection(analysis) {
             };
 
             const focusIconSrc = (() => {
-                const f = analysis.focus || 'totalStrength';
+                const f = compState.focusMode || 'totalStrength';
                 if (f === 'berryOutput') return `assets/items/${slugify(stats.berry || 'grepa')}berry.png`;
-                if (f === 'specificIngredient') return `assets/ingredients/${slugify(analysis.focusIngredient || slot.ingA || 'fancyapple')}.png`;
+                if (f === 'specificIngredient') return `assets/ingredients/${slugify(compState.focusIngredient || slot.ingA || 'fancyapple')}.png`;
                 if (f === 'mainSkill') return getMainSkillIconPath(slot.mainSkill || stats.main_skill || '') || 'assets/main_skill_seed.png';
                 return 'assets/icons/Sleep_Strength_Icon_S.png';
             })();
+            const actualLvl = slot.actualLevel || 30;
+            const simLvl = ev?.level || actualLvl;
+            const lvlDisplayHtml = (simLvl !== actualLvl)
+                ? `<span class="bp-lvl-arrow">Lv. ${actualLvl} <span class="bp-lvl-arrow-sym">&rarr;</span> <strong>${simLvl}</strong></span>`
+                : `<span class="mob-card-lvl-badge">Lv.${simLvl}</span>`;
 
             const trendSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`;
             const checkSvg = `<svg class="bp-status-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
@@ -2327,7 +2366,7 @@ function renderLevelScalingMatrixSection(analysis) {
                 ${showSpec ? `<span class="comp-bp-roster-spec">${slot.species}</span>` : ''}
               </div>
               <div class="comp-bp-roster-meta-row">
-                <span class="mob-card-lvl-badge">Lv.${ev?.level || slot.actualLevel || 30}</span>
+                ${lvlDisplayHtml}
                 ${bpIngHtml}
                 <span class="ta-nature-pill">${slot.nature || 'Hardy'}</span>
               </div>
