@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=219';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=219';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=219';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=219';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=219';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=220';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=220';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=220';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=220';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=220';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -24,10 +24,10 @@ function getCombinedIngMap(prod) {
 }
 
 export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions = 0, candidateArg1 = null, candidateArg2 = null, customEventCfg = null) {
-  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  // Pure Neutral Baseline inside Pokémon Evaluator (no Island/Expert/Area/Meal/Event rollover from other tabs)
   const eventCfg = null;
-  const favBerries = getActiveFavoriteBerries();
-  const expertSettings = getExpertSettings();
+  const favBerries = [];
+  const expertSettings = null;
   const unlockedLevels = [10, 25, 50, 70, 80].filter(l => benchmarkLevel >= l);
   const defaultIngA = speciesData.ingredients?.lvl1?.[0]?.name;
   const defaultIngB = speciesData.ingredients?.lvl30?.[0]?.name;
@@ -66,9 +66,9 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       evolutions,
       0,
       favBerries,
-      currentAreaBonus,
+      0,
       isMaxSkillInvestment,
-      activeMealIngredients,
+      {},
       expertSettings,
       eventCfg,
       customSkill,
@@ -236,10 +236,10 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
   
   if (roster.length === 0) return results;
 
-  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  // Pure Neutral Baseline inside Pokémon Evaluator (no Island/Expert/Area/Meal/Event rollover from other tabs)
   const eventCfg = null;
-  const favBerries = getActiveFavoriteBerries();
-  const expertSettings = getExpertSettings();
+  const favBerries = [];
+  const expertSettings = null;
 
   // Helper to extract mon data cleanly
   const extractMonData = (m) => {
@@ -282,9 +282,9 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
       info.evos,
       info.seeds,
       favBerries,
-      currentAreaBonus,
+      0,
       isMaxSkillInvestment,
-      activeMealIngredients,
+      {},
       expertSettings,
       eventCfg,
       info.mainSkill,
@@ -652,10 +652,10 @@ export function calculateHowManyMore(candidate, options = {}) {
   const sampleCount = Math.max(400, Math.min(3000, parseInt(options.sampleCount, 10) || 1500));
 
   const goldSlots = friendshipLevel >= 100 ? 3 : (friendshipLevel >= 40 ? 2 : (friendshipLevel >= 10 ? 1 : 0));
-  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  // Pure Neutral Baseline inside Pokémon Evaluator (no Island/Expert/Area/Meal/Event rollover from other tabs)
   const eventCfg = null;
-  const favBerries = getActiveFavoriteBerries();
-  const expertSettings = getExpertSettings();
+  const favBerries = [];
+  const expertSettings = null;
 
   const ingA = candidate.ingredients?.[1] || stats.ingredients?.lvl1?.[0]?.name || '';
   const ingB = candidate.ingredients?.[30] || stats.ingredients?.lvl30?.[0]?.name || ingA;
@@ -671,8 +671,8 @@ export function calculateHowManyMore(candidate, options = {}) {
 
   const candProd = calcProduction(
     stats.name, evalLevel, candidate.effectiveNature || candidate.nature || 'Hardy', candSubs,
-    ingB, ingC, evos, skillSeeds, favBerries, currentAreaBonus, isMaxSkillInvestment,
-    activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
+    ingB, ingC, evos, skillSeeds, favBerries, 0, isMaxSkillInvestment,
+    {}, expertSettings, eventCfg, customSkill, ingA
   );
 
   const candHbMult = (includeHBBonus && candProd.hasHB) ? 1.20 : 1.0;
@@ -773,8 +773,8 @@ export function calculateHowManyMore(candidate, options = {}) {
 
     const rollProd = calcProduction(
       stats.name, evalLevel, nat, rollSubs,
-      rollB, rollC, evos, skillSeeds, favBerries, currentAreaBonus, isMaxSkillInvestment,
-      activeMealIngredients, expertSettings, eventCfg, customSkill, ingA
+      rollB, rollC, evos, skillSeeds, favBerries, 0, isMaxSkillInvestment,
+      {}, expertSettings, eventCfg, customSkill, ingA
     );
 
     const rollHbMult = (includeHBBonus && rollProd.hasHB) ? 1.20 : 1.0;

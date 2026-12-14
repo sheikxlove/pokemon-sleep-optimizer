@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=219';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=219';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=219';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=219';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=219';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=219';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=219';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=219';
-import { renderIcon } from './icons.js?v=219';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=220';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=220';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=220';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=220';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=220';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=220';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=220';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=220';
+import { renderIcon } from './icons.js?v=220';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -874,12 +874,14 @@ export function renderEvaluatorTab() {
   const ingB = formState.ingredients[30] || spData.ingredients?.lvl30?.[0]?.name || ingA;
   const ingC = formState.ingredients[60] || spData.ingredients?.lvl60?.[0]?.name || ingB;
 
-  // Weekly Event bonuses are never applied inside Pokémon Evaluator (pure baseline scoring)
+  // Pure Neutral Baseline inside Pokémon Evaluator (no Island/Expert/Area/Meal/Event rollover from other tabs)
   const evalEventCfg = null;
-  const favBerries = getActiveFavoriteBerries();
-  const expertSettings = getExpertSettings();
+  const favBerries = [];
+  const expertSettings = null;
+  const evalAreaBonus = 0;
+  const evalMealIngs = {};
 
-  // Run calculation with active game settings (respecting Neutralizing Mint, excluding Events)
+  // Run calculation under pure neutral baseline (respecting Neutralizing Mint)
   const effectiveNature = resolveEffectiveNature(formState.nature, !!formState.minted);
   const prod = calcProduction(
     spData.name,
@@ -891,9 +893,9 @@ export function renderEvaluatorTab() {
     formState.evolutions,
     formState.skillSeeds,
     favBerries,
-    currentAreaBonus,
+    evalAreaBonus,
     isMaxSkillInvestment,
-    activeMealIngredients,
+    evalMealIngs,
     expertSettings,
     evalEventCfg,
     formState.mainSkill || null,
@@ -927,8 +929,8 @@ export function renderEvaluatorTab() {
   const potTargetMult = Number(prod.effectiveTargetPotMult) || 1.0;
   const ingYieldsList = Object.entries(ingMap).map(([name, amount]) => {
     const base = INGREDIENT_BASE_STRENGTH[name] ?? 90;
-    const mealData = activeMealIngredients[name];
-    const areaBonusMult = 1 + ((currentAreaBonus || 0) / 100);
+    const mealData = null;
+    const areaBonusMult = 1.0;
     let strength = 0;
     if (mealData) {
       const effTarget = mealData.target * potTargetMult;
