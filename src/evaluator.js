@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=232';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=232';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=232';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=232';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=232';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=233';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=233';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=233';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=233';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=233';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -38,6 +38,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
   let ingC = defaultIngC;
 
   let customSkill = null;
+  let skillSeeds = 0;
   if (typeof candidateArg1 === 'string') {
     ingB = candidateArg1 || defaultIngB;
     ingC = candidateArg2 || defaultIngC;
@@ -51,6 +52,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       if (candidateArg1.ingB || candidateArg1[30]) ingB = candidateArg1.ingB || candidateArg1[30];
       if (candidateArg1.ingC || candidateArg1[60]) ingC = candidateArg1.ingC || candidateArg1[60];
       if (candidateArg1.mainSkill || candidateArg1.customSkill) customSkill = candidateArg1.mainSkill || candidateArg1.customSkill;
+      if (candidateArg1.skillSeeds != null) skillSeeds = Math.max(0, parseInt(candidateArg1.skillSeeds, 10) || 0);
     }
   }
 
@@ -64,7 +66,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       ingB,
       ingC,
       evolutions,
-      0,
+      skillSeeds,
       favBerries,
       0,
       isMaxSkillInvestment,
