@@ -33680,6 +33680,256 @@ html[data-theme="dark"] .comp-mat-skill-pill strong {
   min-width: 0;
 }
 
+/* ==========================================================================
+   v242: Remaining 4 Tabs Parity (Meal Planner, Investment, Pokédex, Candy Bag)
+   ========================================================================== */
+
+/* Phase 1: Meal & Recipe Planner */
+.rec-dish-wrap,
+.solver-dish-wrap {
+  flex-shrink: 0;
+}
+
+.rec-dish-wrap .rec-dish-img {
+  width: 46px !important;
+  height: 46px !important;
+}
+
+.solver-dish-wrap .solver-dish-img {
+  width: 54px !important;
+  height: 54px !important;
+}
+
+.solver-team-hdr-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.meal-send-ta-btn {
+  padding: 5px 12px !important;
+  font-size: 0.76rem !important;
+  font-weight: 800 !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
+}
+
+/* Phase 2: Investment & Seed Optimizer Cross-Tab Actions & Mobile Parity */
+.inv-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.inv-quick-act-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.inv-quick-act-btn:hover {
+  text-decoration: underline;
+}
+
+.inv-quick-act-btn.eval {
+  color: #2563eb;
+}
+
+.inv-quick-act-btn.bag {
+  color: #7c3aed;
+}
+
+html[data-theme="dark"] .inv-quick-act-btn.eval { color: #60a5fa; }
+html[data-theme="dark"] .inv-quick-act-btn.bag { color: #c4b5fd; }
+
+.inv-quick-sep {
+  color: var(--border-strong);
+  font-size: 0.65rem;
+}
+
+/* Phase 3: Pokédex Collapsible Secondary Filters & Quick Evaluate Action */
+.pokedex-top-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pokedex-more-filters-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pokedex-filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.pokedex-more-filters-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-default);
+}
+
+.pokedex-card-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px dashed var(--border-default);
+}
+
+.pokedex-qa-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+.pokedex-qa-btn:hover {
+  background: rgba(37, 99, 235, 0.16);
+}
+
+html[data-theme="dark"] .pokedex-qa-btn {
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(59, 130, 246, 0.14);
+}
+
+/* Phase 4: Candy & Item Bag Cross-Tab Link & Zero-Horizontal-Scroll Mobile */
+.bag-plan-link-btn {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  background: rgba(37, 99, 235, 0.07);
+  color: #2563eb;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bag-plan-link-btn.inline {
+  margin-top: 0;
+  margin-left: 4px;
+}
+
+html[data-theme="dark"] .bag-plan-link-btn {
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(59, 130, 246, 0.14);
+}
+
+@media (max-width: 768px) {
+  #meal-recipe-tab,
+  #investment-seed-tab,
+  #pokedex-tab,
+  #bag-tab {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Candy & Item Bag Mobile Zero-Horizontal-Scroll */
+  .bag-workspace,
+  .bag-container,
+  .bag-header-card,
+  .bag-reserves-bar,
+  .bag-analytics-card {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .bag-candy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .bag-ledger-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-width: 100% !important;
+  }
+
+  .bag-ledger-table {
+    font-size: 0.74rem !important;
+  }
+
+  .bag-ledger-dex,
+  .bag-ledger-baseline {
+    display: none !important;
+  }
+
+  /* Investment & Seed Optimizer Mobile Zero-Horizontal-Scroll */
+  .inv-table-wrap,
+  .inv-table-wrapper {
+    max-width: 100% !important;
+    overflow-x: visible !important;
+  }
+
+  .inv-table thead {
+    display: none !important;
+  }
+
+  .inv-table,
+  .inv-table tbody,
+  .inv-table tr,
+  .inv-table td {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .inv-table tr {
+    margin-bottom: 10px !important;
+    border: 1px solid var(--border-default) !important;
+    border-radius: 12px !important;
+    padding: 8px !important;
+    background: var(--bg-card) !important;
+  }
+
+  .inv-table td {
+    border: none !important;
+    padding: 5px 4px !important;
+  }
+
+  /* Meal & Recipe Planner Mobile */
+  .solver-team-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .rec-discovery-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
 
 
 

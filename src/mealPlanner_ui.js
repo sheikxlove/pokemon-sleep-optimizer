@@ -27,28 +27,29 @@ import {
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=241';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=241';
-import { getPokemonStats } from './pokemonData.js?v=241';
-import { BERRY_DATA } from './berryData.js?v=241';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=241';
+} from './state.js?v=242';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=242';
+import { getPokemonStats } from './pokemonData.js?v=242';
+import { BERRY_DATA } from './berryData.js?v=242';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=242';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=241';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=241';
-import { recipeSlugify, escapeHtml } from './ui.js?v=241';
-import { renderIcon } from './icons.js?v=241';
+} from './eventPlanner.js?v=242';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=242';
+import { recipeSlugify, escapeHtml } from './ui.js?v=242';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=242';
+import { renderIcon } from './icons.js?v=242';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=241';
+} from './rosterFilters.js?v=242';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -157,7 +158,7 @@ function getEffectiveMonLevel(mon) {
   const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
   if (!bench || bench === 'current' || bench === 'C') return actualLvl;
   const parsed = parseInt(bench, 10);
-  return (!isNaN(parsed) && parsed > 0) ? Math.max(actualLvl, parsed) : actualLvl;
+  return (!isNaN(parsed) && parsed > 0) ? parsed : actualLvl;
 }
 
 function getPlannerIslandContext() {
@@ -1299,10 +1300,14 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
     `;
   }).join('');
 
+  const rLvl = getRecipeLevel(recipe.name);
   return `
     <div class="rec-dish-card ${isSelected ? 'selected' : ''}" data-recipe="${safeRecipeName}">
       <div class="rec-card-top">
-        <img src="assets/dishes/${dishImg}" class="rec-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/items/apple.png';};"/>
+        <span class="recipe-dish-wrap rec-dish-wrap" title="${safeRecipeName} (Lv.${rLvl})">
+          <img src="assets/dishes/${dishImg}" class="rec-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/icons/Sleep_Pot_Icon_S.png';};"/>
+          <span class="recipe-lvl-sub">${rLvl}</span>
+        </span>
         <div class="rec-dish-info">
           <div class="rec-dish-title">${safeRecipeName}</div>
           <div class="rec-dish-meta">
@@ -1399,10 +1404,15 @@ function renderSolverStageBody(recipe, solvedResult) {
     `;
   }
 
+  const rLvl = getRecipeLevel(recipe.name);
+  const teamIdsJson = escapeHtml(JSON.stringify(team.map(s => s?.mon?.id).filter(Boolean)));
   return `
     <!-- Active Dish Header Strip -->
     <div class="solver-dish-header-strip">
-      <img src="assets/dishes/${dishImg}" class="solver-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/items/apple.png';};"/>
+      <span class="recipe-dish-wrap solver-dish-wrap" title="${safeRecipeName} (Lv.${rLvl})">
+        <img src="assets/dishes/${dishImg}" class="solver-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/icons/Sleep_Pot_Icon_S.png';};"/>
+        <span class="recipe-lvl-sub">${rLvl}</span>
+      </span>
       <div class="solver-dish-details">
         <h4 class="solver-dish-name">${safeRecipeName}</h4>
         <div class="solver-dish-meta-row">
@@ -1428,7 +1438,10 @@ function renderSolverStageBody(recipe, solvedResult) {
 
     <!-- 5-Slot Team Display -->
     <div class="solver-team-section">
-      <div class="solver-section-title">Optimal Team Composition (${team.length}/5 Slots Filled)</div>
+      <div class="solver-section-title solver-team-hdr-row">
+        <span>Optimal Team Composition (${team.length}/5 Slots Filled)</span>
+        ${team.length > 0 ? `<button type="button" id="meal-send-to-ta-btn" class="primary-btn meal-send-ta-btn" data-team-ids="${teamIdsJson}" data-recipe-name="${safeRecipeName}" title="Load this ${team.length}-Pokémon cooking squad into Team Analysis with ${safeRecipeName} as your meal plan">Send to Team Analysis &rarr;</button>` : ''}
+      </div>
       <div class="solver-team-grid">
         ${renderTeamSlotCards(team, recipe)}
       </div>
@@ -1813,15 +1826,93 @@ function bindEvents(container, currentRoster) {
     });
   }
 
-  // Pin button -> open pin modal (stays open while toggling)
-  const pinBtn = container.querySelector('#meal-pin-btn');
-  const pinModal = container.querySelector('#meal-pin-modal');
-  if (pinBtn && pinModal) {
-    pinBtn.addEventListener('click', () => {
-      activeOpenModal = 'pin';
-      lastModalScrollTop = 0;
-      pinModal.style.display = 'flex';
+  // 1-Click Send Solved Squad to Team Analysis (with active dish set as planned meals)
+  const sendTaBtn = container.querySelector('#meal-send-to-ta-btn');
+  if (sendTaBtn) {
+    sendTaBtn.addEventListener('click', () => {
+      try {
+        const ids = JSON.parse(sendTaBtn.dataset.teamIds || '[]');
+        const rName = sendTaBtn.dataset.recipeName || plannerState.selectedRecipeName;
+        if (rName && typeof window !== 'undefined' && window.appState) {
+          window.appState.plannedMeals = { 1: rName, 2: rName, 3: rName };
+        }
+        if (Array.isArray(ids) && ids.length > 0) {
+          loadGeneratedTeamIntoAnalysis(ids);
+        }
+      } catch (err) {
+        console.error('Failed to send meal squad to Team Analysis:', err);
+      }
     });
+  }
+
+  // Pin button -> open shared Visual Dashboard Roster Picker modal (up to 2 pinned)
+  const pinBtn = container.querySelector('#meal-pin-btn');
+  if (pinBtn) {
+    pinBtn.addEventListener('click', () => {
+      openSharedRosterPickerModal({
+        mode: 'pin',
+        closeOnSelect: false,
+        title: () => `Pin Required Pokémon (${plannerState.pinnedMonIds.length}/2)`,
+        getSelectedIds: () => plannerState.pinnedMonIds,
+        checkSpecialLimit: true,
+        onToggle: (monId) => {
+          const id = String(monId);
+          if (plannerState.pinnedMonIds.includes(id)) {
+            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
+          } else {
+            if (plannerState.pinnedMonIds.length >= 2) {
+              if (typeof window.showAppToast === 'function') {
+                window.showAppToast('You can pin a maximum of 2 required Pokémon.', 'error');
+              }
+              return;
+            }
+            const nextIds = [...plannerState.pinnedMonIds, id];
+            const nextMons = currentRoster.filter(m => nextIds.includes(String(m.id)));
+            const sFlags = nextMons.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
+            if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, 0, 0, 0)) {
+              if (typeof window.showAppToast === 'function') {
+                window.showAppToast('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).', 'error');
+              }
+              return;
+            }
+            plannerState.pinnedMonIds.push(id);
+            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== id);
+          }
+          persistentSimCache.clear();
+          renderMealRecipePlannerTab();
+        }
+      });
+    });
+  }
+
+  // Exclude button -> open shared Visual Dashboard Roster Picker modal
+  const excludeBtn = container.querySelector('#meal-exclude-btn');
+  if (excludeBtn) {
+    excludeBtn.addEventListener('click', () => {
+      openSharedRosterPickerModal({
+        mode: 'pin',
+        closeOnSelect: false,
+        title: () => `Exclude Pokémon from Meal Solver (${plannerState.excludedMonIds.length})`,
+        getSelectedIds: () => plannerState.excludedMonIds,
+        checkSpecialLimit: false,
+        onToggle: (monId) => {
+          const id = String(monId);
+          if (plannerState.excludedMonIds.includes(id)) {
+            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== id);
+          } else {
+            plannerState.excludedMonIds.push(id);
+            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
+          }
+          persistentSimCache.clear();
+          renderMealRecipePlannerTab();
+        }
+      });
+    });
+  }
+
+  // Legacy modal fallback cleanup (unused now that shared picker handles Pin/Exclude)
+  const pinModal = null;
+  if (false && pinModal) {
     const closePin = () => {
       activeOpenModal = null;
       lastModalScrollTop = 0;
@@ -1884,10 +1975,9 @@ function bindEvents(container, currentRoster) {
     });
   }
 
-  // Exclude button -> open exclude modal (stays open while toggling multiple Pokémon)
-  const excludeBtn = container.querySelector('#meal-exclude-btn');
-  const excludeModal = container.querySelector('#meal-exclude-modal');
-  if (excludeBtn && excludeModal) {
+  // Legacy exclude modal fallback (unused — shared picker handles Exclude above)
+  const excludeModal = null;
+  if (false && excludeModal) {
     excludeBtn.addEventListener('click', () => {
       activeOpenModal = 'exclude';
       lastModalScrollTop = 0;

@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=241';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=241';
-import { renderIcon } from './icons.js?v=241';
+} from './state.js?v=242';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=242';
+import { renderIcon } from './icons.js?v=242';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -979,6 +979,7 @@ function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
           <button type="button" class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="50">+50</button>
         </div>
       ` : ''}
+      <button type="button" class="bag-plan-link-btn" onclick="document.querySelector('[data-tab=\\'investment-seed-tab\\']')?.click()" title="Open Investment & Seed Optimizer to plan ${escapeHtml(item.species)} candy usage">Plan Candy &rarr;</button>
     </div>
   `;
 }
@@ -1026,6 +1027,7 @@ function renderLedgerRow(item, snapshots = [], activeSnap = null) {
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="5">+5</button>
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20">+20</button>
         <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot" style="display:inline-flex;align-items:center;justify-content:center;">${renderIcon('refreshCw', { size: 13 })}</button>
+        <button type="button" class="bag-plan-link-btn inline" onclick="document.querySelector('[data-tab=\\'investment-seed-tab\\']')?.click()" title="Plan ${escapeHtml(item.species)} candy in Investment Optimizer">Plan</button>
       </td>
     </tr>
   `;

@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=241';
-import { renderIcon } from './icons.js?v=241';
-import { renderChartsView } from './charts_ui.js?v=241';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=241';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=241';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=241';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=241';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=242';
+import { renderIcon } from './icons.js?v=242';
+import { renderChartsView } from './charts_ui.js?v=242';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=242';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=242';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=242';
+import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=242';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -93,6 +93,7 @@ export const TYPE_LIST = [
 let pokedexFilterState = {
   view: 'pokedex', // 'pokedex' | 'areas'
   selectedArea: 'Greengrass Isle',
+  areaRankMode: 'standard', // 'standard' | 'expert'
   search: '',
   island: 'ALL',
   stage: 'ALL',
@@ -714,6 +715,11 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
         </div>
       </div>
 
+      <!-- Quick Cross-Tab Actions -->
+      <div class="pokedex-card-quick-actions">
+        <button type="button" class="pokedex-qa-btn eval" onclick="window.evaluatePokedexSpecies && window.evaluatePokedexSpecies('${(stats.name || speciesKey).replace(/'/g, "\\'")}')" title="Open ${stats.name || speciesKey} in Pokémon Evaluator">Evaluate Species</button>
+      </div>
+
     </div>
   `;
 }
@@ -730,7 +736,13 @@ export function renderResearchAreasView() {
   if (!activeArea) return;
 
   const fmt = n => Number(n || 0).toLocaleString();
-  const m20 = activeArea.snorlaxRanks?.[activeArea.snorlaxRanks.length - 1];
+  const expertKey = activeArea.name === 'Greengrass Isle'
+    ? 'Greengrass Expert'
+    : (activeArea.name === 'Cyan Beach' ? 'Cyan Expert' : null);
+  const hasExpertRanks = !!(expertKey && EXPERT_SNORLAX_RANKS?.[expertKey]);
+  const isExpertModeView = hasExpertRanks && pokedexFilterState.areaRankMode === 'expert';
+  const activeRankList = isExpertModeView ? EXPERT_SNORLAX_RANKS[expertKey] : (activeArea.snorlaxRanks || []);
+  const m20 = activeRankList[activeRankList.length - 1];
 
   const sleepSections = ['Dozing', 'Snoozing', 'Slumbering'].map(st => {
     const list = activeArea.spawnsBySleepType?.[st] || [];
@@ -794,11 +806,21 @@ export function renderResearchAreasView() {
     <div class="ra-content-layout">
       <div class="ra-ranks-card card">
         <div class="ra-card-hdr">
-          <h4>Snorlax Rank Strength Thresholds (Basic 1 &ndash; Master 20)</h4>
-          <span class="ra-card-sub">35 Ranks &bull; Weekly Strength targets</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%;">
+            <div>
+              <h4>${isExpertModeView ? `${expertKey} ` : ''}Snorlax Rank Strength Thresholds (Basic 1 &ndash; Master 20)</h4>
+              <span class="ra-card-sub">35 Ranks &bull; Weekly Strength targets${isExpertModeView ? ' (Official Expert Mode)' : ''}</span>
+            </div>
+            ${hasExpertRanks ? `
+              <div class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn ${!isExpertModeView ? 'active' : ''}" data-ra-rankmode="standard">Standard</button>
+                <button type="button" class="toggle-btn ${isExpertModeView ? 'active' : ''}" data-ra-rankmode="expert">Expert Mode</button>
+              </div>
+            ` : ''}
+          </div>
         </div>
         <div class="ra-ranks-grid">
-          ${(activeArea.snorlaxRanks || []).map(r => {
+          ${activeRankList.map(r => {
             const tier = r.rank.split(' ')[0].toLowerCase();
             const rIcon = getSnorlaxRankIconPath(r.rank);
             return `
@@ -827,6 +849,14 @@ export function renderResearchAreasView() {
   wrap.querySelectorAll('[data-ra-island]').forEach(btn => {
     btn.addEventListener('click', () => {
       pokedexFilterState.selectedArea = btn.dataset.raIsland;
+      pokedexFilterState.areaRankMode = 'standard';
+      renderResearchAreasView();
+    });
+  });
+
+  wrap.querySelectorAll('[data-ra-rankmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pokedexFilterState.areaRankMode = btn.dataset.raRankmode === 'expert' ? 'expert' : 'standard';
       renderResearchAreasView();
     });
   });
@@ -1073,6 +1103,12 @@ function syncPillStates() {
   document.querySelectorAll('#pokedex-type-pills .pokedex-type-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.type === pokedexFilterState.type);
   });
+  const secCount = ['stage', 'sleepType', 'island', 'type', 'berry'].filter(k => pokedexFilterState[k] && pokedexFilterState[k] !== 'ALL').length;
+  const badgeEl = document.getElementById('pokedex-more-filters-badge');
+  if (badgeEl) {
+    badgeEl.textContent = String(secCount);
+    badgeEl.style.display = secCount > 0 ? 'inline-flex' : 'none';
+  }
   document.querySelectorAll('#pokedex-berry-pills .pokedex-berry-filter-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.berry === pokedexFilterState.berry);
   });
@@ -1104,6 +1140,26 @@ export function exportSpeciesJson() {
 export function initPokedexTab() {
   const container = document.getElementById('pokedex-tab');
   if (!container) return;
+
+  window.evaluatePokedexSpecies = function(speciesName) {
+    if (!speciesName) return;
+    if (typeof window.loadCandidateIntoEvaluator === 'function') {
+      window.loadCandidateIntoEvaluator({ Pokemon: speciesName, Nickname: speciesName, Level: 30, Nature: 'Hardy' });
+      const evalNav = document.querySelector('[data-tab="evaluator-tab"]');
+      if (evalNav) evalNav.click();
+    }
+  };
+
+  const moreBtn = document.getElementById('pokedex-more-filters-btn');
+  const moreWrap = document.getElementById('pokedex-more-filters-wrap');
+  if (moreBtn && moreWrap && !moreBtn._bound) {
+    moreBtn._bound = true;
+    moreBtn.addEventListener('click', () => {
+      const open = moreWrap.style.display === 'none';
+      moreWrap.style.display = open ? 'flex' : 'none';
+      moreBtn.classList.toggle('active', open);
+    });
+  }
 
   // 1A. Build Research Area Pills Bar (Full Names + Island Artwork)
   const islandBar = document.getElementById('pokedex-island-pills');

@@ -19,13 +19,13 @@ import {
   getEffectiveSpeciesCandy,
   getHBMode,
   getActiveSnapshot
-} from './state.js?v=241';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=241';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=241';
-import { BERRY_DATA } from './berryData.js?v=241';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=241';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=241';
-import { renderIcon } from './icons.js?v=241';
+} from './state.js?v=242';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=242';
+import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=242';
+import { BERRY_DATA } from './berryData.js?v=242';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=242';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=242';
+import { renderIcon } from './icons.js?v=242';
 
 // ============================================================================
 // 1. CANONICAL EXP GROWTH TIERS (600/900/1080/1320), NATURE EXP & DREAM SHARDS
@@ -1996,6 +1996,11 @@ function renderCandidateRow(item) {
               <span class="inv-cap-badge ${capBadgeClass}">${item.capInfo.badgeLabel}</span>
               <div class="inv-cap-reason" title="${item.capInfo.reason}">${item.capInfo.reason}</div>
             </div>
+            <div class="inv-quick-actions">
+              <button type="button" class="inv-quick-act-btn eval" data-mon-id="${item.mon.id || ''}" data-mon-nick="${escapeHtml(name)}" title="Open ${escapeHtml(name)} in Pokémon Evaluator">Evaluate</button>
+              <span class="inv-quick-sep">|</span>
+              <button type="button" class="inv-quick-act-btn bag" data-mon-species="${escapeHtml(spec)}" title="View ${escapeHtml(spec)} candies in Candy & Item Bag">Candy Bag</button>
+            </div>
           </div>
         </div>
       </td>
@@ -2049,6 +2054,38 @@ function renderCandidateRow(item) {
 // 9. EVENT LISTENERS & LOCAL BINDINGS
 // ============================================================================
 function bindEvents(container) {
+  // Cross-tab quick actions: Evaluate in Pokémon Evaluator / View in Candy Bag
+  container.querySelectorAll('.inv-quick-act-btn.eval').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const monId = btn.dataset.monId;
+      const monNick = btn.dataset.monNick;
+      const roster = Array.isArray(globalData) ? globalData : (globalData?.roster || []);
+      const mon = roster.find(m => (monId && String(m.id) === String(monId)) || (monNick && (m.Nickname || m.Pokemon) === monNick));
+      if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
+        window.loadCandidateIntoEvaluator(mon);
+        const evalNav = document.querySelector('[data-tab="evaluator-tab"]');
+        if (evalNav) evalNav.click();
+      }
+    });
+  });
+
+  container.querySelectorAll('.inv-quick-act-btn.bag').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sp = btn.dataset.monSpecies || '';
+      const bagNav = document.querySelector('[data-tab="bag-tab"]');
+      if (bagNav) bagNav.click();
+      if (sp) {
+        setTimeout(() => {
+          const bagSearch = document.querySelector('#bag-tab input[type="search"], #bag-tab input[type="text"]');
+          if (bagSearch) {
+            bagSearch.value = sp;
+            bagSearch.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }, 80);
+      }
+    });
+  });
+
   // Focus buttons
   container.querySelectorAll('.inv-focus-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
