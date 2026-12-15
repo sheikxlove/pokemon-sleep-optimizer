@@ -34274,10 +34274,89 @@ html[data-theme="dark"] .inv-cost-chip.shards {
 }
 
 #investment-event-banner.dashboard-row1-event-card {
-  margin-left: auto;
-  flex: 1 1 240px;
+  margin-left: auto !important;
+  flex: 1 1 250px;
   max-width: 440px;
   min-width: 220px;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--bg-card) !important;
+  box-sizing: border-box;
+}
+
+#investment-event-banner.dashboard-row1-event-card.standard-state {
+  background: var(--bg-subtle) !important;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-r1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-r1-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-badge-name,
+#investment-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-r1-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-seg-btn {
+  padding: 2px 7px !important;
+  font-size: 0.7rem !important;
+}
+
+#investment-event-banner.dashboard-row1-event-card .ev-banner-config-btn {
+  padding: 3px 6px !important;
+}
+
+.inv-dash-controls-bar .inv-cap-pill.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
 }
 
 .inv-meal-trigger {

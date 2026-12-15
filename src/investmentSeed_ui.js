@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=246';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=246';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=246';
-import { BERRY_DATA } from './berryData.js?v=246';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=246';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=246';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=246';
-import { renderIcon } from './icons.js?v=246';
+} from './state.js?v=247';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=247';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=247';
+import { BERRY_DATA } from './berryData.js?v=247';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=247';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=247';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=247';
+import { renderIcon } from './icons.js?v=247';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1567,28 +1567,16 @@ export function renderInvestmentSeedTab() {
     );
   }
 
-  // Build Visual Dashboard-style Island Berry Icons + Planned Meals Trigger Icons
+  // Build Visual Dashboard-style Island Berry Icons (omit when empty, matching Visual Dashboard)
   const invFavBerries = getActiveFavoriteBerries() || [];
   const invBerrySlotsHtml = invFavBerries.length > 0
     ? invFavBerries.map(b => `<img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" title="${b} Berry" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'" />`).join('')
-    : `<span style="font-size:0.68rem; color:var(--text-muted);">Random</span>`;
-
-  const plannedMealsObj = (typeof window !== 'undefined' && window.appState?.plannedMeals) || {};
-  const plannedMealNames = [plannedMealsObj[1], plannedMealsObj[2], plannedMealsObj[3]].filter(Boolean);
-  const invMealsHtml = plannedMealNames.length > 0
-    ? plannedMealNames.map(rName => {
-        const rList = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
-        const found = rList.find(r => r.name === rName);
-        const imgFile = found?.image || `${slugify(rName)}.png`;
-        const rLvl = getRecipeLevel(rName);
-        return `<span class="recipe-dish-wrap inv-meal-mini-wrap" title="${escapeHtml(rName)} (Lv.${rLvl})"><img src="assets/dishes/${imgFile}" class="inv-meal-mini-img" alt="${escapeHtml(rName)}" onerror="this.onerror=null; this.src='assets/icons/Sleep_Pot_Icon_S.png'"/><span class="recipe-lvl-sub">${rLvl}</span></span>`;
-      }).join('')
-    : `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">Plan Meals</span>`;
+    : '';
 
   const subbarContent = optFocus !== 'strength' ? renderSubcontrolsBar(ingBestMap, berryMeta) : '';
 
   const html = `
-    <!-- ROW 1: UNIFIED SETTINGS CONFIGURATION CARD (Visual Dashboard / Production Comparison Parity) -->
+    <!-- ROW 1: UNIFIED SETTINGS CONFIGURATION CARD (1:1 Visual Dashboard Parity) -->
     <div class="controls-bar dashboard-controls-bar inv-dash-controls-bar card">
       <div class="dashboard-ctrl-row-1 inv-ctrl-row-1">
         <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
@@ -1604,15 +1592,31 @@ export function renderInvestmentSeedTab() {
             <img class="compact-island-art active-island-art" src="${invIslandArt}" alt="Island" onerror="this.style.display='none'" />
             <div class="island-info">
               <span class="active-island-name">${currentIsland}${currentAreaBonus ? ` (+${currentAreaBonus}%)` : ''}</span>
-              <div class="island-berry-slots">${invBerrySlotsHtml}</div>
+              ${invBerrySlotsHtml ? `<div class="island-berry-slots">${invBerrySlotsHtml}</div>` : ''}
             </div>
           </div>
         </div>
 
         <div class="ctrl-subgroup meal-subgroup">
           <span class="ctrl-row-label">Meals:</span>
-          <div class="trigger-card compact-meal-card meal-trigger-card inv-meal-trigger" onclick="window.openMealModal && window.openMealModal()" title="Click to plan meals (adjusts Ingredient &amp; Total Strength)">
-            <div class="inv-meal-icons-row">${invMealsHtml}</div>
+          <div id="inv-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+            onclick="window.openMealModal && window.openMealModal()" title="Click to plan meals (adjusts Ingredient &amp; Total Strength)">
+            <div class="meal-info">
+              <div id="inv-active-meal-icons" class="active-meal-icons meal-slots-icon-strip">
+                <div class="meal-slot-icon-box preview-slot-1" id="inv-preview-slot-1" data-slot="1"></div>
+                <div class="meal-slot-icon-box preview-slot-2" id="inv-preview-slot-2" data-slot="2"></div>
+                <div class="meal-slot-icon-box preview-slot-3" id="inv-preview-slot-3" data-slot="3"></div>
+              </div>
+              <button type="button" class="meal-card-clear-btn"
+                onclick="event.stopPropagation(); window.clearAllPlannedMeals && window.clearAllPlannedMeals();"
+                title="Clear all planned meals" aria-label="Clear all planned meals">
+                <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1689,6 +1693,7 @@ export function renderInvestmentSeedTab() {
 
   container.innerHTML = html;
   renderAllEventStatusBanners();
+  if (typeof window.updateMealTriggerCard === 'function') window.updateMealTriggerCard();
   if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
   bindEvents(container);
 }
