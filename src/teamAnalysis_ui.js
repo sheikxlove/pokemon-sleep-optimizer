@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=239';
+import { simulateTeam } from './teamAnalysis.js?v=240';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=239';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=239';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=239';
-import { renderIcon } from './icons.js?v=239';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=239';
+} from './state.js?v=240';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=240';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=240';
+import { renderIcon } from './icons.js?v=240';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=240';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=239';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=239';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=239';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=239';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=239';
+} from './eventPlanner.js?v=240';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=240';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=240';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=240';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=240';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=239';
+} from './rosterFilters.js?v=240';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2712,7 +2712,7 @@ function renderPickerMonGrid() {
     let effLevel = actualLevel;
     if (!isCurrentBenchmark(activeBench)) {
       const benchTarget = activeBench === 'MAX' ? 100 : (parseInt(activeBench) || actualLevel);
-      effLevel = Math.max(actualLevel, benchTarget);
+      effLevel = benchTarget;
     }
 
     const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';

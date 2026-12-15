@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=239';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=239';
-import { getBerryStrength } from './berryData.js?v=239';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=239';
-import { renderIcon } from './icons.js?v=239';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=239';
+} from './calculator.js?v=240';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=240';
+import { getBerryStrength } from './berryData.js?v=240';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=240';
+import { renderIcon } from './icons.js?v=240';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=240';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=239';
+} from './eventPlanner.js?v=240';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -365,13 +365,13 @@ export function simulateTeam(teamSlots, options = {}) {
     const nickname = getVal(mon, 'Nickname') || mon.nickname || species;
     const actualLevel = parseInt(getVal(mon, 'Level') || mon.level) || 30;
 
-    // Resolve effective level based on benchmark (floor semantics: never de-level below actualLevel)
+    // Resolve effective level based on benchmark (exact selected benchmark level even when lower than actualLevel)
     let effLevel = actualLevel;
     if (slot.overrideLevel) {
       effLevel = slot.overrideLevel === 'MAX' ? 100 : (parseInt(slot.overrideLevel) || actualLevel);
     } else if (!isCurrentBenchmark(benchmarkLevel)) {
       const benchTarget = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
-      effLevel = Math.max(actualLevel, benchTarget);
+      effLevel = benchTarget;
     }
 
     const rawNature = getVal(mon, 'Nature') || mon.nature || 'Hardy';

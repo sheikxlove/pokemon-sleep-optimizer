@@ -33269,6 +33269,272 @@ html[data-theme="dark"] .eval-dash-total-val {
   }
 }
 
+/* ==========================================================================
+   v240: Transposed Production Comparison Milestone Matrix (Pokémon Rows × Level Cols)
+   ========================================================================== */
+.comp-milestone-transposed .comp-mat-th.poke-col-hdr {
+  text-align: left;
+  min-width: 155px;
+}
+
+.comp-milestone-transposed .comp-mat-th.lvl-col-hdr,
+.comp-milestone-transposed .comp-mat-th.ceiling-col-hdr {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.comp-mat-lvl-th-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.comp-mat-poke-cell {
+  padding: 7px 10px !important;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.comp-mat-poke-ident {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.comp-mat-poke-sprite {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.comp-mat-poke-names {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.comp-mat-poke-nick {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  max-width: 115px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comp-mat-poke-lvl {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.comp-mat-cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.comp-mat-cell-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+/* Mobile Transposed Matrix (<= 768px — 1 Card per Pokémon × 6 Aligned Level Columns) */
+@media (max-width: 768px) {
+  .comp-mob-transposed-hdr {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    padding: 6px 6px 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .comp-mob-transposed-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-size: 0.72rem;
+  }
+
+  .comp-mob-transposed-hint {
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .comp-mob-lvl-hdr-grid {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .comp-mob-lvl-th {
+    text-align: center;
+    font-size: 0.68rem;
+    font-weight: 900;
+    color: var(--text-secondary);
+    padding: 2px 0;
+    border-radius: 5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+  }
+
+  .comp-mob-lvl-th.has-xover {
+    border-color: rgba(37, 99, 235, 0.45);
+    color: #2563eb;
+  }
+
+  html[data-theme="dark"] .comp-mob-lvl-th.has-xover {
+    color: #60a5fa;
+  }
+
+  .comp-mob-poke-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .comp-mob-poke-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .comp-mob-poke-lvl {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .comp-mob-ceil-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 999px;
+    padding: 1px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  html[data-theme="dark"] .comp-mob-ceil-pill {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.18);
+  }
+
+  .comp-mob-lvl-grid {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .comp-mob-lvl-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 4px 1px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-default);
+    min-width: 0;
+    text-align: center;
+  }
+
+  .comp-mob-lvl-cell.winner-cell {
+    background: rgba(22, 163, 74, 0.12);
+    border-color: rgba(22, 163, 74, 0.45);
+  }
+
+  html[data-theme="dark"] .comp-mob-lvl-cell.winner-cell {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(74, 222, 128, 0.42);
+  }
+
+  .comp-mob-lvl-cell.dilution-cell {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+
+  .comp-mob-lvl-val {
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: var(--text-heading);
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .comp-mob-lvl-cell.winner-cell .comp-mob-lvl-val {
+    color: #15803d;
+  }
+
+  html[data-theme="dark"] .comp-mob-lvl-cell.winner-cell .comp-mob-lvl-val {
+    color: #4ade80;
+  }
+
+  .comp-mob-lvl-delta {
+    font-size: 0.56rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .comp-mob-lvl-delta.pos {
+    color: #15803d;
+  }
+
+  .comp-mob-lvl-delta.neg {
+    color: #dc2626;
+  }
+
+  html[data-theme="dark"] .comp-mob-lvl-delta.pos { color: #4ade80; }
+  html[data-theme="dark"] .comp-mob-lvl-delta.neg { color: #f87171; }
+
+  .comp-mat-unlock-chip.mini {
+    font-size: 0.54rem !important;
+    padding: 0 3px !important;
+    line-height: 1.1 !important;
+    margin-top: 1px;
+  }
+
+  .comp-mat-unlock-chip.mini .comp-mat-ing-icon {
+    width: 12px !important;
+    height: 12px !important;
+  }
+}
+
+
 
 
 

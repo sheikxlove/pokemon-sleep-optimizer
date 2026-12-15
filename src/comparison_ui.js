@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=239';
+} from './comparison.js?v=240';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=239';
+} from './state.js?v=240';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=239';
-import { renderIcon } from './icons.js?v=239';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=239';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=240';
+import { renderIcon } from './icons.js?v=240';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=240';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=239';
+} from './rosterFilters.js?v=240';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=239';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=239';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=239';
-import { openAddMonModalForSandbox } from './ui.js?v=239';
+} from './eventPlanner.js?v=240';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=240';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=240';
+import { openAddMonModalForSandbox } from './ui.js?v=240';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -2193,30 +2193,53 @@ function renderLevelScalingMatrixSection(analysis) {
         }
     }
 
-    // 3. Milestone Comparison Matrix Table (Milestones as rows, Active Slots as aligned columns)
+    // 3. Transposed Milestone Comparison Matrix (Pokémon as Rows, Benchmark Levels as Columns)
     if (tableMount) {
-        const colHeaders = analysis.slotCards.map((sc, idx) => {
-            const col = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
-            if (sc.isEmpty) {
-                return `<th class="comp-mat-th empty-col">Slot ${idx + 1} (Empty)</th>`;
-            }
-            const sp = getSpriteForSpeciesOrSlot(sc.slot);
-            return `
-        <th class="comp-mat-th">
-          <div style="display:inline-flex; align-items:center; gap:6px;">
-            <span style="width:9px;height:9px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0;"></span>
-            <img src="${sp}" style="width:24px;height:24px;object-fit:contain;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-            <span>${sc.slot.nickname}</span>
-          </div>
-        </th>
-      `;
-        }).join('');
+        const focusMatHdr = getFocusHeaderBadgeHtml(analysis, true);
+        const ceilBySpecies = new Map((analysis.speciesCeilings || []).map(c => [c.species, c]));
+        const hasCeilings = ceilBySpecies.size > 0;
 
-        const bodyRows = analysis.matrixRows.map(row => {
-            const cellsHtml = row.cells.map((cell, cIdx) => {
-                if (!cell) {
-                    return `<td class="comp-mat-td empty-col">—</td>`;
-                }
+        const formatUnlockChip = (unlockNote, isMini = false) => {
+            if (!unlockNote) return '';
+            const slotIngMatch = String(unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
+            if (slotIngMatch) {
+                const slotLetter = slotIngMatch[1].toUpperCase();
+                const ingName = slotIngMatch[2].trim();
+                return `<span class="comp-mat-unlock-chip comp-mat-ing-chip ${isMini ? 'mini' : ''}" title="${unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
+            }
+            const shortTxt = isMini ? String(unlockNote).replace(/^Lv\.\d+:\s*/i, '').slice(0, 6) : unlockNote;
+            return `<span class="comp-mat-unlock-chip ${isMini ? 'mini' : ''}" title="${unlockNote}">${shortTxt}</span>`;
+        };
+
+        const shortLvlLabel = (lbl) => {
+            if (/actual|current/i.test(lbl)) return 'Cur';
+            const m = String(lbl).match(/(\d+)/);
+            return m ? m[1] : lbl;
+        };
+
+        // Desktop Transposed Table: Pokémon rows × Level columns (+ Lv.80 Ceiling column)
+        const lvlColHeaders = analysis.matrixRows.map(row => `
+          <th class="comp-mat-th lvl-col-hdr">
+            <div class="comp-mat-lvl-th-wrap">
+              <strong>${row.label}</strong>
+              ${row.crossoverNote ? `<span class="comp-row-xover-pill" title="${row.crossoverNote}">Lead Shift</span>` : ''}
+            </div>
+          </th>
+        `).join('');
+
+        const ceilColHeader = hasCeilings
+            ? `<th class="comp-mat-th ceiling-col-hdr"><div class="comp-mat-lvl-th-wrap"><span style="display:inline-flex;align-items:center;gap:3px;color:#92400e;">${renderIcon('star', { size: 12, className: 'icon-amber' })}<strong>Lv.80 Max</strong></span></div></th>`
+            : '';
+
+        const deskPokeRows = activeCards.map(sc => {
+            const idx = sc.slotIndex;
+            const col = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
+            const sp = getSpriteForSpeciesOrSlot(sc.slot);
+            const actLvl = sc.slot.actualLevel || 30;
+
+            const lvlCellsHtml = analysis.matrixRows.map(row => {
+                const cell = row.cells[idx];
+                if (!cell) return `<td class="comp-mat-td empty-col">&mdash;</td>`;
                 const m = cell.metric;
                 const isWin = cell.isWinner && activeCards.length > 1;
                 let stepHtml = '';
@@ -2224,196 +2247,139 @@ function renderLevelScalingMatrixSection(analysis) {
                     const isNeg = cell.stepDeltaPct < 0;
                     stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
                 }
-                let unlockHtml = '';
-                if (cell.unlockNote) {
-                    const slotIngMatch = String(cell.unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
-                    if (slotIngMatch) {
-                        const slotLetter = slotIngMatch[1].toUpperCase();
-                        const ingName = slotIngMatch[2].trim();
-                        unlockHtml = `<span class="comp-mat-unlock-chip comp-mat-ing-chip" title="${cell.unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
-                    } else {
-                        unlockHtml = `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`;
-                    }
-                }
+                const unlockHtml = formatUnlockChip(cell.unlockNote, false);
                 return `
-          <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}">
-            <div class="comp-mat-val-row compact-mat-line">
-              <strong class="comp-mat-num">${isWin ? '' : ''}${m ? m.shortFormatted : '0'}</strong>
-              ${stepHtml}
-              ${unlockHtml}
-            </div>
-          </td>
-        `;
+                  <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}">
+                    <div class="comp-mat-cell-stack">
+                      <strong class="comp-mat-num">${m ? m.shortFormatted : '0'}</strong>
+                      ${(stepHtml || unlockHtml) ? `<div class="comp-mat-cell-sub">${stepHtml}${unlockHtml}</div>` : ''}
+                    </div>
+                  </td>
+                `;
             }).join('');
 
+            let ceilCellHtml = '';
+            if (hasCeilings) {
+                const ceil = ceilBySpecies.get(sc.slot.species);
+                if (!ceil) {
+                    ceilCellHtml = `<td class="comp-mat-td ceiling-cell non-match">&mdash;</td>`;
+                } else {
+                    const m80 = ceil.matrixEvaluations?.[80];
+                    const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
+                    const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
+                    ceilCellHtml = `
+                      <td class="comp-mat-td ceiling-cell" title="${ceil.species} Optimal: ${ceil.ceilingDesc}">
+                        <div class="comp-mat-cell-stack">
+                          <strong style="color:#b45309;" class="comp-mat-num">${m80 ? m80.shortFormatted : '0'}</strong>
+                          <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(0)}%` : 'N/A'}</span>
+                        </div>
+                      </td>
+                    `;
+                }
+            }
+
             return `
-        <tr>
-          <td class="comp-mat-lvl-cell">
-            <strong>${row.label}</strong>
-            ${row.crossoverNote ? `<span class="comp-row-xover-pill" title="${row.crossoverNote}">Lead Shift</span>` : ''}
-          </td>
-          ${cellsHtml}
-        </tr>
-      `;
+              <tr>
+                <td class="comp-mat-poke-cell">
+                  <div class="comp-mat-poke-ident">
+                    <span class="comp-mob-ms-dot" style="background:${col};">S${idx + 1}</span>
+                    <img src="${sp}" class="comp-mat-poke-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+                    <div class="comp-mat-poke-names">
+                      <strong class="comp-mat-poke-nick" title="${sc.slot.nickname} (${sc.slot.species})">${sc.slot.nickname}</strong>
+                      <span class="comp-mat-poke-lvl">Lv.${actLvl}</span>
+                    </div>
+                  </div>
+                </td>
+                ${lvlCellsHtml}
+                ${ceilCellHtml}
+              </tr>
+            `;
         }).join('');
 
-        // Single Consolidated Species Ceiling Reference Row (1 row across all species)
-        let ceilingRowsHtml = '';
-        if (Array.isArray(analysis.speciesCeilings) && analysis.speciesCeilings.length > 0) {
-            const ceilBySpecies = new Map(analysis.speciesCeilings.map(c => [c.species, c]));
-            const cellsHtml = analysis.slotCards.map((sc) => {
-                if (sc.isEmpty) return `<td class="comp-mat-td empty-col">&mdash;</td>`;
-                const ceil = ceilBySpecies.get(sc.slot.species);
-                if (!ceil) return `<td class="comp-mat-td ceiling-cell non-match">&mdash;</td>`;
+        // Mobile Transposed Matrix: 1 Compact Card per Pokémon × 6 Aligned Level Columns (Zero Horizontal Scroll)
+        const mobLvlHdrCells = analysis.matrixRows.map(row => `
+          <div class="comp-mob-lvl-th ${row.crossoverNote ? 'has-xover' : ''}" title="${row.crossoverNote || row.label}">${shortLvlLabel(row.label)}</div>
+        `).join('');
+
+        const mobPokeCardsHtml = activeCards.map(sc => {
+            const idx = sc.slotIndex;
+            const col = COMP_SLOT_COLORS[idx % COMP_SLOT_COLORS.length];
+            const sp = getSpriteForSpeciesOrSlot(sc.slot);
+            const actLvl = sc.slot.actualLevel || 30;
+
+            let ceilPillHtml = '';
+            const ceil = ceilBySpecies.get(sc.slot.species);
+            if (ceil) {
                 const m80 = ceil.matrixEvaluations?.[80];
                 const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
                 const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
-                return `
-            <td class="comp-mat-td ceiling-cell">
-              <div class="comp-mat-val-row compact-mat-line">
-                <strong style="color:#b45309;" class="comp-mat-num">${m80 ? m80.shortFormatted : '0'}</strong>
-                <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}" title="${ceil.species} Lv.80 ceiling: ${pct80 !== null && pct80 !== undefined ? pct80.toFixed(1) + '% of Max' : 'N/A'}">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}%` : 'N/A'}</span>
-              </div>
-              <div class="comp-mat-ceiling-desc" title="${ceil.species} Optimal: ${ceil.ceilingDesc}">${ceil.ceilingDesc}</div>
-            </td>
-          `;
-            }).join('');
+                ceilPillHtml = `<span class="comp-mob-ceil-pill" title="${ceil.species} Optimal: ${ceil.ceilingDesc}">${renderIcon('star', { size: 10, className: 'icon-amber' })} ${m80 ? m80.shortFormatted : '0'}${pct80 != null ? ` (${pct80.toFixed(0)}%)` : ''}</span>`;
+            }
 
-            ceilingRowsHtml = `
-          <tr class="comp-mat-ceiling-row">
-            <td class="comp-mat-lvl-cell ceiling-header-cell">
-              <div style="display:flex; align-items:center; gap:4px;">
-                ${renderIcon('star', { size: 13, className: 'icon-amber' })}
-                <strong style="color:#92400e; font-size:0.8rem;">Species Ceiling</strong>
-              </div>
-              <div style="font-size:0.65rem; color:#b45309; font-weight:700;">Lv.80 Max Potential</div>
-            </td>
-            ${cellsHtml}
-          </tr>
-        `;
-        }
-
-        const focusMatHdr = getFocusHeaderBadgeHtml(analysis, true);
-
-        // Mobile Stacked Milestone Cards (Zero Horizontal Scroll on <= 768px)
-        const mobMilestoneCardsHtml = analysis.matrixRows.map(row => {
-            const slotRowsHtml = row.cells.map((cell, cIdx) => {
-                const sc = analysis.slotCards[cIdx];
-                if (!cell || !sc || sc.isEmpty) return '';
-                const col = COMP_SLOT_COLORS[cIdx % COMP_SLOT_COLORS.length];
-                const sp = getSpriteForSpeciesOrSlot(sc.slot);
+            const mobLvlCells = analysis.matrixRows.map(row => {
+                const cell = row.cells[idx];
+                if (!cell) return `<div class="comp-mob-lvl-cell empty">&mdash;</div>`;
                 const m = cell.metric;
                 const isWin = cell.isWinner && activeCards.length > 1;
                 let stepHtml = '';
                 if (typeof cell.stepDeltaPct === 'number' && Math.abs(cell.stepDeltaPct) >= 0.5) {
                     const isNeg = cell.stepDeltaPct < 0;
-                    stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
+                    stepHtml = `<span class="comp-mob-lvl-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
                 }
-                let unlockHtml = '';
-                if (cell.unlockNote) {
-                    const slotIngMatch = String(cell.unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
-                    if (slotIngMatch) {
-                        const slotLetter = slotIngMatch[1].toUpperCase();
-                        const ingName = slotIngMatch[2].trim();
-                        unlockHtml = `<span class="comp-mat-unlock-chip comp-mat-ing-chip" title="${cell.unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
-                    } else {
-                        unlockHtml = `<span class="comp-mat-unlock-chip" title="${cell.unlockNote}">${cell.unlockNote}</span>`;
-                    }
-                }
+                const unlockHtml = formatUnlockChip(cell.unlockNote, true);
                 return `
-                  <div class="comp-mob-ms-row ${isWin ? 'winner-row' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-row' : ''}">
-                    <div class="comp-mob-ms-slot">
-                      <span class="comp-mob-ms-dot" style="background:${col};">S${cIdx + 1}</span>
-                      <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
-                      <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
-                    </div>
-                    <div class="comp-mob-ms-vals">
-                      ${unlockHtml}
-                      ${stepHtml}
-                      <strong class="comp-mat-num">${m ? m.shortFormatted : '0'}</strong>
-                    </div>
+                  <div class="comp-mob-lvl-cell ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}" title="${row.label}: ${m ? m.shortFormatted : '0'}${cell.unlockNote ? ` (${cell.unlockNote})` : ''}">
+                    <strong class="comp-mob-lvl-val">${m ? m.shortFormatted : '0'}</strong>
+                    ${stepHtml}
+                    ${unlockHtml}
                   </div>
                 `;
             }).join('');
 
             return `
-              <div class="comp-mob-ms-card">
-                <div class="comp-mob-ms-hdr">
-                  <div class="comp-mob-ms-hdr-left">
-                    <strong>${row.label}</strong>
-                    ${row.crossoverNote ? `<span class="comp-row-xover-pill" title="${row.crossoverNote}">Lead Shift</span>` : ''}
+              <div class="comp-mob-poke-card" style="border-left: 3px solid ${col};">
+                <div class="comp-mob-poke-top">
+                  <div class="comp-mob-ms-slot">
+                    <span class="comp-mob-ms-dot" style="background:${col};">S${idx + 1}</span>
+                    <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+                    <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
+                    <span class="comp-mob-poke-lvl">Lv.${actLvl}</span>
                   </div>
-                  <div class="comp-mob-ms-hdr-right">${focusMatHdr}</div>
+                  ${ceilPillHtml}
                 </div>
-                <div class="comp-mob-ms-rows">${slotRowsHtml}</div>
+                <div class="comp-mob-lvl-grid" style="grid-template-columns: repeat(${analysis.matrixRows.length}, minmax(0, 1fr));">
+                  ${mobLvlCells}
+                </div>
               </div>
             `;
         }).join('');
 
-        let mobCeilingCardHtml = '';
-        if (Array.isArray(analysis.speciesCeilings) && analysis.speciesCeilings.length > 0) {
-            const ceilBySpecies = new Map(analysis.speciesCeilings.map(c => [c.species, c]));
-            const mobCeilRows = analysis.slotCards.map((sc, cIdx) => {
-                if (sc.isEmpty) return '';
-                const ceil = ceilBySpecies.get(sc.slot.species);
-                if (!ceil) return '';
-                const col = COMP_SLOT_COLORS[cIdx % COMP_SLOT_COLORS.length];
-                const sp = getSpriteForSpeciesOrSlot(sc.slot);
-                const m80 = ceil.matrixEvaluations?.[80];
-                const slotLv80Val = sc.breakpoints?.metricByLevel?.[80]?.value ?? sc.focusMetric?.value ?? 0;
-                const pct80 = m80?.value > 0 ? Math.min(100, (slotLv80Val / m80.value) * 100) : sc.speciesCeilingPct;
-                return `
-                  <div class="comp-mob-ms-row ceiling-row">
-                    <div class="comp-mob-ms-slot-wrap">
-                      <div class="comp-mob-ms-slot">
-                        <span class="comp-mob-ms-dot" style="background:${col};">S${cIdx + 1}</span>
-                        <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
-                        <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
-                      </div>
-                      <div class="comp-mat-ceiling-desc">${ceil.ceilingDesc}</div>
-                    </div>
-                    <div class="comp-mob-ms-vals">
-                      <span class="comp-step-delta ${pct80 !== null && pct80 !== undefined ? 'pos' : 'muted'}">${pct80 !== null && pct80 !== undefined ? `${pct80.toFixed(1)}%` : 'N/A'}</span>
-                      <strong class="comp-mat-num" style="color:#b45309;">${m80 ? m80.shortFormatted : '0'}</strong>
-                    </div>
-                  </div>
-                `;
-            }).join('');
-
-            if (mobCeilRows) {
-                mobCeilingCardHtml = `
-                  <div class="comp-mob-ms-card ceiling-card">
-                    <div class="comp-mob-ms-hdr">
-                      <div class="comp-mob-ms-hdr-left">
-                        ${renderIcon('star', { size: 13, className: 'icon-amber' })}
-                        <strong style="color:#92400e;">Species Ceiling (Lv. 80)</strong>
-                      </div>
-                      <span class="comp-mob-ms-ceil-sub">Max Potential</span>
-                    </div>
-                    <div class="comp-mob-ms-rows">${mobCeilRows}</div>
-                  </div>
-                `;
-            }
-        }
-
         tableMount.innerHTML = `
       <div class="comp-milestone-desktop-only">
-        <table class="comp-milestone-table">
+        <table class="comp-milestone-table comp-milestone-transposed">
           <thead>
             <tr>
-              <th class="comp-mat-th lvl-col">${focusMatHdr}</th>
-              ${colHeaders}
+              <th class="comp-mat-th poke-col-hdr">${focusMatHdr}</th>
+              ${lvlColHeaders}
+              ${ceilColHeader}
             </tr>
           </thead>
           <tbody>
-            ${bodyRows}
-            ${ceilingRowsHtml}
+            ${deskPokeRows}
           </tbody>
         </table>
       </div>
       <div class="comp-milestone-mobile-list">
-        ${mobMilestoneCardsHtml}
-        ${mobCeilingCardHtml}
+        <div class="comp-mob-transposed-hdr">
+          <div class="comp-mob-transposed-top">
+            ${focusMatHdr}
+            <span class="comp-mob-transposed-hint">Levels</span>
+          </div>
+          <div class="comp-mob-lvl-hdr-grid" style="grid-template-columns: repeat(${analysis.matrixRows.length}, minmax(0, 1fr));">
+            ${mobLvlHdrCells}
+          </div>
+        </div>
+        ${mobPokeCardsHtml}
       </div>
     `;
     }
@@ -2990,7 +2956,7 @@ function renderCompPickerGrid() {
         const slotObj = importMonToComparisonSlot(mon);
         if (slotObj.isEmpty) return null;
         const evalLvl = compState.benchmarkLevel !== 'Actual'
-            ? Math.max(slotObj.actualLevel, parseInt(compState.benchmarkLevel) || slotObj.actualLevel)
+            ? (parseInt(compState.benchmarkLevel) || slotObj.actualLevel)
             : slotObj.actualLevel;
         const ev = evaluateSlotAtLevel(slotObj, evalLvl, baselineEnv);
         if (!ev) return null;
