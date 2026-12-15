@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=248';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=248';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=248';
-import { BERRY_DATA } from './berryData.js?v=248';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=248';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=248';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=248';
-import { renderIcon } from './icons.js?v=248';
+} from './state.js?v=249';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=249';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=249';
+import { BERRY_DATA } from './berryData.js?v=249';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=249';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=249';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=249';
+import { renderIcon } from './icons.js?v=249';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1365,7 +1365,7 @@ export function renderInvestmentSeedTab() {
 
     let leaderCurrentMetricVal = boxLeader ? boxLeader.metric.value : 0;
     let leaderRaisedMetricVal = leaderCurrentMetricVal;
-    if (boxLeader && boxLeader.curLvl !== targetLvl) {
+    if (boxLeader && boxLeader.curLvl < targetLvl) {
       const simLeaderRaised = simulateMonAtLevel(boxLeader.mon, targetLvl, 0, simIslandArg);
       leaderRaisedMetricVal = extractFocusMetric(simLeaderRaised, optFocus, optIngredient, optSkillSubMode, optEnergyRanking).value;
     }
@@ -1420,12 +1420,25 @@ export function renderInvestmentSeedTab() {
       bucket = 'low_gain';
     }
 
+    const leaderSubsRaw = (() => {
+      if (!boxLeader?.mon?.Subskills) return [];
+      try {
+        const arr = typeof boxLeader.mon.Subskills === 'string' ? JSON.parse(boxLeader.mon.Subskills) : boxLeader.mon.Subskills;
+        return Array.isArray(arr)
+          ? arr.filter(s => s && s.name && (parseInt(s.level) || 10) <= (boxLeader.curLvl || 30)).slice(0, 3).map(s => SUBSKILL_ABBREVS[s.name] || s.name)
+          : [];
+      } catch (e) { return []; }
+    })();
+
     evaluated.push({
       idx, mon, stats, curLvl, targetLvl, capInfo,
       simCurrent, simTarget, currentMetric, targetMetric,
       deltaVal, deltaPct, isCurrentLeader, overtakesRaised,
       leaderCurrentMetricVal, leaderRaisedMetricVal,
       boxLeaderName: boxLeader ? (boxLeader.mon.Nickname || boxLeader.mon.Pokemon) : 'Leader',
+      boxLeaderLevel: boxLeader ? boxLeader.curLvl : null,
+      boxLeaderNature: boxLeader?.mon?.Nature || '',
+      boxLeaderTopSubs: leaderSubsRaw,
       leaderSprite, candyEval, subSeed, mainSeed, roiScore,
       bucket, skillStage, pctOfAnchor
     });
@@ -1976,8 +1989,15 @@ function renderCandidateRow(item) {
     </div>
   `;
 
-  // Box #1 Comparison with Actual #1 Strength / Output Value & Icon
+  // Box #1 Comparison with Leader Identity (Lv · Nature · Key Subs) & Actual #1 Output Value
   const leaderSpriteImg = `<img src="${item.leaderSprite}" class="inv-leader-sprite" alt="${escapeHtml(item.boxLeaderName)}" onerror="this.src='assets/pokemon/default.png'"/>`;
+  const ldrIdentMeta = [
+    item.boxLeaderLevel ? `Lv.${item.boxLeaderLevel}` : '',
+    item.boxLeaderNature || ''
+  ].filter(Boolean).join(' · ');
+  const ldrSubsStr = Array.isArray(item.boxLeaderTopSubs) && item.boxLeaderTopSubs.length > 0
+    ? item.boxLeaderTopSubs.join(' · ')
+    : '';
   let vsLeaderNowHtml = '';
   let vsLeaderRaisedHtml = '';
   if (item.isCurrentLeader) {
@@ -1994,10 +2014,15 @@ function renderCandidateRow(item) {
     const pctBadgeCls = diffNow > 0 ? 'pos' : (pctOfLead >= 85 ? 'near' : 'neutral');
     const pctBadgeTxt = diffNow > 0 ? `+${Math.round((diffNow / (item.leaderCurrentMetricVal || 1)) * 100)}%` : `${pctOfLead}%`;
     vsLeaderNowHtml = `
-      <div class="inv-leader-hdr-line">
+      <div class="inv-leader-hdr-line" title="${escapeHtml(item.boxLeaderName)}${ldrIdentMeta ? ` (${ldrIdentMeta})` : ''}${ldrSubsStr ? ` — ${ldrSubsStr}` : ''}">
         ${leaderSpriteImg}
-        <strong class="inv-leader-name">${escapeHtml(item.boxLeaderName)}</strong>
-        <span class="inv-leader-pct-pill ${pctBadgeCls}">${pctBadgeTxt}</span>
+        <div class="inv-leader-ident-col">
+          <div class="inv-leader-name-row">
+            <strong class="inv-leader-name">${escapeHtml(item.boxLeaderName)}</strong>
+            <span class="inv-leader-pct-pill ${pctBadgeCls}">${pctBadgeTxt}</span>
+          </div>
+          ${ldrIdentMeta ? `<span class="inv-leader-submeta">${escapeHtml(ldrIdentMeta)}${ldrSubsStr ? ` · ${escapeHtml(ldrSubsStr)}` : ''}</span>` : ''}
+        </div>
       </div>
       <div class="inv-leader-val-row" title="Box #1 ${escapeHtml(item.boxLeaderName)} current output">
         <span class="inv-ldr-lbl">#1:</span> ${focusIconImgHtml} <strong>${fmtMetricNum(item.leaderCurrentMetricVal)}</strong>
@@ -2005,32 +2030,37 @@ function renderCandidateRow(item) {
     `;
     if (item.overtakesRaised) {
       vsLeaderRaisedHtml = `<span class="inv-bench-tag overtakes" title="Overtakes #1 even if both are raised to Lv.${item.targetLvl}">Overtakes @ Lv.${item.targetLvl}</span>`;
-    } else {
+    } else if (item.boxLeaderLevel && item.boxLeaderLevel < item.targetLvl) {
       const diffRaisedPct = Math.round(((item.leaderRaisedMetricVal - item.targetMetric.value) / (item.targetMetric.value || 1)) * 100);
       vsLeaderRaisedHtml = `<span class="inv-bench-tag trails" title="If #1 is also raised to Lv.${item.targetLvl}: ${fmtMetricNum(item.leaderRaisedMetricVal)} (+${diffRaisedPct}%)">#1 Raised: ${fmtMetricNum(item.leaderRaisedMetricVal)} (+${diffRaisedPct}%)</span>`;
     }
   }
 
-  // Enlarged Main & Sub Skill Seed ROI Pills (28px icons)
+  // Clean, Non-Repetitive Main & Sub Skill Seed ROI Pills (28px icons)
   let seedPillsHtml = '';
   if (item.subSeed) {
+    const rawShort = String(item.subSeed.short || '');
+    const parts = rawShort.split(':');
+    const subTitle = parts[0] ? parts[0].replace('->', ' → ').trim() : 'Subskill Seed';
+    const subGain = parts[1] ? parts[1].replace(/\s*Str\b/i, '').trim() : '';
     seedPillsHtml += `
       <div class="inv-seed-pill sub-seed-pill" title="${escapeHtml(item.subSeed.label)}">
         <img src="assets/items/subskillseed.png" class="inv-seed-icon-xl" alt="Sub Seed" onerror="this.style.display='none'"/>
         <div class="inv-seed-txt-col">
-          <strong>${item.subSeed.short}</strong>
-          <span>${escapeHtml(item.subSeed.label.replace(/^(?:Sub Seed:\s*)/i, ''))}</span>
+          <strong>${escapeHtml(subTitle)}</strong>
+          ${subGain ? `<span class="inv-seed-gain-pos">${escapeHtml(subGain)}</span>` : ''}
         </div>
       </div>
     `;
   }
   if (item.mainSeed) {
+    const mainGain = String(item.mainSeed.short || '').replace(/\s*Str\/Seed\b/i, '/Seed').trim();
     seedPillsHtml += `
       <div class="inv-seed-pill main-seed-pill" title="${escapeHtml(item.mainSeed.label)}">
         <img src="assets/main_skill_seed.png" class="inv-seed-icon-xl" alt="Main Seed" onerror="this.style.display='none'"/>
         <div class="inv-seed-txt-col">
-          <strong>${item.mainSeed.short}</strong>
-          <span>Lv.${item.mainSeed.currentSkillLvl}&rarr;${item.mainSeed.maxSkillLvl} (${item.mainSeed.seedsNeeded} Seeds)</span>
+          <strong>Lv.${item.mainSeed.currentSkillLvl} &rarr; ${item.mainSeed.maxSkillLvl} (${item.mainSeed.seedsNeeded})</strong>
+          <span class="inv-seed-gain-pos">${escapeHtml(mainGain)}</span>
         </div>
       </div>
     `;
@@ -2038,6 +2068,15 @@ function renderCandidateRow(item) {
   if (!seedPillsHtml) {
     seedPillsHtml = `<span class="text-muted" style="font-size:0.74rem;">&mdash;</span>`;
   }
+
+  const showSpecSub = spec && spec.toLowerCase() !== String(name || '').toLowerCase();
+  const capReasonRaw = String(item.capInfo.reason || '').trim();
+  const showCapReason = capReasonRaw && !/^capped at lv\.\s*\d+\s*\(selected max level cap\)\.?$/i.test(capReasonRaw);
+
+  // Visual Gain Bar percentages (Current vs Target)
+  const barMax = Math.max(1, item.targetMetric.value || 1);
+  const curBarPct = Math.min(100, Math.max(6, Math.round(((item.currentMetric.value || 0) / barMax) * 100)));
+  const gainBarPct = Math.max(0, 100 - curBarPct);
 
   return `
     <tr class="inv-row" data-search="${(`${name} ${spec}`).toLowerCase().replace(/"/g, '&quot;')}">
@@ -2048,7 +2087,7 @@ function renderCandidateRow(item) {
           <div class="inv-mon-meta">
             <div class="inv-mon-title">
               <strong>${escapeHtml(name)}</strong>
-              ${spec && spec !== name ? `<span class="inv-spec-tag">${escapeHtml(spec)}</span>` : ''}
+              ${showSpecSub ? `<span class="inv-spec-tag">${escapeHtml(spec)}</span>` : ''}
               <span class="inv-level-step-inline">Lv.${item.curLvl} <span class="inv-lvl-arrow">&rarr;</span> <strong>${item.targetLvl}</strong></span>
               <span class="ta-nature-pill inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}</span>
             </div>
@@ -2069,24 +2108,30 @@ function renderCandidateRow(item) {
               </div>
             ` : ''}
             <div class="inv-cap-row-inline">
-              <span class="inv-cap-badge ${capBadgeClass}">${item.capInfo.badgeLabel}</span>
-              <span class="inv-cap-reason-inline" title="${escapeHtml(item.capInfo.reason)}">${escapeHtml(item.capInfo.reason)}</span>
+              <span class="inv-cap-badge ${capBadgeClass}" title="${escapeHtml(capReasonRaw)}">${item.capInfo.badgeLabel}</span>
+              ${showCapReason ? `<span class="inv-cap-reason-inline" title="${escapeHtml(capReasonRaw)}">${escapeHtml(capReasonRaw)}</span>` : ''}
             </div>
           </div>
         </div>
       </td>
 
-      <!-- COL 2: Current → Target (+Δ) with Focus Metric Icons & Target Breakdown -->
+      <!-- COL 2: Clean Current → Target (+Δ) + Visual Gain Bar + Target Breakdown -->
       <td class="inv-col-output">
         <div class="inv-output-pair">
-          <span class="inv-output-cur-val">${focusIconImgHtml} ${fmtMetricNum(item.currentMetric.value)}</span>
+          ${focusIconImgHtml}
+          <span class="inv-output-cur-val">${fmtMetricNum(item.currentMetric.value)}</span>
           <span class="inv-lvl-arrow">&rarr;</span>
-          <strong class="inv-output-tgt-val">${focusIconImgHtml} ${fmtMetricNum(item.targetMetric.value)}</strong>
+          <strong class="inv-output-tgt-val">${fmtMetricNum(item.targetMetric.value)}</strong>
+          ${item.deltaPct > 0 ? `<span class="inv-delta-inline-pct">+${Math.round(item.deltaPct)}%</span>` : ''}
         </div>
-        <div class="inv-delta-tag">
-          +${fmtMetricNum(item.deltaVal)}${item.deltaPct > 0 ? ` (+${Math.round(item.deltaPct)}%)` : ''}
+        <div class="inv-gain-bar-track" title="Current: ${fmtMetricNum(item.currentMetric.value)} | Gain: +${fmtMetricNum(item.deltaVal)} (+${Math.round(item.deltaPct)}%)">
+          <span class="inv-gain-bar-cur" style="width:${curBarPct}%;"></span>
+          <span class="inv-gain-bar-add" style="width:${gainBarPct}%;"></span>
         </div>
-        ${targetBreakdownHtml}
+        <div class="inv-output-sub-row">
+          <span class="inv-delta-raw">+${fmtMetricNum(item.deltaVal)}</span>
+          ${targetBreakdownHtml}
+        </div>
       </td>
 
       <!-- COL 3: vs. Box #1 (Shows Actual #1 Output Value & Icon) -->
