@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=247';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=247';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=247';
-import { BERRY_DATA } from './berryData.js?v=247';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=247';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=247';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=247';
-import { renderIcon } from './icons.js?v=247';
+} from './state.js?v=248';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=248';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=248';
+import { BERRY_DATA } from './berryData.js?v=248';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=248';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=248';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=248';
+import { renderIcon } from './icons.js?v=248';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1582,7 +1582,7 @@ export function renderInvestmentSeedTab() {
         <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
           <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Cap</span>
           <div class="toggle-group mini-toggles">
-            ${[50, 60, 70, 80].map(cap => `<button type="button" class="toggle-btn inv-cap-pill ${optMaxLevelCap === cap ? 'active' : ''}" data-lvl-cap="${cap}">${cap}</button>`).join('')}
+            ${[25, 30, 50, 60, 70, 80].map(cap => `<button type="button" class="toggle-btn inv-cap-pill ${optMaxLevelCap === cap ? 'active' : ''}" data-lvl-cap="${cap}">${cap}</button>`).join('')}
           </div>
         </div>
 
