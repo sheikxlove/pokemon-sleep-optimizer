@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=237';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=237';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=237';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=237';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=237';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=237';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=237';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=237';
-import { renderIcon } from './icons.js?v=237';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=238';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=238';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=238';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=238';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=238';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=238';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=238';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=238';
+import { renderIcon } from './icons.js?v=238';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -913,7 +913,7 @@ export function renderEvaluatorTab() {
 
   const curLvl = parseInt(document.getElementById('eval-level')?.value) || formState.level || 10;
   const benchToggle = document.querySelector('#eval-benchmark-toggles .toggle-btn.active')?.dataset.val || 'Current';
-  const benchmarkLevel = (benchToggle === 'Current' || benchToggle === 'C') ? curLvl : Math.max(curLvl, parseInt(benchToggle) || curLvl);
+  const benchmarkLevel = (benchToggle === 'Current' || benchToggle === 'C') ? curLvl : (parseInt(benchToggle) || curLvl);
 
   const subskills = [];
   const unlocks = [10, 25, 50, 70, 80];

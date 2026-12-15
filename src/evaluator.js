@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=237';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=237';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=237';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=237';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=237';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=238';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=238';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=238';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=238';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=238';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -149,17 +149,46 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
     };
   });
 
-  // 5. Peak Total Daily Strength Ceiling (best across Berry, Skill, Ingredient, and Hybrid Berry/Skill builds)
-  const hybridTotalCandA = runIdeal("Adamant", ["Berry Finding S", "Skill Trigger M", "Helping Speed M", "Helping Bonus", "Skill Trigger S"]);
-  const hybridTotalCandB = runIdeal("Sassy", ["Skill Trigger M", "Berry Finding S", "Skill Trigger S", "Helping Speed M", "Helping Bonus"]);
-  const hybridTotalCandC = runIdeal("Careful", ["Skill Trigger M", "Skill Trigger S", "Berry Finding S", "Helping Speed M", "Helping Bonus"]);
-  const hybridTotalCandD = runIdeal("Careful", ["Berry Finding S", "Skill Trigger M", "Helping Speed M", "Helping Bonus", "Helping Speed S"]);
-  const totalStrCandidates = [peakBerry, peakSkill, peakIng, hybridTotalCandA, hybridTotalCandB, hybridTotalCandC, hybridTotalCandD];
-  let peakTotalStr = 1;
-  totalStrCandidates.forEach(c => {
-    const t = parseFloat(c?.totalStrength) || 0;
-    if (t > peakTotalStr) peakTotalStr = t;
-  });
+  // 5. Peak Total Daily Strength Ceiling (exact combinatorial sweep over top natures & production subskills)
+  const topTotalNatures = ["Adamant", "Brave", "Sassy", "Careful", "Quiet", "Modest", "Naughty"];
+  const topTotalSubs = [
+    "Berry Finding S",
+    "Skill Trigger M",
+    "Skill Trigger S",
+    "Helping Speed M",
+    "Helping Bonus",
+    "Helping Speed S",
+    "Ingredient Finder M"
+  ];
+  const kSlots = unlockedLevels.length;
+  const subCombos = [];
+  const buildCombos = (startIdx, chosen) => {
+    if (chosen.length === kSlots) {
+      subCombos.push(chosen.slice());
+      return;
+    }
+    for (let i = startIdx; i < topTotalSubs.length; i++) {
+      chosen.push(topTotalSubs[i]);
+      buildCombos(i + 1, chosen);
+      chosen.pop();
+    }
+  };
+  buildCombos(0, []);
+
+  let peakTotalStr = Math.max(
+    1,
+    parseFloat(peakBerry?.totalStrength) || 0,
+    parseFloat(peakSkill?.totalStrength) || 0,
+    parseFloat(peakIng?.totalStrength) || 0
+  );
+  for (let nIdx = 0; nIdx < topTotalNatures.length; nIdx++) {
+    const nat = topTotalNatures[nIdx];
+    for (let cIdx = 0; cIdx < subCombos.length; cIdx++) {
+      const p = runIdeal(nat, subCombos[cIdx]);
+      const t = parseFloat(p?.totalStrength) || 0;
+      if (t > peakTotalStr) peakTotalStr = t;
+    }
+  }
 
   return { peakBerry, peakSkill, peakIng, peakIngBuildDesc, perIngredientCeilings, peakTotalStr };
 }
