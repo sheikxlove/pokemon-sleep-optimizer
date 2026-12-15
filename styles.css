@@ -27989,7 +27989,7 @@ html[data-theme="dark"] .picker-status-pill.blocked {
   text-overflow: ellipsis;
 }
 
-.session-week-pill > span {
+.session-week-pill>span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -28256,6 +28256,7 @@ html[data-theme="dark"] .session-energy-tag.is-max {
 }
 
 @media (max-width: 768px) {
+
   #team-picker-grid.picker-roster-cards-grid,
   .picker-roster-cards-grid {
     grid-template-columns: 1fr !important;
@@ -28441,7 +28442,7 @@ html[data-theme="dark"] .mob-roster-card.picker-roster-card.mob-fav-card {
   min-width: 0;
 }
 
-.picker-roster-card .mob-mid-cell + .mob-mid-cell {
+.picker-roster-card .mob-mid-cell+.mob-mid-cell {
   border-left: 1px solid var(--border-default);
   padding-left: 6px;
 }
@@ -29263,6 +29264,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
 }
 
 @media (max-width: 768px) {
+
   /* Mobile Topbar: strict column stacking (Row 1 = full-width Event Card, Row 2 = Island + Settings + Generate) */
   .opt-mobile-topbar {
     flex-direction: column !important;
@@ -29452,7 +29454,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     box-sizing: border-box !important;
   }
 
-  #global-event-modal > .event-modal-card.rx-event-modal-card {
+  #global-event-modal>.event-modal-card.rx-event-modal-card {
     width: 100% !important;
     max-width: 100% !important;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
@@ -29717,7 +29719,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     box-sizing: border-box !important;
   }
 
-  #filter-modal > .modal-content {
+  #filter-modal>.modal-content {
     width: 100% !important;
     max-width: 100% !important;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
@@ -29728,7 +29730,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     box-sizing: border-box !important;
   }
 
-  #filter-modal > .modal-content > div:first-child {
+  #filter-modal>.modal-content>div:first-child {
     position: sticky !important;
     top: 0 !important;
     z-index: 15 !important;
@@ -29754,7 +29756,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     border-radius: 50% !important;
   }
 
-  #team-picker-modal > .modal-content {
+  #team-picker-modal>.modal-content {
     width: 100% !important;
     max-width: 100% !important;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
@@ -29846,7 +29848,7 @@ html[data-theme="dark"] .picker-status-pill.excluded {
     box-sizing: border-box !important;
   }
 
-  #island-picker-modal > .island-modal-dialog {
+  #island-picker-modal>.island-modal-dialog {
     width: 100% !important;
     max-width: 100% !important;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px))) !important;
@@ -30317,7 +30319,7 @@ html[data-theme="dark"] .comp-ta-actions .clear-link {
   align-items: stretch !important;
 }
 
-#comp-breakpoint-cards.comp-breakpoint-cards-grid > div {
+#comp-breakpoint-cards.comp-breakpoint-cards-grid>div {
   margin: 0 !important;
   padding: 10px 12px !important;
   display: flex;
@@ -32451,6 +32453,7 @@ html[data-theme="dark"] .bp-val-arrow strong {
 }
 
 @media (max-width: 768px) {
+
   #comparison-tab .comp-workspace-wrapper,
   #comp-matrix-section {
     max-width: 100% !important;
@@ -32906,9 +32909,17 @@ html[data-theme="dark"] .eval-add-save-btn {
   color: #16a34a;
 }
 
-html[data-theme="dark"] .eval-dash-act.edit { color: #60a5fa; }
-html[data-theme="dark"] .eval-dash-act.swap { color: #c4b5fd; }
-html[data-theme="dark"] .eval-dash-act.save { color: #4ade80; }
+html[data-theme="dark"] .eval-dash-act.edit {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .eval-dash-act.swap {
+  color: #c4b5fd;
+}
+
+html[data-theme="dark"] .eval-dash-act.save {
+  color: #4ade80;
+}
 
 .eval-dash-sep {
   color: var(--border-strong);
@@ -33142,9 +33153,17 @@ html[data-theme="dark"] .eval-dash-skill-lvl {
   color: #d97706;
 }
 
-html[data-theme="dark"] .eval-dash-skill-val { color: #60a5fa; }
-html[data-theme="dark"] .eval-dash-skill-val.energy { color: #4ade80; }
-html[data-theme="dark"] .eval-dash-skill-val.ing { color: #fbbf24; }
+html[data-theme="dark"] .eval-dash-skill-val {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .eval-dash-skill-val.energy {
+  color: #4ade80;
+}
+
+html[data-theme="dark"] .eval-dash-skill-val.ing {
+  color: #fbbf24;
+}
 
 .eval-dash-col-total {
   display: flex;
@@ -33183,9 +33202,17 @@ html[data-theme="dark"] .eval-dash-total-val {
   background: var(--bg-subtle);
 }
 
-.eval-dash-ratio-bar .ratio-b { background: #22c55e; }
-.eval-dash-ratio-bar .ratio-i { background: #f59e0b; }
-.eval-dash-ratio-bar .ratio-s { background: #3b82f6; }
+.eval-dash-ratio-bar .ratio-b {
+  background: #22c55e;
+}
+
+.eval-dash-ratio-bar .ratio-i {
+  background: #f59e0b;
+}
+
+.eval-dash-ratio-bar .ratio-s {
+  background: #3b82f6;
+}
 
 /* Integrated Verdict & Traits Strip inside Candidate Card */
 .eval-verdict-strip {
@@ -33518,8 +33545,13 @@ html[data-theme="dark"] .eval-dash-total-val {
     color: #dc2626;
   }
 
-  html[data-theme="dark"] .comp-mob-lvl-delta.pos { color: #4ade80; }
-  html[data-theme="dark"] .comp-mob-lvl-delta.neg { color: #f87171; }
+  html[data-theme="dark"] .comp-mob-lvl-delta.pos {
+    color: #4ade80;
+  }
+
+  html[data-theme="dark"] .comp-mob-lvl-delta.neg {
+    color: #f87171;
+  }
 
   .comp-mat-unlock-chip.mini {
     font-size: 0.54rem !important;
@@ -33745,8 +33777,13 @@ html[data-theme="dark"] .comp-mat-skill-pill strong {
   color: #7c3aed;
 }
 
-html[data-theme="dark"] .inv-quick-act-btn.eval { color: #60a5fa; }
-html[data-theme="dark"] .inv-quick-act-btn.bag { color: #c4b5fd; }
+html[data-theme="dark"] .inv-quick-act-btn.eval {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .inv-quick-act-btn.bag {
+  color: #c4b5fd;
+}
 
 .inv-quick-sep {
   color: var(--border-strong);
@@ -33846,6 +33883,7 @@ html[data-theme="dark"] .bag-plan-link-btn {
 }
 
 @media (max-width: 768px) {
+
   #meal-recipe-tab,
   #investment-seed-tab,
   #pokedex-tab,
@@ -33928,13 +33966,3 @@ html[data-theme="dark"] .bag-plan-link-btn {
     grid-template-columns: 1fr !important;
   }
 }
-
-
-
-
-
-
-
-
-
-
