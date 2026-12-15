@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=233';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=233';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=233';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=233';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=233';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=234';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=234';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=234';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=234';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=234';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -663,7 +663,6 @@ export function calculateHowManyMore(candidate, options = {}) {
   const ingB = candidate.ingredients?.[30] || stats.ingredients?.lvl30?.[0]?.name || ingA;
   const ingC = candidate.ingredients?.[60] || stats.ingredients?.lvl60?.[0]?.name || ingB;
   const evos = parseInt(candidate.evolutions, 10) || 0;
-  const skillSeeds = parseInt(candidate.skillSeeds, 10) || 0;
   const customSkill = candidate.mainSkill || null;
 
   const unlockedSlots = [10, 25, 50, 70, 80].filter(l => evalLevel >= l);
@@ -671,9 +670,11 @@ export function calculateHowManyMore(candidate, options = {}) {
     .map(l => ({ level: l, name: candidate.subskills?.[l] || null }))
     .filter(s => s.name);
 
+  // Evaluate intrinsic roll quality at Max Main Skill Level for both candidate & wild rolls
+  // so How Many More? catch odds never shift when changing Main Skill Seeds / current skill level.
   const candProd = calcProduction(
     stats.name, evalLevel, candidate.effectiveNature || candidate.nature || 'Hardy', candSubs,
-    ingB, ingC, evos, skillSeeds, favBerries, 0, isMaxSkillInvestment,
+    ingB, ingC, evos, 0, favBerries, 0, true,
     {}, expertSettings, eventCfg, customSkill, ingA
   );
 
@@ -775,7 +776,7 @@ export function calculateHowManyMore(candidate, options = {}) {
 
     const rollProd = calcProduction(
       stats.name, evalLevel, nat, rollSubs,
-      rollB, rollC, evos, skillSeeds, favBerries, 0, isMaxSkillInvestment,
+      rollB, rollC, evos, 0, favBerries, 0, true,
       {}, expertSettings, eventCfg, customSkill, ingA
     );
 
