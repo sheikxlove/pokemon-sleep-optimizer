@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=235';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=235';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=235';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=235';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=235';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=235';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=235';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=235';
-import { renderIcon } from './icons.js?v=235';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=236';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=236';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=236';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=236';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=236';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=236';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=236';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=236';
+import { renderIcon } from './icons.js?v=236';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",

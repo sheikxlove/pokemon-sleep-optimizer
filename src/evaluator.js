@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=235';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=235';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=235';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=235';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=235';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=236';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=236';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=236';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=236';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=236';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };

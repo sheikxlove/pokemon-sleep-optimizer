@@ -31497,7 +31497,7 @@ html[data-theme="dark"] .comp-ta-actions .clear-x-btn {
 
 .eval-ceil-row-labeled {
   display: grid !important;
-  grid-template-columns: 104px 76px 1fr 44px !important;
+  grid-template-columns: 104px 118px minmax(52px, 1fr) 46px !important;
   align-items: center !important;
   gap: 8px !important;
 }
