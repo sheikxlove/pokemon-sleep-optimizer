@@ -18,17 +18,17 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=243';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=243';
-import { getBerryStrength } from './berryData.js?v=243';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=243';
-import { renderIcon } from './icons.js?v=243';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=243';
+} from './calculator.js?v=244';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=244';
+import { getBerryStrength } from './berryData.js?v=244';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=244';
+import { renderIcon } from './icons.js?v=244';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=244';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=243';
+} from './eventPlanner.js?v=244';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
