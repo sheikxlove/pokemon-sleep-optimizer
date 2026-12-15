@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=240';
+} from './comparison.js?v=241';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=240';
+} from './state.js?v=241';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=240';
-import { renderIcon } from './icons.js?v=240';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=240';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=241';
+import { renderIcon } from './icons.js?v=241';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=241';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=240';
+} from './rosterFilters.js?v=241';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=240';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=240';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=240';
-import { openAddMonModalForSandbox } from './ui.js?v=240';
+} from './eventPlanner.js?v=241';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=241';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=241';
+import { openAddMonModalForSandbox } from './ui.js?v=241';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -2198,23 +2198,76 @@ function renderLevelScalingMatrixSection(analysis) {
         const focusMatHdr = getFocusHeaderBadgeHtml(analysis, true);
         const ceilBySpecies = new Map((analysis.speciesCeilings || []).map(c => [c.species, c]));
         const hasCeilings = ceilBySpecies.size > 0;
-
-        const formatUnlockChip = (unlockNote, isMini = false) => {
-            if (!unlockNote) return '';
-            const slotIngMatch = String(unlockNote).match(/^Slot\s+([BC]):\s*(.+)$/i);
-            if (slotIngMatch) {
-                const slotLetter = slotIngMatch[1].toUpperCase();
-                const ingName = slotIngMatch[2].trim();
-                return `<span class="comp-mat-unlock-chip comp-mat-ing-chip ${isMini ? 'mini' : ''}" title="${unlockNote}"><span class="comp-mat-slot-ltr">${slotLetter}</span><img src="assets/ingredients/${slugify(ingName)}.png" class="comp-mat-ing-icon" alt="${ingName}" onerror="this.style.display='none'"/></span>`;
-            }
-            const shortTxt = isMini ? String(unlockNote).replace(/^Lv\.\d+:\s*/i, '').slice(0, 6) : unlockNote;
-            return `<span class="comp-mat-unlock-chip ${isMini ? 'mini' : ''}" title="${unlockNote}">${shortTxt}</span>`;
-        };
+        const activeFocus = analysis.focusMode || 'totalStrength';
+        const targetIng = analysis.focusIngredient || '';
+        const favBerries = analysis.baselineEnv?.favBerries || [];
 
         const shortLvlLabel = (lbl) => {
             if (/actual|current/i.test(lbl)) return 'Cur';
             const m = String(lbl).match(/(\d+)/);
             return m ? m[1] : lbl;
+        };
+
+        const buildMatrixIdentityMeta = (sc, isMobileView = false) => {
+            const slot = sc.slot;
+            const ev = sc.eval;
+            const stats = ev?.stats || getPokemonStats(slot.species) || {};
+            const simLvl = ev?.level || slot.actualLevel || 30;
+            const mainSkillName = slot.customSkill || slot.mainSkill || stats.main_skill || '';
+            const skillLvl = ev?.prod?.skillLevel || (1 + (slot.evolutions || 0) + (slot.skillSeeds || 0));
+            const isIngSkill = /ingredient\s*(magnet|draw)|hyper\s*cutter|super\s*luck|\bplus\b|bulk\s*up|berry\s*juice|metronome|present/i.test(mainSkillName);
+            const isBerrySkill = /berry\s*burst|draco\s*meteor|disguise|extra\s*helpful|helper\s*boost|lunar\s*blessing|psystrike|metronome/i.test(mainSkillName);
+
+            const showBerry = activeFocus === 'berryOutput' || activeFocus === 'totalStrength';
+            const showIngs = activeFocus === 'specificIngredient' || activeFocus === 'totalStrength' || (activeFocus === 'mainSkill' && isIngSkill);
+            const showSkill = activeFocus === 'mainSkill' || activeFocus === 'totalStrength' || (activeFocus === 'specificIngredient' && isIngSkill) || (activeFocus === 'berryOutput' && isBerrySkill);
+
+            let berryHtml = '';
+            if (showBerry && stats.berry) {
+                const isFav = favBerries.includes(stats.berry);
+                berryHtml = `<span class="comp-mat-focus-berry ${isFav ? 'fav' : ''}" title="${stats.berry} Berry${isFav ? ' (Favored)' : ''}"><img src="assets/items/${slugify(stats.berry)}berry.png" alt="${stats.berry}" onerror="this.onerror=null; this.src='assets/berries/${slugify(stats.berry)}.png'" /></span>`;
+            }
+
+            let ingsHtml = '';
+            if (showIngs) {
+                const ingACnt = stats.ingredients?.lvl1?.find(i => i.name === slot.ingA)?.count || stats.ingredients?.lvl1?.[0]?.count || 1;
+                const ingBCnt = stats.ingredients?.lvl30?.find(i => i.name === slot.ingB)?.count || stats.ingredients?.lvl30?.[0]?.count || 2;
+                const ingCCnt = stats.ingredients?.lvl60?.find(i => i.name === slot.ingC)?.count || stats.ingredients?.lvl60?.[0]?.count || 3;
+                const slotsMeta = [
+                    { name: slot.ingA, cnt: ingACnt, unlocked: true },
+                    { name: slot.ingB, cnt: ingBCnt, unlocked: simLvl >= 30 },
+                    { name: slot.ingC, cnt: ingCCnt, unlocked: simLvl >= 60 }
+                ];
+                ingsHtml = `<span class="ta-ing-sub-chain comp-mat-spread-chain">${slotsMeta.map(it => {
+                    const isMatch = activeFocus === 'specificIngredient' && targetIng && it.name === targetIng;
+                    return `<span class="ta-ing-sub-item ${!it.unlocked ? 'locked' : ''} ${isMatch ? 'ing-target-match' : ''}" title="${it.name} (x${it.cnt})"><img src="assets/ingredients/${slugify(it.name)}.png" alt="${it.name}" onerror="this.style.display='none'" /><sub>${it.cnt}</sub></span>`;
+                }).join('')}</span>`;
+            }
+
+            let skillHtml = '';
+            if (showSkill && mainSkillName) {
+                const skIco = getMainSkillIconPath(mainSkillName) || 'assets/main_skill_seed.png';
+                const shortSkillName = mainSkillName.split('(')[0].trim();
+                skillHtml = `<span class="comp-mat-skill-pill" title="${mainSkillName} (Lv.${skillLvl})"><img src="${skIco}" alt="" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'" />${activeFocus === 'mainSkill' ? `<span class="comp-mat-skill-txt">${shortSkillName}</span>` : ''}<strong>Lv.${skillLvl}</strong></span>`;
+            }
+
+            const natureHtml = `<span class="ta-nature-pill comp-mat-nat-pill" title="${slot.nature || 'Hardy'}${slot.isMinted ? ' (Minted)' : ''}">${slot.nature || 'Hardy'}</span>`;
+
+            const subsHtml = [10, 25, 50, 70, 80].map(lvl => {
+                const sName = slot.subskills?.[lvl];
+                if (!sName) return `<span class="ta-dash-sub-badge comp-mat-sub-pill sub-locked">--</span>`;
+                const unlocked = simLvl >= lvl;
+                const rawCls = getSubskillChipClass(sName);
+                const code = SUBSKILL_SHORT_CODES[sName] || sName.slice(0, 3).toUpperCase();
+                return `<span class="ta-dash-sub-badge comp-mat-sub-pill ${unlocked ? rawCls : 'sub-locked'}" title="Lv.${lvl}: ${sName}${unlocked ? '' : ' (Locked)'}">${code}</span>`;
+            }).join('');
+
+            return `
+              <div class="comp-mat-build-meta ${isMobileView ? 'mob' : 'desk'}">
+                <div class="comp-mat-build-top">${berryHtml}${ingsHtml}${skillHtml}${natureHtml}</div>
+                <div class="comp-mat-build-subs">${subsHtml}</div>
+              </div>
+            `;
         };
 
         // Desktop Transposed Table: Pokémon rows × Level columns (+ Lv.80 Ceiling column)
@@ -2247,12 +2300,11 @@ function renderLevelScalingMatrixSection(analysis) {
                     const isNeg = cell.stepDeltaPct < 0;
                     stepHtml = `<span class="comp-step-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
                 }
-                const unlockHtml = formatUnlockChip(cell.unlockNote, false);
                 return `
-                  <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}">
+                  <td class="comp-mat-td ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}" title="${row.label}: ${m ? m.shortFormatted : '0'}${cell.unlockNote ? ` (${cell.unlockNote})` : ''}">
                     <div class="comp-mat-cell-stack">
                       <strong class="comp-mat-num">${m ? m.shortFormatted : '0'}</strong>
-                      ${(stepHtml || unlockHtml) ? `<div class="comp-mat-cell-sub">${stepHtml}${unlockHtml}</div>` : ''}
+                      ${stepHtml ? `<div class="comp-mat-cell-sub">${stepHtml}</div>` : ''}
                     </div>
                   </td>
                 `;
@@ -2284,9 +2336,12 @@ function renderLevelScalingMatrixSection(analysis) {
                   <div class="comp-mat-poke-ident">
                     <span class="comp-mob-ms-dot" style="background:${col};">S${idx + 1}</span>
                     <img src="${sp}" class="comp-mat-poke-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-                    <div class="comp-mat-poke-names">
-                      <strong class="comp-mat-poke-nick" title="${sc.slot.nickname} (${sc.slot.species})">${sc.slot.nickname}</strong>
-                      <span class="comp-mat-poke-lvl">Lv.${actLvl}</span>
+                    <div class="comp-mat-poke-body">
+                      <div class="comp-mat-poke-title-line">
+                        <strong class="comp-mat-poke-nick" title="${sc.slot.nickname} (${sc.slot.species})">${sc.slot.nickname}</strong>
+                        <span class="comp-mat-poke-lvl">Lv.${actLvl}</span>
+                      </div>
+                      ${buildMatrixIdentityMeta(sc, false)}
                     </div>
                   </div>
                 </td>
@@ -2296,7 +2351,7 @@ function renderLevelScalingMatrixSection(analysis) {
             `;
         }).join('');
 
-        // Mobile Transposed Matrix: 1 Compact Card per Pokémon × 6 Aligned Level Columns (Zero Horizontal Scroll)
+        // Mobile Transposed Matrix: 1 Compact Card per Pokémon × 6 Clean Level Columns (Zero Horizontal Scroll)
         const mobLvlHdrCells = analysis.matrixRows.map(row => `
           <div class="comp-mob-lvl-th ${row.crossoverNote ? 'has-xover' : ''}" title="${row.crossoverNote || row.label}">${shortLvlLabel(row.label)}</div>
         `).join('');
@@ -2326,26 +2381,27 @@ function renderLevelScalingMatrixSection(analysis) {
                     const isNeg = cell.stepDeltaPct < 0;
                     stepHtml = `<span class="comp-mob-lvl-delta ${isNeg ? 'neg' : 'pos'}">${isNeg ? '' : '+'}${cell.stepDeltaPct.toFixed(0)}%</span>`;
                 }
-                const unlockHtml = formatUnlockChip(cell.unlockNote, true);
                 return `
                   <div class="comp-mob-lvl-cell ${isWin ? 'winner-cell' : ''} ${cell.stepDeltaPct < -2 ? 'dilution-cell' : ''}" title="${row.label}: ${m ? m.shortFormatted : '0'}${cell.unlockNote ? ` (${cell.unlockNote})` : ''}">
                     <strong class="comp-mob-lvl-val">${m ? m.shortFormatted : '0'}</strong>
                     ${stepHtml}
-                    ${unlockHtml}
                   </div>
                 `;
             }).join('');
 
             return `
               <div class="comp-mob-poke-card" style="border-left: 3px solid ${col};">
-                <div class="comp-mob-poke-top">
-                  <div class="comp-mob-ms-slot">
-                    <span class="comp-mob-ms-dot" style="background:${col};">S${idx + 1}</span>
-                    <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
-                    <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
-                    <span class="comp-mob-poke-lvl">Lv.${actLvl}</span>
+                <div class="comp-mob-poke-hdr-wrap">
+                  <div class="comp-mob-poke-top">
+                    <div class="comp-mob-ms-slot">
+                      <span class="comp-mob-ms-dot" style="background:${col};">S${idx + 1}</span>
+                      <img src="${sp}" class="comp-mob-ms-sprite" alt="${sc.slot.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'" />
+                      <span class="comp-mob-ms-nick">${sc.slot.nickname}</span>
+                      <span class="comp-mob-poke-lvl">Lv.${actLvl}</span>
+                    </div>
+                    ${ceilPillHtml}
                   </div>
-                  ${ceilPillHtml}
+                  ${buildMatrixIdentityMeta(sc, true)}
                 </div>
                 <div class="comp-mob-lvl-grid" style="grid-template-columns: repeat(${analysis.matrixRows.length}, minmax(0, 1fr));">
                   ${mobLvlCells}

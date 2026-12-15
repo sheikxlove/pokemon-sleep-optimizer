@@ -33534,6 +33534,153 @@ html[data-theme="dark"] .eval-dash-total-val {
   }
 }
 
+/* ==========================================================================
+   v241: Clean Matrix Level Boxes & Focus-Aware Visual Dashboard Build Row
+   ========================================================================== */
+.comp-mat-poke-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.comp-mat-poke-title-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.comp-mat-build-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.comp-mat-build-meta.mob {
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.comp-mat-build-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.comp-mat-build-subs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.comp-mat-sub-pill {
+  font-size: 0.58rem !important;
+  padding: 1px 4px !important;
+  line-height: 1.25 !important;
+}
+
+.comp-mat-nat-pill {
+  font-size: 0.62rem !important;
+  padding: 1px 5px !important;
+  line-height: 1.2 !important;
+}
+
+.comp-mat-focus-berry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+
+.comp-mat-focus-berry.fav {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1.5px rgba(34, 197, 94, 0.25);
+}
+
+.comp-mat-focus-berry img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.comp-mat-spread-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.comp-mat-spread-chain .ta-ing-sub-item {
+  padding: 1px 2px;
+  border-radius: 5px;
+}
+
+.comp-mat-spread-chain .ta-ing-sub-item.ing-target-match {
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.5);
+}
+
+.comp-mat-spread-chain .ta-ing-sub-item img {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.comp-mat-spread-chain .ta-ing-sub-item sub {
+  font-size: 0.56rem !important;
+}
+
+.comp-mat-skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 0.62rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.comp-mat-skill-pill img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.comp-mat-skill-pill strong {
+  color: #0284c7;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .comp-mat-skill-pill strong {
+  color: #38bdf8;
+}
+
+.comp-mat-skill-txt {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.comp-mob-poke-hdr-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+
 
 
 
