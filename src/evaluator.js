@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=236';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=236';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=236';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=236';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=236';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=237';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=237';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=237';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=237';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=237';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -39,6 +39,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
 
   let customSkill = null;
   let skillSeeds = 0;
+  let sleepHours = 0;
   if (typeof candidateArg1 === 'string') {
     ingB = candidateArg1 || defaultIngB;
     ingC = candidateArg2 || defaultIngC;
@@ -53,6 +54,7 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       if (candidateArg1.ingC || candidateArg1[60]) ingC = candidateArg1.ingC || candidateArg1[60];
       if (candidateArg1.mainSkill || candidateArg1.customSkill) customSkill = candidateArg1.mainSkill || candidateArg1.customSkill;
       if (candidateArg1.skillSeeds != null) skillSeeds = Math.max(0, parseInt(candidateArg1.skillSeeds, 10) || 0);
+      if (candidateArg1.sleepHours != null) sleepHours = Math.max(0, parseInt(candidateArg1.sleepHours, 10) || 0);
     }
   }
 
@@ -74,7 +76,8 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
       expertSettings,
       eventCfg,
       customSkill,
-      ingA
+      ingA,
+      sleepHours
     );
   };
 
@@ -149,7 +152,9 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
   // 5. Peak Total Daily Strength Ceiling (best across Berry, Skill, Ingredient, and Hybrid Berry/Skill builds)
   const hybridTotalCandA = runIdeal("Adamant", ["Berry Finding S", "Skill Trigger M", "Helping Speed M", "Helping Bonus", "Skill Trigger S"]);
   const hybridTotalCandB = runIdeal("Sassy", ["Skill Trigger M", "Berry Finding S", "Skill Trigger S", "Helping Speed M", "Helping Bonus"]);
-  const totalStrCandidates = [peakBerry, peakSkill, peakIng, hybridTotalCandA, hybridTotalCandB];
+  const hybridTotalCandC = runIdeal("Careful", ["Skill Trigger M", "Skill Trigger S", "Berry Finding S", "Helping Speed M", "Helping Bonus"]);
+  const hybridTotalCandD = runIdeal("Careful", ["Berry Finding S", "Skill Trigger M", "Helping Speed M", "Helping Bonus", "Helping Speed S"]);
+  const totalStrCandidates = [peakBerry, peakSkill, peakIng, hybridTotalCandA, hybridTotalCandB, hybridTotalCandC, hybridTotalCandD];
   let peakTotalStr = 1;
   totalStrCandidates.forEach(c => {
     const t = parseFloat(c?.totalStrength) || 0;
