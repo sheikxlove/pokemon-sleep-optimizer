@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=234';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=234';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=234';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=234';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=234';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=234';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=234';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=234';
-import { renderIcon } from './icons.js?v=234';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=235';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=235';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=235';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=235';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=235';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=235';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=235';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=235';
+import { renderIcon } from './icons.js?v=235';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -1190,10 +1190,16 @@ export function renderEvaluatorTab() {
   const candSkill = (parseFloat(prod.expectedSkills) || 0) * hbDisplayMult;
 
   // Peak metric values
+  const peakTotalVal = Math.max(1, Math.floor(ceil.peakTotalStr || Math.max(
+    parseFloat(ceil.peakBerry?.totalStrength) || 0,
+    parseFloat(ceil.peakSkill?.totalStrength) || 0,
+    parseFloat(ceil.peakIng?.totalStrength) || 0
+  )));
   const peakBerryVal = parseFloat(ceil.peakBerry?.totalBerries) || 1;
   const peakSkillVal = parseFloat(ceil.peakSkill?.expectedSkills) || 1;
 
   // Bounded percentages [0, 100]
+  const totalStrPct = Math.min(100, Math.max(0, (totalDayStr / peakTotalVal) * 100));
   const bPct = Math.min(100, Math.max(0, (candBerry / peakBerryVal) * 100));
   const sPct = Math.min(100, Math.max(0, (candSkill / peakSkillVal) * 100));
 
@@ -1247,6 +1253,15 @@ export function renderEvaluatorTab() {
 
   document.getElementById('eval-ceiling-stats').innerHTML = `
     <div class="eval-ceil-list">
+      <div class="eval-ceil-row eval-ceil-row-labeled" title="Total Daily Strength: ${totalDayStr.toLocaleString()} / ${peakTotalVal.toLocaleString()} (${totalStrPct.toFixed(1)}% of Species Max)">
+        <div class="eval-ceil-lbl-col">
+          <img src="assets/icons/Sleep_Strength_Icon_S.png" class="eval-ceil-ico" alt="Total Strength" onerror="this.style.display='none'">
+          <span class="eval-ceil-name">Total Str</span>
+        </div>
+        <span class="eval-ceil-nums"><strong>${totalDayStr.toLocaleString()}</strong><span> / ${peakTotalVal.toLocaleString()}</span></span>
+        <div class="eval-ceil-bar-track"><div class="eval-ceil-bar-fill" style="width:${totalStrPct.toFixed(1)}%; background:${getGradient(totalStrPct)};"></div></div>
+        <span class="eval-ceil-pct-pill" style="color:${getColor(totalStrPct)}; border-color:${getColor(totalStrPct)}44; background:${getColor(totalStrPct)}14;">${totalStrPct.toFixed(0)}%</span>
+      </div>
       <div class="eval-ceil-row eval-ceil-row-labeled" title="${spData.berry} Berry: ${candBerry.toFixed(1)} / ${peakBerryVal.toFixed(1)} per day (${bPct.toFixed(1)}% of Species Max)">
         <div class="eval-ceil-lbl-col">
           <img src="assets/items/${slugify(spData.berry)}berry.png" class="eval-ceil-ico" alt="${spData.berry}" onerror="this.onerror=null; this.src='assets/items/sitrusberry.png'">

@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=234';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=234';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=234';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=234';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=234';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=235';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=235';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=235';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=235';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=235';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -146,7 +146,17 @@ export function calculateSpeciesCeiling(speciesData, benchmarkLevel, evolutions 
     };
   });
 
-  return { peakBerry, peakSkill, peakIng, peakIngBuildDesc, perIngredientCeilings };
+  // 5. Peak Total Daily Strength Ceiling (best across Berry, Skill, Ingredient, and Hybrid Berry/Skill builds)
+  const hybridTotalCandA = runIdeal("Adamant", ["Berry Finding S", "Skill Trigger M", "Helping Speed M", "Helping Bonus", "Skill Trigger S"]);
+  const hybridTotalCandB = runIdeal("Sassy", ["Skill Trigger M", "Berry Finding S", "Skill Trigger S", "Helping Speed M", "Helping Bonus"]);
+  const totalStrCandidates = [peakBerry, peakSkill, peakIng, hybridTotalCandA, hybridTotalCandB];
+  let peakTotalStr = 1;
+  totalStrCandidates.forEach(c => {
+    const t = parseFloat(c?.totalStrength) || 0;
+    if (t > peakTotalStr) peakTotalStr = t;
+  });
+
+  return { peakBerry, peakSkill, peakIng, peakIngBuildDesc, perIngredientCeilings, peakTotalStr };
 }
 
 export function detectHybrids(nature, subskills, specialty) {
