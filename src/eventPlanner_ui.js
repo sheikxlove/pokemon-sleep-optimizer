@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=245';
+} from './eventPlanner.js?v=246';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=245';
-import { renderIcon } from './icons.js?v=245';
+} from './state.js?v=246';
+import { renderIcon } from './icons.js?v=246';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -571,6 +571,10 @@ export function renderAllEventStatusBanners() {
   const mobCompBanner = document.getElementById('mob-comp-event-banner');
   if (mobCompBanner) {
     renderEventBannerForTab('comparison', mobCompBanner);
+  }
+  const invBanner = document.getElementById('investment-event-banner');
+  if (invBanner) {
+    renderEventBannerForTab('dashboard', invBanner);
   }
 }
 

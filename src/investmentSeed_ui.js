@@ -18,14 +18,16 @@ import {
   getFamilyIdFromSpecies,
   getEffectiveSpeciesCandy,
   getHBMode,
-  getActiveSnapshot
-} from './state.js?v=245';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=245';
-import { getPokemonStats, MAIN_SKILLS_DB } from './pokemonData.js?v=245';
-import { BERRY_DATA } from './berryData.js?v=245';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=245';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=245';
-import { renderIcon } from './icons.js?v=245';
+  getActiveSnapshot,
+  getRecipeLevel
+} from './state.js?v=246';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=246';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=246';
+import { BERRY_DATA } from './berryData.js?v=246';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=246';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=246';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=246';
+import { renderIcon } from './icons.js?v=246';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1565,58 +1567,96 @@ export function renderInvestmentSeedTab() {
     );
   }
 
+  // Build Visual Dashboard-style Island Berry Icons + Planned Meals Trigger Icons
+  const invFavBerries = getActiveFavoriteBerries() || [];
+  const invBerrySlotsHtml = invFavBerries.length > 0
+    ? invFavBerries.map(b => `<img src="assets/items/${slugify(b)}berry.png" class="island-berry-icon-mini" alt="${b}" title="${b} Berry" onerror="this.onerror=null; this.src='assets/berries/${slugify(b)}.png'" />`).join('')
+    : `<span style="font-size:0.68rem; color:var(--text-muted);">Random</span>`;
+
+  const plannedMealsObj = (typeof window !== 'undefined' && window.appState?.plannedMeals) || {};
+  const plannedMealNames = [plannedMealsObj[1], plannedMealsObj[2], plannedMealsObj[3]].filter(Boolean);
+  const invMealsHtml = plannedMealNames.length > 0
+    ? plannedMealNames.map(rName => {
+        const rList = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : [];
+        const found = rList.find(r => r.name === rName);
+        const imgFile = found?.image || `${slugify(rName)}.png`;
+        const rLvl = getRecipeLevel(rName);
+        return `<span class="recipe-dish-wrap inv-meal-mini-wrap" title="${escapeHtml(rName)} (Lv.${rLvl})"><img src="assets/dishes/${imgFile}" class="inv-meal-mini-img" alt="${escapeHtml(rName)}" onerror="this.onerror=null; this.src='assets/icons/Sleep_Pot_Icon_S.png'"/><span class="recipe-lvl-sub">${rLvl}</span></span>`;
+      }).join('')
+    : `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">Plan Meals</span>`;
+
+  const subbarContent = optFocus !== 'strength' ? renderSubcontrolsBar(ingBestMap, berryMeta) : '';
+
   const html = `
-    <!-- COMPACT 2-ROW CONFIG CARD (Visual Dashboard / Production Comparison Parity) -->
-    <div class="inv-header-block inv-compact-cfg card">
-      <div class="inv-cfg-row-1">
-        <div class="toggle-group mini-toggles inv-focus-seg">
-          <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Strength</button>
-          <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
-          <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
-          <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
-        </div>
-
-        <button type="button" class="inv-island-pill-btn" onclick="window.openIslandModal('investment-seed-tab')" title="Change Active Island">
-          <img src="${invIslandArt}" class="inv-island-thumb" alt="" onerror="this.style.display='none'"/>
-          <span>${currentIsland}</span>
-        </button>
-
-        <div class="inv-cap-wrap" title="Maximum target level for investment projections">
-          <span class="ctrl-row-label">Cap:</span>
+    <!-- ROW 1: UNIFIED SETTINGS CONFIGURATION CARD (Visual Dashboard / Production Comparison Parity) -->
+    <div class="controls-bar dashboard-controls-bar inv-dash-controls-bar card">
+      <div class="dashboard-ctrl-row-1 inv-ctrl-row-1">
+        <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
+          <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Cap</span>
           <div class="toggle-group mini-toggles">
             ${[50, 60, 70, 80].map(cap => `<button type="button" class="toggle-btn inv-cap-pill ${optMaxLevelCap === cap ? 'active' : ''}" data-lvl-cap="${cap}">${cap}</button>`).join('')}
           </div>
         </div>
 
-        <label class="inv-ready-chip ${optOnlyReadyCandies ? 'active' : ''}" title="Show only Pokémon you already have enough candies to level up">
-          <input type="checkbox" id="inv-ready-candy-toggle" ${optOnlyReadyCandies ? 'checked' : ''} />
-          <img src="assets/items/handy_candy_s.png" class="inv-ready-ico" alt="" onerror="this.style.display='none'"/>
-          <span>Candy-Ready</span>
-        </label>
-
-        <span class="inv-snap-tag" title="Active Box & Bag Snapshot">${currentRoster.length} Box &middot; ${activeSnapLabel}</span>
-      </div>
-
-      <div class="inv-cfg-row-2">
-        <div class="inv-search-wrap">
-          <input type="text" id="inv-search-input" class="inv-input" placeholder="Search Pokémon..." value="${optSearchQuery}" />
+        <div class="ctrl-subgroup island-subgroup">
+          <span class="ctrl-row-label">Island:</span>
+          <div class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('investment-seed-tab')" title="Change Active Island">
+            <img class="compact-island-art active-island-art" src="${invIslandArt}" alt="Island" onerror="this.style.display='none'" />
+            <div class="island-info">
+              <span class="active-island-name">${currentIsland}${currentAreaBonus ? ` (+${currentAreaBonus}%)` : ''}</span>
+              <div class="island-berry-slots">${invBerrySlotsHtml}</div>
+            </div>
+          </div>
         </div>
+
+        <div class="ctrl-subgroup meal-subgroup">
+          <span class="ctrl-row-label">Meals:</span>
+          <div class="trigger-card compact-meal-card meal-trigger-card inv-meal-trigger" onclick="window.openMealModal && window.openMealModal()" title="Click to plan meals (adjusts Ingredient &amp; Total Strength)">
+            <div class="inv-meal-icons-row">${invMealsHtml}</div>
+          </div>
+        </div>
+
+        <div id="investment-event-banner" class="tab-event-status-banner dashboard-row1-event-card"></div>
+      </div>
+    </div>
+
+    <!-- ROW 2: FOCUS, SEARCH, CANDY-READY & CLEAR SORT WORKSPACE BAR -->
+    <div class="comp-workspace-bar inv-workspace-bar">
+      <div class="inv-ws-top-line">
+        <div class="inv-ws-focus-group">
+          <span class="ctrl-row-label">Focus:</span>
+          <div class="toggle-group mini-toggles inv-focus-seg">
+            <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'strength' ? 'active' : ''}" data-focus="strength"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt="" /> Strength</button>
+            <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
+            <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
+            <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
+          </div>
+        </div>
+
+        <div class="inv-ws-search-group">
+          <div class="inv-search-wrap">
+            <input type="text" id="inv-search-input" class="inv-input" placeholder="Search Pokémon..." value="${optSearchQuery}" />
+          </div>
+          <label class="inv-ready-chip ${optOnlyReadyCandies ? 'active' : ''}" title="Show only Pokémon you already have enough candies to level up">
+            <input type="checkbox" id="inv-ready-candy-toggle" ${optOnlyReadyCandies ? 'checked' : ''} />
+            <img src="assets/items/handy_candy_s.png" class="inv-ready-ico" alt="" onerror="this.style.display='none'"/>
+            <span>Candy-Ready</span>
+          </label>
+        </div>
+
         <div class="inv-sort-wrap">
           <span class="ctrl-row-label">Sort:</span>
           <div id="inv-sort-pills" class="toggle-group mini-toggles">
-            <button type="button" class="toggle-btn ${optSortBy === 'roi' ? 'active' : ''}" data-sort="roi" title="Gain / Candy">ROI</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'delta' ? 'active' : ''}" data-sort="delta" title="Daily Gain">Gain</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'output' ? 'active' : ''}" data-sort="output" title="Target Output">Output</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'shortfall' ? 'active' : ''}" data-sort="shortfall" title="Fewest Candies">Cheapest</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'level' ? 'active' : ''}" data-sort="level" title="Highest Level">Level</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'roi' ? 'active' : ''}" data-sort="roi" title="Best daily output gain per candy spent (highest efficiency)">Best / Candy</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'delta' ? 'active' : ''}" data-sort="delta" title="Largest raw daily output increase from Current to Target level">Biggest Gain</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'output' ? 'active' : ''}" data-sort="output" title="Highest projected daily output at Target level">Highest Target</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'shortfall' ? 'active' : ''}" data-sort="shortfall" title="Lowest candy cost needed to reach Target level">Fewest Candies</button>
+            <button type="button" class="toggle-btn ${optSortBy === 'level' ? 'active' : ''}" data-sort="level" title="Highest current Pokémon level first">Highest Lv</button>
           </div>
         </div>
       </div>
 
-      <!-- Icon-Only Context Sub-Bar (Ingredient / Island / Skill Role) -->
-      <div class="inv-subcontrols-bar inv-compact-subbar">
-        ${renderSubcontrolsBar(ingBestMap, berryMeta)}
-      </div>
+      ${subbarContent ? `<div class="inv-subcontrols-bar inv-compact-subbar">${subbarContent}</div>` : ''}
     </div>
 
     <!-- COMPACT TOP-3 SPOTLIGHT STRIP -->
@@ -1648,6 +1688,7 @@ export function renderInvestmentSeedTab() {
   `;
 
   container.innerHTML = html;
+  renderAllEventStatusBanners();
   if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
   bindEvents(container);
 }
@@ -1750,13 +1791,13 @@ function renderSubcontrolsBar(ingBestMap = {}, berryMeta = null) {
   `;
 }
 
-// Compact Top-3 Spotlight Strip
+// Compact Top-3 Spotlight Strip (Bigger Main/Sub Seed Icons, Clean Empty State)
 function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
-  const cSprite = candyMon ? getSpriteFromMonData(candyMon.mon) : 'assets/pokemon/default.png';
+  const cSprite = candyMon ? getSpriteFromMonData(candyMon.mon) : null;
   const cName = candyMon ? (candyMon.mon.Nickname || candyMon.mon.Pokemon) : 'None';
-  const mSprite = mainSeedMon ? getSpriteFromMonData(mainSeedMon.mon) : 'assets/pokemon/default.png';
+  const mSprite = mainSeedMon ? getSpriteFromMonData(mainSeedMon.mon) : null;
   const mName = mainSeedMon ? (mainSeedMon.mon.Nickname || mainSeedMon.mon.Pokemon) : 'None';
-  const sSprite = subSeedMon ? getSpriteFromMonData(subSeedMon.mon) : 'assets/pokemon/default.png';
+  const sSprite = subSeedMon ? getSpriteFromMonData(subSeedMon.mon) : null;
   const sName = subSeedMon ? (subSeedMon.mon.Nickname || subSeedMon.mon.Pokemon) : 'None';
 
   return `
@@ -1766,7 +1807,7 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
         ${candyMon ? `<span class="inv-spot-val">+${candyMon.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>` : ''}
       </div>
       <div class="inv-spot-body">
-        <img src="${cSprite}" class="inv-spot-sprite" alt="${escapeHtml(cName)}" onerror="this.src='assets/pokemon/default.png'"/>
+        ${cSprite ? `<img src="${cSprite}" class="inv-spot-sprite" alt="${escapeHtml(cName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(cName)}</strong>
           ${candyMon
@@ -1779,11 +1820,11 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
 
     <div class="inv-spot-pill blue-border">
       <div class="inv-spot-top">
-        <span class="inv-spot-lbl"><img src="assets/main_skill_seed.png" class="inv-spot-ico" alt="" onerror="this.style.display='none'" /> Best Main Seed</span>
+        <span class="inv-spot-lbl"><img src="assets/main_skill_seed.png" class="inv-spot-ico inv-seed-spot-lg" alt="" onerror="this.style.display='none'" /> Best Main Seed</span>
         ${mainSeedMon?.mainSeed ? `<span class="inv-spot-val">${mainSeedMon.mainSeed.short}</span>` : ''}
       </div>
       <div class="inv-spot-body">
-        <img src="${mSprite}" class="inv-spot-sprite" alt="${escapeHtml(mName)}" onerror="this.src='assets/pokemon/default.png'"/>
+        ${mSprite ? `<img src="${mSprite}" class="inv-spot-sprite" alt="${escapeHtml(mName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(mName)}</strong>
           ${mainSeedMon?.mainSeed
@@ -1795,11 +1836,11 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
 
     <div class="inv-spot-pill purple-border">
       <div class="inv-spot-top">
-        <span class="inv-spot-lbl"><img src="assets/items/subskillseed.png" class="inv-spot-ico" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Sub Seed</span>
+        <span class="inv-spot-lbl"><img src="assets/items/subskillseed.png" class="inv-spot-ico inv-seed-spot-lg" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Sub Seed</span>
         ${subSeedMon?.subSeed ? `<span class="inv-spot-val">${subSeedMon.subSeed.short}</span>` : ''}
       </div>
       <div class="inv-spot-body">
-        <img src="${sSprite}" class="inv-spot-sprite" alt="${escapeHtml(sName)}" onerror="this.src='assets/pokemon/default.png'"/>
+        ${sSprite ? `<img src="${sSprite}" class="inv-spot-sprite" alt="${escapeHtml(sName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(sName)}</strong>
           ${subSeedMon?.subSeed
@@ -1824,26 +1865,42 @@ function renderCandidateRow(item) {
   if (item.capInfo.badgeType === 'stop') capBadgeClass = 'inv-cap-stop';
   if (item.capInfo.badgeType === 'milestone') capBadgeClass = 'inv-cap-milestone';
 
-  // Build Details: 3 Ingredient Slots
-  const ingA = item.mon['Ingredient A'] || item.stats?.ingredient || '';
-  const ingB = item.mon['Ingredient B'] || ingA;
-  const ingC = item.mon['Ingredient C'] || ingA;
+  // Build Details: Berry, Ingredients with counts, Main Skill (Visual Dashboard Parity)
+  const favBerries = getActiveFavoriteBerries() || [];
+  const berryName = item.stats?.berry || '';
+  const isFavBerry = berryName && favBerries.includes(berryName);
+  const berryBadgeHtml = berryName
+    ? `<span class="inv-dash-berry-pill ${isFavBerry ? 'fav' : ''}" title="${berryName} Berry${isFavBerry ? ' (Favored)' : ''}"><img src="assets/items/${slugify(berryName)}berry.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/berries/${slugify(berryName)}.png'"/></span>`
+    : '';
+
+  const ingA = item.mon['Ingredient A'] || item.stats?.ingredients?.lvl1?.[0]?.name || item.stats?.ingredient || '';
+  const ingB = item.mon['Ingredient B'] || item.stats?.ingredients?.lvl30?.[0]?.name || ingA;
+  const ingC = item.mon['Ingredient C'] || item.stats?.ingredients?.lvl60?.[0]?.name || ingA;
+  const ingACnt = item.stats?.ingredients?.lvl1?.find(i => i.name === ingA)?.count || item.stats?.ingredients?.lvl1?.[0]?.count || 1;
+  const ingBCnt = item.stats?.ingredients?.lvl30?.find(i => i.name === ingB)?.count || item.stats?.ingredients?.lvl30?.[0]?.count || 2;
+  const ingCCnt = item.stats?.ingredients?.lvl60?.find(i => i.name === ingC)?.count || item.stats?.ingredients?.lvl60?.[0]?.count || 3;
   const ingSlots = [
-    { lvl: 1, name: ingA },
-    { lvl: 30, name: ingB },
-    { lvl: 60, name: ingC }
+    { lvl: 1, name: ingA, cnt: ingACnt },
+    { lvl: 30, name: ingB, cnt: ingBCnt },
+    { lvl: 60, name: ingC, cnt: ingCCnt }
   ];
 
   const ingChainHtml = ingSlots.map(slot => {
     const isUnlockedNow = item.curLvl >= slot.lvl;
     const isUnlockedAtTarget = item.targetLvl >= slot.lvl;
     const slug = slugify(slot.name);
-    let cls = 'inv-ing-slot-icon';
-    if (isUnlockedNow) cls += ' active';
-    else if (isUnlockedAtTarget) cls += ' newly-unlocked';
-    else cls += ' locked';
-    return `<img src="assets/ingredients/${slug}.png" class="${cls}" alt="${slot.name}" title="${slot.name} (Lv. ${slot.lvl})" onerror="this.src='assets/items/apple.png'"/>`;
+    let cls = 'ta-ing-sub-item inv-ing-sub-item';
+    if (!isUnlockedNow && isUnlockedAtTarget) cls += ' newly-unlocked';
+    else if (!isUnlockedNow) cls += ' locked';
+    return `<span class="${cls}" title="${slot.name} x${slot.cnt} (Lv. ${slot.lvl})"><img src="assets/ingredients/${slug}.png" alt="${slot.name}" onerror="this.src='assets/items/apple.png'"/><sub>${slot.cnt}</sub></span>`;
   }).join('');
+
+  const mainSkillName = item.mon['Main Skill'] || item.stats?.main_skill || '';
+  const targetSkillLvl = item.simTarget?.skillLevel || (1 + (parseInt(item.mon.Evolutions) || 0) + (parseInt(item.mon['Skill Seeds']) || 0));
+  const mainSkillIcon = mainSkillName ? (getMainSkillIconPath(mainSkillName) || 'assets/main_skill_seed.png') : '';
+  const mainSkillHtml = mainSkillName
+    ? `<span class="inv-dash-skill-chip" title="${escapeHtml(mainSkillName)} (Lv.${targetSkillLvl})"><img src="${mainSkillIcon}" alt="" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'"/><span>${escapeHtml(mainSkillName.split('(')[0].trim())}</span><strong>Lv.${targetSkillLvl}</strong></span>`
+    : '';
 
   // Skill-Ingredient mini badge (if main skill draws specific ingredients)
   let skillIngBadgeHtml = '';
@@ -1853,7 +1910,7 @@ function renderCandidateRow(item) {
     skillIngBadgeHtml = `<span class="inv-skill-ing-badge" title="Main Skill generates: ${drawSkillInfo.join(', ')}">${icons}</span>`;
   }
 
-  // Build Details: 5 Subskill Pills (10, 25, 50, 70, 80)
+  // Build Details: 5 Clean Visual Dashboard Subskill Pills (no cluttered 10/25/50 prefixes)
   let parsedSubskills = [];
   try {
     parsedSubskills = typeof item.mon.Subskills === 'string' ? JSON.parse(item.mon.Subskills) : (item.mon.Subskills || []);
@@ -1865,7 +1922,7 @@ function renderCandidateRow(item) {
   const subskillsHtml = subLevelKeys.map(lvl => {
     const sk = getSubskillAtLevel(parsedSubskills, lvl);
     if (!sk) {
-      return `<span class="inv-sub-pill-mini empty locked"><span class="sub-lvl-tag">${lvl}</span> —</span>`;
+      return `<span class="inv-sub-pill-mini empty locked" title="Lv.${lvl}: Empty">--</span>`;
     }
     const abbrev = SUBSKILL_ABBREVS[sk.name] || sk.name;
     let tierCls = 'sub-white';
@@ -1881,47 +1938,95 @@ function renderCandidateRow(item) {
       statusCls = 'locked';
     }
 
-    return `<span class="inv-sub-pill-mini ${tierCls} ${statusCls}" title="Lv. ${lvl}: ${sk.name}"><span class="sub-lvl-tag">${lvl}</span> ${abbrev}</span>`;
+    return `<span class="inv-sub-pill-mini ${tierCls} ${statusCls}" title="Lv.${lvl}: ${sk.name}${statusCls === 'target-unlocked' ? ' (Unlocks by target level)' : ''}">${abbrev}</span>`;
   }).join('');
 
-  // Concise Benchmark vs Box #1 (full details in tooltip)
+  // Active Focus Metric Icon & Clean Number Formatting (no Str/d clutter)
+  const focusMetricIconSrc = (() => {
+    if (optFocus === 'berry' && berryName) return `assets/items/${slugify(berryName)}berry.png`;
+    if (optFocus === 'ingredient' && optIngredient && optIngredient !== 'ALL') return `assets/ingredients/${slugify(optIngredient)}.png`;
+    if (optFocus === 'ingredient') return 'assets/icons/Ingredient Icon.webp';
+    if (optFocus === 'skill') return mainSkillIcon || 'assets/main_skill_seed.png';
+    return 'assets/icons/Sleep_Strength_Icon_S.png';
+  })();
+  const isSpecIconMetric = focusMetricIconSrc.includes('Ingredient Icon.webp');
+  const focusIconImgHtml = `<img src="${focusMetricIconSrc}" class="${isSpecIconMetric ? 'spec-badge-icon spec-ing spec-size-xs' : 'inv-metric-ico'}" alt="" onerror="this.style.display='none'"/>`;
+
+  const fmtMetricNum = (val) => {
+    const n = Number(val) || 0;
+    if (optFocus === 'strength' || (optFocus === 'berry' && n >= 1000)) return Math.round(n).toLocaleString();
+    if (optFocus === 'skill' && n < 25) return n.toFixed(2);
+    return n >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1);
+  };
+
+  // Visual Dashboard Target Output Breakdown (Berry / Ing / Skill)
+  const tBerries = Number(item.simTarget?.totalBerries || 0).toFixed(0);
+  const tIngs = Object.values(item.simTarget?.ingYields || {}).reduce((a, b) => a + (Number(b) || 0), 0).toFixed(0);
+  const tProcs = Number(item.simTarget?.expectedSkills || 0).toFixed(1);
+  const targetBreakdownHtml = `
+    <div class="inv-target-breakdown" title="Target Lv.${item.targetLvl} Daily Output: ${tBerries} Berries, ${tIngs} Ingredients, ${tProcs} Skill Procs">
+      <span class="inv-tb-item">${berryName ? `<img src="assets/items/${slugify(berryName)}berry.png" alt="" onerror="this.style.display='none'"/>` : ''}<strong>${tBerries}</strong></span>
+      <span class="inv-tb-item"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt=""/><strong>${tIngs}</strong></span>
+      <span class="inv-tb-item"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt=""/><strong>${tProcs}</strong></span>
+    </div>
+  `;
+
+  // Box #1 Comparison with Actual #1 Strength / Output Value & Icon
   const leaderSpriteImg = `<img src="${item.leaderSprite}" class="inv-leader-sprite" alt="${escapeHtml(item.boxLeaderName)}" onerror="this.src='assets/pokemon/default.png'"/>`;
   let vsLeaderNowHtml = '';
   let vsLeaderRaisedHtml = '';
   if (item.isCurrentLeader) {
-    vsLeaderNowHtml = `<div class="inv-lead-crown" title="Current #1 in Box">${leaderSpriteImg} <strong>#1 in Box</strong></div>`;
+    vsLeaderNowHtml = `
+      <div class="inv-lead-crown" title="Current #1 in Box">
+        ${leaderSpriteImg}
+        <strong>#1 in Box</strong>
+      </div>
+      <div class="inv-leader-val-row">${focusIconImgHtml} <strong>${fmtMetricNum(item.targetMetric.value)}</strong></div>
+    `;
   } else {
     const diffNow = item.targetMetric.value - item.leaderCurrentMetricVal;
     const pctOfLead = Math.round(Math.max(0, (item.targetMetric.value / (item.leaderCurrentMetricVal || 1)) * 100));
-    if (diffNow > 0) {
-      const pctNow = Math.round((diffNow / (item.leaderCurrentMetricVal || 1)) * 100);
-      vsLeaderNowHtml = `<div class="inv-bench-line positive" title="Beats #1 ${escapeHtml(item.boxLeaderName)} by +${diffNow.toLocaleString(undefined, { maximumFractionDigits: 1 })} (+${pctNow}%)">${leaderSpriteImg} <strong>+${pctNow}%</strong> vs ${escapeHtml(item.boxLeaderName)}</div>`;
-    } else {
-      vsLeaderNowHtml = `<div class="inv-bench-line neutral" title="${pctOfLead}% of #1 ${escapeHtml(item.boxLeaderName)}">${leaderSpriteImg} <strong>${pctOfLead}%</strong> of ${escapeHtml(item.boxLeaderName)}</div>`;
-    }
+    const pctBadgeCls = diffNow > 0 ? 'pos' : (pctOfLead >= 85 ? 'near' : 'neutral');
+    const pctBadgeTxt = diffNow > 0 ? `+${Math.round((diffNow / (item.leaderCurrentMetricVal || 1)) * 100)}%` : `${pctOfLead}%`;
+    vsLeaderNowHtml = `
+      <div class="inv-leader-hdr-line">
+        ${leaderSpriteImg}
+        <strong class="inv-leader-name">${escapeHtml(item.boxLeaderName)}</strong>
+        <span class="inv-leader-pct-pill ${pctBadgeCls}">${pctBadgeTxt}</span>
+      </div>
+      <div class="inv-leader-val-row" title="Box #1 ${escapeHtml(item.boxLeaderName)} current output">
+        <span class="inv-ldr-lbl">#1:</span> ${focusIconImgHtml} <strong>${fmtMetricNum(item.leaderCurrentMetricVal)}</strong>
+      </div>
+    `;
     if (item.overtakesRaised) {
       vsLeaderRaisedHtml = `<span class="inv-bench-tag overtakes" title="Overtakes #1 even if both are raised to Lv.${item.targetLvl}">Overtakes @ Lv.${item.targetLvl}</span>`;
     } else {
       const diffRaisedPct = Math.round(((item.leaderRaisedMetricVal - item.targetMetric.value) / (item.targetMetric.value || 1)) * 100);
-      vsLeaderRaisedHtml = `<span class="inv-bench-tag trails" title="Current #1 leads by +${diffRaisedPct}% if also raised to Lv.${item.targetLvl}">#${1} +${diffRaisedPct}% raised</span>`;
+      vsLeaderRaisedHtml = `<span class="inv-bench-tag trails" title="If #1 is also raised to Lv.${item.targetLvl}: ${fmtMetricNum(item.leaderRaisedMetricVal)} (+${diffRaisedPct}%)">#1 Raised: ${fmtMetricNum(item.leaderRaisedMetricVal)} (+${diffRaisedPct}%)</span>`;
     }
   }
 
-  // Concise Seed pills
+  // Enlarged Main & Sub Skill Seed ROI Pills (28px icons)
   let seedPillsHtml = '';
   if (item.subSeed) {
     seedPillsHtml += `
       <div class="inv-seed-pill sub-seed-pill" title="${escapeHtml(item.subSeed.label)}">
-        <img src="assets/items/subskillseed.png" class="inv-seed-icon-lg" alt="Sub Seed" onerror="this.style.display='none'"/>
-        <span>${item.subSeed.short}</span>
+        <img src="assets/items/subskillseed.png" class="inv-seed-icon-xl" alt="Sub Seed" onerror="this.style.display='none'"/>
+        <div class="inv-seed-txt-col">
+          <strong>${item.subSeed.short}</strong>
+          <span>${escapeHtml(item.subSeed.label.replace(/^(?:Sub Seed:\s*)/i, ''))}</span>
+        </div>
       </div>
     `;
   }
   if (item.mainSeed) {
     seedPillsHtml += `
       <div class="inv-seed-pill main-seed-pill" title="${escapeHtml(item.mainSeed.label)}">
-        <img src="assets/main_skill_seed.png" class="inv-seed-icon-lg" alt="Main Seed" onerror="this.style.display='none'"/>
-        <span>${item.mainSeed.short}</span>
+        <img src="assets/main_skill_seed.png" class="inv-seed-icon-xl" alt="Main Seed" onerror="this.style.display='none'"/>
+        <div class="inv-seed-txt-col">
+          <strong>${item.mainSeed.short}</strong>
+          <span>Lv.${item.mainSeed.currentSkillLvl}&rarr;${item.mainSeed.maxSkillLvl} (${item.mainSeed.seedsNeeded} Seeds)</span>
+        </div>
       </div>
     `;
   }
@@ -1931,61 +2036,55 @@ function renderCandidateRow(item) {
 
   return `
     <tr class="inv-row" data-search="${(`${name} ${spec}`).toLowerCase().replace(/"/g, '&quot;')}">
-      <!-- COL 1: Pokémon & Optimal Cap (Full Build Details) -->
+      <!-- COL 1: Visual Dashboard Species / Build & Optimal Cap -->
       <td class="inv-col-mon">
         <div class="inv-mon-flex">
-          <img src="${sprite}" class="inv-table-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
+          <img src="${sprite}" class="inv-table-sprite" alt="${escapeHtml(name)}" onerror="this.src='assets/pokemon/default.png'"/>
           <div class="inv-mon-meta">
             <div class="inv-mon-title">
-              <strong>${name}</strong>
-              ${spec && spec !== name ? `<span class="inv-spec-tag">${spec}</span>` : ''}
-              <span class="inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}${isMinted ? ' (Neutral)' : ''}</span>
+              <strong>${escapeHtml(name)}</strong>
+              ${spec && spec !== name ? `<span class="inv-spec-tag">${escapeHtml(spec)}</span>` : ''}
+              <span class="inv-level-step-inline">Lv.${item.curLvl} <span class="inv-lvl-arrow">&rarr;</span> <strong>${item.targetLvl}</strong></span>
+              <span class="ta-nature-pill inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}</span>
             </div>
-            <div class="inv-level-step">
-              <span class="inv-lvl-cur">Lv. ${item.curLvl}</span>
-              <span class="inv-lvl-arrow">→</span>
-              <span class="inv-lvl-target">Lv. ${item.targetLvl}</span>
-            </div>
-            <!-- BUILD DETAILS -->
-            <div class="inv-build-block">
-              <div class="inv-ing-chain">
+            <div class="inv-dash-meta-row">
+              ${berryBadgeHtml}
+              <div class="ta-ing-sub-chain inv-ing-chain">
                 ${ingChainHtml}
                 ${skillIngBadgeHtml}
               </div>
-              <div class="inv-sub-pills-row">
-                ${subskillsHtml}
-              </div>
-              ${(item.simTarget && item.simTarget.hasHB && item.simTarget.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
-                <div class="hb-team-aura-badge" style="margin-top:3px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
-                  ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} HB Team Aura: +${Math.round(item.simTarget.hbTeamAuraStrength).toLocaleString()} Str (+4 Teammates +5% Spd)
-                </div>
-              ` : ''}
+              ${mainSkillHtml}
             </div>
-            <div class="inv-cap-row-inline">
-              <span class="inv-cap-badge ${capBadgeClass}" title="${escapeHtml(item.capInfo.reason)}">${item.capInfo.badgeLabel}</span>
-              <div class="inv-quick-actions">
-                <button type="button" class="inv-quick-act-btn eval" data-mon-id="${item.mon.id || ''}" data-mon-nick="${escapeHtml(name)}" title="Open ${escapeHtml(name)} in Pokémon Evaluator">Evaluate</button>
-                <span class="inv-quick-sep">|</span>
-                <button type="button" class="inv-quick-act-btn bag" data-mon-species="${escapeHtml(spec)}" title="View ${escapeHtml(spec)} candies in Candy & Item Bag">Bag</button>
+            <div class="inv-sub-pills-row">
+              ${subskillsHtml}
+            </div>
+            ${(item.simTarget && item.simTarget.hasHB && item.simTarget.hbTeamAuraStrength > 0 && getHBMode() === 'team') ? `
+              <div class="hb-team-aura-badge" style="margin-top:3px;" title="Helping Bonus speeds up all 4 teammates by 5% each (+22.1% net team output)">
+                ${renderIcon('star', { size: 12, className: 'w-3 h-3 icon-purple' })} HB Aura: +${Math.round(item.simTarget.hbTeamAuraStrength).toLocaleString()}
               </div>
+            ` : ''}
+            <div class="inv-cap-row-inline">
+              <span class="inv-cap-badge ${capBadgeClass}">${item.capInfo.badgeLabel}</span>
+              <span class="inv-cap-reason-inline" title="${escapeHtml(item.capInfo.reason)}">${escapeHtml(item.capInfo.reason)}</span>
             </div>
           </div>
         </div>
       </td>
 
-      <!-- COL 2: Current → Target (+Δ) -->
+      <!-- COL 2: Current → Target (+Δ) with Focus Metric Icons & Target Breakdown -->
       <td class="inv-col-output">
         <div class="inv-output-pair">
-          <span class="inv-output-cur-val">${item.currentMetric.display}</span>
+          <span class="inv-output-cur-val">${focusIconImgHtml} ${fmtMetricNum(item.currentMetric.value)}</span>
           <span class="inv-lvl-arrow">&rarr;</span>
-          <strong class="inv-output-tgt-val">${item.targetMetric.display}</strong>
+          <strong class="inv-output-tgt-val">${focusIconImgHtml} ${fmtMetricNum(item.targetMetric.value)}</strong>
         </div>
         <div class="inv-delta-tag">
-          +${item.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })}${item.deltaPct > 0 ? ` (+${Math.round(item.deltaPct)}%)` : ''}
+          +${fmtMetricNum(item.deltaVal)}${item.deltaPct > 0 ? ` (+${Math.round(item.deltaPct)}%)` : ''}
         </div>
+        ${targetBreakdownHtml}
       </td>
 
-      <!-- COL 3: vs. Box #1 -->
+      <!-- COL 3: vs. Box #1 (Shows Actual #1 Output Value & Icon) -->
       <td class="inv-col-bench">
         <div class="inv-bench-container">
           ${vsLeaderNowHtml}
@@ -2005,7 +2104,7 @@ function renderCandidateRow(item) {
         <div class="inv-candy-cell" title="${item.candyEval.expTier} EXP Tier${item.candyEval.expNatureMod !== '0%' ? ` • ${item.candyEval.expNatureMod} EXP Nature` : ''}">
           <div class="inv-cost-chips">
             <span class="inv-cost-chip candy"><img src="assets/items/handy_candy_s.png" class="inv-cost-ico" alt="" onerror="this.style.display='none'"/><strong>${item.candyEval.candiesNeeded.toLocaleString()}</strong></span>
-            ${item.candyEval.dreamShardsNeeded > 0 ? `<span class="inv-cost-chip shards"><img src="assets/icons/Sleep_Dream_Shard_Icon_S.png" class="inv-cost-ico" alt="" onerror="this.style.display='none'"/><strong>${item.candyEval.dreamShardsNeeded >= 1000 ? `${(item.candyEval.dreamShardsNeeded / 1000).toFixed(1)}k` : item.candyEval.dreamShardsNeeded}</strong></span>` : ''}
+            ${item.candyEval.dreamShardsNeeded > 0 ? `<span class="inv-cost-chip shards"><img src="assets/items/dreamshard.png" class="inv-cost-ico" alt="" onerror="this.style.display='none'"/><strong>${item.candyEval.dreamShardsNeeded >= 1000 ? `${(item.candyEval.dreamShardsNeeded / 1000).toFixed(1)}k` : item.candyEval.dreamShardsNeeded}</strong></span>` : ''}
           </div>
           <div class="inv-candy-status-wrap">${item.candyEval.badgeHtml}</div>
         </div>
@@ -2018,38 +2117,6 @@ function renderCandidateRow(item) {
 // 9. EVENT LISTENERS & LOCAL BINDINGS
 // ============================================================================
 function bindEvents(container) {
-  // Cross-tab quick actions: Evaluate in Pokémon Evaluator / View in Candy Bag
-  container.querySelectorAll('.inv-quick-act-btn.eval').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const monId = btn.dataset.monId;
-      const monNick = btn.dataset.monNick;
-      const roster = Array.isArray(globalData) ? globalData : (globalData?.roster || []);
-      const mon = roster.find(m => (monId && String(m.id) === String(monId)) || (monNick && (m.Nickname || m.Pokemon) === monNick));
-      if (mon && typeof window.loadCandidateIntoEvaluator === 'function') {
-        window.loadCandidateIntoEvaluator(mon);
-        const evalNav = document.querySelector('[data-tab="evaluator-tab"]');
-        if (evalNav) evalNav.click();
-      }
-    });
-  });
-
-  container.querySelectorAll('.inv-quick-act-btn.bag').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const sp = btn.dataset.monSpecies || '';
-      const bagNav = document.querySelector('[data-tab="bag-tab"]');
-      if (bagNav) bagNav.click();
-      if (sp) {
-        setTimeout(() => {
-          const bagSearch = document.querySelector('#bag-tab input[type="search"], #bag-tab input[type="text"]');
-          if (bagSearch) {
-            bagSearch.value = sp;
-            bagSearch.dispatchEvent(new Event('input', { bubbles: true }));
-          }
-        }, 80);
-      }
-    });
-  });
-
   // Focus buttons
   container.querySelectorAll('.inv-focus-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
