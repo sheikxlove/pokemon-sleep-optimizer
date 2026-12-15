@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=244';
+} from './eventPlanner.js?v=245';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=244';
-import { renderIcon } from './icons.js?v=244';
+} from './state.js?v=245';
+import { renderIcon } from './icons.js?v=245';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
