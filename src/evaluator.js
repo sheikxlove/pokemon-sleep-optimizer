@@ -3,11 +3,11 @@
 // Import Evaluator Logic: Theoretical Ceiling, Benchmarking, Verdict
 // ============================================================================
 
-import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=238';
-import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=238';
-import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=238';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=238';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=238';
+import { globalData, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings, getHBMode } from './state.js?v=239';
+import { calcProduction, isMonMinted, resolveEffectiveNature } from './calculator.js?v=239';
+import { POKEMON_BASE_STATS, getPokemonStats } from './pokemonData.js?v=239';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=239';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=239';
 
 function getCombinedIngMap(prod) {
   const map = { ...(prod?.ingYields || {}) };
@@ -276,9 +276,10 @@ export function determineVerdict(candidateOutput, ceiling, specialty, includeHBB
   return { score: "Keep Searching", pct: p, cls: "verdict-search" };
 }
 
-export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty, customEventCfg = null) {
+export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLevel, specialty = speciesData.specialty, customEventCfg = null, excludeBoxId = null) {
   let results = [];
-  const roster = Array.isArray(globalData) ? globalData : (globalData.roster || []);
+  const rawRoster = Array.isArray(globalData) ? globalData : (globalData.roster || []);
+  const roster = excludeBoxId ? rawRoster.filter(m => m && m.id !== excludeBoxId) : rawRoster;
   
   if (roster.length === 0) return results;
 
@@ -378,7 +379,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
 
     scores.sort((a, b) => b.val - a.val);
     const leader = scores[0];
-    const scoresWithCand = [...scores, { isCandidate: true, val: candBerryVal }].sort((a, b) => b.val - a.val);
+    const scoresWithCand = [...scores, { isCandidate: true, val: candBerryVal }].sort((a, b) => (b.val - a.val) || ((b.isCandidate ? 1 : 0) - (a.isCandidate ? 1 : 0)));
     const rank = scoresWithCand.findIndex(s => s.isCandidate) + 1;
     const diff = candBerryVal - leader.val;
     const pctOfLeader = leader.val > 0 ? (candBerryVal / leader.val) * 100 : 100;
@@ -451,7 +452,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
 
     scores.sort((a, b) => b.val - a.val);
     const leader = scores[0];
-    const scoresWithCand = [...scores, { isCandidate: true, val: candSkillVal }].sort((a, b) => b.val - a.val);
+    const scoresWithCand = [...scores, { isCandidate: true, val: candSkillVal }].sort((a, b) => (b.val - a.val) || ((b.isCandidate ? 1 : 0) - (a.isCandidate ? 1 : 0)));
     const rank = scoresWithCand.findIndex(s => s.isCandidate) + 1;
     const diff = candSkillVal - leader.val;
     const pctOfLeader = leader.val > 0 ? (candSkillVal / leader.val) * 100 : 100;
@@ -533,7 +534,7 @@ export function generateBoxBenchmarks(candidateOutput, speciesData, benchmarkLev
     if (scores.length > 0) {
       scores.sort((a, b) => b.val - a.val);
       const leader = scores[0];
-      const scoresWithCand = [...scores, { isCandidate: true, val: candVal }].sort((a, b) => b.val - a.val);
+      const scoresWithCand = [...scores, { isCandidate: true, val: candVal }].sort((a, b) => (b.val - a.val) || ((b.isCandidate ? 1 : 0) - (a.isCandidate ? 1 : 0)));
       const rank = scoresWithCand.findIndex(s => s.isCandidate) + 1;
       const diff = candVal - leader.val;
       const pctOfLeader = leader.val > 0 ? (candVal / leader.val) * 100 : 100;

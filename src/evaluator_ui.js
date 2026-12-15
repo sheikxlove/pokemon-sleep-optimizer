@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=238';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=238';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=238';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=238';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=238';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=238';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=238';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=238';
-import { renderIcon } from './icons.js?v=238';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=239';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=239';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=239';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=239';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=239';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=239';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=239';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=239';
+import { renderIcon } from './icons.js?v=239';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -50,7 +50,8 @@ export let formState = {
   sleepHours: 0,
   focus: "Auto",
   includeHBBonus: false, // Default OFF (recommended): prevents HB +20% verdict inflation
-  activeSubslot: null // Track currently focused slot for direct badge assignment
+  activeSubslot: null, // Track currently focused slot for direct badge assignment
+  sourceBoxId: null // Box Pokémon ID when loaded via Load from Box (excluded from self-comparison)
 };
 
 export function isValidCandidate(candidate) {
@@ -335,6 +336,7 @@ export function initEvaluatorForm() {
       formState.mainSkillLevel = 1;
       formState.sleepHours = 0;
       formState.activeSubslot = null;
+      formState.sourceBoxId = null;
       const lvlEl = document.getElementById('eval-level');
       if (lvlEl) lvlEl.value = 30;
       const nickEl = document.getElementById('eval-nickname');
@@ -1295,7 +1297,7 @@ export function renderEvaluatorTab() {
     benchBadge.title = `Every comparable Pokémon in your Box is simulated apples-to-apples at Lv.${benchmarkLevel} (matching your active Benchmark level).`;
   }
 
-  const benches = generateBoxBenchmarks(prod, spData, benchmarkLevel, evalFocus, evalEventCfg);
+  const benches = generateBoxBenchmarks(prod, spData, benchmarkLevel, evalFocus, evalEventCfg, formState.sourceBoxId);
   if (benches.length === 0) {
     document.getElementById('eval-benchmarks').innerHTML = '<div style="color:#64748b; font-size:0.78rem; padding:4px 0;">No comparable Pokémon in active box.</div>';
   } else {
@@ -1305,20 +1307,22 @@ export function renderEvaluatorTab() {
       const catName = b.shortLabel || b.label || '';
       const diffFormatted = b.diff >= 0 ? `+${b.diff.toFixed(dec)}` : `${b.diff.toFixed(dec)}`;
       const pctFormatted = `${b.pctOfLeader.toFixed(0)}%`;
-      const isNewLeader = b.diff > 0;
-      const isTied = b.diff === 0;
-      const deltaCls = isNewLeader ? 'ahead' : (isTied ? 'tied' : 'behind');
+      const isBestInBox = b.rank === 1 || b.diff >= -1e-4;
+      const isNewLeader = b.diff > 1e-4;
+      const deltaCls = isBestInBox ? 'ahead' : 'behind';
+      const isSeedIcon = b.unit === 'procs' || String(b.icon || '').includes('main_skill_seed');
+      const icoCls = `eval-bench-cat-ico${isSeedIcon ? ' is-skill-seed' : ''}`;
 
       if (!b.leader) {
         return `
-          <div class="eval-bench-row is-first" title="${b.label}: First producer in your box at Lv.${benchmarkLevel}">
+          <div class="eval-bench-row is-first is-best-in-box" title="${b.label}: Best in Box at Lv.${benchmarkLevel}">
             <div class="eval-bench-cat">
-              <img src="${b.icon}" class="eval-bench-cat-ico" alt="${catName}" onerror="this.style.display='none'">
+              <img src="${b.icon}" class="${icoCls}" alt="${catName}" onerror="this.style.display='none'">
               <span class="eval-bench-cat-name">${catName}</span>
             </div>
             <span class="eval-bench-rank ahead">#1/1</span>
             <span class="eval-bench-vals"><strong>${b.candidateVal.toFixed(dec)}</strong>${unitLbl}</span>
-            <span class="eval-bench-delta ahead">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} First in Box</span>
+            <span class="eval-bench-delta ahead eval-bench-best-badge">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} Best in Box</span>
           </div>
         `;
       }
@@ -1327,14 +1331,17 @@ export function renderEvaluatorTab() {
         ? `Lv.${b.leader.level}→${b.leader.simLevel}`
         : `Lv.${b.leader.simLevel || b.leader.level || benchmarkLevel}`;
       const ldrNatTxt = b.leader.nature ? (b.leader.minted ? `${b.leader.nature} (Mint)` : b.leader.nature) : '';
+      const deltaTextHtml = isBestInBox
+        ? `<span class="eval-bench-best-badge">${renderIcon('star', { size: 11, className: 'w-3 h-3 icon-amber' })} Best in Box${isNewLeader ? ` (${diffFormatted})` : ''}</span>`
+        : `${diffFormatted} (${pctFormatted})`;
 
       return `
-        <div class="eval-bench-row eval-bench-row-rich" title="${b.label} (Simulated at Lv.${benchmarkLevel}) — Box Leader: ${b.leader.nickname} (${ldrLvlTxt}, ${ldrNatTxt}, ${b.leader.val.toFixed(dec)} ${b.unit}/d) vs Candidate: ${b.candidateVal.toFixed(dec)} ${b.unit}/d (${diffFormatted}, ${pctFormatted})">
+        <div class="eval-bench-row eval-bench-row-rich ${isBestInBox ? 'is-best-in-box' : ''}" title="${b.label} (Simulated at Lv.${benchmarkLevel}) — Next Best in Box: ${b.leader.nickname} (${ldrLvlTxt}, ${ldrNatTxt}, ${b.leader.val.toFixed(dec)} ${b.unit}/d) vs Candidate: ${b.candidateVal.toFixed(dec)} ${b.unit}/d (${diffFormatted}, ${pctFormatted})">
           <div class="eval-bench-cat">
-            <img src="${b.icon}" class="eval-bench-cat-ico" alt="${catName}" onerror="this.style.display='none'">
+            <img src="${b.icon}" class="${icoCls}" alt="${catName}" onerror="this.style.display='none'">
             <span class="eval-bench-cat-name">${catName}</span>
           </div>
-          <span class="eval-bench-rank ${isNewLeader ? 'ahead' : ''}">#${b.rank}/${b.totalProducers}</span>
+          <span class="eval-bench-rank ${isBestInBox ? 'ahead' : ''}">#${b.rank}/${b.totalProducers}</span>
           <div class="eval-bench-leader">
             <img src="${b.leader.sprite}" class="eval-bench-sprite" alt="${b.leader.nickname}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
             <div class="eval-bench-ldr-col">
@@ -1343,11 +1350,11 @@ export function renderEvaluatorTab() {
             </div>
           </div>
           <div class="eval-bench-cmp">
-            <span class="eval-bench-lval" title="Box Leader at Lv.${benchmarkLevel}">${b.leader.val.toFixed(dec)}</span>
+            <span class="eval-bench-lval" title="${isBestInBox ? 'Next Best in Box' : 'Box Leader'} at Lv.${benchmarkLevel}">${b.leader.val.toFixed(dec)}</span>
             <span class="eval-bench-vs">vs</span>
             <strong class="eval-bench-cval" title="Your Candidate at Lv.${benchmarkLevel}">${b.candidateVal.toFixed(dec)}</strong>
           </div>
-          <span class="eval-bench-delta ${deltaCls}">${isNewLeader ? renderIcon('star', { size: 10, className: 'w-3 h-3 icon-amber' }) + ' ' : ''}${diffFormatted} (${pctFormatted})</span>
+          <span class="eval-bench-delta ${deltaCls}">${deltaTextHtml}</span>
         </div>
       `;
     }).join('')}</div>`;
@@ -1473,6 +1480,7 @@ export function setEvaluatorCandidate(candidate) {
   }
 
   formState.species = stats.name;
+  formState.sourceBoxId = candidate.id || null;
   formState.nickname = candidate.nickname || candidate.Nickname || '';
   formState.level = Math.max(1, Math.min(100, parseInt(candidate.level || candidate.Level) || 10));
   formState.nature = candidate.nature || candidate.Nature || 'Hardy';
