@@ -34173,8 +34173,8 @@ html[data-theme="dark"] .inv-spot-val { color: #4ade80; }
 }
 
 .inv-output-cur-val {
-  color: var(--text-muted);
-  font-weight: 700;
+  color: var(--text-primary);
+  font-weight: 800;
 }
 
 .inv-output-tgt-val {
@@ -34673,7 +34673,8 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
 .inv-target-breakdown {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-top: 4px;
   padding: 2px 7px;
   border-radius: 6px;
@@ -34764,6 +34765,329 @@ html[data-theme="dark"] .inv-leader-pct-pill.near { color: #60a5fa; }
   .inv-cap-reason-inline {
     max-width: 100%;
     white-space: normal;
+  }
+}
+
+/* ============================================================================
+   v251: INVESTMENT OPTIMIZER FINAL POLISH
+   - Full Box #1 Build Identity (Lv, Nature, Spread, 5 Subskills)
+   - Golden Meal-Match Highlight (Matrix, Col 1 Spread, Col 2 Target Breakdown)
+   - Visual Dashboard-Style Ingredient Matrix Grid
+   - Streamlined Berry Subbar (Active Island Favored + All 18 Toggle)
+   - Visual Main Skill Picker Popup Modal (All 32 Main Skills)
+   ============================================================================ */
+
+/* 1. Box #1 Full Build Identity */
+.inv-leader-hdr-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.inv-leader-ident-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inv-leader-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.inv-ldr-lvl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.inv-ldr-nat {
+  font-size: 0.64rem !important;
+  padding: 0 5px !important;
+  line-height: 1.45;
+}
+
+.inv-ldr-spread {
+  gap: 3px;
+}
+
+.inv-ldr-spread .ta-ing-sub-item img {
+  width: 15px;
+  height: 15px;
+}
+
+.inv-ldr-spread .ta-ing-sub-item sub {
+  font-size: 0.6rem;
+}
+
+.inv-ldr-subs {
+  gap: 2px;
+  margin-top: 1px;
+}
+
+.inv-ldr-subs .inv-sub-pill-mini {
+  font-size: 0.58rem;
+  padding: 0 4px;
+  min-height: 16px;
+}
+
+/* 2. Golden Meal-Plan Match Highlight */
+.inv-ing-chip.meal-match {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.32);
+  background: rgba(245, 158, 11, 0.12) !important;
+}
+
+.ta-ing-sub-item.meal-match {
+  border-radius: 6px;
+  padding: 0 3px;
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.55);
+}
+
+.inv-tb-item.meal-match {
+  border-radius: 5px;
+  padding: 0 4px;
+  background: rgba(245, 158, 11, 0.18);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.5);
+}
+
+.inv-tb-item.meal-match strong {
+  color: #b45309;
+}
+
+html[data-theme="dark"] .inv-tb-item.meal-match strong {
+  color: #fbbf24;
+}
+
+/* 3. Visual Dashboard-Style Ingredient Matrix Grid */
+.inv-ing-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+
+.inv-ing-matrix-grid .inv-ing-chip {
+  width: 100%;
+  height: 36px;
+  padding: 2px;
+  justify-content: center;
+  position: relative;
+}
+
+/* 4. Streamlined Berry Subbar */
+.inv-berry-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.inv-all-berries-btn {
+  padding: 5px 11px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.inv-all-berries-btn.active {
+  background: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+/* 5. Main Skill Picker Trigger + Visual Popup Modal */
+.inv-skill-subbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+
+.inv-skill-trigger-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.inv-skill-trigger-btn.filtered {
+  border-color: var(--accent-blue, #2563eb);
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--accent-blue, #2563eb);
+}
+
+html[data-theme="dark"] .inv-skill-trigger-btn.filtered {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.55);
+}
+
+.inv-skill-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.inv-skill-clear-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+html[data-theme="dark"] .inv-skill-clear-btn {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.inv-skill-modal-box {
+  max-width: 680px;
+  width: 94%;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.inv-skill-modal-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-default);
+  padding-bottom: 10px;
+}
+
+.inv-skill-modal-hdr h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.inv-skill-modal-hdr p {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.inv-skill-modal-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inv-skill-modal-x:hover {
+  background: var(--bg-hover);
+}
+
+.inv-skill-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.inv-skill-modal-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.inv-skill-modal-tile.full-span {
+  grid-column: 1 / -1;
+}
+
+.inv-skill-modal-tile:hover {
+  border-color: var(--accent-blue, #2563eb);
+  background: var(--bg-subtle);
+}
+
+.inv-skill-modal-tile.active {
+  border-color: var(--accent-blue, #2563eb);
+  background: rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+html[data-theme="dark"] .inv-skill-modal-tile.active {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+}
+
+.inv-skill-tile-ico {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.inv-skill-tile-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.inv-skill-tile-txt strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  line-height: 1.2;
+}
+
+.inv-skill-tile-txt span {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  line-height: 1.28;
+}
+
+@media (max-width: 640px) {
+  .inv-skill-modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-ing-matrix-grid {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
   }
 }
 
