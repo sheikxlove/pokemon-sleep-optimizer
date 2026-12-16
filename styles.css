@@ -35341,7 +35341,7 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
 }
 
 .inv-ws-top-line {
-  justify-content: flex-start !important;
+  justify-content: space-between !important;
   gap: 8px 12px !important;
 }
 
@@ -35359,20 +35359,29 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
 }
 
 .inv-ws-focus-group .inv-focus-btn {
-  padding: 5px 9px;
-  font-size: 0.75rem;
+  padding: 5px 10px;
+  font-size: 0.76rem;
 }
 
-.inv-ws-top-line .inv-sort-wrap {
-  order: 2;
+.inv-sort-bar-card {
+  padding: 7px 12px !important;
+  margin-bottom: 10px !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+
+.inv-sort-bar-card .inv-sort-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
 }
 
-.inv-ws-top-line #inv-sort-pills .toggle-btn {
-  padding: 5px 8px;
-  font-size: 0.73rem;
+.inv-sort-bar-card #inv-sort-pills .toggle-btn {
+  padding: 5px 10px;
+  font-size: 0.75rem;
 }
 
 .inv-ws-search-group {

@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=261';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=261';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=261';
-import { BERRY_DATA } from './berryData.js?v=261';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=261';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=261';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=261';
-import { renderIcon } from './icons.js?v=261';
+} from './state.js?v=262';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=262';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=262';
+import { BERRY_DATA } from './berryData.js?v=262';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=262';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=262';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=262';
+import { renderIcon } from './icons.js?v=262';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1683,17 +1683,6 @@ export function renderInvestmentSeedTab() {
             <span>Candy-Ready</span>
           </label>
         </div>
-
-        <div class="inv-sort-wrap">
-          <span class="ctrl-row-label">Sort:</span>
-          <div id="inv-sort-pills" class="toggle-group mini-toggles">
-            <button type="button" class="toggle-btn ${optSortBy === 'roi' ? 'active' : ''}" data-sort="roi" title="Best daily output gain per candy spent (highest efficiency)">Best / Candy</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'delta' ? 'active' : ''}" data-sort="delta" title="Largest raw daily output increase from Current to Target level">Biggest Gain</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'output' ? 'active' : ''}" data-sort="output" title="Highest projected daily output at Target level">Highest Target</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'shortfall' ? 'active' : ''}" data-sort="shortfall" title="Lowest candy cost needed to reach Target level">Fewest Candies</button>
-            <button type="button" class="toggle-btn ${optSortBy === 'level' ? 'active' : ''}" data-sort="level" title="Highest current Pokémon level first">Highest Lv</button>
-          </div>
-        </div>
       </div>
 
       ${subbarContent ? `<div class="inv-subcontrols-bar inv-compact-subbar">${subbarContent}</div>` : ''}
@@ -1702,6 +1691,20 @@ export function renderInvestmentSeedTab() {
     <!-- COMPACT TOP-3 SPOTLIGHT STRIP -->
     <div class="inv-summary-cards-grid inv-spotlight-strip">
       ${renderSummaryCards(bestCandyCandidate, bestMainSeedCandidate, bestSubSeedCandidate)}
+    </div>
+
+    <!-- SORT BAR (Directly below Top-3 Spotlight Pokémon, right above the table) -->
+    <div class="inv-sort-bar-card card">
+      <div class="inv-sort-wrap">
+        <span class="ctrl-row-label">Sort:</span>
+        <div id="inv-sort-pills" class="toggle-group mini-toggles">
+          <button type="button" class="toggle-btn ${optSortBy === 'roi' ? 'active' : ''}" data-sort="roi" title="Best daily output gain per candy spent (highest efficiency)">Best / Candy</button>
+          <button type="button" class="toggle-btn ${optSortBy === 'delta' ? 'active' : ''}" data-sort="delta" title="Largest raw daily output increase from Current to Target level">Biggest Gain</button>
+          <button type="button" class="toggle-btn ${optSortBy === 'output' ? 'active' : ''}" data-sort="output" title="Highest projected daily output at Target level">Highest Target</button>
+          <button type="button" class="toggle-btn ${optSortBy === 'shortfall' ? 'active' : ''}" data-sort="shortfall" title="Lowest candy cost needed to reach Target level">Fewest Candies</button>
+          <button type="button" class="toggle-btn ${optSortBy === 'level' ? 'active' : ''}" data-sort="level" title="Highest current Pokémon level first">Highest Lv</button>
+        </div>
+      </div>
     </div>
 
     <!-- MAIN WORTH-INVESTING TABLE(S) -->
