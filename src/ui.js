@@ -68,21 +68,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=259';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=259';
+} from './state.js?v=260';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=260';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=259';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=259";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=259";
-import { renderIcon } from './icons.js?v=259';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=259';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=259';
-import { renderComparisonTab } from './comparison_ui.js?v=259';
-import { renderPokedexTab } from './pokedex_ui.js?v=259';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=259';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=259';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=259';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=259';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=260';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=260";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=260";
+import { renderIcon } from './icons.js?v=260';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=260';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=260';
+import { renderComparisonTab } from './comparison_ui.js?v=260';
+import { renderPokedexTab } from './pokedex_ui.js?v=260';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=260';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=260';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=260';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=260';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -92,7 +92,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=259';
+} from './rosterFilters.js?v=260';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -536,6 +536,7 @@ export function setupIslandModal() {
     });
   }
   updateIslandTriggerCard();
+  initCustomTabOrder();
 }
 
 const ISLAND_SHORT_NAMES = {
@@ -1805,8 +1806,8 @@ export function switchTab(targetId) {
     }
   });
 
-  // 2. Sync Mobile Bottom Navigation Bar & More Drawer Active State
-  const primaryMobTabs = ['dashboard-tab', 'evaluator-tab', 'team-analysis-tab'];
+  // 2. Sync Mobile Bottom Navigation Bar & More Drawer Active State (top 4 tabs pinned to bottom bar)
+  const primaryMobTabs = getCustomTabOrder().slice(0, 4);
   document.querySelectorAll('#mobile-bottom-nav .mob-nav-btn').forEach(b => b.classList.remove('active'));
   if (primaryMobTabs.includes(resolvedId)) {
     const mobBtn = document.querySelector(`#mobile-bottom-nav .mob-nav-btn[data-target="${resolvedId}"]`);
@@ -2034,6 +2035,11 @@ if (typeof window !== 'undefined') {
     const sheet = document.getElementById('mobile-more-modal');
     if (sheet) sheet.style.display = 'none';
   };
+
+  window.openTabOrderModal = openTabOrderModal;
+  window.closeTabOrderModal = closeTabOrderModal;
+  window.moveCustomTab = moveCustomTab;
+  window.resetCustomTabOrder = resetCustomTabOrder;
 
   window.renderApp = renderApp;
   window.setupTableSortListeners = setupTableSortListeners;
@@ -5260,4 +5266,271 @@ if (typeof window !== 'undefined') {
   window.removeTagFromActiveMon = removeTagFromActiveMon;
   window.clearAddMonSubskills = clearAddMonSubskills;
   window.setAddMonNature = setAddMonNature;
+  window.openTabOrderModal = openTabOrderModal;
+  window.closeTabOrderModal = closeTabOrderModal;
+  window.moveCustomTab = moveCustomTab;
+  window.resetCustomTabOrder = resetCustomTabOrder;
+}
+
+// ============================================================================
+// CUSTOMIZABLE TAB ORDER (DESKTOP DRAG-AND-DROP + MODAL + 4-ICON MOBILE NAV)
+// ============================================================================
+const TAB_ORDER_STORAGE_KEY = 'ps_custom_tab_order_v1';
+
+const TAB_NAV_REGISTRY = [
+  {
+    id: 'dashboard-tab',
+    label: 'Visual Dashboard',
+    mobileLabel: 'Roster',
+    desc: 'Your Pokémon box & daily yields',
+    svg: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>'
+  },
+  {
+    id: 'team-analysis-tab',
+    label: 'Team Analysis',
+    mobileLabel: 'Team',
+    desc: '5-member synergy & energy sandbox',
+    svg: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+  },
+  {
+    id: 'evaluator-tab',
+    label: 'Pokémon Evaluator',
+    mobileLabel: 'Evaluator',
+    desc: 'How Many More? & Box Rank',
+    svg: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+  },
+  {
+    id: 'team-optimizer-tab',
+    label: 'Auto Team Generator',
+    mobileLabel: 'Auto Team',
+    desc: 'Exhaustive multi-threaded solver',
+    svg: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3"/><path d="M15 1v3"/><path d="M9 20v3"/><path d="M15 20v3"/><path d="M20 9h3"/><path d="M20 14h3"/><path d="M1 9h3"/><path d="M1 14h3"/>'
+  },
+  {
+    id: 'comparison-tab',
+    label: 'Production Comparison',
+    mobileLabel: 'Compare',
+    desc: 'Side-by-side lab & breakpoints',
+    svg: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>'
+  },
+  {
+    id: 'pokedex-tab',
+    label: 'Pokédex',
+    mobileLabel: 'Pokédex',
+    desc: 'Species audit & research areas',
+    svg: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'
+  },
+  {
+    id: 'investment-seed-tab',
+    label: 'Investment & Seed Optimizer',
+    mobileLabel: 'Invest',
+    desc: 'Level caps, Box #1 & Seed ROI',
+    svg: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>'
+  },
+  {
+    id: 'meal-recipe-tab',
+    label: 'Meal & Recipe Planner',
+    mobileLabel: 'Meals',
+    desc: 'Discovery, solver & ingredient pool',
+    svg: '<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M4 8h16"/><path d="M12 4v4"/>'
+  },
+  {
+    id: 'bag-tab',
+    label: 'Candy & Item Bag',
+    mobileLabel: 'Bag',
+    desc: 'Manage species candies & items',
+    svg: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'
+  }
+];
+
+const DEFAULT_TAB_ORDER = TAB_NAV_REGISTRY.map(t => t.id);
+
+export function getCustomTabOrder() {
+  try {
+    const raw = localStorage.getItem(TAB_ORDER_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const validSet = new Set(DEFAULT_TAB_ORDER);
+        const cleaned = parsed.filter(id => validSet.has(id));
+        DEFAULT_TAB_ORDER.forEach(id => {
+          if (!cleaned.includes(id)) cleaned.push(id);
+        });
+        return cleaned;
+      }
+    }
+  } catch (e) { /* ignore storage errors */ }
+  return [...DEFAULT_TAB_ORDER];
+}
+
+function saveCustomTabOrder(order) {
+  try {
+    localStorage.setItem(TAB_ORDER_STORAGE_KEY, JSON.stringify(order));
+  } catch (e) { /* ignore storage errors */ }
+}
+
+function getTabMeta(id) {
+  return TAB_NAV_REGISTRY.find(t => t.id === id) || TAB_NAV_REGISTRY[0];
+}
+
+let desktopDragTabId = null;
+
+export function applyCustomTabOrder() {
+  const order = getCustomTabOrder();
+  const activePanel = document.querySelector('.tab-content.active-tab');
+  const activeTabId = activePanel ? activePanel.id : 'dashboard-tab';
+
+  // 1. Reorder Desktop .tabs bar & enable drag-and-drop
+  const desktopNav = document.querySelector('nav.tabs');
+  if (desktopNav) {
+    const reorderBtn = document.getElementById('desktop-tab-reorder-btn');
+    order.forEach(tabId => {
+      const btn = desktopNav.querySelector(`.tab-btn[data-target="${tabId}"]`);
+      if (btn) {
+        if (reorderBtn) desktopNav.insertBefore(btn, reorderBtn);
+        else desktopNav.appendChild(btn);
+
+        if (!btn.dataset.dndBound) {
+          btn.dataset.dndBound = '1';
+          btn.setAttribute('draggable', 'true');
+          btn.addEventListener('dragstart', (e) => {
+            desktopDragTabId = tabId;
+            btn.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', tabId);
+            }
+          });
+          btn.addEventListener('dragend', () => {
+            desktopDragTabId = null;
+            desktopNav.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('dragging', 'drag-over'));
+          });
+          btn.addEventListener('dragover', (e) => {
+            if (!desktopDragTabId || desktopDragTabId === tabId) return;
+            e.preventDefault();
+            btn.classList.add('drag-over');
+          });
+          btn.addEventListener('dragleave', () => {
+            btn.classList.remove('drag-over');
+          });
+          btn.addEventListener('drop', (e) => {
+            e.preventDefault();
+            btn.classList.remove('drag-over');
+            if (!desktopDragTabId || desktopDragTabId === tabId) return;
+            const cur = getCustomTabOrder();
+            const fromIdx = cur.indexOf(desktopDragTabId);
+            const toIdx = cur.indexOf(tabId);
+            if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+              const [moved] = cur.splice(fromIdx, 1);
+              cur.splice(toIdx, 0, moved);
+              saveCustomTabOrder(cur);
+              applyCustomTabOrder();
+            }
+          });
+        }
+      }
+    });
+  }
+
+  // 2. Rebuild Mobile Bottom Navigation Bar (First 4 Pinned Tabs + More Button = 5 slots)
+  const mobNav = document.getElementById('mobile-bottom-nav');
+  if (mobNav) {
+    const top4 = order.slice(0, 4);
+    const top4Html = top4.map(tabId => {
+      const m = getTabMeta(tabId);
+      const isAct = activeTabId === tabId;
+      return `
+        <button type="button" class="mob-nav-btn ${isAct ? 'active' : ''}" data-target="${tabId}" onclick="window.switchTab('${tabId}')">
+          <svg class="w-6 h-6 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+          <span class="mob-nav-label">${m.mobileLabel}</span>
+        </button>
+      `;
+    }).join('');
+    const isMoreActive = !top4.includes(activeTabId);
+    mobNav.innerHTML = `
+      ${top4Html}
+      <button type="button" class="mob-nav-btn ${isMoreActive ? 'active' : ''}" id="mob-nav-more-btn" data-target="more" onclick="window.openMobileMoreSheet()">
+        <svg class="w-6 h-6 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+        </svg>
+        <span class="mob-nav-label">More</span>
+      </button>
+    `;
+  }
+
+  // 3. Rebuild Mobile More Drawer Grid (Remaining 5 Tabs in Custom Order)
+  const moreGrid = document.querySelector('#mobile-more-modal .mobile-more-grid');
+  if (moreGrid) {
+    const rest = order.slice(4);
+    moreGrid.innerHTML = rest.map(tabId => {
+      const m = getTabMeta(tabId);
+      const isAct = activeTabId === tabId;
+      return `
+        <button type="button" class="mobile-more-item ${isAct ? 'active' : ''}" data-tab="${tabId}" onclick="window.switchTab('${tabId}'); window.closeMobileMoreSheet();">
+          <svg class="w-5 h-5 mob-more-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+          <div><strong>${m.label}</strong><span>${m.desc}</span></div>
+        </button>
+      `;
+    }).join('');
+  }
+}
+
+export function initCustomTabOrder() {
+  applyCustomTabOrder();
+}
+
+function renderTabOrderModalList() {
+  const listEl = document.getElementById('tab-order-modal-list');
+  if (!listEl) return;
+  const order = getCustomTabOrder();
+  let html = `<div class="tab-order-section-lbl pinned">Mobile Bottom Bar (Top 4 Pinned)</div>`;
+  order.forEach((tabId, idx) => {
+    if (idx === 4) {
+      html += `<div class="tab-order-section-lbl">More Menu (#5–#9)</div>`;
+    }
+    const m = getTabMeta(tabId);
+    html += `
+      <div class="tab-order-row ${idx < 4 ? 'is-pinned' : ''}" data-tab-idx="${idx}">
+        <span class="tab-order-rank">${idx + 1}</span>
+        <svg class="tab-order-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+        <div class="tab-order-txt">
+          <strong>${m.label}</strong>
+          <span>${idx < 4 ? `Bottom Bar: ${m.mobileLabel}` : m.desc}</span>
+        </div>
+        <div class="tab-order-arrows">
+          <button type="button" class="tab-order-move-btn" ${idx === 0 ? 'disabled' : ''} onclick="window.moveCustomTab(${idx}, -1)" title="Move up" aria-label="Move up">&#9650;</button>
+          <button type="button" class="tab-order-move-btn" ${idx === order.length - 1 ? 'disabled' : ''} onclick="window.moveCustomTab(${idx}, 1)" title="Move down" aria-label="Move down">&#9660;</button>
+        </div>
+      </div>
+    `;
+  });
+  listEl.innerHTML = html;
+}
+
+export function openTabOrderModal() {
+  renderTabOrderModalList();
+  const modal = document.getElementById('tab-order-modal');
+  if (modal) modal.style.display = 'flex';
+}
+
+export function closeTabOrderModal() {
+  const modal = document.getElementById('tab-order-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+export function moveCustomTab(index, delta) {
+  const order = getCustomTabOrder();
+  const nextIdx = index + delta;
+  if (index < 0 || nextIdx < 0 || index >= order.length || nextIdx >= order.length) return;
+  const [moved] = order.splice(index, 1);
+  order.splice(nextIdx, 0, moved);
+  saveCustomTabOrder(order);
+  applyCustomTabOrder();
+  renderTabOrderModalList();
+}
+
+export function resetCustomTabOrder() {
+  saveCustomTabOrder([...DEFAULT_TAB_ORDER]);
+  applyCustomTabOrder();
+  renderTabOrderModalList();
 }

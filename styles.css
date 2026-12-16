@@ -35437,9 +35437,13 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     gap: 8px !important;
   }
 
-  /* Row 1: Event Banner full-width at top (matching Visual Dashboard Mobile) */
+  /* Row 1: Event Banner full-width at top (explicit auto flex-basis so column flex never stretches height!) */
   #investment-event-banner.dashboard-row1-event-card {
     order: 1;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
     width: 100% !important;
     margin: 0 !important;
   }
@@ -35520,20 +35524,33 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
   }
 
   .inv-dash-controls-bar .meal-slot-icon-box {
-    width: 34px !important;
+    width: 36px !important;
     height: 36px !important;
-    min-width: 34px !important;
-    padding: 2px !important;
+    min-width: 36px !important;
+    padding: 3px !important;
     border-radius: 8px !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+    align-items: center !important;
   }
 
-  .inv-dash-controls-bar .meal-slot-icon-box .meal-slot-time-ico {
+  .inv-dash-controls-bar .meal-slot-icon-box .meal-slot-time-badge,
+  .inv-dash-controls-bar .meal-slot-icon-box .recipe-lvl-sub {
     display: none !important;
   }
 
-  .inv-dash-controls-bar .meal-slot-icon-box img.meal-slot-dish-img {
-    width: 26px !important;
-    height: 26px !important;
+  .inv-dash-controls-bar .meal-slot-icon-box .meal-slot-dish-frame {
+    width: 28px !important;
+    height: 28px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .inv-dash-controls-bar .meal-slot-icon-box img.meal-slot-dish-art {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain !important;
   }
 
   .inv-dash-controls-bar .meal-card-clear-btn {
@@ -35684,4 +35701,253 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     padding: 5px 9px !important;
     font-size: 0.72rem !important;
   }
+}
+
+/* ============================================================================
+   v260: CUSTOMIZABLE TAB ORDER (DESKTOP DND + MODAL + 4-ICON MOBILE BOTTOM BAR)
+   ============================================================================ */
+.tab-reorder-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.tab-reorder-trigger-btn:hover {
+  background: var(--bg-hover);
+  color: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
+}
+
+.tabs .tab-btn[draggable="true"] {
+  cursor: grab;
+}
+
+.tabs .tab-btn.dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.tabs .tab-btn.drag-over {
+  outline: 2px dashed var(--accent-blue, #2563eb);
+  outline-offset: 2px;
+}
+
+/* Mobile 5-Slot Bottom Navigation Bar (4 Pinned Tabs + More) */
+@media (max-width: 768px) {
+  #mobile-bottom-nav.mobile-bottom-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  #mobile-bottom-nav .mob-nav-btn {
+    min-width: 0 !important;
+    padding: 6px 2px !important;
+  }
+
+  #mobile-bottom-nav .mob-nav-label {
+    font-size: 0.64rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}
+
+.mob-more-customize-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mob-more-customize-btn:hover {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+}
+
+/* Customize Tab Order Modal */
+.tab-order-modal-box {
+  max-width: 480px;
+  width: 94%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.tab-order-modal-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-default);
+  padding-bottom: 10px;
+}
+
+.tab-order-modal-hdr h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.tab-order-modal-hdr p {
+  margin: 3px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.tab-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.tab-order-section-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 4px 2px 2px;
+}
+
+.tab-order-section-lbl.pinned {
+  color: var(--accent-blue, #2563eb);
+}
+
+html[data-theme="dark"] .tab-order-section-lbl.pinned {
+  color: #60a5fa;
+}
+
+.tab-order-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.tab-order-row.is-pinned {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.05);
+}
+
+html[data-theme="dark"] .tab-order-row.is-pinned {
+  border-color: rgba(96, 165, 250, 0.38);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.tab-order-rank {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tab-order-row.is-pinned .tab-order-rank {
+  background: var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+.tab-order-ico {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.tab-order-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tab-order-txt strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-order-txt span {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-order-arrows {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tab-order-move-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.68rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-order-move-btn:hover:not(:disabled) {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+}
+
+.tab-order-move-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.tab-order-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--border-default);
+  padding-top: 10px;
 }
