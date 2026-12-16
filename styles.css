@@ -34079,9 +34079,17 @@ html[data-theme="dark"] .inv-ready-chip.active {
   min-width: 0;
 }
 
-.inv-spot-pill.gold-border { border-left: 3px solid #f59e0b; }
-.inv-spot-pill.blue-border { border-left: 3px solid #2563eb; }
-.inv-spot-pill.purple-border { border-left: 3px solid #9333ea; }
+.inv-spot-pill.gold-border {
+  border-left: 3px solid #f59e0b;
+}
+
+.inv-spot-pill.blue-border {
+  border-left: 3px solid #2563eb;
+}
+
+.inv-spot-pill.purple-border {
+  border-left: 3px solid #9333ea;
+}
 
 .inv-spot-top {
   display: flex;
@@ -34114,7 +34122,9 @@ html[data-theme="dark"] .inv-ready-chip.active {
   white-space: nowrap;
 }
 
-html[data-theme="dark"] .inv-spot-val { color: #4ade80; }
+html[data-theme="dark"] .inv-spot-val {
+  color: #4ade80;
+}
 
 .inv-spot-body {
   display: flex;
@@ -34737,8 +34747,13 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
   color: #1d4ed8;
 }
 
-html[data-theme="dark"] .inv-leader-pct-pill.pos { color: #4ade80; }
-html[data-theme="dark"] .inv-leader-pct-pill.near { color: #60a5fa; }
+html[data-theme="dark"] .inv-leader-pct-pill.pos {
+  color: #4ade80;
+}
+
+html[data-theme="dark"] .inv-leader-pct-pill.near {
+  color: #60a5fa;
+}
 
 .inv-leader-val-row {
   display: inline-flex;
@@ -35438,7 +35453,7 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     gap: 6px !important;
   }
 
-  .inv-dash-controls-bar .island-subgroup > .ctrl-row-label {
+  .inv-dash-controls-bar .island-subgroup>.ctrl-row-label {
     display: none !important;
   }
 
@@ -35489,7 +35504,7 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     gap: 6px !important;
   }
 
-  .inv-dash-controls-bar .meal-subgroup > .ctrl-row-label {
+  .inv-dash-controls-bar .meal-subgroup>.ctrl-row-label {
     font-size: 0.72rem !important;
     white-space: nowrap;
   }
@@ -35612,7 +35627,7 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     gap: 4px !important;
   }
 
-  .inv-ws-focus-group > .ctrl-row-label {
+  .inv-ws-focus-group>.ctrl-row-label {
     display: none !important;
   }
 
@@ -35641,7 +35656,7 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     width: 100% !important;
   }
 
-  .inv-sort-wrap > .ctrl-row-label {
+  .inv-sort-wrap>.ctrl-row-label {
     font-size: 0.72rem !important;
     white-space: nowrap;
     flex-shrink: 0;
@@ -35670,4 +35685,3 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     font-size: 0.72rem !important;
   }
 }
-
