@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=265';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=265';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=265';
-import { BERRY_DATA } from './berryData.js?v=265';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=265';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=265';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=265';
-import { renderIcon } from './icons.js?v=265';
+} from './state.js?v=266';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=266';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=266';
+import { BERRY_DATA } from './berryData.js?v=266';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=266';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=266';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=266';
+import { renderIcon } from './icons.js?v=266';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

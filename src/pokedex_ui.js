@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=265';
-import { renderIcon } from './icons.js?v=265';
-import { renderChartsView } from './charts_ui.js?v=265';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=265';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=265';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=265';
-import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=265';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=266';
+import { renderIcon } from './icons.js?v=266';
+import { renderChartsView } from './charts_ui.js?v=266';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=266';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=266';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=266';
+import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=266';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -537,18 +537,17 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
 
   const renderIngOptions = (list) => {
     if (!list || list.length === 0) {
-      return `<div class="pokedex-ing-empty">Missing Ingredients</div>`;
+      return `<span class="pokedex-ing-empty">&mdash;</span>`;
     }
     return list.map(item => {
       const ingName = item.name || 'Unknown';
       const ingSlug = slugify(ingName);
       const count = item.count || 0;
       return `
-        <div class="pokedex-ing-option-chip" title="${ingName} ×${count}">
+        <span class="pdx-ing-icon-chip" title="${ingName} ×${count}">
           <img src="assets/ingredients/${ingSlug}.png" alt="${ingName}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'" />
-          <span class="pokedex-ing-name">${ingName}</span>
-          <span class="pokedex-ing-count-badge">×${count}</span>
-        </div>
+          <strong>&times;${count}</strong>
+        </span>
       `;
     }).join('');
   };
@@ -691,26 +690,20 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
         ${mewVersatileHtml}
       </div>
 
-      <!-- COMPACT INGREDIENT UNLOCK POOL (3 SLOTS) -->
+      <!-- COMPACT ICON-ONLY INGREDIENT UNLOCK POOL (3 SLOTS) -->
       <div class="pokedex-ing-pool-section pdx-ing-compact">
-        <div class="pokedex-ing-slots-grid pdx-ing-slots-compact">
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-a">Lv.1</span>
-            </div>
-            <div class="pokedex-slot-options">${renderIngOptions(lvl1List)}</div>
+        <div class="pdx-ing-slots-compact">
+          <div class="pdx-ing-tier-box">
+            <span class="pokedex-slot-tag slot-a">Lv.1</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl1List)}</div>
           </div>
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-b">Lv.30</span>
-            </div>
-            <div class="pokedex-slot-options">${renderIngOptions(lvl30List)}</div>
+          <div class="pdx-ing-tier-box">
+            <span class="pokedex-slot-tag slot-b">Lv.30</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl30List)}</div>
           </div>
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-c">Lv.60</span>
-            </div>
-            <div class="pokedex-slot-options">${renderIngOptions(lvl60List)}</div>
+          <div class="pdx-ing-tier-box">
+            <span class="pokedex-slot-tag slot-c">Lv.60</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl60List)}</div>
           </div>
         </div>
       </div>

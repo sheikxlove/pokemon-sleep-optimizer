@@ -36384,22 +36384,58 @@ html[data-theme="dark"] .pdx-csb-name {
 }
 
 .pdx-ing-compact {
-  padding: 8px 10px !important;
+  padding: 7px 9px !important;
   margin-top: 0 !important;
 }
 
 .pdx-ing-slots-compact {
-  gap: 6px !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  width: 100%;
 }
 
-.pdx-ing-slots-compact .pokedex-ing-slot-col {
-  padding: 6px 7px !important;
-  min-height: 0 !important;
+.pdx-ing-tier-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  flex: 0 1 auto;
 }
 
-.pdx-ing-slots-compact .pokedex-slot-header {
-  margin-bottom: 5px !important;
-  padding-bottom: 4px !important;
+.pdx-ing-icons-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pdx-ing-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px 2px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  line-height: 1;
+}
+
+.pdx-ing-icon-chip img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.pdx-ing-icon-chip strong {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-heading);
 }
 
 /* 5. Clean 2-Card Infographics Controls */
