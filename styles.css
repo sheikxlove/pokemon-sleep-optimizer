@@ -35740,31 +35740,33 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
   .inv-sort-bar-card .inv-sort-wrap {
     width: 100% !important;
     margin-left: 0 !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+
+  .inv-sort-bar-card .inv-sort-wrap > .ctrl-row-label {
+    padding-top: 6px;
   }
 
   #inv-sort-pills {
     display: flex !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     justify-content: flex-start !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    overflow-x: visible !important;
     flex: 1 1 auto !important;
     width: 100% !important;
     min-width: 0 !important;
-    gap: 3px !important;
-    padding: 2px !important;
-  }
-
-  #inv-sort-pills::-webkit-scrollbar {
-    display: none;
+    gap: 4px !important;
+    padding: 4px !important;
   }
 
   #inv-sort-pills .toggle-btn {
-    flex-shrink: 0 !important;
+    flex: 1 1 auto !important;
     white-space: nowrap !important;
-    padding: 5px 9px !important;
+    padding: 5px 8px !important;
     font-size: 0.72rem !important;
+    text-align: center !important;
   }
 }
 
