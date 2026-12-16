@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=268';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=269';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1012,7 +1012,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 11,
     "sleep_type": "Slumbering",
     "pity_proc_count": 40,
-    "main_skill": "Aura Sphere (Dream Shard Magnet S)",
+    "main_skill": "Ingredient Draw S",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {

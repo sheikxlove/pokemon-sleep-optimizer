@@ -36400,25 +36400,42 @@ html[data-theme="dark"] .pdx-csb-name {
   width: 100%;
 }
 
+.pdx-ing-3col-grid.pdx-ing-multi-pool {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .pdx-ing-tier-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
   padding: 6px 8px;
   border-radius: 9px;
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
   min-width: 0;
+  overflow: hidden;
 }
 
 .pdx-ing-icons-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: nowrap;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  max-width: 100%;
+}
+
+.pdx-ing-multi-pool .pdx-ing-sub-item img {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 520px) {
+  .pdx-ing-3col-grid.pdx-ing-multi-pool {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pdx-ing-sub-item {
