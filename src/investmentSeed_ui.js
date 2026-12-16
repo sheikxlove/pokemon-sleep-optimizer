@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=255';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=255';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=255';
-import { BERRY_DATA } from './berryData.js?v=255';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=255';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=255';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=255';
-import { renderIcon } from './icons.js?v=255';
+} from './state.js?v=256';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=256';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=256';
+import { BERRY_DATA } from './berryData.js?v=256';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=256';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=256';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=256';
+import { renderIcon } from './icons.js?v=256';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1534,7 +1534,7 @@ export function renderInvestmentSeedTab() {
     benchmarkBannerHtml = `
       <div class="inv-leader-banner">
         <div class="inv-lb-left">
-          <img src="${leaderSprite}" class="inv-lb-sprite" alt="" onerror="this.src='assets/pokemon/default.png'" />
+          <img src="${defaultLeaderSprite}" class="inv-lb-sprite" alt="" onerror="this.src='assets/pokemon/default.png'" />
           <div>
             <span class="inv-lb-tag">CURRENT #1 LEADER (${scopeLabel})</span>
             <div><strong>${boxLeader.mon.Nickname || boxLeader.mon.Pokemon}</strong> <span class="inv-lb-sub">Lv.${boxLeader.curLvl} &bull; <b>${boxLeader.metric.value.toLocaleString(undefined, { maximumFractionDigits: boxLeader.metric.value >= 100 ? 0 : 1 })} ${boxLeader.metric.unit}</b> (Contender bar &ge;75%: ${Math.round(boxLeader.metric.value * 0.75).toLocaleString()})</span></div>
