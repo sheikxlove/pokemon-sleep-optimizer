@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=254';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=254';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=254';
-import { BERRY_DATA } from './berryData.js?v=254';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=254';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=254';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=254';
-import { renderIcon } from './icons.js?v=254';
+} from './state.js?v=255';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=255';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=255';
+import { BERRY_DATA } from './berryData.js?v=255';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=255';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=255';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=255';
+import { renderIcon } from './icons.js?v=255';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1299,6 +1299,7 @@ export function renderInvestmentSeedTab() {
   // 1. Identify Current Box Leader strictly within active focus / island-berry / ingredient / skill role
   let boxLeader = null;
   let maxLeaderMetric = -1;
+  const skillRoleLeaders = {}; // Per-skill-category Box #1 leaders when Focus: Skills -> All Main Skills
 
   currentRoster.forEach(m => {
     const s = getPokemonStats(m.Pokemon || m.name || m.species);
@@ -1322,10 +1323,16 @@ export function renderInvestmentSeedTab() {
       maxLeaderMetric = metric.value;
       boxLeader = { mon: m, stats: s, metric, prod, curLvl };
     }
+    if (optFocus === 'skill' && optSkillSubMode === 'all') {
+      const roleKey = getSkillSubModeForMon(m, s, prod);
+      if (!skillRoleLeaders[roleKey] || metric.value > skillRoleLeaders[roleKey].metric.value) {
+        skillRoleLeaders[roleKey] = { mon: m, stats: s, metric, prod, curLvl };
+      }
+    }
   });
 
-  const leaderSprite = boxLeader ? getSpriteFromMonData(boxLeader.mon) : 'assets/pokemon/default.png';
-  const benchmarkAnchorVal = optFocus === 'strength'
+  const defaultLeaderSprite = boxLeader ? getSpriteFromMonData(boxLeader.mon) : 'assets/pokemon/default.png';
+  const baseBenchmarkAnchorVal = optFocus === 'strength'
     ? boxTop5Floor
     : (boxLeader ? boxLeader.metric.value : 0);
 
@@ -1364,14 +1371,22 @@ export function renderInvestmentSeedTab() {
     const deltaVal = Math.max(0, targetMetric.value - currentMetric.value);
     const deltaPct = currentMetric.value > 0 ? ((deltaVal / currentMetric.value) * 100) : (targetMetric.value > 0 ? 100 : 0);
 
-    let leaderCurrentMetricVal = boxLeader ? boxLeader.metric.value : 0;
+    const effLeader = (optFocus === 'skill' && optSkillSubMode === 'all')
+      ? (skillRoleLeaders[getSkillSubModeForMon(mon, stats, simCurrent)] || boxLeader)
+      : boxLeader;
+    const effLeaderSprite = effLeader ? getSpriteFromMonData(effLeader.mon) : defaultLeaderSprite;
+    const effBenchmarkAnchorVal = (optFocus === 'skill' && optSkillSubMode === 'all')
+      ? (effLeader ? effLeader.metric.value : 0)
+      : baseBenchmarkAnchorVal;
+
+    let leaderCurrentMetricVal = effLeader ? effLeader.metric.value : 0;
     let leaderRaisedMetricVal = leaderCurrentMetricVal;
-    if (boxLeader && boxLeader.curLvl < targetLvl) {
-      const simLeaderRaised = simulateMonAtLevel(boxLeader.mon, targetLvl, 0, simIslandArg);
+    if (effLeader && effLeader.curLvl < targetLvl) {
+      const simLeaderRaised = simulateMonAtLevel(effLeader.mon, targetLvl, 0, simIslandArg);
       leaderRaisedMetricVal = extractFocusMetric(simLeaderRaised, optFocus, optIngredient, optSkillSubMode, optEnergyRanking).value;
     }
 
-    const isCurrentLeader = boxLeader && (boxLeader.mon.id === mon.id || (boxLeader.mon.Pokemon === mon.Pokemon && boxLeader.curLvl === curLvl && boxLeader.mon.Nickname === mon.Nickname));
+    const isCurrentLeader = effLeader && (effLeader.mon.id === mon.id || (effLeader.mon.Pokemon === mon.Pokemon && effLeader.curLvl === curLvl && effLeader.mon.Nickname === mon.Nickname));
     const overtakesRaised = targetMetric.value > leaderRaisedMetricVal;
     const candyEval = evaluateCandyReadiness(mon, stats, curLvl, targetLvl);
     const subSeed = getSubskillSeedROI(mon, targetLvl, optFocus, optIngredient, optSkillSubMode, simIslandArg);
@@ -1391,7 +1406,7 @@ export function renderInvestmentSeedTab() {
     const isBoxGap = (optFocus === 'ingredient' && optIngredient !== 'ALL' && leaderCurrentMetricVal < 35)
       || (optFocus === 'berry' && leaderCurrentMetricVal < 25000)
       || (optFocus === 'skill' && leaderCurrentMetricVal <= 0);
-    const pctOfAnchor = benchmarkAnchorVal > 0 ? (effectiveTargetVal / benchmarkAnchorVal) : 1;
+    const pctOfAnchor = effBenchmarkAnchorVal > 0 ? (effectiveTargetVal / effBenchmarkAnchorVal) : 1;
     const passesContender = isBoxGap || isCurrentLeader || pctOfAnchor >= 0.75;
 
     let passesSubstantial = false;
@@ -1422,11 +1437,11 @@ export function renderInvestmentSeedTab() {
     }
 
     const leaderSubsRaw = (() => {
-      if (!boxLeader?.mon?.Subskills) return [];
+      if (!effLeader?.mon?.Subskills) return [];
       try {
-        const arr = typeof boxLeader.mon.Subskills === 'string' ? JSON.parse(boxLeader.mon.Subskills) : boxLeader.mon.Subskills;
+        const arr = typeof effLeader.mon.Subskills === 'string' ? JSON.parse(effLeader.mon.Subskills) : effLeader.mon.Subskills;
         return Array.isArray(arr)
-          ? arr.filter(s => s && s.name && (parseInt(s.level) || 10) <= (boxLeader.curLvl || 30)).slice(0, 3).map(s => SUBSKILL_ABBREVS[s.name] || s.name)
+          ? arr.filter(s => s && s.name && (parseInt(s.level) || 10) <= (effLeader.curLvl || 30)).slice(0, 3).map(s => SUBSKILL_ABBREVS[s.name] || s.name)
           : [];
       } catch (e) { return []; }
     })();
@@ -1436,13 +1451,13 @@ export function renderInvestmentSeedTab() {
       simCurrent, simTarget, currentMetric, targetMetric,
       deltaVal, deltaPct, isCurrentLeader, overtakesRaised,
       leaderCurrentMetricVal, leaderRaisedMetricVal,
-      boxLeaderMon: boxLeader ? boxLeader.mon : null,
-      boxLeaderStats: boxLeader ? boxLeader.stats : null,
-      boxLeaderName: boxLeader ? (boxLeader.mon.Nickname || boxLeader.mon.Pokemon) : 'Leader',
-      boxLeaderLevel: boxLeader ? boxLeader.curLvl : null,
-      boxLeaderNature: boxLeader?.mon?.Nature || '',
+      boxLeaderMon: effLeader ? effLeader.mon : null,
+      boxLeaderStats: effLeader ? effLeader.stats : null,
+      boxLeaderName: effLeader ? (effLeader.mon.Nickname || effLeader.mon.Pokemon) : 'Leader',
+      boxLeaderLevel: effLeader ? effLeader.curLvl : null,
+      boxLeaderNature: effLeader?.mon?.Nature || '',
       boxLeaderTopSubs: leaderSubsRaw,
-      leaderSprite, candyEval, subSeed, mainSeed, roiScore,
+      leaderSprite: effLeaderSprite, candyEval, subSeed, mainSeed, roiScore,
       bucket, skillStage, pctOfAnchor
     });
   });
