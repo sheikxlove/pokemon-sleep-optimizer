@@ -35319,6 +35319,91 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
 }
 
 /* ============================================================================
+   v258: MODERN COMPACT DESKTOP SEARCH + SIDE-BY-SIDE CANDY-READY & INLINE FOCUS
+   ============================================================================ */
+.inv-ws-focus-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-ws-search-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.inv-search-modern {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 210px;
+  flex: 0 1 210px;
+}
+
+.inv-search-modern .inv-search-ico {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.inv-search-modern .inv-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 26px 0 30px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border-default) !important;
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary);
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inv-search-modern .inv-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.inv-search-modern .inv-input:focus {
+  outline: none;
+  background: var(--bg-card) !important;
+  border-color: var(--accent-blue, #2563eb) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.inv-search-clear-x {
+  position: absolute;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: var(--border-default);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.inv-ws-search-group .inv-ready-chip {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
    v257: INVESTMENT OPTIMIZER MOBILE CONFIGURATION PARITY (Visual Dashboard Style)
    - Event Banner on top, sleek single-line Island pill, compact Meals strip,
      full-width single-line Benchmark Cap bar, side-by-side Search + Candy-Ready,

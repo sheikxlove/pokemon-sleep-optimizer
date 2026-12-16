@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=257';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=257';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=257';
-import { BERRY_DATA } from './berryData.js?v=257';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=257';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=257';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=257';
-import { renderIcon } from './icons.js?v=257';
+} from './state.js?v=258';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=258';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=258';
+import { BERRY_DATA } from './berryData.js?v=258';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=258';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=258';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=258';
+import { renderIcon } from './icons.js?v=258';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1669,8 +1669,13 @@ export function renderInvestmentSeedTab() {
         </div>
 
         <div class="inv-ws-search-group">
-          <div class="inv-search-wrap">
+          <div class="inv-search-wrap inv-search-modern">
+            <svg class="inv-search-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
             <input type="text" id="inv-search-input" class="inv-input" placeholder="Search Pokémon..." value="${optSearchQuery}" />
+            <button type="button" id="inv-search-clear-btn" class="inv-search-clear-x" style="display:${optSearchQuery ? 'inline-flex' : 'none'};" title="Clear search" aria-label="Clear search">&times;</button>
           </div>
           <label class="inv-ready-chip ${optOnlyReadyCandies ? 'active' : ''}" title="Show only Pokémon you already have enough candies to level up">
             <input type="checkbox" id="inv-ready-candy-toggle" ${optOnlyReadyCandies ? 'checked' : ''} />
@@ -2444,9 +2449,11 @@ function bindEvents(container) {
 
   // Search input (in-place DOM filtering so mobile virtual keyboard never drops focus)
   const searchInput = container.querySelector('#inv-search-input');
+  const searchClearBtn = container.querySelector('#inv-search-clear-btn');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       optSearchQuery = e.target.value;
+      if (searchClearBtn) searchClearBtn.style.display = optSearchQuery ? 'inline-flex' : 'none';
       const q = optSearchQuery.toLowerCase().trim();
       const rows = container.querySelectorAll('.inv-seed-table tr.inv-row');
       if (rows.length > 0) {
@@ -2457,6 +2464,14 @@ function bindEvents(container) {
       } else {
         renderInvestmentSeedTab();
       }
+    });
+  }
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener('click', () => {
+      optSearchQuery = '';
+      if (searchInput) searchInput.value = '';
+      searchClearBtn.style.display = 'none';
+      container.querySelectorAll('.inv-seed-table tr.inv-row').forEach(tr => { tr.style.display = ''; });
     });
   }
 
