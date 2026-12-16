@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=264" />
+  <link rel="stylesheet" href="styles.css?v=265" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=264"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=264"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=264"></script>
+  <script type="module" src="src/icons.js?v=265"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=265"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=265"></script>
 </head>
 
 <body>
@@ -1538,77 +1538,58 @@
       </div>
     </div>
 
-    <!-- TAB: POKÉDEX (DATABASE & SPECIES AUDIT) -->
+    <!-- TAB: POKÉDEX (SPECIES, INFOGRAPHICS & RESEARCH AREAS) -->
     <div id="pokedex-tab" class="tab-content tab-panel">
       <section class="pokedex-section">
-        <!-- Header & Top Audit Status -->
-        <div class="pokedex-header-bar">
-          <div class="pokedex-header-info">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <h2 style="margin:0; font-size:1.4rem; color:#0f172a; display:flex; align-items:center; gap:8px;">
-                Pokédex &amp; Species Database
-              </h2>
-              <span id="pokedex-audit-pill" class="pokedex-audit-pill-badge complete">100% Verified Database</span>
-            </div>
-            <p class="pokedex-header-sub">
-              Complete internal database reference and parameter audit for all Pokémon Sleep species, native berries,
-              evolution lines, and ingredient unlock pools.
-            </p>
-          </div>
-
-          <div class="pokedex-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div class="toggle-group mini-toggles" id="pokedex-subview-toggle">
-              <button type="button" class="toggle-btn active" data-pdx-view="pokedex">Pokédex Species</button>
-              <button type="button" class="toggle-btn" data-pdx-view="charts">Infographics</button>
-              <button type="button" class="toggle-btn" data-pdx-view="areas">Research Areas (7)</button>
-            </div>
-            <button type="button" id="pokedex-export-json-btn" class="secondary-btn pokedex-export-btn">
-              Export Species JSON
-            </button>
+        <!-- Sleek Compact Sub-View Bar -->
+        <div id="pokedex-subview-bar" class="pokedex-subview-bar">
+          <div class="toggle-group mini-toggles" id="pokedex-subview-toggle">
+            <button type="button" class="toggle-btn active" data-pdx-view="pokedex">Pok&eacute;dex Species</button>
+            <button type="button" class="toggle-btn" data-pdx-view="charts">Infographics</button>
+            <button type="button" class="toggle-btn" data-pdx-view="areas">Research Areas (7)</button>
           </div>
         </div>
 
         <div id="pokedex-species-view">
-        <!-- AUDIT COVERAGE STATUS BAR -->
-        <div class="pokedex-audit-stats-grid">
-          <div class="pokedex-audit-stat-card">
-            <span class="stat-num" id="pokedex-stat-total">--</span>
-            <span class="stat-lbl">Total Configured</span>
-          </div>
-          <div class="pokedex-audit-stat-card verified">
-            <span class="stat-num" id="pokedex-stat-verified">--</span>
-            <span class="stat-lbl">Verified Complete</span>
-          </div>
-          <div class="pokedex-audit-stat-card warning" id="pokedex-stat-card-issues"
-            title="Click to filter incomplete species only">
-            <span class="stat-num" id="pokedex-stat-issues">--</span>
-            <span class="stat-lbl">Missing / Incomplete Pools</span>
-          </div>
-        </div>
-
-        <!-- SEARCH, FILTERS & SORTING CONTROLS (ZERO DROPDOWNS — COMPACT COLLAPSIBLE) -->
-        <div class="pokedex-controls-panel card">
-          <!-- Primary Row: Search + Specialty + Sort + Filters Drawer Toggle + Reset -->
-          <div class="pokedex-controls-top-row">
-            <div class="pokedex-search-wrap">
-              <input type="text" id="pokedex-search-input"
-                placeholder="Search species name or Dex # (e.g. Bulbasaur, #001, Wartortle)..." autocomplete="off" />
-              <button type="button" id="pokedex-search-clear" class="pokedex-search-clear-btn" style="display:none;"
-                title="Clear Search">&times;</button>
+        <!-- SEARCH, SPECIALTY, FILTER MODAL & SORT TOOLBAR -->
+        <div class="pokedex-controls-panel pokedex-toolbar-v2 card">
+          <!-- Row 1: Modern Pill Search + Specialty -->
+          <div class="pokedex-tb-row-1">
+            <div class="inv-search-wrap inv-search-modern pokedex-search-modern">
+              <svg class="inv-search-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input type="text" id="pokedex-search-input" class="inv-input"
+                placeholder="Search species or Dex #..." autocomplete="off" />
+              <button type="button" id="pokedex-search-clear" class="inv-search-clear-x" style="display:none;"
+                title="Clear Search" aria-label="Clear Search">&times;</button>
             </div>
 
-            <div class="pokedex-filter-group">
+            <div class="pokedex-filter-group pokedex-spec-group">
               <span class="pokedex-group-label">Specialty:</span>
               <div class="pokedex-pill-buttons" id="pokedex-specialty-pills">
                 <button type="button" class="pokedex-filter-pill active" data-specialty="ALL">All</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> Berries</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> Ing</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> Skills</button>
-                <button type="button" class="pokedex-filter-pill" data-specialty="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /> All-Spec</button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Berries"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-sm" alt="" /> <span>Berries</span></button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Ingredients"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-sm" alt="" /> <span>Ing</span></button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="Skills"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-sm" alt="" /> <span>Skills</span></button>
+                <button type="button" class="pokedex-filter-pill" data-specialty="All"><img src="assets/icons/All Speciality Icon.webp" class="spec-badge-icon spec-all spec-size-sm" alt="" /> <span>All-Spec</span></button>
               </div>
             </div>
+          </div>
 
-            <div class="pokedex-filter-group">
+          <!-- Row 2: Filter Species + Conditional Reset (Left) | Sort (Right) -->
+          <div class="pokedex-tb-row-2">
+            <div class="pokedex-tb-filter-actions">
+              <button type="button" id="pokedex-filter-modal-btn" class="dashboard-filter-btn" title="Filter species by ingredient, main skill, berry, sleep style, stage, or island">
+                Filter Species
+              </button>
+              <button type="button" id="pokedex-reset-filters-btn" class="dashboard-reset-btn" style="display:none;" title="Reset all filters">
+                Reset Filters
+              </button>
+            </div>
+
+            <div class="pokedex-filter-group pokedex-sort-group">
               <span class="pokedex-group-label">Sort:</span>
               <div class="pokedex-pill-buttons" id="pokedex-sort-pills">
                 <button type="button" class="pokedex-filter-pill active" data-sort="dex-asc">Dex #</button>
@@ -1618,53 +1599,6 @@
                 <button type="button" class="pokedex-filter-pill" data-sort="ingrate-desc">Ing %</button>
                 <button type="button" class="pokedex-filter-pill" data-sort="skillrate-desc">Skill %</button>
               </div>
-            </div>
-
-            <div class="pokedex-filter-group pokedex-top-actions">
-              <button type="button" id="pokedex-more-filters-btn" class="pokedex-filter-pill pokedex-more-filters-btn" title="Show or hide Stage, Sleep Type, Research Area, Elemental Type, and Native Berry filters">
-                <span>Filters</span>
-                <span id="pokedex-more-filters-badge" class="pokedex-filter-count-badge" style="display:none;">0</span>
-              </button>
-              <button type="button" id="pokedex-reset-filters-btn" class="pokedex-reset-btn" title="Reset all filters">Reset</button>
-            </div>
-          </div>
-
-          <!-- Collapsible Secondary Filters Drawer (Stage, Sleep Type, Research Area, Type, Berry) -->
-          <div id="pokedex-more-filters-wrap" class="pokedex-more-filters-wrap" style="display:none;">
-            <div class="pokedex-pills-row">
-              <div class="pokedex-filter-group">
-                <span class="pokedex-group-label">Stage:</span>
-                <div class="pokedex-pill-buttons" id="pokedex-stage-pills">
-                  <button type="button" class="pokedex-filter-pill active" data-stage="ALL">All</button>
-                  <button type="button" class="pokedex-filter-pill" data-stage="final">Final Stage</button>
-                  <button type="button" class="pokedex-filter-pill" data-stage="pre">Pre-Evos</button>
-                </div>
-              </div>
-
-              <div class="pokedex-filter-group">
-                <span class="pokedex-group-label">Sleep Type:</span>
-                <div class="pokedex-pill-buttons" id="pokedex-sleep-pills">
-                  <button type="button" class="pokedex-filter-pill active" data-sleep="ALL">All</button>
-                  <button type="button" class="pokedex-filter-pill" data-sleep="Dozing">Dozing</button>
-                  <button type="button" class="pokedex-filter-pill" data-sleep="Snoozing">Snoozing</button>
-                  <button type="button" class="pokedex-filter-pill" data-sleep="Slumbering">Slumbering</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="pokedex-type-bar-wrap">
-              <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Research Area:</span>
-              <div class="pokedex-wrap-pills" id="pokedex-island-pills"></div>
-            </div>
-
-            <div class="pokedex-type-bar-wrap">
-              <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Elemental Type:</span>
-              <div class="pokedex-wrap-pills" id="pokedex-type-pills"></div>
-            </div>
-
-            <div class="pokedex-type-bar-wrap">
-              <span class="pokedex-group-label" style="margin-bottom:4px; display:inline-block;">Native Berry:</span>
-              <div class="pokedex-wrap-pills" id="pokedex-berry-pills"></div>
             </div>
           </div>
         </div>
@@ -2211,6 +2145,63 @@
     </div>
   </div>
 
+  <!-- Pokédex Filter Species Modal (Matches Visual Dashboard Filter Roster Modal 1:1) -->
+  <div id="pokedex-filter-modal" class="modal-overlay" style="display: none; z-index: 10090;"
+    onclick="if(event.target===this) window.closePokedexFilterModal && window.closePokedexFilterModal()">
+    <div class="modal-content pdx-filter-modal-box">
+      <div class="pdx-filter-modal-hdr">
+        <h3>Filter Species</h3>
+        <button type="button" class="modal-close-btn" onclick="window.closePokedexFilterModal && window.closePokedexFilterModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="pdx-filter-modal-body">
+        <div class="pdx-fm-section">
+          <div class="pdx-fm-title">By Ingredient</div>
+          <div class="pdx-fm-ing-grid" id="pokedex-ing-pills"></div>
+        </div>
+
+        <div class="pdx-fm-section">
+          <div class="pdx-fm-title">By Main Skill</div>
+          <div id="pokedex-skill-pills"></div>
+        </div>
+
+        <div class="pdx-fm-section">
+          <div class="pdx-fm-title">By Berry</div>
+          <div class="pokedex-wrap-pills" id="pokedex-berry-pills"></div>
+        </div>
+
+        <div class="pdx-fm-row-2">
+          <div class="pdx-fm-section">
+            <div class="pdx-fm-title">By Sleep Style</div>
+            <div class="pokedex-pill-buttons" id="pokedex-sleep-pills">
+              <button type="button" class="pokedex-filter-pill active" data-sleep="ALL">All</button>
+              <button type="button" class="pokedex-filter-pill" data-sleep="Dozing">Dozing</button>
+              <button type="button" class="pokedex-filter-pill" data-sleep="Snoozing">Snoozing</button>
+              <button type="button" class="pokedex-filter-pill" data-sleep="Slumbering">Slumbering</button>
+            </div>
+          </div>
+
+          <div class="pdx-fm-section">
+            <div class="pdx-fm-title">By Stage</div>
+            <div class="pokedex-pill-buttons" id="pokedex-stage-pills">
+              <button type="button" class="pokedex-filter-pill active" data-stage="ALL">All</button>
+              <button type="button" class="pokedex-filter-pill" data-stage="final">Final Stage</button>
+              <button type="button" class="pokedex-filter-pill" data-stage="pre">Pre-Evos</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pdx-fm-section">
+          <div class="pdx-fm-title">By Research Area</div>
+          <div class="pokedex-wrap-pills" id="pokedex-island-pills"></div>
+        </div>
+      </div>
+      <div class="pdx-filter-modal-footer">
+        <button type="button" class="dashboard-reset-btn" onclick="window.resetPokedexFilters && window.resetPokedexFilters()">Reset Filters</button>
+        <button type="button" class="primary-btn" onclick="window.closePokedexFilterModal && window.closePokedexFilterModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- GLOBAL EVENT BONUS & WEEKLY PLANNER MODAL (RaenonX-Style Event Bonus Matrix) -->
   <div id="global-event-modal" class="modal-overlay hidden" style="display: none; z-index: 10120;">
     <div class="modal-overlay-backdrop" id="global-event-modal-overlay"></div>
@@ -2339,9 +2330,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=264"></script>
-  <script src="candies.js?v=264"></script>
-  <script type="module" src="src/main.js?v=264"></script>
+  <script src="recipes.js?v=265"></script>
+  <script src="candies.js?v=265"></script>
+  <script type="module" src="src/main.js?v=265"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
