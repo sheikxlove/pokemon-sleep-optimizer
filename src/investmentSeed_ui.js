@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=252';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=252';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=252';
-import { BERRY_DATA } from './berryData.js?v=252';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=252';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=252';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=252';
-import { renderIcon } from './icons.js?v=252';
+} from './state.js?v=253';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=253';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=253';
+import { BERRY_DATA } from './berryData.js?v=253';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=253';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=253';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=253';
+import { renderIcon } from './icons.js?v=253';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1608,7 +1608,7 @@ export function renderInvestmentSeedTab() {
             <img class="compact-island-art active-island-art" src="${invIslandArt}" alt="Island" onerror="this.style.display='none'" />
             <div class="island-info">
               <span class="active-island-name">${currentIsland}${currentAreaBonus ? ` (+${currentAreaBonus}%)` : ''}</span>
-              ${invBerrySlotsHtml ? `<div class="island-berry-slots">${invBerrySlotsHtml}</div>` : ''}
+              <div class="island-berry-slots">${invBerrySlotsHtml}</div>
             </div>
           </div>
         </div>
@@ -1709,6 +1709,7 @@ export function renderInvestmentSeedTab() {
 
   container.innerHTML = html;
   renderAllEventStatusBanners();
+  if (typeof window.updateIslandTriggerCard === 'function') window.updateIslandTriggerCard();
   if (typeof window.updateMealTriggerCard === 'function') window.updateMealTriggerCard();
   if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
   bindEvents(container);

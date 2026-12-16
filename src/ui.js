@@ -68,21 +68,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=252';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=252';
+} from './state.js?v=253';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=253';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=252';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=252";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=252";
-import { renderIcon } from './icons.js?v=252';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=252';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=252';
-import { renderComparisonTab } from './comparison_ui.js?v=252';
-import { renderPokedexTab } from './pokedex_ui.js?v=252';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=252';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=252';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=252';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=252';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=253';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=253";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=253";
+import { renderIcon } from './icons.js?v=253';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=253';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=253';
+import { renderComparisonTab } from './comparison_ui.js?v=253';
+import { renderPokedexTab } from './pokedex_ui.js?v=253';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=253';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=253';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=253';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=253';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -92,7 +92,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=252';
+} from './rosterFilters.js?v=253';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -627,8 +627,11 @@ export function updateIslandTriggerCard() {
     }
   });
 
-  if (typeof window !== 'undefined' && typeof window.updateTeamIslandTriggerCard === 'function') {
-    window.updateTeamIslandTriggerCard();
+  if (typeof window !== 'undefined') {
+    window.updateIslandTriggerCard = updateIslandTriggerCard;
+    if (typeof window.updateTeamIslandTriggerCard === 'function') {
+      window.updateTeamIslandTriggerCard();
+    }
   }
 
   syncMobileHeaderIslandPill();
@@ -998,21 +1001,17 @@ function renderUnifiedBerryPicker() {
   }
 
   if (isExpert) {
-    const bonusLabels = {
-      berry: 'Berry (2.4x)',
-      ingredient: 'Ingredient (+1/+2)',
-      skill: 'Skill (1.25x)'
+    const bonusMeta = {
+      berry: { icon: 'assets/icons/Berry Icon.webp', cls: 'spec-berry', label: 'Berry (2.4x)' },
+      ingredient: { icon: 'assets/icons/Ingredient Icon.webp', cls: 'spec-ing', label: 'Ingredient (+1/+2)' },
+      skill: { icon: 'assets/icons/Skill Icon.webp', cls: 'spec-skill', label: 'Skill (1.25x)' }
     };
     ['berry', 'ingredient', 'skill'].forEach(bonus => {
       const btn = document.getElementById(`btn-bonus-${bonus}`);
       if (btn) {
-        if (expertWeeklyBonus === bonus) {
-          btn.classList.add('active');
-          btn.textContent = `${bonusLabels[bonus]}`;
-        } else {
-          btn.classList.remove('active');
-          btn.textContent = bonusLabels[bonus];
-        }
+        const m = bonusMeta[bonus];
+        btn.classList.toggle('active', expertWeeklyBonus === bonus);
+        btn.innerHTML = `<img src="${m.icon}" class="spec-badge-icon ${m.cls} spec-size-sm" alt="" /><span>${m.label}</span>`;
       }
     });
   }
