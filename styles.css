@@ -36389,58 +36389,79 @@ html[data-theme="dark"] .pdx-csb-name {
 }
 
 .pdx-ing-compact {
-  padding: 7px 9px !important;
+  padding: 6px 8px !important;
   margin-top: 0 !important;
 }
 
-.pdx-ing-slots-compact {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
+.pdx-ing-3col-grid {
+  display: grid;
+  grid-template-columns: 0.72fr 1.05fr 1.38fr;
+  gap: 8px;
   width: 100%;
 }
 
-.pdx-ing-tier-box {
-  display: inline-flex;
+.pdx-ing-tier-col {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 4px 7px;
+  padding: 6px 8px;
   border-radius: 9px;
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
-  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .pdx-ing-icons-row {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 
-.pdx-ing-icon-chip {
+.pdx-ing-sub-item {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 6px 2px 4px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
+  align-items: flex-end;
   line-height: 1;
 }
 
-.pdx-ing-icon-chip img {
+.pdx-ing-sub-item img {
   width: 28px;
   height: 28px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
-.pdx-ing-icon-chip strong {
-  font-size: 0.76rem;
-  font-weight: 800;
+.pdx-ing-sub-cnt {
+  position: relative;
+  bottom: -2px;
+  margin-left: -3px;
+  font-size: 0.72rem;
+  font-weight: 900;
   color: var(--text-heading);
+  line-height: 1;
+}
+
+@media (max-width: 420px) {
+  .pdx-ing-3col-grid {
+    gap: 5px;
+  }
+
+  .pdx-ing-tier-col {
+    padding: 5px 4px;
+  }
+
+  .pdx-ing-icons-row {
+    gap: 5px;
+  }
+
+  .pdx-ing-sub-item img {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* 5. Zero-Whitespace 2-Card Infographics Controls (Desktop) */
