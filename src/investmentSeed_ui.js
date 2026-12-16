@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=253';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=253';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=253';
-import { BERRY_DATA } from './berryData.js?v=253';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=253';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=253';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=253';
-import { renderIcon } from './icons.js?v=253';
+} from './state.js?v=254';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=254';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=254';
+import { BERRY_DATA } from './berryData.js?v=254';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=254';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=254';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=254';
+import { renderIcon } from './icons.js?v=254';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1962,14 +1962,6 @@ function renderCandidateRow(item) {
     ? `<span class="inv-dash-skill-chip" title="${escapeHtml(mainSkillName)} (Lv.${targetSkillLvl})"><img src="${mainSkillIcon}" alt="" onerror="this.onerror=null; this.src='assets/main_skill_seed.png'"/><span>${escapeHtml(mainSkillName.split('(')[0].trim())}</span><strong>Lv.${targetSkillLvl}</strong></span>`
     : '';
 
-  // Skill-Ingredient mini badge (if main skill draws specific ingredients)
-  let skillIngBadgeHtml = '';
-  const drawSkillInfo = getMonSkillIngDrawPool(item.mon, item.stats, item.simTarget);
-  if (drawSkillInfo && drawSkillInfo.length > 0) {
-    const icons = drawSkillInfo.map(iName => `<img src="assets/ingredients/${slugify(iName)}.png" class="inv-mini-skill-ing-icon" alt="${iName}" title="Skill: ${iName}" onerror="this.src='assets/items/apple.png'"/>`).join('');
-    skillIngBadgeHtml = `<span class="inv-skill-ing-badge" title="Main Skill generates: ${drawSkillInfo.join(', ')}">${icons}</span>`;
-  }
-
   // Build Details: 5 Clean Visual Dashboard Subskill Pills (no cluttered 10/25/50 prefixes)
   let parsedSubskills = [];
   try {
@@ -2019,15 +2011,32 @@ function renderCandidateRow(item) {
     return n >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1);
   };
 
-  // Visual Dashboard Target Output Breakdown: Berry + Actual Produced Ingredients (with meal glow) + Skill Procs
+  // Visual Dashboard Target Output Breakdown: Berry + Actual Produced Ingredients (incl. Ingredient Draw skill pool) + Skill Procs
   const tBerries = Number(item.simTarget?.totalBerries || 0).toFixed(0);
-  const tIngEntries = Object.entries(item.simTarget?.ingYields || {})
+  const tIngMap = {};
+  const tIngFromSkill = new Set();
+  Object.entries(item.simTarget?.ingYields || {}).forEach(([iName, amt]) => {
+    if (Number(amt) > 0) tIngMap[iName] = (tIngMap[iName] || 0) + Number(amt);
+  });
+  if (Array.isArray(item.simTarget?.skillYields)) {
+    item.simTarget.skillYields.forEach(y => {
+      if (y && y.isDrawSkill && Array.isArray(y.drawPool) && (Number(y.drawShare) || 0) > 0) {
+        const share = Number(y.drawShare) || 0;
+        y.drawPool.forEach(iName => {
+          tIngMap[iName] = (tIngMap[iName] || 0) + share;
+          tIngFromSkill.add(iName);
+        });
+      }
+    });
+  }
+  const tIngEntries = Object.entries(tIngMap)
     .filter(([, v]) => Number(v) > 0.05)
     .sort((a, b) => Number(b[1]) - Number(a[1]));
   const tIngsHtml = tIngEntries.length > 0
     ? tIngEntries.map(([iName, amt]) => {
         const isMealMatch = !!(activeMealIngredients && activeMealIngredients[iName]);
-        return `<span class="inv-tb-item ${isMealMatch ? 'meal-match' : ''}" title="${escapeHtml(iName)}: ${Number(amt).toFixed(1)}/d${isMealMatch ? ' (Boosted by Active Meal Plan)' : ''}"><img src="assets/ingredients/${slugify(iName)}.png" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/><strong>${Number(amt).toFixed(1)}</strong></span>`;
+        const drawNote = tIngFromSkill.has(iName) ? ' (incl. Ingredient Draw)' : '';
+        return `<span class="inv-tb-item ${isMealMatch ? 'meal-match' : ''}" title="${escapeHtml(iName)}: ${Number(amt).toFixed(1)}/d${drawNote}${isMealMatch ? ' — Boosted by Active Meal Plan' : ''}"><img src="assets/ingredients/${slugify(iName)}.png" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/><strong>${Number(amt).toFixed(1)}</strong></span>`;
       }).join('')
     : '';
   const tProcs = Number(item.simTarget?.expectedSkills || 0).toFixed(1);
@@ -2180,7 +2189,6 @@ function renderCandidateRow(item) {
               ${berryBadgeHtml}
               <div class="ta-ing-sub-chain inv-ing-chain">
                 ${ingChainHtml}
-                ${skillIngBadgeHtml}
               </div>
               ${mainSkillHtml}
             </div>
