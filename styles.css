@@ -35364,19 +35364,28 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
 }
 
 .inv-sort-bar-card {
-  padding: 7px 12px !important;
-  margin-bottom: 10px !important;
+  padding: 0 2px !important;
+  margin: 0 0 8px !important;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  border-radius: 12px;
+  justify-content: flex-end;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .inv-sort-bar-card .inv-sort-wrap {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  width: auto !important;
+  margin-left: auto;
+}
+
+.inv-sort-bar-card #inv-sort-pills {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  justify-content: flex-start !important;
 }
 
 .inv-sort-bar-card #inv-sort-pills .toggle-btn {
@@ -35722,13 +35731,26 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
     flex-shrink: 0;
   }
 
+  .inv-sort-bar-card {
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    margin: 0 0 8px !important;
+  }
+
+  .inv-sort-bar-card .inv-sort-wrap {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+
   #inv-sort-pills {
     display: flex !important;
     flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     flex: 1 1 auto !important;
+    width: 100% !important;
     min-width: 0 !important;
     gap: 3px !important;
     padding: 2px !important;
