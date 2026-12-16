@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=266" />
+  <link rel="stylesheet" href="styles.css?v=267" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=266"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=266"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=266"></script>
+  <script type="module" src="src/icons.js?v=267"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=267"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=267"></script>
 </head>
 
 <body>
@@ -152,6 +152,15 @@
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
       </svg>
       <span>Pokédex</span>
+    </button>
+    <button class="tab-btn" data-target="infographics-tab" onclick="window.switchTab('infographics-tab')">
+      <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+      <span>Infographics</span>
     </button>
     <button class="tab-btn" data-target="investment-seed-tab" onclick="window.switchTab('investment-seed-tab')">
       <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -1545,7 +1554,6 @@
         <div id="pokedex-subview-bar" class="pokedex-subview-bar">
           <div class="toggle-group mini-toggles" id="pokedex-subview-toggle">
             <button type="button" class="toggle-btn active" data-pdx-view="pokedex">Pok&eacute;dex Species</button>
-            <button type="button" class="toggle-btn" data-pdx-view="charts">Infographics</button>
             <button type="button" class="toggle-btn" data-pdx-view="areas">Research Areas (7)</button>
           </div>
         </div>
@@ -1616,10 +1624,12 @@
 
         <!-- RESEARCH AREAS SUB-VIEW (ALL 7 ISLANDS, SNORLAX RANKS & SPAWNS) -->
         <div id="pokedex-research-areas-view" class="ra-view-container" style="display:none;"></div>
-
-        <!-- PRODUCTION INFOGRAPHICS SUB-VIEW (BERRY, INGREDIENT & MAIN SKILL CHARTS) -->
-        <div id="pokedex-charts-view" class="charts-view-container" style="display:none;"></div>
       </section>
+    </div>
+
+    <!-- TAB: INFOGRAPHICS (DEDICATED BASE SPECIES & MY BOX CHARTS) -->
+    <div id="infographics-tab" class="tab-content tab-panel">
+      <div id="infographics-charts-mount" class="charts-view-container"></div>
     </div>
 
     <!-- TAB: INVESTMENT & SEED OPTIMIZER -->
@@ -2330,9 +2340,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=266"></script>
-  <script src="candies.js?v=266"></script>
-  <script type="module" src="src/main.js?v=266"></script>
+  <script src="recipes.js?v=267"></script>
+  <script src="candies.js?v=267"></script>
+  <script type="module" src="src/main.js?v=267"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

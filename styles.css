@@ -36023,19 +36023,24 @@ html[data-theme="dark"] .tab-order-row.is-pinned {
    v265: POKÉDEX & INFOGRAPHICS CLEAN REDESIGN (DESKTOP + FULL MOBILE PARITY)
    ============================================================================ */
 
-/* 1. Sleek Top Sub-View Bar */
-.pokedex-subview-bar {
+/* 1. Sleek Top Sub-View Bar (Pokédex: 2 options; Infographics: 2 modes) */
+.pokedex-subview-bar,
+.charts-mode-bar {
   display: flex;
   align-items: center;
   justify-content: flex-start;
   margin-bottom: 10px;
 }
 
-.pokedex-subview-bar #pokedex-subview-toggle {
+.pokedex-subview-bar #pokedex-subview-toggle,
+.charts-mode-bar #charts-dataset-mode-pills {
+  width: auto !important;
+  flex: 0 0 auto !important;
   padding: 3px;
 }
 
-.pokedex-subview-bar #pokedex-subview-toggle .toggle-btn {
+.pokedex-subview-bar #pokedex-subview-toggle .toggle-btn,
+.charts-mode-bar #charts-dataset-mode-pills .toggle-btn {
   padding: 6px 14px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -36438,12 +36443,26 @@ html[data-theme="dark"] .pdx-csb-name {
   color: var(--text-heading);
 }
 
-/* 5. Clean 2-Card Infographics Controls */
+/* 5. Zero-Whitespace 2-Card Infographics Controls (Desktop) */
+.charts-studio-wrap .toggle-group {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  justify-content: flex-start !important;
+}
+
+.charts-studio-wrap .charts-inline-group {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  width: auto !important;
+  gap: 6px !important;
+}
+
 .charts-sim-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 14px !important;
+  padding: 9px 14px !important;
   margin-bottom: 10px !important;
 }
 
@@ -36451,7 +36470,7 @@ html[data-theme="dark"] .pdx-csb-name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 16px;
+  gap: 8px 16px;
   width: 100%;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border-default);
@@ -36468,8 +36487,8 @@ html[data-theme="dark"] .pdx-csb-name {
 .charts-workspace-card {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 10px 14px !important;
+  gap: 8px;
+  padding: 9px 14px !important;
   margin-bottom: 10px !important;
 }
 
@@ -36485,7 +36504,7 @@ html[data-theme="dark"] .pdx-csb-name {
 .charts-ws-right {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin-left: auto;
 }
@@ -36499,7 +36518,7 @@ html[data-theme="dark"] .pdx-csb-name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px 14px;
   padding-top: 8px;
   border-top: 1px solid var(--border-default);
   width: 100%;
@@ -36507,10 +36526,10 @@ html[data-theme="dark"] .pdx-csb-name {
 
 .charts-layout-right {
   margin-left: auto;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 /* 6. FULL MOBILE OPTIMIZATION (<= 768px) FOR POKÉDEX & INFOGRAPHICS */
@@ -36519,15 +36538,17 @@ html[data-theme="dark"] .pdx-csb-name {
     width: 100%;
   }
 
-  .pokedex-subview-bar #pokedex-subview-toggle {
+  .pokedex-subview-bar #pokedex-subview-toggle,
+  .charts-mode-bar #charts-dataset-mode-pills {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     width: 100% !important;
   }
 
-  .pokedex-subview-bar #pokedex-subview-toggle .toggle-btn {
-    padding: 7px 4px !important;
-    font-size: 0.74rem !important;
+  .pokedex-subview-bar #pokedex-subview-toggle .toggle-btn,
+  .charts-mode-bar #charts-dataset-mode-pills .toggle-btn {
+    padding: 7px 6px !important;
+    font-size: 0.76rem !important;
     text-align: center !important;
     justify-content: center !important;
   }
@@ -36636,6 +36657,28 @@ html[data-theme="dark"] .pdx-csb-name {
     width: 100% !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
+  }
+
+  .charts-sim-card .meal-slot-icon-box {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 3px !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+
+  .charts-sim-card .meal-slot-icon-box .meal-slot-time-badge,
+  .charts-sim-card .meal-slot-icon-box .recipe-lvl-sub {
+    display: none !important;
+  }
+
+  .charts-sim-card .meal-slot-icon-box img.meal-slot-dish-art {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain !important;
   }
 
   .charts-ws-row-1 {

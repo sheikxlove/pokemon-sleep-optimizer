@@ -68,21 +68,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=266';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=266';
+} from './state.js?v=267';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=267';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=266';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=266";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=266";
-import { renderIcon } from './icons.js?v=266';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=266';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=266';
-import { renderComparisonTab } from './comparison_ui.js?v=266';
-import { renderPokedexTab } from './pokedex_ui.js?v=266';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=266';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=266';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=266';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=266';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=267';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=267";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=267";
+import { renderIcon } from './icons.js?v=267';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=267';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=267';
+import { renderComparisonTab } from './comparison_ui.js?v=267';
+import { renderPokedexTab } from './pokedex_ui.js?v=267';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=267';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=267';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=267';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=267';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -92,7 +92,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=266';
+} from './rosterFilters.js?v=267';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -143,10 +143,8 @@ export function refreshActiveTab() {
   else if (activeTabId === 'team-analysis-tab') renderTeamAnalysisTab();
   else if (activeTabId === 'comparison-tab') renderComparisonTab();
   else if (activeTabId === 'evaluator-tab') renderEvaluatorTab();
-  else if (activeTabId === 'pokedex-tab') {
-    renderPokedexTab();
-    if (typeof window.renderChartsView === 'function') window.renderChartsView();
-  }
+  else if (activeTabId === 'pokedex-tab') renderPokedexTab();
+  else if (activeTabId === 'infographics-tab' && typeof window.renderChartsView === 'function') window.renderChartsView();
   else if (activeTabId === 'bag-tab') renderCandyBagTab();
   else if (activeTabId === 'investment-seed-tab') renderInvestmentSeedTab();
   else if (activeTabId === 'meal-recipe-tab') renderMealRecipePlannerTab();
@@ -709,6 +707,9 @@ const MODAL_TAB_CONTEXT_MAP = {
   'evaluator-tab': 'evaluator-tab',
   pokedex: 'pokedex-tab',
   'pokedex-tab': 'pokedex-tab',
+  infographics: 'infographics-tab',
+  'infographics-tab': 'infographics-tab',
+  charts: 'infographics-tab',
   investment: 'investment-seed-tab',
   'investment-seed-tab': 'investment-seed-tab',
   meals: 'meal-recipe-tab',
@@ -1717,6 +1718,13 @@ export const TAB_MAP = {
   'dex-tab': 'pokedex-tab',
   'tab-pokedex': 'pokedex-tab',
 
+  // Infographics
+  'infographics': 'infographics-tab',
+  'infographics-tab': 'infographics-tab',
+  'charts': 'infographics-tab',
+  'charts-tab': 'infographics-tab',
+  'tab-infographics': 'infographics-tab',
+
   // Investment & Seed Optimizer
   'investment': 'investment-seed-tab',
   'seed': 'investment-seed-tab',
@@ -1869,6 +1877,8 @@ export function switchTab(targetId) {
       renderEvaluatorTab();
     } else if (resolvedId === 'pokedex-tab' && typeof renderPokedexTab === 'function') {
       renderPokedexTab();
+    } else if (resolvedId === 'infographics-tab' && typeof window.renderChartsView === 'function') {
+      window.renderChartsView();
     } else if (resolvedId === 'investment-seed-tab' && typeof renderInvestmentSeedTab === 'function') {
       renderInvestmentSeedTab();
     } else if (resolvedId === 'meal-recipe-tab' && typeof renderMealRecipePlannerTab === 'function') {
@@ -5317,8 +5327,15 @@ const TAB_NAV_REGISTRY = [
     id: 'pokedex-tab',
     label: 'Pokédex',
     mobileLabel: 'Pokédex',
-    desc: 'Species audit & research areas',
+    desc: 'Species reference & research areas',
     svg: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'
+  },
+  {
+    id: 'infographics-tab',
+    label: 'Infographics',
+    mobileLabel: 'Charts',
+    desc: 'Base Species & My Box charts',
+    svg: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'
   },
   {
     id: 'investment-seed-tab',

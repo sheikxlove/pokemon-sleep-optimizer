@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=266';
-import { renderIcon } from './icons.js?v=266';
-import { renderChartsView } from './charts_ui.js?v=266';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=266';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=266';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=266';
-import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=266';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=267';
+import { renderIcon } from './icons.js?v=267';
+import { renderChartsView } from './charts_ui.js?v=267';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=267';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=267';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=267';
+import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=267';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -853,21 +853,14 @@ export function renderResearchAreasView() {
 export function renderPokedexTab() {
   const speciesView = document.getElementById('pokedex-species-view');
   const areasView = document.getElementById('pokedex-research-areas-view');
-  const chartsView = document.getElementById('pokedex-charts-view');
   const isAreas = pokedexFilterState.view === 'areas';
-  const isCharts = pokedexFilterState.view === 'charts';
-  if (speciesView) speciesView.style.display = (isAreas || isCharts) ? 'none' : '';
+  if (speciesView) speciesView.style.display = isAreas ? 'none' : '';
   if (areasView) areasView.style.display = isAreas ? '' : 'none';
-  if (chartsView) chartsView.style.display = isCharts ? '' : 'none';
   document.querySelectorAll('#pokedex-subview-toggle button').forEach(b => {
-    b.classList.toggle('active', b.dataset.pdxView === pokedexFilterState.view);
+    b.classList.toggle('active', b.dataset.pdxView === (isAreas ? 'areas' : 'pokedex'));
   });
   if (isAreas) {
     renderResearchAreasView();
-    return;
-  }
-  if (isCharts) {
-    renderChartsView();
     return;
   }
 
