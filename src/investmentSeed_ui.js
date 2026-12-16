@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=251';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=251';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=251';
-import { BERRY_DATA } from './berryData.js?v=251';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=251';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=251';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=251';
-import { renderIcon } from './icons.js?v=251';
+} from './state.js?v=252';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=252';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=252';
+import { BERRY_DATA } from './berryData.js?v=252';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=252';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=252';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=252';
+import { renderIcon } from './icons.js?v=252';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -1716,25 +1716,43 @@ export function renderInvestmentSeedTab() {
 
 // Context Subcontrols rendering based on active focus mode
 function renderSubcontrolsBar(ingBestMap = {}, berryMeta = null) {
-  // 1. INGREDIENT FOCUS: Visual Dashboard-Style Ingredient Matrix Grid
+  // 1. INGREDIENT FOCUS: Compact Visual Dashboard-Style Trigger Pill + Anchored 5x4 Ingredient Matrix Popover
   if (optFocus === 'ingredient') {
+    const isFiltered = optIngredient && optIngredient !== 'ALL';
+    const selObj = isFiltered ? ALL_INGREDIENTS.find(i => i.name === optIngredient) : null;
+    const trigIcon = selObj ? `assets/ingredients/${selObj.slug}.png` : 'assets/icons/Ingredient Icon.webp';
+    const trigLabel = selObj ? selObj.name : 'All Ingredients';
     return `
-      <div class="inv-sub-group" style="width: 100%; flex-direction:column; align-items:flex-start; gap:6px;">
-        <div class="inv-ing-matrix-grid">
-          <button type="button" class="inv-icon-btn inv-ing-chip ${optIngredient === 'ALL' ? 'active' : ''}" data-ing="ALL" title="All Ingredients">
-            <span class="inv-icon-all-txt">ALL</span>
+      <div class="inv-sub-group inv-ing-subbar">
+        <div class="inv-ing-trigger-anchor">
+          <span class="ctrl-row-label">Ingredient:</span>
+          <button type="button" id="inv-ing-picker-trigger" class="comp-ing-trigger-pill inv-skill-trigger-btn ${isFiltered ? 'filtered' : ''}" title="Open Ingredient Matrix to filter by a specific ingredient">
+            <img src="${trigIcon}" class="${selObj ? 'comp-ing-trigger-img' : 'spec-badge-icon spec-ing spec-size-sm'}" alt="" onerror="this.style.display='none'"/>
+            <span>${escapeHtml(trigLabel)}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          ${ALL_INGREDIENTS.map(ing => {
-            const best = ingBestMap[ing.name] || 0;
-            const isGap = best < 35;
-            const isMealIng = !!(activeMealIngredients && activeMealIngredients[ing.name]);
-            return `
-              <button type="button" class="inv-icon-btn inv-ing-chip ${optIngredient === ing.name ? 'active' : ''} ${isGap ? 'has-gap' : ''} ${isMealIng ? 'meal-match' : ''}" data-ing="${ing.name}" title="${ing.name} (Box Best: ${best.toFixed(1)}/d${isGap ? ' — Box Gap!' : ''}${isMealIng ? ' — In Active Meal Plan' : ''})">
-                <img src="assets/ingredients/${ing.slug}.png" alt="${ing.name}" onerror="this.src='assets/items/apple.png'" />
-                ${isGap ? '<span class="inv-gap-dot" aria-hidden="true"></span>' : ''}
-              </button>
-            `;
-          }).join('')}
+          ${isFiltered ? `<button type="button" id="inv-ing-picker-clear" class="inv-skill-clear-btn" title="Show All Ingredients">&times;</button>` : ''}
+
+          <!-- Anchored Visual Dashboard-Style 5x4 Ingredient Matrix Popover -->
+          <div id="inv-ing-matrix-popover" class="inv-ing-popover-box" style="display:none;">
+            <div class="inv-ing-pop-hdr">
+              <span class="inv-ing-pop-title">Ingredient Matrix</span>
+              <button type="button" class="inv-ing-pop-all-btn ${!isFiltered ? 'active' : ''}" data-ing="ALL">ALL</button>
+            </div>
+            <div class="inv-ing-pop-grid">
+              ${ALL_INGREDIENTS.map(ing => {
+                const best = ingBestMap[ing.name] || 0;
+                const isGap = best < 35;
+                const isMealIng = !!(activeMealIngredients && activeMealIngredients[ing.name]);
+                return `
+                  <button type="button" class="inv-ing-pop-item ${optIngredient === ing.name ? 'active' : ''} ${isGap ? 'has-gap' : ''} ${isMealIng ? 'meal-match' : ''}" data-ing="${ing.name}" title="${ing.name} (Box Best: ${best.toFixed(1)}/d${isGap ? ' — Box Gap!' : ''}${isMealIng ? ' — In Active Meal Plan' : ''})">
+                    <img src="assets/ingredients/${ing.slug}.png" alt="${ing.name}" onerror="this.src='assets/items/apple.png'" />
+                    ${isGap ? '<span class="inv-gap-dot" aria-hidden="true"></span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -1825,7 +1843,7 @@ function renderSubcontrolsBar(ingBestMap = {}, berryMeta = null) {
   return '';
 }
 
-// Compact Top-3 Spotlight Strip (Bigger Main/Sub Seed Icons, Clean Empty State)
+// Compact Top-3 Spotlight Strip (Legible Bottom Metadata + Inline Icons)
 function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
   const cSprite = candyMon ? getSpriteFromMonData(candyMon.mon) : null;
   const cName = candyMon ? (candyMon.mon.Nickname || candyMon.mon.Pokemon) : 'None';
@@ -1833,19 +1851,24 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
   const mName = mainSeedMon ? (mainSeedMon.mon.Nickname || mainSeedMon.mon.Pokemon) : 'None';
   const sSprite = subSeedMon ? getSpriteFromMonData(subSeedMon.mon) : null;
   const sName = subSeedMon ? (subSeedMon.mon.Nickname || subSeedMon.mon.Pokemon) : 'None';
+  const spotGainIco = optFocus === 'ingredient'
+    ? `<img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt=""/>`
+    : (optFocus === 'skill'
+      ? `<img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt=""/>`
+      : `<img src="assets/icons/Sleep_Strength_Icon_S.png" class="inv-spot-meta-ico" alt=""/>`);
 
   return `
     <div class="inv-spot-pill gold-border">
       <div class="inv-spot-top">
         <span class="inv-spot-lbl"><img src="assets/items/handy_candy_s.png" class="inv-spot-ico" alt="" onerror="this.style.display='none'" /> Best Candy</span>
-        ${candyMon ? `<span class="inv-spot-val">+${candyMon.deltaVal.toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>` : ''}
+        ${candyMon ? `<span class="inv-spot-val">${spotGainIco} +${Math.round(candyMon.deltaVal).toLocaleString()}</span>` : ''}
       </div>
       <div class="inv-spot-body">
         ${cSprite ? `<img src="${cSprite}" class="inv-spot-sprite" alt="${escapeHtml(cName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(cName)}</strong>
           ${candyMon
-            ? `<span>Lv.${candyMon.curLvl}&rarr;${candyMon.targetLvl} &middot; ${candyMon.candyEval.candiesNeeded.toLocaleString()} Candy</span>`
+            ? `<span class="inv-spot-subline">Lv.${candyMon.curLvl}&rarr;${candyMon.targetLvl} &middot; <img src="assets/items/handy_candy_s.png" class="inv-spot-meta-ico" alt="" onerror="this.style.display='none'"/> ${candyMon.candyEval.candiesNeeded.toLocaleString()}</span>`
             : `<span class="text-muted">All at cap</span>`}
         </div>
         ${candyMon ? candyMon.candyEval.badgeHtml : ''}
@@ -1855,14 +1878,14 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <div class="inv-spot-pill blue-border">
       <div class="inv-spot-top">
         <span class="inv-spot-lbl"><img src="assets/main_skill_seed.png" class="inv-spot-ico inv-seed-spot-lg" alt="" onerror="this.style.display='none'" /> Best Main Seed</span>
-        ${mainSeedMon?.mainSeed ? `<span class="inv-spot-val">${mainSeedMon.mainSeed.short}</span>` : ''}
+        ${mainSeedMon?.mainSeed ? `<span class="inv-spot-val">${spotGainIco} ${escapeHtml(String(mainSeedMon.mainSeed.short || '').replace(/\s*Str\/Seed\b/i, '/Seed'))}</span>` : ''}
       </div>
       <div class="inv-spot-body">
         ${mSprite ? `<img src="${mSprite}" class="inv-spot-sprite" alt="${escapeHtml(mName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(mName)}</strong>
           ${mainSeedMon?.mainSeed
-            ? `<span>Skill Lv.${mainSeedMon.mainSeed.currentSkillLvl}&rarr;${mainSeedMon.mainSeed.maxSkillLvl} (${mainSeedMon.mainSeed.seedsNeeded} Seeds)</span>`
+            ? `<span class="inv-spot-subline">Skill Lv.${mainSeedMon.mainSeed.currentSkillLvl}&rarr;${mainSeedMon.mainSeed.maxSkillLvl} &middot; <img src="assets/main_skill_seed.png" class="inv-spot-meta-ico" alt="" onerror="this.style.display='none'"/> &times;${mainSeedMon.mainSeed.seedsNeeded}</span>`
             : `<span class="text-muted">None available</span>`}
         </div>
       </div>
@@ -1871,14 +1894,14 @@ function renderSummaryCards(candyMon, mainSeedMon, subSeedMon) {
     <div class="inv-spot-pill purple-border">
       <div class="inv-spot-top">
         <span class="inv-spot-lbl"><img src="assets/items/subskillseed.png" class="inv-spot-ico inv-seed-spot-lg" alt="" onerror="this.onerror=null;this.src='assets/main_skill_seed.png'" /> Best Sub Seed</span>
-        ${subSeedMon?.subSeed ? `<span class="inv-spot-val">${subSeedMon.subSeed.short}</span>` : ''}
+        ${subSeedMon?.subSeed ? `<span class="inv-spot-val">${escapeHtml(String(subSeedMon.subSeed.short || '').replace(/\s*Str\b/i, ''))}</span>` : ''}
       </div>
       <div class="inv-spot-body">
         ${sSprite ? `<img src="${sSprite}" class="inv-spot-sprite" alt="${escapeHtml(sName)}" onerror="this.src='assets/pokemon/default.png'"/>` : `<span class="inv-spot-empty-ico">&mdash;</span>`}
         <div class="inv-spot-info">
           <strong>${escapeHtml(sName)}</strong>
           ${subSeedMon?.subSeed
-            ? `<span>${subSeedMon.subSeed.label.replace(/^(?:Sub Seed:\s*)/i, '')}</span>`
+            ? `<span class="inv-spot-subline"><img src="assets/items/subskillseed.png" class="inv-spot-meta-ico" alt="" onerror="this.style.display='none'"/> ${escapeHtml(subSeedMon.subSeed.label.replace(/^(?:Sub Seed:\s*Upgrade\s*|Sub Seed:\s*|Upgrade\s*)/i, ''))}</span>`
             : `<span class="text-muted">None in range</span>`}
         </div>
       </div>
@@ -1925,10 +1948,10 @@ function renderCandidateRow(item) {
     const isMealMatch = !!(activeMealIngredients && activeMealIngredients[slot.name]);
     const slug = slugify(slot.name);
     let cls = 'ta-ing-sub-item inv-ing-sub-item';
-    if (!isUnlockedNow && isUnlockedAtTarget) cls += ' newly-unlocked';
+    if (!isUnlockedNow && isUnlockedAtTarget) cls += ' will-unlock';
     else if (!isUnlockedNow) cls += ' locked';
     if (isMealMatch) cls += ' meal-match';
-    return `<span class="${cls}" title="${slot.name} x${slot.cnt} (Lv. ${slot.lvl})${isMealMatch ? ' — In Active Meal Plan' : ''}"><img src="assets/ingredients/${slug}.png" alt="${slot.name}" onerror="this.src='assets/items/apple.png'"/><sub>${slot.cnt}</sub></span>`;
+    return `<span class="${cls}" title="${slot.name} x${slot.cnt} (Lv. ${slot.lvl})${!isUnlockedNow && isUnlockedAtTarget ? ' — Unlocks by Target Level' : ''}${isMealMatch ? ' — In Active Meal Plan' : ''}"><img src="assets/ingredients/${slug}.png" alt="${slot.name}" onerror="this.src='assets/items/apple.png'"/><sub>${slot.cnt}</sub></span>`;
   }).join('');
 
   const mainSkillName = item.mon['Main Skill'] || item.stats?.main_skill || '';
@@ -1969,12 +1992,12 @@ function renderCandidateRow(item) {
     if (item.curLvl >= lvl) {
       statusCls = 'unlocked';
     } else if (item.targetLvl >= lvl) {
-      statusCls = 'target-unlocked';
+      statusCls = 'will-unlock';
     } else {
       statusCls = 'locked';
     }
 
-    return `<span class="inv-sub-pill-mini ${tierCls} ${statusCls}" title="Lv.${lvl}: ${sk.name}${statusCls === 'target-unlocked' ? ' (Unlocks by target level)' : ''}">${abbrev}</span>`;
+    return `<span class="inv-sub-pill-mini ${tierCls} ${statusCls}" title="Lv.${lvl}: ${sk.name}${statusCls === 'will-unlock' ? ' (Unlocks by target level)' : ''}">${abbrev}</span>`;
   }).join('');
 
   // Active Focus Metric Icon & Clean Number Formatting (no Str/d clutter)
@@ -2079,15 +2102,15 @@ function renderCandidateRow(item) {
             <strong class="inv-leader-name">${escapeHtml(item.boxLeaderName)}</strong>
             <span class="inv-ldr-lvl">Lv.${ldrLvl}</span>
             <span class="ta-nature-pill inv-ldr-nat" title="${ldrMinted ? 'Minted (Neutral)' : ldrNature}">${ldrMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${ldrNature}</span>
+          </div>
+          <div class="inv-leader-val-row" title="Box #1 ${escapeHtml(item.boxLeaderName)} current output">
+            <span class="inv-ldr-lbl">#1:</span> ${focusIconImgHtml} <strong>${fmtMetricNum(item.leaderCurrentMetricVal)}</strong>
             <span class="inv-leader-pct-pill ${pctBadgeCls}">${pctBadgeTxt}</span>
           </div>
-          ${ldrSpreadHtml}
-          ${ldrSubsHtml}
         </div>
       </div>
-      <div class="inv-leader-val-row" title="Box #1 ${escapeHtml(item.boxLeaderName)} current output">
-        <span class="inv-ldr-lbl">#1:</span> ${focusIconImgHtml} <strong>${fmtMetricNum(item.leaderCurrentMetricVal)}</strong>
-      </div>
+      ${ldrSpreadHtml}
+      ${ldrSubsHtml}
     `;
     if (item.overtakesRaised) {
       vsLeaderRaisedHtml = `<span class="inv-bench-tag overtakes" title="Overtakes #1 even if both are raised to Lv.${item.targetLvl}">Overtakes @ Lv.${item.targetLvl}</span>`;
@@ -2178,23 +2201,19 @@ function renderCandidateRow(item) {
         </div>
       </td>
 
-      <!-- COL 2: Clean Current → Target (+Δ) + Visual Gain Bar + Target Breakdown -->
+      <!-- COL 2: Clean Current → Target (+Δ) + Actual Target Output Breakdown -->
       <td class="inv-col-output">
         <div class="inv-output-pair">
           ${focusIconImgHtml}
           <span class="inv-output-cur-val">${fmtMetricNum(item.currentMetric.value)}</span>
           <span class="inv-lvl-arrow">&rarr;</span>
+          ${focusIconImgHtml}
           <strong class="inv-output-tgt-val">${fmtMetricNum(item.targetMetric.value)}</strong>
-          ${item.deltaPct > 0 ? `<span class="inv-delta-inline-pct">+${Math.round(item.deltaPct)}%</span>` : ''}
         </div>
-        <div class="inv-gain-bar-track" title="Current: ${fmtMetricNum(item.currentMetric.value)} | Gain: +${fmtMetricNum(item.deltaVal)} (+${Math.round(item.deltaPct)}%)">
-          <span class="inv-gain-bar-cur" style="width:${curBarPct}%;"></span>
-          <span class="inv-gain-bar-add" style="width:${gainBarPct}%;"></span>
+        <div class="inv-output-delta-line">
+          <span class="inv-delta-pill-clean">+${fmtMetricNum(item.deltaVal)}${item.deltaPct > 0 ? ` (+${Math.round(item.deltaPct)}%)` : ''}</span>
         </div>
-        <div class="inv-output-sub-row">
-          <span class="inv-delta-raw">+${fmtMetricNum(item.deltaVal)}</span>
-          ${targetBreakdownHtml}
-        </div>
+        ${targetBreakdownHtml}
       </td>
 
       <!-- COL 3: vs. Box #1 (Shows Actual #1 Output Value & Icon) -->
@@ -2287,10 +2306,38 @@ function bindEvents(container) {
     });
   }
 
-  // Ingredient picker chip buttons
-  container.querySelectorAll('.inv-ing-chip').forEach(chip => {
+  // Anchored 5x4 Ingredient Matrix Popover trigger, clear, outside-click & item selection
+  const ingTrigBtn = container.querySelector('#inv-ing-picker-trigger');
+  const ingPopBox = container.querySelector('#inv-ing-matrix-popover');
+  const ingClearBtn = container.querySelector('#inv-ing-picker-clear');
+  if (ingTrigBtn && ingPopBox) {
+    ingTrigBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = ingPopBox.style.display !== 'none';
+      ingPopBox.style.display = isOpen ? 'none' : 'block';
+    });
+    if (!window._invIngPopOutsideBound) {
+      window._invIngPopOutsideBound = true;
+      document.addEventListener('click', (e) => {
+        const pop = document.getElementById('inv-ing-matrix-popover');
+        const trig = document.getElementById('inv-ing-picker-trigger');
+        if (pop && pop.style.display !== 'none' && !pop.contains(e.target) && (!trig || !trig.contains(e.target))) {
+          pop.style.display = 'none';
+        }
+      });
+    }
+  }
+  if (ingClearBtn) {
+    ingClearBtn.addEventListener('click', () => {
+      optIngredient = 'ALL';
+      renderInvestmentSeedTab();
+    });
+  }
+  container.querySelectorAll('.inv-ing-pop-item, .inv-ing-pop-all-btn, .inv-ing-chip').forEach(chip => {
     chip.addEventListener('click', (e) => {
+      e.stopPropagation();
       const ing = e.currentTarget.dataset.ing;
+      if (ingPopBox) ingPopBox.style.display = 'none';
       if (ing && ing !== optIngredient) {
         optIngredient = ing;
         renderInvestmentSeedTab();
