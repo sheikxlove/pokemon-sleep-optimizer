@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=273';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=273';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=273';
-import { getPokemonStats } from './pokemonData.js?v=273';
-import { BERRY_DATA } from './berryData.js?v=273';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=273';
+} from './state.js?v=274';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=274';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=274';
+import { getPokemonStats } from './pokemonData.js?v=274';
+import { BERRY_DATA } from './berryData.js?v=274';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=274';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=273';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=273';
-import { recipeSlugify, escapeHtml } from './ui.js?v=273';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=273';
-import { renderIcon } from './icons.js?v=273';
+} from './eventPlanner.js?v=274';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=274';
+import { recipeSlugify, escapeHtml } from './ui.js?v=274';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=274';
+import { renderIcon } from './icons.js?v=274';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=273';
+} from './rosterFilters.js?v=274';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -80,7 +80,7 @@ export const ALL_INGREDIENTS_LIST = [
   { name: 'Glossy Avocado', slug: 'glossyavocado' },
   { name: 'Fancy Egg', slug: 'fancyegg' },
   { name: 'Plump Pumpkin', slug: 'plumppumpkin' },
-  { name: 'Snackable Nuts', slug: 'snackable_nuts' }
+  { name: 'Snackable Nuts', slug: 'snackablenuts' }
 ];
 
 export const ISLAND_FILTER_PILLS = [
@@ -268,8 +268,8 @@ export function getMonDailyIngredients(mon, externalHB = null) {
   const lvl = getEffectiveMonLevel(mon);
   const soloEnergyMode = getSoloEnergyMode();
   const useExplicitTeamHB = externalHB !== null && externalHB !== undefined;
-  const effExternalHB = useExplicitTeamHB ? Math.max(0, Number(externalHB) || 0) : getTeammateHBStacks();
-  const effHBMode = useExplicitTeamHB ? 'self' : getHBMode();
+  const effExternalHB = useExplicitTeamHB ? Math.max(0, Number(externalHB) || 0) : 0;
+  const effHBMode = 'self';
   const customSkill = mon['Main Skill'] || mon.mainSkill || mon.customSkill || null;
   const ingA = mon['Ingredient A'] || null;
   const ingB = mon['Ingredient B'] || '';
@@ -972,8 +972,6 @@ export function renderMealRecipePlannerTab() {
     (ctxForSig.favoriteBerries || []).join(','),
     isMaxSkillInvestment ? 1 : 0,
     getSoloEnergyMode(),
-    getHBMode(),
-    getTeammateHBStacks(),
     plannerState.filterTypeOrIsland,
     plannerState.filterCustomTag,
     plannerState.pinnedMonIds.join(','),
@@ -1135,8 +1133,6 @@ export function renderMealRecipePlannerTab() {
   const activeBenchNorm = (!activeBenchRaw || activeBenchRaw === 'current' || activeBenchRaw === 'C') ? 'C' : String(activeBenchRaw);
   const isCampOn = Boolean(getIsGoodCampActive());
   const isMaxEnergyOn = getSoloEnergyMode() === 'max';
-  const curHBMode = getHBMode();
-  const curHBStacks = getTeammateHBStacks();
 
   // Build HTML Markup (1:1 Visual Dashboard / Investment Optimizer Settings Parity)
   const html = `
@@ -2020,55 +2016,18 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
   container.querySelectorAll('#meal-benchmark-toggles .meal-bench-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const lvl = e.currentTarget.dataset.level;
-      if (typeof window.applyGlobalBenchmark === 'function') {
+      invalidateYieldCache();
+      if (typeof window.setBenchmark === 'function') {
+        window.setBenchmark(lvl);
+      } else if (typeof window.applyGlobalBenchmark === 'function') {
         window.applyGlobalBenchmark(lvl);
       }
     });
   });
 
-  // Global Buff Switches (Max Skill Seeds, Good Camp, Max Energy, HB Mode/Stepper)
-  const maxSkillBtn = container.querySelector('#meal-max-skill-btn');
-  if (maxSkillBtn) {
-    maxSkillBtn.addEventListener('click', () => {
-      setMaxSkillInvestment(!isMaxSkillInvestment);
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
-
-  const maxEnergyBtn = container.querySelector('#meal-max-energy-btn');
-  if (maxEnergyBtn) {
-    maxEnergyBtn.addEventListener('click', () => {
-      setSoloEnergyMode(getSoloEnergyMode() === 'max' ? 'decay' : 'max');
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
-
-  const hbModeBtn = container.querySelector('#meal-hb-mode-btn');
-  if (hbModeBtn) {
-    hbModeBtn.addEventListener('click', () => {
-      setHBMode(getHBMode() === 'team' ? 'self' : 'team');
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
-  const hbMinusBtn = container.querySelector('#meal-hb-minus');
-  if (hbMinusBtn) {
-    hbMinusBtn.addEventListener('click', () => {
-      setTeammateHBStacks(Math.max(0, getTeammateHBStacks() - 1));
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
-  const hbPlusBtn = container.querySelector('#meal-hb-plus');
-  if (hbPlusBtn) {
-    hbPlusBtn.addEventListener('click', () => {
-      setTeammateHBStacks(Math.min(4, getTeammateHBStacks() + 1));
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
+  // Note: #meal-max-skill-btn (.pill-max-skills), #bonus-good-camp-btn (.pill-good-camp),
+  // and #meal-max-energy-btn (.pill-solo-energy) are handled by ui.js's unified global buff
+  // delegation (which updates global state, syncs controls, and calls refreshActiveTab()).
 
   // Toggle between Planned Meals combined solver and single active dish
   const togglePlannedBtn = container.querySelector('#meal-toggle-planned-mode-btn');
@@ -2265,26 +2224,6 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
   if (bonusDishBtn) {
     bonusDishBtn.addEventListener('click', () => {
       plannerState.bonusDishMultiplier = plannerState.bonusDishMultiplier > 1.0 ? 1.0 : 1.5;
-      renderMealRecipePlannerTab();
-    });
-  }
-
-  const bonusGoodCampBtn = container.querySelector('#bonus-good-camp-btn');
-  if (bonusGoodCampBtn) {
-    bonusGoodCampBtn.addEventListener('click', () => {
-      const nextVal = !(plannerState.bonusGoodCamp || getIsGoodCampActive());
-      plannerState.bonusGoodCamp = nextVal;
-      setIsGoodCampActive(nextVal);
-      invalidateYieldCache();
-      renderMealRecipePlannerTab();
-    });
-  }
-
-  const toggleMagnetBtn = container.querySelector('#toggle-magnet-btn');
-  if (toggleMagnetBtn) {
-    toggleMagnetBtn.addEventListener('click', () => {
-      plannerState.countIngredientMagnet = !plannerState.countIngredientMagnet;
-      invalidateYieldCache();
       renderMealRecipePlannerTab();
     });
   }
