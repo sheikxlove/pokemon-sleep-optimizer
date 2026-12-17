@@ -68,21 +68,21 @@ import {
   isCurrentBenchmark,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=270';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=270';
+} from './state.js?v=271';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=271';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=270';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=270";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=270";
-import { renderIcon } from './icons.js?v=270';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=270';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=270';
-import { renderComparisonTab } from './comparison_ui.js?v=270';
-import { renderPokedexTab } from './pokedex_ui.js?v=270';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=270';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=270';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=270';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=270';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=271';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=271";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=271";
+import { renderIcon } from './icons.js?v=271';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=271';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=271';
+import { renderComparisonTab } from './comparison_ui.js?v=271';
+import { renderPokedexTab } from './pokedex_ui.js?v=271';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=271';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=271';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=271';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=271';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -92,7 +92,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=270';
+} from './rosterFilters.js?v=271';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -5286,8 +5286,9 @@ if (typeof window !== 'undefined') {
 // CUSTOMIZABLE TAB ORDER (DESKTOP DRAG-AND-DROP + MODAL + 4-ICON MOBILE NAV)
 // ============================================================================
 const TAB_ORDER_STORAGE_KEY = 'ps_custom_tab_order_v1';
+const ENABLE_INFOGRAPHICS_TAB = false; // Flip to true when Infographics is ready for release
 
-const TAB_NAV_REGISTRY = [
+const ALL_TAB_NAV_REGISTRY = [
   {
     id: 'dashboard-tab',
     label: 'Visual Dashboard',
@@ -5359,6 +5360,10 @@ const TAB_NAV_REGISTRY = [
     svg: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'
   }
 ];
+
+const TAB_NAV_REGISTRY = ENABLE_INFOGRAPHICS_TAB
+  ? ALL_TAB_NAV_REGISTRY
+  : ALL_TAB_NAV_REGISTRY.filter(t => t.id !== 'infographics-tab');
 
 const DEFAULT_TAB_ORDER = TAB_NAV_REGISTRY.map(t => t.id);
 
