@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=272" />
+  <link rel="stylesheet" href="styles.css?v=273" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=272"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=272"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=272"></script>
+  <script type="module" src="src/icons.js?v=273"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=273"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=273"></script>
 </head>
 
 <body>
@@ -2340,9 +2340,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=272"></script>
-  <script src="candies.js?v=272"></script>
-  <script type="module" src="src/main.js?v=272"></script>
+  <script src="recipes.js?v=273"></script>
+  <script src="candies.js?v=273"></script>
+  <script type="module" src="src/main.js?v=273"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
@@ -2645,12 +2645,31 @@
       <div class="rl-modal-header">
         <div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <h2 style="margin:0; font-size:1.15rem; color:#0f172a;">Recipe Levels Manager</h2>
+            <h2 style="margin:0; font-size:1.15rem; color:#0f172a;">Recipe Levels &amp; Cooking Pot</h2>
             <span id="rl-account-badge" class="rl-account-badge">Main Account</span>
           </div>
           <div id="rl-summary-stats" class="rl-summary-stats">81 Official Recipes | Defaults to Lv. 1</div>
         </div>
         <button type="button" id="close-recipe-levels-modal" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Global Base Cooking Pot Capacity (21–87, auto-synced across Meal Planner) -->
+      <div class="rl-pot-config-bar">
+        <div class="rl-pot-config-left">
+          <img src="assets/icons/Sleep_Pot_Icon_S.png" class="rl-pot-bar-ico" alt="Pot" />
+          <span class="rl-pot-bar-lbl">Base Cooking Pot:</span>
+          <div class="rl-pot-stepper">
+            <button type="button" id="rl-pot-minus" class="rl-pot-step-btn" aria-label="Decrease pot">&minus;</button>
+            <input type="number" id="rl-pot-input" min="21" max="87" step="1" value="87" class="rl-pot-num-input" />
+            <button type="button" id="rl-pot-plus" class="rl-pot-step-btn" aria-label="Increase pot">+</button>
+          </div>
+        </div>
+        <div class="toggle-group mini-toggles" id="rl-pot-presets">
+          <button type="button" class="toggle-btn rl-pot-preset-btn" data-pot="21">21</button>
+          <button type="button" class="toggle-btn rl-pot-preset-btn" data-pot="57">57</button>
+          <button type="button" class="toggle-btn rl-pot-preset-btn" data-pot="69">69</button>
+          <button type="button" class="toggle-btn rl-pot-preset-btn active" data-pot="87">87</button>
+        </div>
       </div>
 
       <div class="rl-toolbar">

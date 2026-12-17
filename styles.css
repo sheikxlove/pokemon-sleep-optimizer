@@ -37232,3 +37232,320 @@ html[data-theme="dark"] .meal-slot-prod-chip.meal-match strong {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ============================================================================
+   v273: GLOBAL BASE POT IN RECIPES MODAL, SYNCED POT PILL, TOP PRODUCER POOL,
+   AND SWAP ROTATION SCHEDULE (SHIFT 1 -> SWAP -> SHIFT 2)
+   ============================================================================ */
+.rl-pot-config-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.rl-pot-config-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rl-pot-bar-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.rl-pot-bar-lbl {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.rl-pot-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.rl-pot-step-btn {
+  width: 26px;
+  height: 28px;
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.rl-pot-step-btn:hover {
+  background: var(--bg-hover);
+}
+
+.rl-pot-num-input {
+  width: 44px;
+  height: 28px;
+  border: none;
+  border-left: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-default);
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  background: var(--bg-card);
+  color: var(--text-heading);
+}
+
+.meal-synced-pot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.meal-synced-pot-pill:hover {
+  border-color: var(--accent-blue, #2563eb);
+  background: var(--bg-card);
+}
+
+.meal-pool-mode-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.meal-pool-mode-wrap .toggle-group {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.meal-pool-mode-wrap .toggle-btn {
+  padding: 2px 8px;
+  font-size: 0.68rem;
+}
+
+.meal-pool-chip.is-weak-farmer {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+  background: rgba(245, 158, 11, 0.1) !important;
+}
+
+/* Swap Rotation Schedule */
+.meal-solver-view-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.meal-solver-view-left .toggle-group {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.meal-rot-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.meal-rot-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.meal-rot-free-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+}
+
+html[data-theme="dark"] .meal-rot-free-pill {
+  color: #4ade80;
+}
+
+.meal-rot-phase-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.meal-rot-phase-lbl.swap-lbl {
+  color: var(--accent-blue, #2563eb);
+  margin-top: 2px;
+}
+
+html[data-theme="dark"] .meal-rot-phase-lbl.swap-lbl {
+  color: #60a5fa;
+}
+
+.meal-rot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.meal-rot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.meal-rot-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meal-rot-sprite {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.meal-rot-ident {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.meal-rot-ident strong {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meal-rot-ident span {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.meal-rot-time-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .meal-rot-time-pill {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.meal-rot-ings {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.meal-rot-ing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  font-size: 0.72rem;
+}
+
+.meal-rot-ing-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.meal-rot-swaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meal-rot-swap-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.06);
+  font-size: 0.76rem;
+}
+
+.meal-rot-swap-at {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.7rem;
+}
+
+.meal-rot-swap-out {
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .meal-rot-swap-out {
+  color: #f87171;
+}
+
+.meal-rot-swap-in {
+  color: #15803d;
+}
+
+html[data-theme="dark"] .meal-rot-swap-in {
+  color: #4ade80;
+}
+
+.meal-rot-noswap-note,
+.meal-rot-empty {
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}

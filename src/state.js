@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=272";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=272";
+import { calcProduction } from "./calculator.js?v=273";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=273";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1622,6 +1622,33 @@ export function setTeammateHBStacks(count) {
   notifyGlobalBuffsChanged();
 }
 
+// Global Base Cooking Pot Capacity (21–87, per-account, synced across Recipes modal & Meal Planner)
+export const MIN_BASE_POT = 21;
+export const MAX_BASE_POT = 87;
+export function getBasePotCapacity() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(getAccountKey('base_pot_capacity'));
+      if (raw !== null && raw !== '') {
+        const parsed = parseInt(raw, 10);
+        if (!isNaN(parsed)) return Math.max(MIN_BASE_POT, Math.min(MAX_BASE_POT, parsed));
+      }
+    }
+  } catch (e) { /* ignore */ }
+  return MAX_BASE_POT;
+}
+
+export function setBasePotCapacity(val) {
+  const clamped = Math.max(MIN_BASE_POT, Math.min(MAX_BASE_POT, parseInt(val, 10) || MAX_BASE_POT));
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(getAccountKey('base_pot_capacity'), String(clamped));
+    }
+  } catch (e) { /* ignore */ }
+  notifyGlobalBuffsChanged();
+  return clamped;
+}
+
 // ============================================================================
 // 4. CROSS-DEVICE STATE SYNC (LOCAL NETWORK SERVER + 1-TAP EXPORT/IMPORT)
 // ============================================================================
@@ -1643,6 +1670,8 @@ export const SYNC_STORAGE_KEYS = [
   'candy_snapshot_store_f2p',
   'candy_inventory_main',
   'candy_inventory_f2p',
+  'base_pot_capacity_main',
+  'base_pot_capacity_f2p',
   'item_inventory_main',
   'item_inventory_f2p',
   'good_camp_active_main',

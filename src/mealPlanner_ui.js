@@ -30,31 +30,32 @@ import {
   setIsGoodCampActive,
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
-  getRecipeLevel
-} from './state.js?v=272';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=272';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=272';
-import { getPokemonStats } from './pokemonData.js?v=272';
-import { BERRY_DATA } from './berryData.js?v=272';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=272';
+  getRecipeLevel,
+  getBasePotCapacity
+} from './state.js?v=273';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=273';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=273';
+import { getPokemonStats } from './pokemonData.js?v=273';
+import { BERRY_DATA } from './berryData.js?v=273';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=273';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=272';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=272';
-import { recipeSlugify, escapeHtml } from './ui.js?v=272';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=272';
-import { renderIcon } from './icons.js?v=272';
+} from './eventPlanner.js?v=273';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=273';
+import { recipeSlugify, escapeHtml } from './ui.js?v=273';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=273';
+import { renderIcon } from './icons.js?v=273';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=272';
+} from './rosterFilters.js?v=273';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -149,14 +150,16 @@ let plannerState = {
   allowOffTypeBypass: true,
   solvePlannedMealsMode: false,
   _lastPlannedMealsSig: '',
-  // Legacy local flags kept at neutral defaults (Event Planner + Global Buffs drive all bonuses now)
+  poolDisplayMode: 'best', // 'best' (Top Single Producer) | 'sum' (Box Sum)
+  solverViewMode: 'single', // 'single' (1 Static Team) | 'rotation' (Shift 1 -> Swap -> Shift 2)
+  // Legacy local flags kept permanently neutral (Event Planner + Global Buffs drive all bonuses; Magnet never counted)
   bonusExtraIng: false,
   bonusSkillRate: false,
   bonusSkillLevel: 0,
   bonusSpeedBoost: 0,
   bonusDishMultiplier: 1.0,
-  bonusGoodCamp: false, // Good Camp Ticket (+20% Speed / +50% Pot)
-  countIngredientMagnet: true, // Factor Ingredient Magnet S (+Avg Yield/Ing)
+  bonusGoodCamp: false,
+  countIngredientMagnet: false,
   showAllRecipes: false // Grid expansion state (show top 9 vs all)
 };
 
@@ -237,7 +240,8 @@ function getPlannerIslandContext() {
 export function getEffectivePotCapacity() {
   const globalEvt = getEffectiveEventConfigForTab('dashboard');
   const cooking = globalEvt?.cooking || {};
-  const clampedBase = Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87));
+  const clampedBase = getBasePotCapacity();
+  plannerState.potCapacity = clampedBase;
   const potFlatBonus = Math.max(0, Number(cooking.potFlatBonus) || 0);
   const eventPotMult = (Number(cooking.potSizeMult) && Number(cooking.potSizeMult) > 0) ? Number(cooking.potSizeMult) : 1.0;
   const campMult = (plannerState.bonusGoodCamp || getIsGoodCampActive()) ? 1.5 : 1.0;
@@ -1103,16 +1107,23 @@ export function renderMealRecipePlannerTab() {
   const activeSolvedResult = isSolvingPlanned
     ? solveMealTeam({
         recipe: plannedCombinedRecipe,
-        filteredRoster,
-        fullRoster: currentRoster,
-        targetCooks: plannerState.targetFarmingWindow === 21 ? 7 : 1,
-        potCapacity: effectivePot,
-        pinnedIds: plannerState.pinnedMonIds,
-        excludedIds: plannerState.excludedMonIds,
-        allowOffTypeBypass: plannerState.allowOffTypeBypass,
-        strategy: plannerState.optimizationStrategy
+        batchMultiplier: plannerState.targetFarmingWindow === 21 ? 7 : 1,
+        strategy: plannerState.optimizationStrategy,
+        allRoster: currentRoster,
+        filterTypeOrIsland: plannerState.filterTypeOrIsland,
+        filterCustomTag: plannerState.filterCustomTag,
+        pinnedMonIds: plannerState.pinnedMonIds,
+        excludedMonIds: plannerState.excludedMonIds,
+        allowOffTypeBypass: plannerState.allowOffTypeBypass
       })
     : getCachedSim(activeRecipe);
+
+  const rotationPlan = computeMealSwapRotation(
+    solverTargetRecipe,
+    currentRoster,
+    isSolvingPlanned ? (plannerState.targetFarmingWindow === 21 ? 7 : 1) : plannerState.targetFarmingWindow,
+    plannerState.excludedMonIds
+  );
 
   // Number of recipes to display (Top 9 vs All)
   const displayLimit = plannerState.showAllRecipes ? visibleRecipes.length : 9;
@@ -1178,7 +1189,7 @@ export function renderMealRecipePlannerTab() {
         <div id="mealPlanner-event-banner" class="tab-event-status-banner dashboard-row1-event-card"></div>
       </div>
 
-      <!-- ROW 2: Global Buff Switches (Max Skill, Good Camp, Max Energy, HB, Ing Magnet) -->
+      <!-- ROW 2: Global Buff Switches (Max Skill Seeds, Good Camp, Max Energy) -->
       <div class="dashboard-ctrl-row-2 meal-ctrl-row-2">
         <button type="button" id="meal-max-skill-btn" class="pill-switch pill-max-skills has-large-icon ${isMaxSkillInvestment ? 'active' : ''}" title="Project Main Skills at maximum skill level">
           <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
@@ -1194,44 +1205,22 @@ export function renderMealRecipePlannerTab() {
           <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
           <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
         </button>
-
-        <div class="hb-inline-control meal-hb-inline" title="Helping Bonus teammates (+5% speed per stack, capped at 35%)">
-          <button type="button" id="meal-hb-mode-btn" class="hb-mode-pill ${curHBMode === 'team' ? 'active' : ''}">
-            <span class="hb-tag">HB</span> <span>${curHBMode === 'team' ? 'TEAM' : 'OFF'}</span>
-          </button>
-          <div class="hb-stepper-wrap">
-            <button type="button" id="meal-hb-minus" class="hb-step-btn" aria-label="Decrease HB">&minus;</button>
-            <span class="hb-step-val">+${curHBStacks}</span>
-            <button type="button" id="meal-hb-plus" class="hb-step-btn" aria-label="Increase HB">+</button>
-          </div>
-        </div>
-
-        <button type="button" id="toggle-magnet-btn" class="pill-switch has-large-icon ${plannerState.countIngredientMagnet ? 'active' : ''}" title="Include Ingredient Magnet S / Present random ingredients in team coverage">
-          <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
-          <span class="pill-label"><img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="pill-label-icon" alt="" /> Count Ing Magnet</span>
-        </button>
       </div>
 
-      <!-- ROW 3: Cooking Parameters (Pot Capacity | Dish Type | Farming Window | Rank) -->
+      <!-- ROW 3: Cooking Parameters (Auto-Synced Global Pot | Dish Type w/ Icons | Window | Rank) -->
       <div class="meal-params-row">
-        <div class="ctrl-subgroup" style="gap:6px;">
-          <label class="ctrl-row-label" for="meal-base-pot-input">Pot${effectivePot !== plannerState.potCapacity ? ` (${effectivePot})` : ''}:</label>
-          <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" class="meal-pot-num-input" title="Base Pot Capacity (21–87)" />
-          <div class="toggle-group mini-toggles" id="pot-capacity-toggles">
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 21 ? 'active' : ''}" data-val="21">21</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87</button>
-          </div>
-        </div>
+        <button type="button" class="meal-synced-pot-pill" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" title="Configured globally in Recipes &amp; Cooking Pot modal (click to edit)">
+          <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" />
+          <span>Pot: <strong>${plannerState.potCapacity}</strong>${effectivePot !== plannerState.potCapacity ? ` &rarr; <strong>${effectivePot}</strong>` : ''}</span>
+        </button>
 
         <div class="ctrl-subgroup" style="gap:6px;">
           <span class="ctrl-row-label">Dish Type:</span>
           <div class="toggle-group mini-toggles" id="meal-top-cat-toggles">
-            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">All</button>
-            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry">Curries</button>
-            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad">Salads</button>
-            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert">Desserts</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" /> All</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry"><img src="assets/recipes/cutsukiyakicurry.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Curries</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad"><img src="assets/recipes/beanhamsalad.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Salads</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/recipes/bigmalasada.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Desserts</button>
           </div>
         </div>
 
@@ -1290,19 +1279,32 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      <!-- AVAILABLE INGREDIENT POOL STRIP (Zero Horizontal Scroll, Hidden 0/d, Sorted High -> Low) -->
+      <!-- AVAILABLE INGREDIENT POOL STRIP (Top Producer vs Box Sum Toggle) -->
       <div class="meal-ing-pool-strip">
         <div class="meal-pool-title">
-          <span>Available Ingredients in Filtered Pool (${visibleIngPool.length} Active):</span>
-          <span class="meal-pool-note">Sorted High &rarr; Low &bull; Hover for Top 3 Producers</span>
+          <span>Available Ingredients (${visibleIngPool.length} Active):</span>
+          <div class="meal-pool-mode-wrap">
+            <div class="toggle-group mini-toggles" id="meal-pool-mode-toggles">
+              <button type="button" class="toggle-btn ${plannerState.poolDisplayMode === 'best' ? 'active' : ''}" data-pmode="best" title="Show your single strongest producer's daily yield per ingredient">Top Producer</button>
+              <button type="button" class="toggle-btn ${plannerState.poolDisplayMode === 'sum' ? 'active' : ''}" data-pmode="sum" title="Show combined daily yield across all filtered Pokémon">Box Sum</button>
+            </div>
+          </div>
         </div>
         <div class="meal-pool-chips-row">
-          ${visibleIngPool.length > 0 ? visibleIngPool.map(ing => {
+          ${visibleIngPool.length > 0 ? [...visibleIngPool].sort((a, b) => {
+            const valA = plannerState.poolDisplayMode === 'best' ? (a.topProducers?.[0]?.amt || 0) : a.totalYield;
+            const valB = plannerState.poolDisplayMode === 'best' ? (b.topProducers?.[0]?.amt || 0) : b.totalYield;
+            return valB - valA;
+          }).map(ing => {
+            const bestOne = ing.topProducers?.[0];
+            const bestVal = bestOne ? bestOne.amt : 0;
+            const dispVal = plannerState.poolDisplayMode === 'best' ? bestVal : ing.totalYield;
             const topList = ing.topProducers.map(p => `${p.mon.Nickname || p.mon.Pokemon}: ${p.amt.toFixed(1)}/d`).join(', ');
+            const isWeak = plannerState.poolDisplayMode === 'best' && bestVal < 35;
             return `
-              <div class="meal-pool-chip active" title="${ing.name}: ${ing.totalYield.toFixed(1)}/d total yield\nTop Producers: ${topList || 'Skill/Magnet'}">
+              <div class="meal-pool-chip active ${isWeak ? 'is-weak-farmer' : ''}" title="${ing.name}\nBest Farmer: ${bestOne ? `${bestOne.mon.Nickname || bestOne.mon.Pokemon} (${bestVal.toFixed(1)}/d)` : 'None'}\nBox Sum: ${ing.totalYield.toFixed(1)}/d\nTop 3: ${topList || 'None'}">
                 <img src="assets/ingredients/${ing.slug}.png" class="meal-pool-icon" alt="${ing.name}" onerror="this.src='assets/items/apple.png'"/>
-                <span class="meal-pool-count">${Math.round(ing.totalYield)}/d</span>
+                <span class="meal-pool-count">${Math.round(dispVal)}/d</span>
               </div>
             `;
           }).join('') : `
@@ -1332,7 +1334,7 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      ${renderSolverStageBody(solverTargetRecipe, activeSolvedResult)}
+      ${renderSolverStageBody(solverTargetRecipe, activeSolvedResult, rotationPlan)}
     </div>
 
     <!-- TOP RECIPES DISCOVERY GRID -->
@@ -1487,8 +1489,152 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
   `;
 }
 
+// ============================================================================
+// 4B. SWAP ROTATION SCHEDULER (SHIFT 1 -> SWAP -> SHIFT 2 WITH EXACT HOURS)
+// ============================================================================
+function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []) {
+  if (!recipe || !recipe.ingredients || !Array.isArray(roster) || roster.length === 0) {
+    return null;
+  }
+  const avail = roster.filter(m => !excludedIds.includes(String(m.id)) && !excludedIds.includes(m.id));
+  if (avail.length === 0) return null;
+
+  const reqEntries = Object.entries(recipe.ingredients)
+    .map(([name, qty]) => ({ name, req: (Number(qty) || 0) * Math.max(1, batchMult) }))
+    .filter(e => e.req > 0);
+  if (reqEntries.length === 0) return null;
+
+  // For each required ingredient, pick the single fastest producer (greedy assignment with shared-farmer merging)
+  const monMap = new Map();
+  reqEntries.forEach(({ name, req }) => {
+    let best = null;
+    avail.forEach(m => {
+      const y = getMonDailyIngredients(m) || {};
+      const rate = Number(y[name]) || 0;
+      if (rate > 0.1 && (!best || rate > best.rate)) {
+        best = { mon: m, rate, yields: y };
+      }
+    });
+    if (!best) return;
+    const key = String(best.mon.id || `${best.mon.Pokemon}_${best.mon.Nickname}`);
+    if (!monMap.has(key)) {
+      monMap.set(key, { mon: best.mon, yields: best.yields, assignments: [], hoursNeeded: 0 });
+    }
+    const rec = monMap.get(key);
+    const hrs = (req / best.rate) * 24;
+    rec.assignments.push({ ing: name, req, dailyRate: best.rate, hours: hrs });
+    if (hrs > rec.hoursNeeded) rec.hoursNeeded = hrs;
+  });
+
+  // Sort farmers by longest farm time first
+  const farmers = Array.from(monMap.values()).sort((a, b) => b.hoursNeeded - a.hoursNeeded);
+  if (farmers.length === 0) return null;
+
+  // Shift 1: up to 5 farmers simultaneously
+  const shift1 = farmers.slice(0, 5);
+  const overflow = farmers.slice(5);
+
+  // If <= 5 farmers, show exact per-farmer keep duration & early swap-out times
+  // If > 5 farmers, schedule Shift 2 swaps onto whichever Shift 1 slot finishes earliest!
+  const slotEndTimes = shift1.map(f => f.hoursNeeded);
+  const swaps = [];
+  overflow.forEach(nextFarmer => {
+    let earliestIdx = 0;
+    for (let i = 1; i < slotEndTimes.length; i++) {
+      if (slotEndTimes[i] < slotEndTimes[earliestIdx]) earliestIdx = i;
+    }
+    const swapAt = slotEndTimes[earliestIdx];
+    const replacedMon = shift1[earliestIdx];
+    const finishAt = swapAt + nextFarmer.hoursNeeded;
+    slotEndTimes[earliestIdx] = finishAt;
+    swaps.push({
+      slotIdx: earliestIdx,
+      swapAtHours: swapAt,
+      outFarmer: replacedMon,
+      inFarmer: nextFarmer,
+      finishAtHours: finishAt
+    });
+  });
+
+  const totalHours = Math.max(...slotEndTimes, 0);
+  const windowHours = batchMult >= 7 ? 168 : 24;
+  const freeHours = Math.max(0, windowHours - totalHours);
+
+  return {
+    shift1,
+    swaps,
+    totalHours,
+    windowHours,
+    freeHours,
+    hasSwaps: swaps.length > 0
+  };
+}
+
+function renderSwapRotationSchedule(rotationPlan) {
+  if (!rotationPlan || !rotationPlan.shift1 || rotationPlan.shift1.length === 0) {
+    return `<div class="meal-rot-empty">Not enough ingredient producers in your filtered roster to build a swap schedule.</div>`;
+  }
+
+  const fmtHrs = (h) => `${Math.max(0.1, Number(h) || 0).toFixed(1)}h`;
+  const renderFarmerPill = (f, timeLabel) => {
+    const sprite = getSpriteFromMonData(f.mon);
+    const name = escapeHtml(f.mon.Nickname || f.mon.Pokemon);
+    const ingsHtml = f.assignments.map(a => `
+      <span class="meal-rot-ing-chip" title="${escapeHtml(a.ing)}: need ${Math.round(a.req)} (${a.dailyRate.toFixed(1)}/d)">
+        <img src="assets/ingredients/${slugify(a.ing)}.png" alt="${escapeHtml(a.ing)}" onerror="this.style.display='none'"/>
+        <strong>${Math.round(a.req)}</strong>
+      </span>
+    `).join('');
+    return `
+      <div class="meal-rot-card">
+        <div class="meal-rot-card-top">
+          <img src="${sprite}" class="meal-rot-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
+          <div class="meal-rot-ident">
+            <strong>${name}</strong>
+            <span>${escapeHtml(f.mon.Pokemon)}</span>
+          </div>
+          <span class="meal-rot-time-pill">${timeLabel}</span>
+        </div>
+        <div class="meal-rot-ings">${ingsHtml}</div>
+      </div>
+    `;
+  };
+
+  const shift1Html = rotationPlan.shift1.map(f => renderFarmerPill(f, `Keep ${fmtHrs(f.hoursNeeded)}`)).join('');
+  const swapsHtml = rotationPlan.swaps.length > 0
+    ? `
+      <div class="meal-rot-swaps-block">
+        <div class="meal-rot-phase-lbl swap-lbl">Shift 2 Swaps (Swap Out Finished Farmer &rarr; Swap In Next)</div>
+        <div class="meal-rot-swaps-list">
+          ${rotationPlan.swaps.map(sw => `
+            <div class="meal-rot-swap-row">
+              <span class="meal-rot-swap-at">At ${fmtHrs(sw.swapAtHours)}</span>
+              <span class="meal-rot-swap-out">Out: <strong>${escapeHtml(sw.outFarmer.mon.Nickname || sw.outFarmer.mon.Pokemon)}</strong></span>
+              <span class="meal-rot-swap-arrow">&rarr;</span>
+              <span class="meal-rot-swap-in">In: <strong>${escapeHtml(sw.inFarmer.mon.Nickname || sw.inFarmer.mon.Pokemon)}</strong> (${fmtHrs(sw.inFarmer.hoursNeeded)}, done @ ${fmtHrs(sw.finishAtHours)})</span>
+              <div class="meal-rot-ings">${sw.inFarmer.assignments.map(a => `<span class="meal-rot-ing-chip"><img src="assets/ingredients/${slugify(a.ing)}.png" alt="" onerror="this.style.display='none'"/><strong>${Math.round(a.req)}</strong></span>`).join('')}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : `<div class="meal-rot-noswap-note">All required ingredients fit in Shift 1 (no mid-day farmer swap required). Bench each farmer as soon as their timer finishes to run Berry/Skill specialists!</div>`;
+
+  return `
+    <div class="meal-rot-wrap">
+      <div class="meal-rot-summary-bar">
+        <span>Total Farm Time: <strong>${fmtHrs(rotationPlan.totalHours)}</strong> / ${rotationPlan.windowHours}h</span>
+        <span class="meal-rot-free-pill">${rotationPlan.freeHours > 0 ? `+${fmtHrs(rotationPlan.freeHours)} Free for Berry/Skill Team` : 'Full-Window Farming Needed'}</span>
+      </div>
+      <div class="meal-rot-phase-lbl">Shift 1 (Start at 0.0h &mdash; Keep Each Farmer Until Quota Met)</div>
+      <div class="meal-rot-grid">${shift1Html}</div>
+      ${swapsHtml}
+    </div>
+  `;
+}
+
 // Render Stage 2 Solver Body
-function renderSolverStageBody(recipe, solvedResult) {
+function renderSolverStageBody(recipe, solvedResult, rotationPlan = null) {
   const slug = recipeSlugify(recipe.name);
   const dishImg = recipe.image || `${slug}.png`;
   const safeRecipeName = escapeHtml(recipe.name);
@@ -1597,15 +1743,21 @@ function renderSolverStageBody(recipe, solvedResult) {
     <!-- Feasibility Banner -->
     ${feasibilityBanner}
 
-    <!-- 5-Slot Team Display -->
+    <!-- 5-Slot Team Display / Swap Rotation Schedule -->
     <div class="solver-team-section">
       <div class="solver-section-title solver-team-hdr-row">
-        <span>Optimal Team Composition (${team.length}/5 Slots Filled)</span>
+        <div class="meal-solver-view-left">
+          <span>${plannerState.solverViewMode === 'rotation' ? 'Swap Rotation Schedule (Keep Time &amp; Swaps)' : `Optimal Team Composition (${team.length}/5 Slots Filled)`}</span>
+          <div class="toggle-group mini-toggles" id="meal-solver-view-toggles">
+            <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'single' ? 'active' : ''}" data-sview="single">Single Team</button>
+            <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'rotation' ? 'active' : ''}" data-sview="rotation" title="See exact hours to keep each farmer before swapping them out for the next meal">Swap Rotation${rotationPlan?.hasSwaps ? ` (+${rotationPlan.swaps.length})` : ''}</button>
+          </div>
+        </div>
         ${team.length > 0 ? `<button type="button" id="meal-send-to-ta-btn" class="primary-btn meal-send-ta-btn" data-team-ids="${teamIdsJson}" data-recipe-name="${safeRecipeName}" title="Load this ${team.length}-Pokémon cooking squad into Team Analysis with ${safeRecipeName} as your meal plan">Send to Team Analysis &rarr;</button>` : ''}
       </div>
-      <div class="solver-team-grid">
-        ${renderTeamSlotCards(team, recipe)}
-      </div>
+      ${plannerState.solverViewMode === 'rotation'
+        ? renderSwapRotationSchedule(rotationPlan)
+        : `<div class="solver-team-grid">${renderTeamSlotCards(team, recipe)}</div>`}
     </div>
 
     <!-- Ingredient Coverage Progress Bars -->
@@ -1956,6 +2108,29 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
+  // Available Ingredients Pool mode toggle (Top Producer vs Box Sum)
+  container.querySelectorAll('#meal-pool-mode-toggles [data-pmode]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      plannerState.poolDisplayMode = e.currentTarget.dataset.pmode || 'best';
+      renderMealRecipePlannerTab();
+    });
+  });
+
+  // Solver View toggle (Single Team vs Swap Rotation Schedule)
+  container.querySelectorAll('#meal-solver-view-toggles [data-sview]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      plannerState.solverViewMode = e.currentTarget.dataset.sview || 'single';
+      renderMealRecipePlannerTab();
+    });
+  });
+
+  const getMealPickerIslandOverride = () => ({
+    island: currentIsland,
+    areaBonus: currentAreaBonus || 0,
+    favoriteBerries: getActiveFavoriteBerries() || [],
+    expertSettings: getExpertSettings() || null
+  });
+
   // Per-Slot Swap button (opens shared Box Roster Picker to swap a specific slot)
   container.querySelectorAll('.meal-slot-swap-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -1964,6 +2139,7 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
       openSharedRosterPickerModal({
         mode: 'select',
         closeOnSelect: true,
+        islandOverride: getMealPickerIslandOverride(),
         title: () => 'Swap Team Member (Auto-Pins Replacement)',
         getSelectedIds: () => plannerState.pinnedMonIds,
         checkSpecialLimit: false,
@@ -2228,6 +2404,7 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
       openSharedRosterPickerModal({
         mode: 'pin',
         closeOnSelect: false,
+        islandOverride: getMealPickerIslandOverride(),
         title: () => `Pin Required Pokémon (${plannerState.pinnedMonIds.length}/5)`,
         getSelectedIds: () => plannerState.pinnedMonIds,
         checkSpecialLimit: true,
@@ -2268,6 +2445,7 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
       openSharedRosterPickerModal({
         mode: 'pin',
         closeOnSelect: false,
+        islandOverride: getMealPickerIslandOverride(),
         title: () => `Exclude Pokémon from Meal Solver (${plannerState.excludedMonIds.length})`,
         getSelectedIds: () => plannerState.excludedMonIds,
         checkSpecialLimit: false,
