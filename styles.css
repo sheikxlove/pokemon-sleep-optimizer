@@ -36769,3 +36769,466 @@ html[data-theme="dark"] .pdx-csb-name {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+   v272: MEAL & RECIPE PLANNER — VISUAL DASHBOARD PARITY, MULTI-MEAL SOLVER,
+   VISUAL DASHBOARD TEAM CARDS + SWAP/EXCLUDE & FULL MOBILE OPTIMIZATION
+   ============================================================================ */
+.meal-header-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px !important;
+  margin-bottom: 12px !important;
+}
+
+.meal-ctrl-row-1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  flex: 1 1 230px;
+  min-width: 210px;
+  max-width: none !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  gap: 4px !important;
+  border-radius: 10px !important;
+  min-height: 50px;
+  box-shadow: none !important;
+  box-sizing: border-box;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card.standard-state {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-left: 3px solid var(--border-strong) !important;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-r1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-r1-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-banner-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-badge-name,
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-badge-paused-text {
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-r1-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#mealPlanner-event-banner.dashboard-row1-event-card .ev-r1-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.meal-ctrl-row-2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.meal-hb-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  height: 32px;
+  box-sizing: border-box;
+}
+
+.meal-params-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.meal-params-row .toggle-group,
+.meal-ctrl-row-1 .toggle-group {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.meal-pot-num-input {
+  width: 50px;
+  height: 30px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  font-weight: 800;
+  font-size: 0.78rem;
+  text-align: center;
+  background: var(--bg-card);
+  color: var(--text-heading);
+}
+
+.meal-best-pinned-btn {
+  padding: 5px 11px !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
+}
+
+/* Multi-Meal Planned Dishes Strip in Solver Header */
+.solver-planned-dishes-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.solver-planned-dish-item .solver-dish-img {
+  width: 44px;
+  height: 44px;
+}
+
+/* Visual Dashboard-Style Optimal Team Composition Cards */
+.meal-vd-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px !important;
+}
+
+.meal-vd-hdr {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.meal-vd-hdr .slot-mon-sprite {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.meal-vd-hdr .slot-mon-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.slot-mon-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.slot-mon-name-line .slot-mon-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meal-slot-lvl-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--accent-blue, #2563eb);
+  flex-shrink: 0;
+}
+
+.slot-mon-sub-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.meal-slot-spec {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.meal-slot-nat {
+  font-size: 0.64rem !important;
+  padding: 0 5px !important;
+  line-height: 1.45;
+}
+
+.meal-slot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.meal-slot-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.meal-slot-act-btn.swap {
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.meal-slot-act-btn.swap:hover {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+}
+
+.meal-slot-act-btn.remove {
+  width: 24px;
+  padding: 0;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.meal-slot-act-btn.remove:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+html[data-theme="dark"] .meal-slot-act-btn.remove {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.meal-vd-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.meal-vd-pool-row,
+.meal-vd-prod-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.meal-vd-mini-lbl {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.meal-vd-ing-chain {
+  gap: 3px;
+}
+
+.meal-vd-ing-chain .ta-ing-sub-item img {
+  width: 18px;
+  height: 18px;
+}
+
+.meal-vd-prod-chips {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.meal-slot-prod-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 3px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  font-size: 0.7rem;
+}
+
+.meal-slot-prod-chip img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.meal-slot-prod-chip strong {
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.meal-slot-prod-chip.meal-match {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.meal-slot-prod-chip.meal-match strong {
+  color: #b45309;
+}
+
+html[data-theme="dark"] .meal-slot-prod-chip.meal-match strong {
+  color: #fbbf24;
+}
+
+.meal-vd-subs-row {
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.meal-vd-flex-card .meal-slot-add-pin-btn {
+  margin-top: 6px;
+  height: 26px;
+  padding: 0 10px;
+}
+
+/* Mobile Optimization (<= 768px) for Meal & Recipe Planner */
+@media (max-width: 768px) {
+  .meal-header-card {
+    padding: 9px 10px !important;
+  }
+
+  .meal-ctrl-row-1 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  #mealPlanner-event-banner.dashboard-row1-event-card {
+    order: 1;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+
+  .meal-ctrl-row-1 .island-subgroup {
+    order: 2;
+    width: 100% !important;
+  }
+
+  .meal-ctrl-row-1 .island-subgroup > .ctrl-row-label {
+    display: none !important;
+  }
+
+  .meal-ctrl-row-1 .compact-island-card {
+    width: 100% !important;
+    padding: 6px 10px !important;
+  }
+
+  .meal-ctrl-row-1 .meal-subgroup {
+    order: 3;
+    width: 100% !important;
+  }
+
+  .meal-ctrl-row-1 .meal-slot-icon-box {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 3px !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+
+  .meal-ctrl-row-1 .meal-slot-icon-box .meal-slot-time-badge,
+  .meal-ctrl-row-1 .meal-slot-icon-box .recipe-lvl-sub {
+    display: none !important;
+  }
+
+  .meal-ctrl-row-1 .meal-slot-icon-box img.meal-slot-dish-art {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .meal-ctrl-row-1 .benchmark-subgroup {
+    order: 4;
+    width: 100% !important;
+  }
+
+  .meal-ctrl-row-1 #meal-benchmark-toggles {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+
+  .meal-params-row {
+    gap: 8px !important;
+  }
+
+  .solver-team-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

@@ -19,37 +19,42 @@ import {
   getExpertSettings,
   getBenchmarkLevel,
   getHBMode,
+  setHBMode,
   getTeammateHBStacks,
+  setTeammateHBStacks,
   getSoloEnergyMode,
+  setSoloEnergyMode,
+  setMaxSkillInvestment,
   TEAM_COLORS,
   getIsGoodCampActive,
   setIsGoodCampActive,
   subscribeGlobalBuffs,
   getRecipeEffectivePower,
   getRecipeLevel
-} from './state.js?v=271';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=271';
-import { getPokemonStats } from './pokemonData.js?v=271';
-import { BERRY_DATA } from './berryData.js?v=271';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=271';
+} from './state.js?v=272';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=272';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=272';
+import { getPokemonStats } from './pokemonData.js?v=272';
+import { BERRY_DATA } from './berryData.js?v=272';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=272';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=271';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=271';
-import { recipeSlugify, escapeHtml } from './ui.js?v=271';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=271';
-import { renderIcon } from './icons.js?v=271';
+} from './eventPlanner.js?v=272';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=272';
+import { recipeSlugify, escapeHtml } from './ui.js?v=272';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=272';
+import { renderIcon } from './icons.js?v=272';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=271';
+} from './rosterFilters.js?v=272';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -108,6 +113,26 @@ const ISLAND_ART_MAP = {
   'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png'
 };
 
+const MEAL_MINT_ICON_PATH = 'assets/icons/neutralizing_mint.png';
+const MEAL_SUB_ABBREVS = {
+  'Berry Finding S': 'BFS', 'Helping Bonus': 'HB', 'Helping Speed M': 'HSM', 'Helping Speed S': 'HSS',
+  'Ingredient Finder M': 'IFM', 'Ingredient Finder S': 'IFS', 'Skill Trigger M': 'STM', 'Skill Trigger S': 'STS',
+  'Skill Level Up M': 'SLUM', 'Skill Level Up S': 'SLUS', 'Inventory Up L': 'InvL', 'Inventory Up M': 'InvM',
+  'Inventory Up S': 'InvS', 'Sleep EXP Bonus': 'SEB', 'Dream Shard Bonus': 'DSB',
+  'Energy Recovery Bonus': 'ERB', 'Research EXP Bonus': 'ResEXP'
+};
+const MEAL_GOLD_SUBS = new Set(['Berry Finding S', 'Helping Bonus', 'Sleep EXP Bonus', 'Dream Shard Bonus', 'Energy Recovery Bonus', 'Research EXP Bonus', 'Skill Level Up M']);
+const MEAL_SILVER_SUBS = new Set(['Helping Speed M', 'Ingredient Finder M', 'Skill Trigger M', 'Inventory Up L', 'Inventory Up M', 'Skill Level Up S']);
+
+function getMealSubskillAtLevel(subs, targetLvl) {
+  if (!Array.isArray(subs)) return null;
+  const legacyLvl = targetLvl === 70 ? 75 : (targetLvl === 80 ? 100 : targetLvl);
+  return subs.find(s => {
+    const l = parseInt(s?.level) || 0;
+    return l === targetLvl || l === legacyLvl;
+  }) || null;
+}
+
 // Active Local State for the Meal & Recipe Planner
 let plannerState = {
   selectedRecipeName: '"Bounce" Curry Udon',
@@ -122,12 +147,14 @@ let plannerState = {
   pinnedMonIds: [],
   excludedMonIds: [],
   allowOffTypeBypass: true,
-  // Event & Expert Mode Bonuses
-  bonusExtraIng: false, // +1 Bonus Ing (Event/Expert)
-  bonusSkillRate: false, // 1.5x Skill Rate
-  bonusSkillLevel: 0, // 0 | 1 | 3 (+1 / +3 Skill Lv.)
-  bonusSpeedBoost: 0, // 0 | 0.10 | 0.25 (-10% / -25% Help Interval)
-  bonusDishMultiplier: 1.0, // 1.0 | 1.5 (1.5x Event Dish Power)
+  solvePlannedMealsMode: false,
+  _lastPlannedMealsSig: '',
+  // Legacy local flags kept at neutral defaults (Event Planner + Global Buffs drive all bonuses now)
+  bonusExtraIng: false,
+  bonusSkillRate: false,
+  bonusSkillLevel: 0,
+  bonusSpeedBoost: 0,
+  bonusDishMultiplier: 1.0,
   bonusGoodCamp: false, // Good Camp Ticket (+20% Speed / +50% Pot)
   countIngredientMagnet: true, // Factor Ingredient Magnet S (+Avg Yield/Ing)
   showAllRecipes: false // Grid expansion state (show top 9 vs all)
@@ -1019,6 +1046,51 @@ export function renderMealRecipePlannerTab() {
     return pB - pA;
   });
 
+  // Detect live Planned Meals from Row 1's Meals card (1–3 slots: Breakfast / Lunch / Dinner)
+  const plannedSummary = (typeof window !== 'undefined' && typeof window.getPlannedMealsSummary === 'function')
+    ? window.getPlannedMealsSummary()
+    : [];
+  const plannedMealsSig = plannedSummary.map(s => `${s.slot}:${s.name}`).join('|');
+  if (plannedMealsSig !== plannerState._lastPlannedMealsSig) {
+    plannerState._lastPlannedMealsSig = plannedMealsSig;
+    plannerState.solvePlannedMealsMode = plannedSummary.length > 0;
+  }
+  if (plannedSummary.length === 0) {
+    plannerState.solvePlannedMealsMode = false;
+  }
+
+  let plannedCombinedRecipe = null;
+  if (plannedSummary.length > 0) {
+    const combinedIngs = {};
+    let totalCombinedPower = 0;
+    let maxSlotPot = 0;
+    const matchedDishes = [];
+    plannedSummary.forEach(entry => {
+      const found = allRecipes.find(r => r.name === entry.name || r.name.replace(/[""''`]/g, '').toLowerCase() === (entry.name || '').replace(/[""''`]/g, '').toLowerCase());
+      if (found) {
+        matchedDishes.push({ slot: entry.slot, recipe: found });
+        totalCombinedPower += getDishPower(found);
+        if ((found.potSize || 0) > maxSlotPot) maxSlotPot = found.potSize || 0;
+        Object.entries(found.ingredients || {}).forEach(([ingName, qty]) => {
+          combinedIngs[ingName] = (combinedIngs[ingName] || 0) + (Number(qty) || 0);
+        });
+      }
+    });
+    if (matchedDishes.length > 0) {
+      plannedCombinedRecipe = {
+        name: matchedDishes.length === 1
+          ? matchedDishes[0].recipe.name
+          : `Planned Meal Plan (${matchedDishes.length} Meals/Day)`,
+        category: matchedDishes[0].recipe.category || 'ALL',
+        potSize: maxSlotPot,
+        ingredients: combinedIngs,
+        basePower: totalCombinedPower,
+        isPlannedCombined: true,
+        plannedDishes: matchedDishes
+      };
+    }
+  }
+
   // Ensure selected active recipe is valid
   let activeRecipe = allRecipes.find(r => r.name === plannerState.selectedRecipeName || r.name.replace(/[""''`]/g, '').toLowerCase() === (plannerState.selectedRecipeName || '').replace(/[""''`]/g, '').toLowerCase());
   if (!activeRecipe) {
@@ -1026,55 +1098,140 @@ export function renderMealRecipePlannerTab() {
     if (activeRecipe) plannerState.selectedRecipeName = activeRecipe.name;
   }
 
-  const activeSolvedResult = getCachedSim(activeRecipe);
-
-  // Extract custom tags from roster
-  const customTagsSet = new Set(['Fav', 'Invest']);
-  currentRoster.forEach(m => {
-    if (Array.isArray(m.tags)) m.tags.forEach(t => customTagsSet.add(t));
-  });
-  const customTagsList = Array.from(customTagsSet);
+  const isSolvingPlanned = Boolean(plannerState.solvePlannedMealsMode && plannedCombinedRecipe);
+  const solverTargetRecipe = isSolvingPlanned ? plannedCombinedRecipe : activeRecipe;
+  const activeSolvedResult = isSolvingPlanned
+    ? solveMealTeam({
+        recipe: plannedCombinedRecipe,
+        filteredRoster,
+        fullRoster: currentRoster,
+        targetCooks: plannerState.targetFarmingWindow === 21 ? 7 : 1,
+        potCapacity: effectivePot,
+        pinnedIds: plannerState.pinnedMonIds,
+        excludedIds: plannerState.excludedMonIds,
+        allowOffTypeBypass: plannerState.allowOffTypeBypass,
+        strategy: plannerState.optimizationStrategy
+      })
+    : getCachedSim(activeRecipe);
 
   // Number of recipes to display (Top 9 vs All)
   const displayLimit = plannerState.showAllRecipes ? visibleRecipes.length : 9;
   const displayedRecipes = visibleRecipes.slice(0, displayLimit);
   const hasMoreRecipes = visibleRecipes.length > 9;
 
-  const plannerCtx = getPlannerIslandContext();
   const activeIslandArt = ISLAND_ART_MAP[currentIsland] || 'assets/Islands/Greengrass_Isle.png';
-  const activeGlobalEventName = plannerCtx.globalEvt ? getEventPresetDisplayName(plannerCtx.globalEvt) : '';
-  const activeBench = getBenchmarkLevel();
-  const benchMetaLabel = (activeBench && activeBench !== 'current' && activeBench !== 'C') ? `Lv.${activeBench} Benchmark` : 'Current Levels';
+  const activeBenchRaw = getBenchmarkLevel();
+  const activeBenchNorm = (!activeBenchRaw || activeBenchRaw === 'current' || activeBenchRaw === 'C') ? 'C' : String(activeBenchRaw);
+  const isCampOn = Boolean(getIsGoodCampActive());
+  const isMaxEnergyOn = getSoloEnergyMode() === 'max';
+  const curHBMode = getHBMode();
+  const curHBStacks = getTeammateHBStacks();
 
-  // Build HTML Markup (Standardized dashboard-controls-bar parity)
+  // Build HTML Markup (1:1 Visual Dashboard / Investment Optimizer Settings Parity)
   const html = `
-    <div id="mealPlanner-event-banner" class="tab-event-status-banner" style="display: none;"></div>
-    <!-- TOP CONTROL & FILTER PANEL (UNIFIED CONTROLS BAR) -->
-    <div class="controls-bar dashboard-controls-bar meal-header-card">
-      <div class="dashboard-ctrl-row-1" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+    <!-- TOP SETTINGS CONFIGURATION CARD (Matches Visual Dashboard, Team Analysis & Investment Optimizer) -->
+    <div class="controls-bar dashboard-controls-bar meal-header-card card">
+      <!-- ROW 1: Benchmark Level | Target Island | Planned Meals (Multi-Meal) | Event Planner -->
+      <div class="dashboard-ctrl-row-1 meal-ctrl-row-1">
+        <div class="ctrl-subgroup benchmark-subgroup dash-bench-stacked">
+          <span class="ctrl-row-label dash-bench-top-lbl">Benchmark Level</span>
+          <div class="toggle-group mini-toggles" id="meal-benchmark-toggles">
+            ${['C', '25', '30', '50', '60', '70', '80'].map(lvl => `
+              <button type="button" class="toggle-btn meal-bench-btn ${activeBenchNorm === lvl ? 'active' : ''}" data-level="${lvl}">${lvl}</button>
+            `).join('')}
+          </div>
+        </div>
+
         <div class="ctrl-subgroup island-subgroup">
-          <span class="ctrl-row-label">Target Island:</span>
-          <div class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('meal-recipe-tab')" title="Click to change Active Island">
+          <span class="ctrl-row-label">Island:</span>
+          <div class="trigger-card compact-island-card island-trigger-card" onclick="window.openIslandModal('meal-recipe-tab')" title="Change Active Island &amp; Expert Settings">
             <img class="compact-island-art active-island-art" src="${activeIslandArt}" alt="${currentIsland}" onerror="this.src='assets/Islands/Greengrass_Isle.png'" />
             <div class="island-info">
-              <span class="active-island-name">${currentIsland} (+${currentAreaBonus || 0}%)</span>
-              <div class="island-berry-slots">
-                <span class="meal-meta-pill">${benchMetaLabel}</span>
-                <span class="meal-meta-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
-                ${activeGlobalEventName ? `<span class="meal-meta-pill" style="background:#eef2ff;color:#4338ca;border-color:#c7d2fe;">${escapeHtml(activeGlobalEventName)}</span>` : ''}
-              </div>
+              <span class="active-island-name">${currentIsland}${currentAreaBonus ? ` (+${currentAreaBonus}%)` : ''}</span>
+              <div class="island-berry-slots"></div>
             </div>
           </div>
         </div>
 
+        <div class="ctrl-subgroup meal-subgroup">
+          <span class="ctrl-row-label">Meals:</span>
+          <div id="meal-tab-meal-trigger-card" class="trigger-card compact-meal-card meal-trigger-card"
+            onclick="window.openMealModal && window.openMealModal()" title="Select 1–3 planned meals to solve a combined cooking team">
+            <div class="meal-info">
+              <div class="active-meal-icons meal-slots-icon-strip">
+                <div class="meal-slot-icon-box preview-slot-1" id="meal-preview-slot-1" data-slot="1"></div>
+                <div class="meal-slot-icon-box preview-slot-2" id="meal-preview-slot-2" data-slot="2"></div>
+                <div class="meal-slot-icon-box preview-slot-3" id="meal-preview-slot-3" data-slot="3"></div>
+              </div>
+              <button type="button" class="meal-card-clear-btn"
+                onclick="event.stopPropagation(); window.clearAllPlannedMeals && window.clearAllPlannedMeals();"
+                title="Clear all planned meals" aria-label="Clear all planned meals">
+                <svg class="meal-clear-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mealPlanner-event-banner" class="tab-event-status-banner dashboard-row1-event-card"></div>
+      </div>
+
+      <!-- ROW 2: Global Buff Switches (Max Skill, Good Camp, Max Energy, HB, Ing Magnet) -->
+      <div class="dashboard-ctrl-row-2 meal-ctrl-row-2">
+        <button type="button" id="meal-max-skill-btn" class="pill-switch pill-max-skills has-large-icon ${isMaxSkillInvestment ? 'active' : ''}" title="Project Main Skills at maximum skill level">
+          <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+          <span class="pill-label"><img src="assets/main_skill_seed.png" class="pill-label-icon" alt="" /> Max Skill Seeds</span>
+        </button>
+
+        <button type="button" id="bonus-good-camp-btn" class="pill-switch pill-good-camp has-large-icon ${isCampOn ? 'active' : ''}" title="Good Camp Ticket (+20% Speed &amp; +50% Pot Capacity)">
+          <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+          <span class="pill-label"><img src="assets/good_camp_ticket.png" class="pill-label-icon" alt="" /> Good Camp</span>
+        </button>
+
+        <button type="button" id="meal-max-energy-btn" class="pill-switch pill-solo-energy has-large-icon ${isMaxEnergyOn ? 'active' : ''}" title="Max Energy (2.22x speed) vs 24h natural decay">
+          <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+          <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
+        </button>
+
+        <div class="hb-inline-control meal-hb-inline" title="Helping Bonus teammates (+5% speed per stack, capped at 35%)">
+          <button type="button" id="meal-hb-mode-btn" class="hb-mode-pill ${curHBMode === 'team' ? 'active' : ''}">
+            <span class="hb-tag">HB</span> <span>${curHBMode === 'team' ? 'TEAM' : 'OFF'}</span>
+          </button>
+          <div class="hb-stepper-wrap">
+            <button type="button" id="meal-hb-minus" class="hb-step-btn" aria-label="Decrease HB">&minus;</button>
+            <span class="hb-step-val">+${curHBStacks}</span>
+            <button type="button" id="meal-hb-plus" class="hb-step-btn" aria-label="Increase HB">+</button>
+          </div>
+        </div>
+
+        <button type="button" id="toggle-magnet-btn" class="pill-switch has-large-icon ${plannerState.countIngredientMagnet ? 'active' : ''}" title="Include Ingredient Magnet S / Present random ingredients in team coverage">
+          <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
+          <span class="pill-label"><img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="pill-label-icon" alt="" /> Count Ing Magnet</span>
+        </button>
+      </div>
+
+      <!-- ROW 3: Cooking Parameters (Pot Capacity | Dish Type | Farming Window | Rank) -->
+      <div class="meal-params-row">
         <div class="ctrl-subgroup" style="gap:6px;">
           <label class="ctrl-row-label" for="meal-base-pot-input">Pot${effectivePot !== plannerState.potCapacity ? ` (${effectivePot})` : ''}:</label>
-          <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" style="width:52px; padding:3px 6px; border-radius:6px; border:1px solid #cbd5e1; font-weight:800; font-size:0.78rem; text-align:center; background:#fff; color:#0f172a;" title="Base Pot Capacity (21–87)" />
+          <input type="number" id="meal-base-pot-input" min="21" max="87" step="1" value="${Math.max(21, Math.min(87, parseInt(plannerState.potCapacity) || 87))}" class="meal-pot-num-input" title="Base Pot Capacity (21–87)" />
           <div class="toggle-group mini-toggles" id="pot-capacity-toggles">
             <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 21 ? 'active' : ''}" data-val="21">21</button>
             <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 57 ? 'active' : ''}" data-val="57">57</button>
             <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 69 ? 'active' : ''}" data-val="69">69</button>
             <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.potCapacity === 87 ? 'active' : ''}" data-val="87">87</button>
+          </div>
+        </div>
+
+        <div class="ctrl-subgroup" style="gap:6px;">
+          <span class="ctrl-row-label">Dish Type:</span>
+          <div class="toggle-group mini-toggles" id="meal-top-cat-toggles">
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">All</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry">Curries</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad">Salads</button>
+            <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert">Desserts</button>
           </div>
         </div>
 
@@ -1097,35 +1254,7 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      <!-- Controls Row 2: Event & Expert Mode Bonuses Bar -->
-      <div class="meal-event-bonus-bar">
-        <span class="meal-bonus-title">Bonuses:</span>
-        <div class="meal-bonus-chips">
-          <button type="button" id="bonus-extra-ing-btn" class="meal-bonus-pill ${plannerState.bonusExtraIng ? 'active' : ''}">
-            <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt=""/> +1 Ing
-          </button>
-          <button type="button" id="bonus-skill-rate-btn" class="meal-bonus-pill ${plannerState.bonusSkillRate ? 'active' : ''}">
-            <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt=""/> 1.5x Skill
-          </button>
-          <button type="button" id="bonus-skill-level-btn" class="meal-bonus-pill ${plannerState.bonusSkillLevel > 0 ? 'active' : ''}">
-            ${plannerState.bonusSkillLevel > 0 ? `+${plannerState.bonusSkillLevel} Skill Lv.` : '+Skill Lv. (Off)'}
-          </button>
-          <button type="button" id="bonus-speed-btn" class="meal-bonus-pill ${plannerState.bonusSpeedBoost > 0 ? 'active' : ''}">
-            <img src="assets/icons/Sleep_Help_Icon_S.png" class="ta-dock-icon" alt=""/> ${plannerState.bonusSpeedBoost > 0 ? `-${Math.round(plannerState.bonusSpeedBoost * 100)}% Interval` : 'Speed Bonus (Off)'}
-          </button>
-          <button type="button" id="bonus-dish-power-btn" class="meal-bonus-pill ${plannerState.bonusDishMultiplier > 1.0 ? 'active' : ''}">
-            <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-dock-icon" alt=""/> 1.5x Event Dish Power
-          </button>
-          <button type="button" id="bonus-good-camp-btn" class="meal-bonus-pill ${(plannerState.bonusGoodCamp || getIsGoodCampActive()) ? 'active' : ''}">
-            <img src="assets/good_camp_ticket.png" alt="Good Camp Ticket" style="width:22px; height:22px; object-fit:contain; vertical-align:middle;" /> Good Camp (+20% Speed / +50% Pot)
-          </button>
-          <button type="button" id="toggle-magnet-btn" class="meal-bonus-pill ${plannerState.countIngredientMagnet ? 'active' : ''}">
-            <img src="assets/icons/120px-Sleep_Skill_Ingredient_Magnet_S.png" class="ta-dock-icon" alt=""/> Count Ingredient Magnet S
-          </button>
-        </div>
-      </div>
-
-      <!-- Compact Pool Filter Toolbar (Replaces bulky Island / Types / Tags box) -->
+      <!-- Compact Pool Filter & Pinning Toolbar (Max 5 Pins + Best Meal for Pinned) -->
       <div class="meal-compact-filter-bar">
         <div class="meal-compact-filter-left">
           ${(() => {
@@ -1141,9 +1270,14 @@ export function renderMealRecipePlannerTab() {
         </div>
 
         <div class="meal-action-group">
-          <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Lock specific Pokémon onto team">
-            Pin (${plannerState.pinnedMonIds.length})
+          <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Pin up to 5 Pokémon; remaining slots are auto-filled by the solver">
+            Pin (${plannerState.pinnedMonIds.length}/5)
           </button>
+          ${plannerState.pinnedMonIds.length > 0 ? `
+            <button type="button" id="meal-best-for-pinned-btn" class="primary-btn meal-best-pinned-btn" title="Find the highest-power 100% makeable meal using your pinned Pokémon + auto-filled teammates">
+              Best Meal for Pinned
+            </button>
+          ` : ''}
           <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
             Exclude (${plannerState.excludedMonIds.length})
           </button>
@@ -1151,7 +1285,7 @@ export function renderMealRecipePlannerTab() {
             <button id="meal-clear-pins-btn" class="meal-reset-link">Reset Pins</button>
           ` : ''}
           <button type="button" id="meal-bypass-toggle-btn" class="meal-bypass-btn ${plannerState.allowOffTypeBypass ? 'enabled' : 'disabled'}">
-            ${plannerState.allowOffTypeBypass ? 'Allow 1–2 Off-Filter Helpers' : 'Strict Filter Only'}
+            ${plannerState.allowOffTypeBypass ? 'Allow Off-Filter Helpers' : 'Strict Filter Only'}
           </button>
         </div>
       </div>
@@ -1182,16 +1316,23 @@ export function renderMealRecipePlannerTab() {
     <div class="meal-stage-card stage-2-card" id="meal-stage-2-container">
       <div class="meal-stage-header">
         <div class="meal-stage-title-wrap">
-          <span class="meal-stage-number">Active Dish</span>
-          <h3 class="meal-stage-title">${activeRecipe.name} &bull; Team Solver Breakdown</h3>
+          <span class="meal-stage-number">${isSolvingPlanned ? 'Planned Meals' : 'Active Dish'}</span>
+          <h3 class="meal-stage-title">${escapeHtml(solverTargetRecipe.name)} &bull; Team Solver Breakdown</h3>
         </div>
         <div class="meal-stage-active-badge" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span>Lv. <strong>${getRecipeLevel(activeRecipe.name)}</strong> &bull; Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span></span>
+          ${plannedCombinedRecipe ? `
+            <button type="button" id="meal-toggle-planned-mode-btn" class="meal-action-pill ${isSolvingPlanned ? 'active' : ''}" title="Switch between solving all selected Planned Meals together or a single dish">
+              ${isSolvingPlanned ? `Solving Planned (${plannedSummary.length})` : `Solve Planned Meals (${plannedSummary.length})`}
+            </button>
+          ` : ''}
+          ${isSolvingPlanned
+            ? `<span>Combined Power: <strong>${Math.round(solverTargetRecipe.basePower || 0).toLocaleString()}</strong> &bull; Max Pot: <strong>${solverTargetRecipe.potSize}</strong> <span style="color:${solverTargetRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot})</span></span>`
+            : `<span>Lv. <strong>${getRecipeLevel(activeRecipe.name)}</strong> &bull; Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span></span>`}
           <button type="button" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" style="padding:3px 8px; border-radius:6px; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; cursor:pointer;">Recipe Levels</button>
         </div>
       </div>
 
-      ${renderSolverStageBody(activeRecipe, activeSolvedResult)}
+      ${renderSolverStageBody(solverTargetRecipe, activeSolvedResult)}
     </div>
 
     <!-- TOP RECIPES DISCOVERY GRID -->
@@ -1247,9 +1388,12 @@ export function renderMealRecipePlannerTab() {
 
   const prevScrollY = window.scrollY;
   container.innerHTML = html;
+  renderAllEventStatusBanners();
+  if (typeof window.updateIslandTriggerCard === 'function') window.updateIslandTriggerCard();
+  if (typeof window.updateMealTriggerCard === 'function') window.updateMealTriggerCard();
   if (typeof window.syncAllCompactControls === 'function') window.syncAllCompactControls();
   window.scrollTo(0, prevScrollY);
-  bindEvents(container, currentRoster);
+  bindEvents(container, currentRoster, visibleRecipes, getCachedSim);
 
   // Restore open modal and its scroll position across multi-select toggles
   if (activeOpenModal === 'pin' || activeOpenModal === 'exclude') {
@@ -1404,21 +1548,38 @@ function renderSolverStageBody(recipe, solvedResult) {
     `;
   }
 
-  const rLvl = getRecipeLevel(recipe.name);
+  const rLvl = recipe.isPlannedCombined ? '' : getRecipeLevel(recipe.name);
   const teamIdsJson = escapeHtml(JSON.stringify(team.map(s => s?.mon?.id).filter(Boolean)));
+  const dishVisualHtml = (recipe.isPlannedCombined && Array.isArray(recipe.plannedDishes) && recipe.plannedDishes.length > 0)
+    ? `<div class="solver-planned-dishes-strip">
+        ${recipe.plannedDishes.map(pd => {
+          const ps = recipeSlugify(pd.recipe.name);
+          const pi = pd.recipe.image || `${ps}.png`;
+          const pl = getRecipeLevel(pd.recipe.name);
+          const sLbl = pd.slot === 1 ? 'B' : (pd.slot === 2 ? 'L' : 'D');
+          return `
+            <span class="recipe-dish-wrap solver-dish-wrap solver-planned-dish-item" title="${sLbl}: ${escapeHtml(pd.recipe.name)} (Lv.${pl})">
+              <img src="assets/dishes/${pi}" class="solver-dish-img" alt="${escapeHtml(pd.recipe.name)}" onerror="this.onerror=null; this.src='assets/recipes/${ps}.png';"/>
+              <span class="recipe-lvl-sub">${pl}</span>
+            </span>
+          `;
+        }).join('')}
+      </div>`
+    : `<span class="recipe-dish-wrap solver-dish-wrap" title="${safeRecipeName} (Lv.${rLvl})">
+        <img src="assets/dishes/${dishImg}" class="solver-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/icons/Sleep_Pot_Icon_S.png';};"/>
+        <span class="recipe-lvl-sub">${rLvl}</span>
+      </span>`;
+
   return `
     <!-- Active Dish Header Strip -->
     <div class="solver-dish-header-strip">
-      <span class="recipe-dish-wrap solver-dish-wrap" title="${safeRecipeName} (Lv.${rLvl})">
-        <img src="assets/dishes/${dishImg}" class="solver-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/icons/Sleep_Pot_Icon_S.png';};"/>
-        <span class="recipe-lvl-sub">${rLvl}</span>
-      </span>
+      ${dishVisualHtml}
       <div class="solver-dish-details">
         <h4 class="solver-dish-name">${safeRecipeName}</h4>
         <div class="solver-dish-meta-row">
           <span class="solver-badge pot">Pot: ${recipe.potSize}</span>
-          <span class="solver-badge power">Power: ${powerVal.toLocaleString()}</span>
-          <span class="solver-badge window">Target: ${windowLabel}</span>
+          <span class="solver-badge power">Power: ${Math.round(recipe.isPlannedCombined ? (recipe.basePower || 0) : powerVal).toLocaleString()}</span>
+          <span class="solver-badge window">Target: ${recipe.isPlannedCombined ? (plannerState.targetFarmingWindow === 21 ? '1 Week Plan' : '1 Day Plan') : windowLabel}</span>
           ${metrics.potNeededPerCook > 0 ? `
             <span class="solver-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d;">
               Needs +${metrics.potNeededPerCook} Pot / Cook
@@ -1457,63 +1618,128 @@ function renderSolverStageBody(recipe, solvedResult) {
   `;
 }
 
-// Render 5 Team Slot Cards
+// Render 5 Visual Dashboard-Style Team Slot Cards (Nature, A/B/C Pool, Daily Produced Ingredients, 5 Color-Coded Subskills, Swap & Exclude)
 function renderTeamSlotCards(team, recipe) {
   const cardsHtml = [];
   const maxSlots = 5;
+  const targetIngSet = new Set(Object.keys(recipe?.ingredients || {}));
 
   for (let i = 0; i < maxSlots; i++) {
     const slotData = team[i];
     if (slotData) {
       const mon = slotData.mon;
+      const monId = String(mon.id || '');
       const sprite = getSpriteFromMonData(mon);
       const name = mon.Nickname || mon.Pokemon;
       const spec = mon.Pokemon;
+      const stats = getPokemonStats(spec);
       const effLvl = slotData.effLvl || getEffectiveMonLevel(mon);
       const actualLvl = Math.max(1, parseInt(mon.Level) || 30);
-      const lvlLabel = effLvl !== actualLvl ? `Lv. ${effLvl} (Box Lv.${actualLvl})` : `Lv. ${actualLvl}`;
-      const nature = resolveEffectiveNature(mon.Nature || 'Hardy', isMonMinted(mon));
+      const lvlLabel = effLvl !== actualLvl ? `Lv.${effLvl}` : `Lv.${actualLvl}`;
+      const rawNature = mon.Nature || 'Hardy';
+      const isMinted = isMonMinted(mon);
 
-      // Parse subskills
+      // A / B / C Ingredient Pool (Visual Dashboard style with counts + golden match highlight)
+      const ingA = mon['Ingredient A'] || stats?.ingredients?.lvl1?.[0]?.name || '';
+      const ingB = mon['Ingredient B'] || stats?.ingredients?.lvl30?.[0]?.name || ingA;
+      const ingC = mon['Ingredient C'] || stats?.ingredients?.lvl60?.[0]?.name || ingB;
+      const ingACnt = stats?.ingredients?.lvl1?.find(x => x.name === ingA)?.count || stats?.ingredients?.lvl1?.[0]?.count || 1;
+      const ingBCnt = stats?.ingredients?.lvl30?.find(x => x.name === ingB)?.count || stats?.ingredients?.lvl30?.[0]?.count || 2;
+      const ingCCnt = stats?.ingredients?.lvl60?.find(x => x.name === ingC)?.count || stats?.ingredients?.lvl60?.[0]?.count || 3;
+      const poolSlots = [
+        { lvl: 1, name: ingA, cnt: ingACnt },
+        { lvl: 30, name: ingB, cnt: ingBCnt },
+        { lvl: 60, name: ingC, cnt: ingCCnt }
+      ].filter(s => s.name);
+      const poolHtml = poolSlots.map(s => {
+        const isLocked = effLvl < s.lvl;
+        const isMatch = targetIngSet.has(s.name);
+        return `<span class="ta-ing-sub-item ${isLocked ? 'locked' : ''} ${isMatch ? 'meal-match' : ''}" title="${s.name} x${s.cnt} (Lv.${s.lvl})${isMatch ? ' — Needed for dish' : ''}"><img src="assets/ingredients/${slugify(s.name)}.png" alt="${s.name}" onerror="this.style.display='none'"/><sub>${s.cnt}</sub></span>`;
+      }).join('');
+
+      // Daily Produced Ingredients for this Pokémon
+      const monYields = slotData.yields || getMonDailyIngredients(mon) || {};
+      const prodEntries = Object.entries(monYields)
+        .filter(([k, v]) => !k.startsWith('_') && Number(v) > 0.1)
+        .sort((a, b) => {
+          const aMatch = targetIngSet.has(a[0]) ? 1 : 0;
+          const bMatch = targetIngSet.has(b[0]) ? 1 : 0;
+          if (bMatch !== aMatch) return bMatch - aMatch;
+          return Number(b[1]) - Number(a[1]);
+        })
+        .slice(0, 4);
+      const prodHtml = prodEntries.map(([iName, amt]) => {
+        const isMatch = targetIngSet.has(iName);
+        return `<span class="meal-slot-prod-chip ${isMatch ? 'meal-match' : ''}" title="${escapeHtml(iName)}: ${Number(amt).toFixed(1)}/day"><img src="assets/ingredients/${slugify(iName)}.png" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/><strong>${Number(amt).toFixed(1)}</strong></span>`;
+      }).join('');
+
+      // All 5 Color-Coded Subskill Badges
       let subskills = [];
       try {
         subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
-      } catch (e) {
-        subskills = [];
-      }
-      const topSubs = subskills.slice(0, 3).map(s => s.name).join(' &bull; ');
+      } catch (e) { subskills = []; }
+      const subsHtml = [10, 25, 50, 70, 80].map(lvl => {
+        const sk = getMealSubskillAtLevel(subskills, lvl);
+        if (!sk) return `<span class="inv-sub-pill-mini empty locked">--</span>`;
+        const abbr = MEAL_SUB_ABBREVS[sk.name] || sk.name;
+        const tierCls = MEAL_GOLD_SUBS.has(sk.name) ? 'sub-gold' : (MEAL_SILVER_SUBS.has(sk.name) ? 'sub-silver' : 'sub-white');
+        const stCls = effLvl >= lvl ? 'unlocked' : 'locked';
+        return `<span class="inv-sub-pill-mini ${tierCls} ${stCls}" title="Lv.${lvl}: ${sk.name}">${abbr}</span>`;
+      }).join('');
 
       // Contribution badge
       let badgeHtml = '';
       if (slotData.isPinned) {
         badgeHtml = `<span class="slot-badge-pinned">Pinned</span>`;
       } else if (slotData.isOffFilter) {
-        badgeHtml = `<span class="slot-badge-offtype">Off-Type: Covers ${slotData.offFilterCovers || 'Ingredients'}</span>`;
+        badgeHtml = `<span class="slot-badge-offtype">Off-Filter</span>`;
       } else if (slotData.offFilterCovers) {
-        badgeHtml = `<span class="slot-badge-primary">Key ${slotData.offFilterCovers} Producer</span>`;
+        badgeHtml = `<span class="slot-badge-primary">${escapeHtml(slotData.offFilterCovers)}</span>`;
       }
 
       cardsHtml.push(`
-        <div class="solver-slot-card active-member" style="border-top: 3px solid ${slotData.color};">
-          <div class="slot-card-header">
-            <img src="${sprite}" class="slot-mon-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
+        <div class="solver-slot-card active-member meal-vd-slot-card" style="border-top: 3px solid ${slotData.color};">
+          <div class="slot-card-header meal-vd-hdr">
+            <img src="${sprite}" class="slot-mon-sprite" alt="${escapeHtml(name)}" onerror="this.src='assets/pokemon/default.png'"/>
             <div class="slot-mon-meta">
-              <div class="slot-mon-name">${name}</div>
-              <div class="slot-mon-sub">${spec} &bull; ${lvlLabel}</div>
+              <div class="slot-mon-name-line">
+                <strong class="slot-mon-name" title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
+                <span class="meal-slot-lvl-tag">${lvlLabel}</span>
+              </div>
+              <div class="slot-mon-sub-line">
+                <span class="meal-slot-spec">${escapeHtml(spec)}</span>
+                <span class="ta-nature-pill meal-slot-nat" title="${isMinted ? 'Minted (Neutral)' : rawNature}">${isMinted ? `<img src="${MEAL_MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${rawNature}</span>
+              </div>
+            </div>
+            <div class="meal-slot-actions">
+              <button type="button" class="meal-slot-act-btn swap meal-slot-swap-btn" data-swap-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="Swap this slot with another Pokémon from your box">Swap</button>
+              <button type="button" class="meal-slot-act-btn remove meal-slot-remove-btn" data-remove-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Exclude &amp; replace with next-best farmer'}" aria-label="Replace">&times;</button>
             </div>
           </div>
-          <div class="slot-card-body">
-            <div class="slot-badge-wrap">${badgeHtml}</div>
-            <div class="slot-subs-text">${topSubs || nature}</div>
+
+          <div class="meal-vd-slot-body">
+            <div class="meal-vd-pool-row">
+              <span class="meal-vd-mini-lbl">Pool:</span>
+              <div class="ta-ing-sub-chain meal-vd-ing-chain">${poolHtml}</div>
+              ${badgeHtml}
+            </div>
+            ${prodHtml ? `
+              <div class="meal-vd-prod-row">
+                <span class="meal-vd-mini-lbl">Yield/d:</span>
+                <div class="meal-vd-prod-chips">${prodHtml}</div>
+              </div>
+            ` : ''}
+            <div class="inv-sub-pills-row meal-vd-subs-row">${subsHtml}</div>
           </div>
         </div>
       `);
     } else {
       cardsHtml.push(`
-        <div class="solver-slot-card flex-slot">
+        <div class="solver-slot-card flex-slot meal-vd-flex-card">
           <div class="flex-slot-content">
             <div class="flex-slot-title">Flex Slot ${i + 1}</div>
-            <div class="flex-slot-desc">Free slot for favorite berries or energy buffer</div>
+            <div class="flex-slot-desc">Free slot for berries, healer, or pot expansion</div>
+            <button type="button" class="meal-slot-act-btn swap meal-slot-add-pin-btn" title="Pin a Pokémon from your box into this flex slot">+ Pin Pokémon</button>
           </div>
         </div>
       `);
@@ -1637,7 +1863,156 @@ function renderExcludeModal(roster) {
 // ============================================================================
 // 5. EVENT LISTENERS & LOCAL BINDINGS
 // ============================================================================
-function bindEvents(container, currentRoster) {
+function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim = null) {
+  // Benchmark Level pills (C / 25 / 30 / 50 / 60 / 70 / 80)
+  container.querySelectorAll('#meal-benchmark-toggles .meal-bench-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const lvl = e.currentTarget.dataset.level;
+      if (typeof window.applyGlobalBenchmark === 'function') {
+        window.applyGlobalBenchmark(lvl);
+      }
+    });
+  });
+
+  // Global Buff Switches (Max Skill Seeds, Good Camp, Max Energy, HB Mode/Stepper)
+  const maxSkillBtn = container.querySelector('#meal-max-skill-btn');
+  if (maxSkillBtn) {
+    maxSkillBtn.addEventListener('click', () => {
+      setMaxSkillInvestment(!isMaxSkillInvestment);
+      invalidateYieldCache();
+      renderMealRecipePlannerTab();
+    });
+  }
+
+  const maxEnergyBtn = container.querySelector('#meal-max-energy-btn');
+  if (maxEnergyBtn) {
+    maxEnergyBtn.addEventListener('click', () => {
+      setSoloEnergyMode(getSoloEnergyMode() === 'max' ? 'decay' : 'max');
+      invalidateYieldCache();
+      renderMealRecipePlannerTab();
+    });
+  }
+
+  const hbModeBtn = container.querySelector('#meal-hb-mode-btn');
+  if (hbModeBtn) {
+    hbModeBtn.addEventListener('click', () => {
+      setHBMode(getHBMode() === 'team' ? 'self' : 'team');
+      invalidateYieldCache();
+      renderMealRecipePlannerTab();
+    });
+  }
+  const hbMinusBtn = container.querySelector('#meal-hb-minus');
+  if (hbMinusBtn) {
+    hbMinusBtn.addEventListener('click', () => {
+      setTeammateHBStacks(Math.max(0, getTeammateHBStacks() - 1));
+      invalidateYieldCache();
+      renderMealRecipePlannerTab();
+    });
+  }
+  const hbPlusBtn = container.querySelector('#meal-hb-plus');
+  if (hbPlusBtn) {
+    hbPlusBtn.addEventListener('click', () => {
+      setTeammateHBStacks(Math.min(4, getTeammateHBStacks() + 1));
+      invalidateYieldCache();
+      renderMealRecipePlannerTab();
+    });
+  }
+
+  // Toggle between Planned Meals combined solver and single active dish
+  const togglePlannedBtn = container.querySelector('#meal-toggle-planned-mode-btn');
+  if (togglePlannedBtn) {
+    togglePlannedBtn.addEventListener('click', () => {
+      plannerState.solvePlannedMealsMode = !plannerState.solvePlannedMealsMode;
+      renderMealRecipePlannerTab();
+    });
+  }
+
+  // Best Meal for Pinned Team (auto-fills remaining slots and picks highest-power 100% makeable dish)
+  const bestForPinnedBtn = container.querySelector('#meal-best-for-pinned-btn');
+  if (bestForPinnedBtn && getCachedSim && visibleRecipes.length > 0) {
+    bestForPinnedBtn.addEventListener('click', () => {
+      const effPot = getEffectivePotCapacity();
+      let bestFull = null;
+      let bestPartial = null;
+      visibleRecipes.forEach(r => {
+        const sim = getCachedSim(r);
+        if (!sim || !sim.metrics) return;
+        const pwr = getDishPower(r);
+        const fitsPot = (r.potSize || 0) <= effPot || sim.metrics.potCovered;
+        if (sim.metrics.isCompleteCoverage && fitsPot) {
+          if (!bestFull || pwr > bestFull.pwr) bestFull = { r, pwr };
+        }
+        const score = (sim.metrics.coveragePct || 0) * 1000000 + pwr;
+        if (!bestPartial || score > bestPartial.score) bestPartial = { r, score };
+      });
+      const chosen = bestFull?.r || bestPartial?.r;
+      if (chosen) {
+        plannerState.solvePlannedMealsMode = false;
+        plannerState.selectedRecipeName = chosen.name;
+        renderMealRecipePlannerTab();
+        const stage2 = document.getElementById('meal-stage-2-container');
+        if (stage2) stage2.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+
+  // Per-Slot Swap button (opens shared Box Roster Picker to swap a specific slot)
+  container.querySelectorAll('.meal-slot-swap-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const oldId = String(e.currentTarget.dataset.swapMonId || '');
+      openSharedRosterPickerModal({
+        mode: 'select',
+        closeOnSelect: true,
+        title: () => 'Swap Team Member (Auto-Pins Replacement)',
+        getSelectedIds: () => plannerState.pinnedMonIds,
+        checkSpecialLimit: false,
+        onSelect: (newMonId) => {
+          const newId = String(newMonId);
+          if (!newId || newId === oldId) return;
+          // Remove oldId from pins if it was pinned, exclude oldId if auto-filled so it doesn't bounce back
+          if (plannerState.pinnedMonIds.includes(oldId)) {
+            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== oldId);
+          } else if (oldId && !plannerState.excludedMonIds.includes(oldId)) {
+            plannerState.excludedMonIds.push(oldId);
+          }
+          if (!plannerState.pinnedMonIds.includes(newId)) {
+            if (plannerState.pinnedMonIds.length >= 5) plannerState.pinnedMonIds.pop();
+            plannerState.pinnedMonIds.push(newId);
+          }
+          plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== newId);
+          persistentSimCache.clear();
+          renderMealRecipePlannerTab();
+        }
+      });
+    });
+  });
+
+  // Per-Slot Remove / Replace button (unpins if pinned, or excludes if auto-filled)
+  container.querySelectorAll('.meal-slot-remove-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const monId = String(e.currentTarget.dataset.removeMonId || '');
+      const wasPinned = e.currentTarget.dataset.isPinned === '1';
+      if (!monId) return;
+      if (wasPinned) {
+        plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== monId);
+      } else if (!plannerState.excludedMonIds.includes(monId)) {
+        plannerState.excludedMonIds.push(monId);
+      }
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+    });
+  });
+
+  // Flex Slot "+ Pin Pokémon" button
+  container.querySelectorAll('.meal-slot-add-pin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pinBtn = container.querySelector('#meal-pin-btn');
+      if (pinBtn) pinBtn.click();
+    });
+  });
+
   // Base Pot Capacity adjustable input (21–87)
   const potInput = container.querySelector('#meal-base-pot-input');
   if (potInput) {
@@ -1811,6 +2186,7 @@ function bindEvents(container, currentRoster) {
     card.addEventListener('click', (e) => {
       const recName = e.currentTarget.dataset.recipe;
       if (recName) {
+        plannerState.solvePlannedMealsMode = false;
         plannerState.selectedRecipeName = recName;
         renderMealRecipePlannerTab();
       }
@@ -1852,7 +2228,7 @@ function bindEvents(container, currentRoster) {
       openSharedRosterPickerModal({
         mode: 'pin',
         closeOnSelect: false,
-        title: () => `Pin Required Pokémon (${plannerState.pinnedMonIds.length}/2)`,
+        title: () => `Pin Required Pokémon (${plannerState.pinnedMonIds.length}/5)`,
         getSelectedIds: () => plannerState.pinnedMonIds,
         checkSpecialLimit: true,
         onToggle: (monId) => {
@@ -1860,16 +2236,16 @@ function bindEvents(container, currentRoster) {
           if (plannerState.pinnedMonIds.includes(id)) {
             plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
           } else {
-            if (plannerState.pinnedMonIds.length >= 2) {
+            if (plannerState.pinnedMonIds.length >= 5) {
               if (typeof window.showAppToast === 'function') {
-                window.showAppToast('You can pin a maximum of 2 required Pokémon.', 'error');
+                window.showAppToast('You can pin a maximum of 5 Pokémon.', 'error');
               }
               return;
             }
             const nextIds = [...plannerState.pinnedMonIds, id];
             const nextMons = currentRoster.filter(m => nextIds.includes(String(m.id)));
             const sFlags = nextMons.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
-            if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, 0, 0, 0)) {
+            if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, sFlags[2] || 0, sFlags[3] || 0, sFlags[4] || 0)) {
               if (typeof window.showAppToast === 'function') {
                 window.showAppToast('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).', 'error');
               }

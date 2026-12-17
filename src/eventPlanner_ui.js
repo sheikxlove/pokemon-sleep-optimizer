@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=271';
+} from './eventPlanner.js?v=272';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=271';
-import { renderIcon } from './icons.js?v=271';
+} from './state.js?v=272';
+import { renderIcon } from './icons.js?v=272';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -575,6 +575,10 @@ export function renderAllEventStatusBanners() {
   const invBanner = document.getElementById('investment-event-banner');
   if (invBanner) {
     renderEventBannerForTab('dashboard', invBanner);
+  }
+  const mealBanner = document.getElementById('mealPlanner-event-banner');
+  if (mealBanner) {
+    renderEventBannerForTab('dashboard', mealBanner);
   }
 }
 
