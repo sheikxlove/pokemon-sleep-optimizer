@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=287';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=287';
-import { renderIcon } from './icons.js?v=287';
+} from './state.js?v=288';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=288';
+import { renderIcon } from './icons.js?v=288';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -424,45 +424,139 @@ export function renderCandyBagTab() {
   }
 
   bagTab.innerHTML = `
-    <section class="bag-section bag-compact-section">
-      <!-- 1. SLIM SINGLE-ROW ACTION HEADER -->
-      <div class="bag-action-bar bag-slim-bar bag-modern-header">
-        <div class="bag-header-left">
-          <div class="bag-header-meta-strip">
-            <span class="bag-active-date-pill" title="Active snapshot: ${escapeHtml(activeSnap.label)} (${escapeHtml(activeSnap.displayDate)})">
-              ${escapeHtml(activeSnap.displayDate)}
-            </span>
-            <span class="bag-total-pill">
-              <strong>${totalSpeciesCandies.toLocaleString()}</strong> Species Candies
-            </span>
-            <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
-              ${dirtyCount > 0 ? `${dirtyCount} unsaved` : `Saved`}
-            </span>
+    <section class="bag-section bag-modern-shell">
+      <div class="bag-split-layout">
+        <!-- LEFT STICKY SIDEBAR (KPIs, Reserves, Vertical Filters, Snapshots & Import/Export) -->
+        <aside class="bag-sidebar">
+          <div class="bag-side-card">
+            <div class="bag-side-top-row">
+              <span class="bag-active-date-pill" title="Active snapshot: ${escapeHtml(activeSnap.label)} (${escapeHtml(activeSnap.displayDate)})">
+                ${escapeHtml(activeSnap.displayDate)}
+              </span>
+              <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
+                ${dirtyCount > 0 ? `${dirtyCount} unsaved` : `Saved`}
+              </span>
+            </div>
+
+            <div class="bag-side-kpi-grid">
+              <div class="bag-side-kpi">
+                <span class="bag-side-kpi-lbl">Species Candies</span>
+                <strong class="bag-side-kpi-val">${totalSpeciesCandies.toLocaleString()}</strong>
+              </div>
+              <button type="button" id="bag-open-reserves-btn" class="bag-side-kpi clickable" title="Open Handy &amp; Type Candy Reserves Manager">
+                <span class="bag-side-kpi-lbl"><img src="assets/items/handy_candy_s.png" class="bag-side-kpi-ico" alt=""/> Wildcards</span>
+                <strong class="bag-side-kpi-val">${totalWildcardCandies.toLocaleString()}</strong>
+              </button>
+            </div>
+
+            ${dirtyCount > 0 ? `
+              <div class="bag-side-save-row">
+                <button type="button" id="bag-save-btn" class="primary-btn bag-side-btn-primary">Save Changes</button>
+                <button type="button" id="bag-discard-btn" class="secondary-btn bag-side-btn-sm">Discard</button>
+              </div>
+            ` : ''}
           </div>
-        </div>
-        <div class="bag-header-actions">
-          <button type="button" id="bag-open-reserves-btn" class="secondary-btn bag-action-btn bag-reserves-pill-btn" title="Open Handy &amp; Type Candy Reserves Manager">
-            <img src="assets/items/handy_candy_s.png" style="width:16px;height:16px;object-fit:contain;" alt="" />
-            <span>Handy &amp; Type: <strong>${totalWildcardCandies.toLocaleString()}</strong></span>
-          </button>
-          <button type="button" id="bag-open-snapshots-btn" class="secondary-btn bag-action-btn bag-snaps-trigger-btn" title="Open Snapshots Timeline &amp; Inventory Analytics">
-            ${renderIcon('barChart', { size: 14, className: 'icon-sky' })}
-            <span>Snapshots <strong>(${snapshots.length})</strong></span>
-            ${deltaCount > 0 ? `<span class="bag-snap-delta-chip">${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()}</span>` : ''}
-          </button>
-          <button type="button" id="bag-bulk-import-btn" class="secondary-btn bag-action-btn bag-bulk-accent" title="Export or Import a specific date or full candy history">Import / Export</button>
-          ${dirtyCount > 0 ? `
-            <button type="button" id="bag-save-btn" class="primary-btn bag-action-btn" title="Save active snapshot">Save</button>
-            <button type="button" id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard</button>
-          ` : ''}
-          <button type="button" id="bag-reset-all-btn" class="secondary-btn bag-action-btn bag-reset-outline-btn" title="Reset all candies to 0">Reset</button>
+
+          <div class="bag-side-nav-group">
+            <div class="bag-side-section-lbl">Filter Species</div>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">
+              <span>All Species</span>
+              <span class="bag-side-nav-cnt">${allCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'in_box' ? 'active' : ''}" data-filter="in_box">
+              <span>In My Box</span>
+              <span class="bag-side-nav-cnt">${inBoxCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'changed' ? 'active' : ''}" data-filter="changed">
+              <span>Changed</span>
+              <span class="bag-side-nav-cnt ${changedCount > 0 ? 'highlight' : ''}">${changedCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'non_zero' ? 'active' : ''}" data-filter="non_zero">
+              <span>Non-Zero</span>
+              <span class="bag-side-nav-cnt">${nonZeroCount}</span>
+            </button>
+          </div>
+
+          <div class="bag-side-tools-group">
+            <div class="bag-side-section-lbl">History &amp; Data</div>
+            <button type="button" id="bag-open-snapshots-btn" class="bag-side-tool-btn" title="Open Snapshots Timeline &amp; Inventory Analytics">
+              ${renderIcon('barChart', { size: 15, className: 'icon-sky' })}
+              <span>Snapshots (${snapshots.length})</span>
+              ${deltaCount > 0 ? `<span class="bag-snap-delta-chip">${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()}</span>` : ''}
+            </button>
+            <button type="button" id="bag-bulk-import-btn" class="bag-side-tool-btn" title="Export or Import a specific date or full candy history">
+              ${renderIcon('download', { size: 15 })}
+              <span>Import / Export</span>
+            </button>
+            <button type="button" id="bag-reset-all-btn" class="bag-side-tool-btn danger" title="Reset all candies to 0">
+              ${renderIcon('refreshCw', { size: 14 })}
+              <span>Reset Bag to 0</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- RIGHT MAIN WORKSPACE (Flat Utility Strip + Full-Height Airy Candy Grid) -->
+        <div class="bag-main-col">
+          <div class="bag-flat-top-bar">
+            <div class="bag-search-box bag-pill-search bag-main-search">
+              ${renderIcon('search', { size: 14, className: 'bag-search-ico' })}
+              <input type="text" id="bag-candy-search" placeholder="Search species or Dex #..." value="${escapeHtml(searchQuery)}" />
+              ${searchQuery ? `<button type="button" id="bag-search-clear" class="bag-search-clear-btn" title="Clear search">&times;</button>` : ''}
+            </div>
+
+            <div class="bag-sort-density-wrap bag-toolbar-right">
+              <div id="bag-sort-pills" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn ${sortBase === 'count' ? 'active' : ''}" data-sort-key="count" title="Sort by Candy Count (click again to reverse)">Candies${sortBase === 'count' ? ` ${sortDirArrow}` : ''}</button>
+                <button type="button" class="toggle-btn ${sortBase === 'delta' ? 'active' : ''}" data-sort-key="delta" title="Sort by Largest Change (+/-)">Delta</button>
+                <button type="button" class="toggle-btn ${sortBase === 'dex' ? 'active' : ''}" data-sort-key="dex" title="Sort by Dex # (click again to reverse)">Dex #${sortBase === 'dex' ? ` ${sortDirArrow}` : ''}</button>
+                <button type="button" class="toggle-btn ${sortBase === 'name' ? 'active' : ''}" data-sort-key="name" title="Sort Alphabetically (click again to reverse)">A&ndash;Z${sortBase === 'name' ? ` ${sortDirArrow}` : ''}</button>
+              </div>
+
+              <div class="bag-density-toggle toggle-group mini-toggles">
+                <button type="button" id="bag-quick-edit-toggle-btn" class="toggle-btn bag-quick-edit-btn ${quickEditMode ? 'active' : ''}" title="Show +1/+5/+10/+50 quick-bump buttons and Enter-to-next input">Quick Edit</button>
+                <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Modern Cards View">Cards</button>
+                <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MAIN SPECIES CONTAINER (NO INNER SCROLLBOX TRAP) -->
+          ${displayList.length === 0 ? `
+            <div class="bag-empty-state">
+              <p><strong>No Pokémon found</strong> matching the current filter or search query.</p>
+              <button id="bag-reset-filters-btn" class="secondary-btn" style="margin-top:8px;">Reset Filters</button>
+            </div>
+          ` : activeDensity === 'cards' ? `
+            <div id="bag-candies-grid" class="bag-candies-grid bag-modern-grid ${quickEditMode ? 'quick-edit-on' : ''}">
+              ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
+            </div>
+          ` : `
+            <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap">
+              <table class="bag-candies-ledger-table">
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">Dex #</th>
+                    <th style="width: 50px;">Sprite</th>
+                    <th>Family / Species</th>
+                    <th style="width: 100px; text-align: center;">Baseline (${compSnap.displayDate})</th>
+                    <th style="width: 120px; text-align: center;">Current (${activeSnap.displayDate})</th>
+                    <th style="width: 90px; text-align: center;">Delta (&Delta;)</th>
+                    <th style="width: 220px; text-align: right;">Quick Adjust</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${displayList.map(item => renderLedgerRow(item, snapshots, activeSnap)).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </div>
       </div>
 
-      <!-- 2. POP-UP MODAL FOR SNAPSHOTS & INVENTORY ANALYTICS -->
+      <!-- POP-UP MODAL FOR SNAPSHOTS & INVENTORY ANALYTICS -->
       ${snapshotsModalOpen ? renderSnapshotsModal(snapshots, activeSnap, compSnap, totalSpeciesCandies, netSpeciesDelta, deltaCount, candiesPerWeek, daysElapsed) : ''}
 
-      <!-- 3. POP-UP MODAL FOR HANDY & TYPE CANDY RESERVES -->
+      <!-- POP-UP MODAL FOR HANDY & TYPE CANDY RESERVES -->
       ${reservesModalOpen ? `
         <div id="bag-reserves-modal" class="bag-bulk-modal-overlay">
           <div class="bag-bulk-modal-card" style="max-width:780px;">
@@ -488,72 +582,6 @@ export function renderCandyBagTab() {
           </div>
         </div>
       ` : ''}
-
-      <!-- 4. SPECIES CANDIES SECTION -->
-      <div class="bag-candies-section">
-        <!-- UNIFIED MODERN TOOLBAR: SEARCH + FILTERS (LEFT) | SORT + VIEW (RIGHT) -->
-        <div class="bag-toolbar bag-unified-toolbar">
-          <div class="bag-toolbar-left">
-            <div class="bag-search-box bag-pill-search">
-              <input type="text" id="bag-candy-search" placeholder="Search species or Dex #..." value="${escapeHtml(searchQuery)}" />
-              ${searchQuery ? `<button type="button" id="bag-search-clear" class="bag-search-clear-btn" title="Clear search">&times;</button>` : ''}
-            </div>
-
-            <div class="bag-filter-pills toggle-group mini-toggles">
-              <button type="button" class="toggle-btn bag-filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">All <span class="bag-pill-cnt">${allCount}</span></button>
-              <button type="button" class="toggle-btn bag-filter-pill ${activeFilter === 'in_box' ? 'active' : ''}" data-filter="in_box">In Box <span class="bag-pill-cnt">${inBoxCount}</span></button>
-              <button type="button" class="toggle-btn bag-filter-pill ${activeFilter === 'changed' ? 'active' : ''}" data-filter="changed">Changed <span class="bag-pill-cnt ${changedCount > 0 ? 'highlight' : ''}">${changedCount}</span></button>
-              <button type="button" class="toggle-btn bag-filter-pill ${activeFilter === 'non_zero' ? 'active' : ''}" data-filter="non_zero">Non-Zero <span class="bag-pill-cnt">${nonZeroCount}</span></button>
-            </div>
-          </div>
-
-          <div class="bag-sort-density-wrap bag-toolbar-right">
-            <div id="bag-sort-pills" class="toggle-group mini-toggles">
-              <button type="button" class="toggle-btn ${sortBase === 'count' ? 'active' : ''}" data-sort-key="count" title="Sort by Candy Count (click again to reverse)">Candies${sortBase === 'count' ? ` ${sortDirArrow}` : ''}</button>
-              <button type="button" class="toggle-btn ${sortBase === 'delta' ? 'active' : ''}" data-sort-key="delta" title="Sort by Largest Change (+/-)">Delta</button>
-              <button type="button" class="toggle-btn ${sortBase === 'dex' ? 'active' : ''}" data-sort-key="dex" title="Sort by Dex # (click again to reverse)">Dex #${sortBase === 'dex' ? ` ${sortDirArrow}` : ''}</button>
-              <button type="button" class="toggle-btn ${sortBase === 'name' ? 'active' : ''}" data-sort-key="name" title="Sort Alphabetically (click again to reverse)">A&ndash;Z${sortBase === 'name' ? ` ${sortDirArrow}` : ''}</button>
-            </div>
-
-            <div class="bag-density-toggle toggle-group mini-toggles">
-              <button type="button" id="bag-quick-edit-toggle-btn" class="toggle-btn bag-quick-edit-btn ${quickEditMode ? 'active' : ''}" title="Show +1/+5/+10/+50 quick-bump buttons and Enter-to-next input">Quick Edit</button>
-              <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View">Cards</button>
-              <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- MAIN SPECIES CONTAINER (CARDS OR TABLE LEDGER) -->
-        ${displayList.length === 0 ? `
-          <div class="bag-empty-state">
-            <p><strong>No Pokémon found</strong> matching the current filter or search query.</p>
-            <button id="bag-reset-filters-btn" class="secondary-btn" style="margin-top:8px;">Reset Filters</button>
-          </div>
-        ` : activeDensity === 'cards' ? `
-          <div id="bag-candies-grid" class="bag-candies-grid ${quickEditMode ? 'quick-edit-on' : ''}">
-            ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
-          </div>
-        ` : `
-          <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap">
-            <table class="bag-candies-ledger-table">
-              <thead>
-                <tr>
-                  <th style="width: 60px;">Dex #</th>
-                  <th style="width: 50px;">Sprite</th>
-                  <th>Family / Species</th>
-                  <th style="width: 100px; text-align: center;">Baseline (${compSnap.displayDate})</th>
-                  <th style="width: 120px; text-align: center;">Current (${activeSnap.displayDate})</th>
-                  <th style="width: 90px; text-align: center;">Delta (&Delta;)</th>
-                  <th style="width: 220px; text-align: right;">Quick Adjust</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${displayList.map(item => renderLedgerRow(item, snapshots, activeSnap)).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
-      </div>
 
       ${bulkModalOpen ? renderBulkImportModal(snapshots, activeSnap) : ''}
 
@@ -945,7 +973,7 @@ function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
   const histTitle = snapshots.map((s, i) => `${s.displayDate}: ${histVals[i].toLocaleString()}`).join(' -> ');
 
   return `
-    <div class="bag-candy-card ${delta !== 0 ? 'card-modified' : ''}" data-family="${item.familyId}">
+    <div class="bag-candy-card bag-modern-card ${delta !== 0 ? 'card-modified' : ''}" data-family="${item.familyId}">
       <div class="bag-card-top-row">
         <span class="bag-candy-dex">#${dexStr}</span>
         ${snapshots.length >= 2 ? `
@@ -957,12 +985,14 @@ function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
           ${delta > 0 ? `+${delta}` : delta}
         </span>
       </div>
-      <img src="${sprite}" class="bag-candy-sprite" alt="${escapeHtml(displayName)}" onerror="this.src='assets/pokemon/025.png'" />
-      <span class="bag-candy-title" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
-      <div class="bag-candy-controls">
-        <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-20" title="-20 candies">-20</button>
-        <input type="number" class="bag-candy-input" data-family="${item.familyId}" value="${item.count}" />
-        <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20" title="+20 candies">+20</button>
+      <div class="bag-modern-sprite-ring">
+        <img src="${sprite}" class="bag-candy-sprite bag-modern-sprite" alt="${escapeHtml(displayName)}" onerror="this.src='assets/pokemon/025.png'" />
+      </div>
+      <span class="bag-candy-title bag-modern-title" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
+      <div class="bag-candy-controls bag-pill-stepper">
+        <button type="button" class="bag-btn-adjust bag-step-btn" data-family="${item.familyId}" data-delta="-20" title="-20 candies">&minus;20</button>
+        <input type="number" class="bag-candy-input bag-step-input" data-family="${item.familyId}" value="${item.count}" />
+        <button type="button" class="bag-btn-adjust bag-step-btn" data-family="${item.familyId}" data-delta="20" title="+20 candies">+20</button>
       </div>
       ${quickEditMode ? `
         <div class="bag-quick-bump-row">
