@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=294';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=294';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=294';
-import { getPokemonStats } from './pokemonData.js?v=294';
-import { BERRY_DATA } from './berryData.js?v=294';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=294';
+} from './state.js?v=295';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=295';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=295';
+import { getPokemonStats } from './pokemonData.js?v=295';
+import { BERRY_DATA } from './berryData.js?v=295';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=295';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=294';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=294';
-import { recipeSlugify, escapeHtml } from './ui.js?v=294';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=294';
-import { renderIcon } from './icons.js?v=294';
+} from './eventPlanner.js?v=295';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=295';
+import { recipeSlugify, escapeHtml } from './ui.js?v=295';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=295';
+import { renderIcon } from './icons.js?v=295';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=294';
+} from './rosterFilters.js?v=295';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -114,7 +114,7 @@ const ISLAND_ART_MAP = {
   'Cyan Expert': 'assets/Islands/Cyan Beach Expert.png'
 };
 
-const MEAL_MINT_ICON_PATH = 'assets/icons/neutralizing_mint.png';
+const MEAL_MINT_ICON_PATH = 'assets/icons/120px-Sleep_Neutralizing_Mint.png';
 const MEAL_SUB_ABBREVS = {
   'Berry Finding S': 'BFS', 'Helping Bonus': 'HB', 'Helping Speed M': 'HSM', 'Helping Speed S': 'HSS',
   'Ingredient Finder M': 'IFM', 'Ingredient Finder S': 'IFS', 'Skill Trigger M': 'STM', 'Skill Trigger S': 'STS',

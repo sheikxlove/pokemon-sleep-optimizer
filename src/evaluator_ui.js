@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=294';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=294';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=294';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=294';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=294';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=294';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=294';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=294';
-import { renderIcon } from './icons.js?v=294';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=295';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=295';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=295';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=295';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=295';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=295';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=295';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=295';
+import { renderIcon } from './icons.js?v=295';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -1036,8 +1036,9 @@ export function renderEvaluatorTab() {
 
   const candNick = (formState.nickname || '').trim() || spData.name;
   const showSpecSub = candNick.toLowerCase() !== spData.name.toLowerCase();
-  const dexId = spData.dex || spData.id || 0;
-  const spriteSrc = dexId ? `assets/pokemon/${dexId}.png?v=${SPRITE_CACHE_V}` : `assets/pokemon/${slugify(spData.name)}.png?v=${SPRITE_CACHE_V}`;
+  const dexRaw = spData.dex || spData.id || 0;
+  const dexFile = dexRaw ? (/^\d+$/.test(String(dexRaw)) ? String(dexRaw).padStart(3, '0') : String(dexRaw)) : '';
+  const spriteSrc = dexFile ? `assets/pokemon/${dexFile}.png?v=${SPRITE_CACHE_V}` : `assets/pokemon/${slugify(spData.name)}.png?v=${SPRITE_CACHE_V}`;
   const lvlBadgeHtml = (benchmarkLevel !== curLvl)
     ? `<span class="eval-dash-lvl">Lv. ${curLvl} &rarr; <strong>${benchmarkLevel}</strong></span>`
     : `<span class="eval-dash-lvl">Lv. ${curLvl}</span>`;

@@ -40001,3 +40001,217 @@ html[data-theme="dark"] .sync-lan-top {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   v295: FULL QA DESKTOP & MOBILE POLISH (POT PILL, TA METRICS, INV WRAP,
+         EVALUATOR BARS, POKEDEX SPEC, AUTO TEAM GOAL/RUN, BAG 2x2, EP SCOPE)
+   ============================================================================ */
+
+/* D1. Auto Team Generator: keep Generate Teams inline in subbar actions on Desktop */
+.opt-workspace-actions .opt-workspace-run-wrap {
+  margin-left: 4px;
+}
+
+@media (max-width: 768px) {
+  /* M1. Eliminate inner double border on mobile Pot 87 pill (Team Analysis + Auto Team) */
+  .opt-mob-pot-chip {
+    padding: 0 8px 0 9px !important;
+    gap: 3px !important;
+  }
+
+  .opt-mob-pot-input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    width: 30px !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+
+  /* M2. Team Analysis mobile Metrics strip scroll + single-line Daily KPI */
+  .team-workspace-right {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .team-metric-pills-bar {
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-right: 6px;
+  }
+
+  .team-metric-pills-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ta-mob-sum-daily {
+    white-space: nowrap !important;
+    font-size: 0.98rem !important;
+  }
+
+  /* M7. Candy Bag mobile 2x2 filter grid */
+  .bag-side-nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .bag-side-nav-item {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  /* M8. Visual Dashboard mobile quick-sort horizontal scroll + direction pill */
+  #mobile-quick-sort-strip.mob-quick-sort-strip {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  #mobile-quick-sort-strip.mob-quick-sort-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  #mobile-quick-sort-strip .mob-sort-pill {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  #mobile-quick-sort-strip .mob-sort-dir-pill {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+    color: var(--text-heading);
+    font-weight: 800;
+  }
+
+  /* Hide desktop subbar Run button on mobile (mobile uses top header Generate button) */
+  .opt-workspace-actions .opt-workspace-run-wrap {
+    display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  /* M4. Import Evaluator: keep Benchmark (C..80) & Focus (Auto..Skills) on single rows */
+  #eval-benchmark-toggles {
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+
+  #eval-benchmark-toggles .toggle-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 5px 2px !important;
+    font-size: 0.74rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+
+  #eval-focus-toggles {
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+
+  #eval-focus-toggles .toggle-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 5px 4px !important;
+    font-size: 0.72rem !important;
+    gap: 3px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+
+  /* M9. Event Planner modal: compact 2-column tab scope grid on mobile */
+  #modal-event-scope-toggles.modal-scope-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  #modal-event-scope-toggles .modal-scope-chip {
+    width: 100% !important;
+    justify-content: space-between !important;
+    padding: 5px 7px !important;
+    font-size: 0.69rem !important;
+    min-width: 0 !important;
+  }
+
+  #modal-event-scope-toggles .modal-scope-chip .scope-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 520px) {
+  /* M3. Investment BEST CANDY card: prevent candy cost clipping next to Shortfall badge */
+  .inv-spot-body {
+    flex-wrap: wrap !important;
+    row-gap: 6px !important;
+  }
+
+  .inv-spot-info {
+    flex: 1 1 150px !important;
+    min-width: 0 !important;
+  }
+
+  .inv-spot-subline {
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
+
+  .inv-spot-body > .inv-candy-badge,
+  .inv-spot-body > .inv-shortfall-badge,
+  .inv-spot-body > span:last-child {
+    margin-left: 0 !important;
+  }
+
+  /* M5. Pokedex specialty bar: prevent right-edge clipping of All-Spec on 390px */
+  #pokedex-specialty-pills,
+  .pokedex-specialty-group {
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+
+  #pokedex-specialty-pills .pokedex-filter-pill,
+  .pokedex-specialty-group .pokedex-filter-pill {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 5px 4px !important;
+    font-size: 0.7rem !important;
+    gap: 2px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+
+  /* M6. Auto Team Generator Goal bar: balanced right padding on 390px */
+  #opt-objective-pills {
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+
+  #opt-objective-pills .toggle-btn {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 5px 4px !important;
+    font-size: 0.7rem !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+}

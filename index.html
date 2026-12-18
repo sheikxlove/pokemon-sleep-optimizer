@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Sleep Hub" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/pokemon/025.png" />
   <link rel="apple-touch-icon" href="assets/pokemon/025.png" />
   <title>Pokémon Sleep Production & Investment Hub</title>
   <script>
@@ -20,11 +21,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=294" />
+  <link rel="stylesheet" href="styles.css?v=295" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=294"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=294"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=294"></script>
+  <script type="module" src="src/icons.js?v=295"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=295"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=295"></script>
 </head>
 
 <body>
@@ -501,8 +502,14 @@
               onclick="window.setMobileSort('ingredientCount')">Ing</button>
             <button type="button" class="mob-sort-pill" data-col="skills"
               onclick="window.setMobileSort('skills')">Skill</button>
+            <button type="button" class="mob-sort-pill" data-col="level"
+              onclick="window.setMobileSort('level')">Lv</button>
+            <button type="button" class="mob-sort-pill" data-col="dex"
+              onclick="window.setMobileSort('dex')">Dex</button>
             <button type="button" class="mob-sort-pill" data-col="species"
-              onclick="window.setMobileSort('species')">Name</button>
+              onclick="window.setMobileSort('species')">A–Z</button>
+            <button type="button" id="mob-sort-dir-btn" class="mob-sort-pill mob-sort-dir-pill"
+              onclick="window.toggleMobileSortDir && window.toggleMobileSortDir()" title="Toggle sort direction">Desc</button>
             <button type="button" id="mob-reset-filters-btn" class="mob-sort-pill mob-reset-pill"
               onclick="window.resetAllFilters && window.resetAllFilters()" style="display:none;">Reset</button>
           </div>
@@ -2364,9 +2371,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=294"></script>
-  <script src="candies.js?v=294"></script>
-  <script type="module" src="src/main.js?v=294"></script>
+  <script src="recipes.js?v=295"></script>
+  <script src="candies.js?v=295"></script>
+  <script type="module" src="src/main.js?v=295"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

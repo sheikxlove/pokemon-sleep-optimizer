@@ -11,7 +11,7 @@ import {
   getSpecialFlag,
   isLegalSpecialTeam,
   CANONICAL_INGREDIENTS
-} from './teamOptimizer.js?v=294';
+} from './teamOptimizer.js?v=295';
 import {
   runWeeklySwapOptimizer,
   stopWeeklyOptimizer,
@@ -19,19 +19,19 @@ import {
   WEEK_DAYS,
   SWAP_BUDGET_PRESETS,
   getCategoryRecipesForWeekly
-} from './weeklyOptimizer.js?v=294';
+} from './weeklyOptimizer.js?v=295';
 import {
   runIntraDaySwitchOptimizer,
   stopIntraDayOptimizer,
   getIsIntraDayOptimizerRunning,
   INTRADAY_PRESETS
-} from './intraDayOptimizer.js?v=294';
+} from './intraDayOptimizer.js?v=295';
 import {
   getCurrentRoster,
   getVal,
   getSpriteFromMonData,
   slugify
-} from './excelParser.js?v=294';
+} from './excelParser.js?v=295';
 import {
   ISLAND_DB,
   currentIsland,
@@ -44,26 +44,26 @@ import {
   expertWeeklyBonus,
   setExpertWeeklyBonus,
   getRecipeLevel
-} from './state.js?v=294';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=294';
-import { renderIcon } from './icons.js?v=294';
-import { escapeHtml, recipeSlugify } from './ui.js?v=294';
+} from './state.js?v=295';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=295';
+import { renderIcon } from './icons.js?v=295';
+import { escapeHtml, recipeSlugify } from './ui.js?v=295';
 import {
   loadTeamIntoSandbox,
   saveWeeklyScheduleAsTeamSessions,
   openSharedRosterPickerModal
-} from './teamAnalysis_ui.js?v=294';
-import { simulateTeam } from './teamAnalysis.js?v=294';
-import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=294';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=294';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=294';
+} from './teamAnalysis_ui.js?v=295';
+import { simulateTeam } from './teamAnalysis.js?v=295';
+import { isMonMinted, MINT_ICON_PATH } from './calculator.js?v=295';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=295';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=295';
 import {
   createUnifiedPickerState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   filterRosterByUnifiedState,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=294';
+} from './rosterFilters.js?v=295';
 
 const optPinFilterState = createUnifiedPickerState();
 const optExcludeFilterState = createUnifiedPickerState();
@@ -72,7 +72,7 @@ import {
   getEffectiveEventConfigForTab,
   computeCookingEventMetrics,
   getEventSummaryBadges
-} from './eventPlanner.js?v=294';
+} from './eventPlanner.js?v=295';
 
   // Local UI state for Optimizer (Static + Intra-Day Multi-Switch + Weekly Swap Planner)
 let optState = {
@@ -900,20 +900,6 @@ export function renderTeamOptimizer() {
               <button type="button" class="toggle-btn ${optState.speedPreset === 'ultra' ? 'active' : ''}" data-speed="ultra" title="Ultra Exhaustive (~115 candidates, maximum Box coverage)">Ultra</button>
             </div>
           </div>
-
-          <div class="opt-workspace-run-wrap">
-            ${isRunning ? `
-              <button type="button" id="team-opt-stop-btn" class="team-opt-btn stop-btn opt-inline-run-btn">
-                Stop
-              </button>
-            ` : `
-              <button type="button" id="team-opt-run-btn" class="team-opt-btn run-btn opt-inline-run-btn">
-                ${isWeeklyMode
-                  ? (totalDayPins > 0 ? `Run 7-Day (${totalDayPins} Pins)` : 'Run 7-Day Plan')
-                  : (isIntraDayMode ? 'Run Intra-Day' : 'Generate Teams')}
-              </button>
-            `}
-          </div>
         </div>
 
         <div class="opt-workspace-subbar">
@@ -941,6 +927,19 @@ export function renderTeamOptimizer() {
             <button type="button" class="opt-pill opt-params-toggle-btn ${optState.showCalcParams ? 'active' : ''}" id="opt-toggle-params-btn" title="Show/hide Active Calculation Parameters audit">
               ${renderIcon('sliders', { size: 12 })} Params
             </button>
+            <div class="opt-workspace-run-wrap">
+              ${isRunning ? `
+                <button type="button" id="team-opt-stop-btn" class="team-opt-btn stop-btn opt-inline-run-btn">
+                  Stop
+                </button>
+              ` : `
+                <button type="button" id="team-opt-run-btn" class="team-opt-btn run-btn opt-inline-run-btn">
+                  ${isWeeklyMode
+                    ? (totalDayPins > 0 ? `Run 7-Day (${totalDayPins} Pins)` : 'Run 7-Day Plan')
+                    : (isIntraDayMode ? 'Run Intra-Day' : 'Generate Teams')}
+                </button>
+              `}
+            </div>
           </div>
         </div>
 
