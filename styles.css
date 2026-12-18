@@ -39697,12 +39697,19 @@ html[data-theme="dark"] .bag-side-nav-item.active {
 .sync-modern-modal {
   max-width: 560px !important;
   width: 94% !important;
+  max-height: 90vh !important;
   border-radius: 18px !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 
 .sync-modern-hdr {
   align-items: flex-start !important;
-  padding-bottom: 12px !important;
+  flex-shrink: 0;
+  padding: 15px 18px 11px 18px !important;
+  margin: 0 !important;
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -39746,8 +39753,12 @@ html[data-theme="dark"] .sync-hdr-icon-badge {
 .sync-modern-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 18px 18px 18px;
 }
 
 .sync-included-strip {
@@ -39770,8 +39781,8 @@ html[data-theme="dark"] .sync-hdr-icon-badge {
 .sync-section-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px;
+  gap: 9px;
+  padding: 11px 13px;
   border-radius: 14px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
