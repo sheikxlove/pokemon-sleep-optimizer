@@ -70,21 +70,21 @@ import {
   getRecipeLevel,
   getBasePotCapacity,
   setBasePotCapacity
-} from './state.js?v=298';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=298';
+} from './state.js?v=299';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=299';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=298';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=298";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=298";
-import { renderIcon } from './icons.js?v=298';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=298';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=298';
-import { renderComparisonTab } from './comparison_ui.js?v=298';
-import { renderPokedexTab } from './pokedex_ui.js?v=298';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=298';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=298';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=298';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=298';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=299';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=299";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=299";
+import { renderIcon } from './icons.js?v=299';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=299';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=299';
+import { renderComparisonTab } from './comparison_ui.js?v=299';
+import { renderPokedexTab } from './pokedex_ui.js?v=299';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=299';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=299';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=299';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=299';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -94,7 +94,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=298';
+} from './rosterFilters.js?v=299';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2315,7 +2315,7 @@ export function renderRosterTable(data) {
         <div class="ftu-welcome-hdr">
           <img src="assets/pokemon/025.png" class="ftu-welcome-sprite" alt="Pikachu" />
           <div class="ftu-welcome-copy">
-            <h3 class="ftu-welcome-title">Welcome to Pok&eacute;mon Sleep Optimization Engine</h3>
+            <h3 class="ftu-welcome-title">Welcome to Petal &amp; Orb</h3>
             <p class="ftu-welcome-sub">Your Box is empty and ready. Add your Pok&eacute;mon or import a backup to start simulating teams, recipes, and investments.</p>
           </div>
         </div>
