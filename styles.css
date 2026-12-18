@@ -38690,15 +38690,24 @@ html[data-theme="dark"] .solver-cov-pill.warn {
   padding: 0;
 }
 
-/* Compact 5x4 Icon-Only Ingredient Matrix Popover (Matches Visual Dashboard) */
+/* Compact 5x4 Icon-Only Ingredient Matrix Popover (Anchored directly under Ing button) */
+.meal-ing-filter-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .meal-ing-matrix-popover {
-  max-width: 320px;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 288px;
+  z-index: 80;
   padding: 10px 12px;
-  margin-bottom: 10px;
   border-radius: 14px;
-  border: 1px solid rgba(37, 99, 235, 0.3);
+  border: 1px solid rgba(37, 99, 235, 0.35);
   background: var(--bg-card);
-  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
 }
 
 .meal-ing-matrix-grid {

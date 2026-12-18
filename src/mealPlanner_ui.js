@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=285';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=285';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=285';
-import { getPokemonStats } from './pokemonData.js?v=285';
-import { BERRY_DATA } from './berryData.js?v=285';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=285';
+} from './state.js?v=286';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=286';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=286';
+import { getPokemonStats } from './pokemonData.js?v=286';
+import { BERRY_DATA } from './berryData.js?v=286';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=286';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=285';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=285';
-import { recipeSlugify, escapeHtml } from './ui.js?v=285';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=285';
-import { renderIcon } from './icons.js?v=285';
+} from './eventPlanner.js?v=286';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=286';
+import { recipeSlugify, escapeHtml } from './ui.js?v=286';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=286';
+import { renderIcon } from './icons.js?v=286';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=285';
+} from './rosterFilters.js?v=286';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1609,10 +1609,34 @@ export function renderMealRecipePlannerTab() {
           </div>
         </div>
 
-        <button type="button" id="meal-dish-ing-filter-btn" class="meal-modern-filter-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients (5x4 icon matrix)">
-          <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="meal-filter-pill-ico" alt=""/>
-          <span>Ing${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}</span>
-        </button>
+        <div class="meal-ing-filter-anchor">
+          <button type="button" id="meal-dish-ing-filter-btn" class="meal-modern-filter-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients (5x4 icon matrix)">
+            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="meal-filter-pill-ico" alt=""/>
+            <span>Ing${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}</span>
+          </button>
+
+          ${plannerState.dishIngPopoverOpen ? `
+            <div class="meal-ing-matrix-popover" id="meal-dish-ing-popover">
+              <div class="meal-type-pop-hdr">
+                <span>Filter by Ingredient${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}:</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  ${plannerState.dishFilterIngs.length > 0 ? `<button type="button" id="meal-dish-ing-clear" class="meal-reset-link">Clear</button>` : ''}
+                  <button type="button" id="meal-dish-ing-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
+                </div>
+              </div>
+              <div class="meal-ing-matrix-grid">
+                ${ALL_INGREDIENTS_LIST.map(ing => {
+                  const isSel = plannerState.dishFilterIngs.includes(ing.name);
+                  return `
+                    <button type="button" class="meal-ing-matrix-cell meal-dish-ing-chip ${isSel ? 'active' : ''}" data-ding="${escapeHtml(ing.name)}" title="${escapeHtml(ing.name)}" aria-label="${escapeHtml(ing.name)}">
+                      <img src="assets/ingredients/${ing.slug}.png" class="meal-ing-matrix-ico" alt="${escapeHtml(ing.name)}" onerror="this.style.display='none'"/>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
 
         <button type="button" id="meal-dish-makeable-btn" class="meal-modern-filter-pill ${plannerState.showOnlyMakeable ? 'active' : ''}" title="Only show 100% makeable dishes">
           <span>Makeable</span>
@@ -1622,28 +1646,6 @@ export function renderMealRecipePlannerTab() {
           <button type="button" id="meal-dish-filters-reset-btn" class="dashboard-reset-btn">Reset</button>
         ` : ''}
       </div>
-
-      ${plannerState.dishIngPopoverOpen ? `
-        <div class="meal-ing-matrix-popover" id="meal-dish-ing-popover">
-          <div class="meal-type-pop-hdr">
-            <span>Filter by Ingredient${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length} selected)` : ''}:</span>
-            <div style="display:flex;gap:6px;align-items:center;">
-              ${plannerState.dishFilterIngs.length > 0 ? `<button type="button" id="meal-dish-ing-clear" class="meal-reset-link">Clear</button>` : ''}
-              <button type="button" id="meal-dish-ing-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
-            </div>
-          </div>
-          <div class="meal-ing-matrix-grid">
-            ${ALL_INGREDIENTS_LIST.map(ing => {
-              const isSel = plannerState.dishFilterIngs.includes(ing.name);
-              return `
-                <button type="button" class="meal-ing-matrix-cell meal-dish-ing-chip ${isSel ? 'active' : ''}" data-ding="${escapeHtml(ing.name)}" title="${escapeHtml(ing.name)}" aria-label="${escapeHtml(ing.name)}">
-                  <img src="assets/ingredients/${ing.slug}.png" class="meal-ing-matrix-ico" alt="${escapeHtml(ing.name)}" onerror="this.style.display='none'"/>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : ''}
 
       <!-- Recipes Grid: Clean 3-Column, No Inner Scrollbox Trap -->
       <div class="meal-recipes-grid">
