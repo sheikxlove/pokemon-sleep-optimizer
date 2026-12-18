@@ -40096,42 +40096,81 @@ html[data-theme="dark"] .sync-lan-top {
   }
 }
 
-@media (max-width: 600px) {
-  /* M4. Import Evaluator: keep Benchmark (C..80) & Focus (Auto..Skills) on single rows */
-  #eval-benchmark-toggles {
-    flex-wrap: nowrap !important;
+@media (max-width: 768px) {
+  /* M4. Import Evaluator: full-width mobile Benchmark (C..80) & Focus matching other tabs */
+  .eval-top-bar-right {
     width: 100% !important;
-    justify-content: space-between !important;
-    gap: 2px !important;
-    padding: 3px !important;
+    gap: 8px !important;
+  }
+
+  .eval-top-bar-right > .eval-ctrl-group {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+  }
+
+  .eval-top-bar-right > .eval-ctrl-group > .ctrl-row-label {
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  #eval-benchmark-toggles {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    border-radius: 11px !important;
   }
 
   #eval-benchmark-toggles .toggle-btn {
-    flex: 1 1 0 !important;
+    width: 100% !important;
     min-width: 0 !important;
-    padding: 5px 2px !important;
-    font-size: 0.74rem !important;
+    min-height: 34px !important;
+    padding: 6px 2px !important;
+    font-size: 0.84rem !important;
+    font-weight: 800 !important;
+    border-radius: 8px !important;
     text-align: center !important;
     justify-content: center !important;
+    background: var(--bg-card);
+  }
+
+  #eval-benchmark-toggles .toggle-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
   }
 
   #eval-focus-toggles {
-    flex-wrap: nowrap !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     width: 100% !important;
-    gap: 2px !important;
-    padding: 3px !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    border-radius: 11px !important;
   }
 
   #eval-focus-toggles .toggle-btn {
-    flex: 1 1 0 !important;
+    width: 100% !important;
     min-width: 0 !important;
-    padding: 5px 4px !important;
-    font-size: 0.72rem !important;
-    gap: 3px !important;
+    min-height: 34px !important;
+    padding: 6px 4px !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    border-radius: 8px !important;
+    gap: 4px !important;
     justify-content: center !important;
     white-space: nowrap !important;
   }
+}
 
+@media (max-width: 600px) {
   /* M9. Event Planner modal: compact 2-column tab scope grid on mobile */
   #modal-event-scope-toggles.modal-scope-grid {
     display: grid !important;
