@@ -4,8 +4,8 @@
 // Used by both Visual Dashboard (ui.js) and Team Slot Picker (teamAnalysis_ui.js)
 // ============================================================================
 
-import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=289';
-import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=289';
+import { getVal, slugify, getSpriteFromMonData } from './excelParser.js?v=290';
+import { getPokemonStats, getMainSkillIconPath } from './pokemonData.js?v=290';
 
 export const ALL_BERRIES_LIST = [
   "Grepa", "Pecha", "Oran", "Persim", "Rawst", "Cheri", "Chesto", "Wiki", "Lum",
@@ -278,7 +278,7 @@ export function matchesMultiFactorFilters(mon, filters) {
     if (!matchFound) return false;
   }
   if (filters.specialties && filters.specialties.size > 0) {
-    const spec = getVal(mon, 'Specialty') || mon._stats?.specialty || mon.stats?.specialty || stats?.specialty || '';
+    const spec = stats?.specialty || mon._stats?.specialty || mon.stats?.specialty || getVal(mon, 'Specialty') || '';
     if (!filters.specialties.has(spec)) return false;
   }
   if (filters.subskills && filters.subskills.size > 0) {
