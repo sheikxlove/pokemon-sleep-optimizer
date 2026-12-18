@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=282';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=282';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=282';
-import { getPokemonStats } from './pokemonData.js?v=282';
-import { BERRY_DATA } from './berryData.js?v=282';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=282';
+} from './state.js?v=283';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=283';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=283';
+import { getPokemonStats } from './pokemonData.js?v=283';
+import { BERRY_DATA } from './berryData.js?v=283';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=283';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=282';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=282';
-import { recipeSlugify, escapeHtml } from './ui.js?v=282';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=282';
-import { renderIcon } from './icons.js?v=282';
+} from './eventPlanner.js?v=283';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=283';
+import { recipeSlugify, escapeHtml } from './ui.js?v=283';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=283';
+import { renderIcon } from './icons.js?v=283';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=282';
+} from './rosterFilters.js?v=283';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1363,9 +1363,10 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      <!-- DEDICATED SQUAD & SCOPE BAR (Window | Group | Off-Type | Filter | Pin | Exclude) -->
-      <div class="meal-compact-filter-bar meal-squad-scope-bar">
-        <div class="meal-compact-filter-left">
+      <!-- DEDICATED 2-ROW SQUAD & SCOPE BAR -->
+      <div class="meal-squad-scope-bar meal-scope-two-row">
+        <!-- Scope Row 1: Window | Group | Off-Type -->
+        <div class="meal-scope-row meal-scope-row-1">
           <div class="ctrl-subgroup" style="gap:5px;">
             <span class="ctrl-row-label">Window:</span>
             <div class="toggle-group mini-toggles" id="farming-window-toggles">
@@ -1383,19 +1384,6 @@ export function renderMealRecipePlannerTab() {
             </div>
           </div>
 
-          ${(() => {
-            const fCount = getMealActiveFilterCount();
-            return `
-              <button type="button" id="meal-filter-modal-btn" class="dashboard-filter-btn ${fCount > 0 ? 'active' : ''}">
-                Filter Roster${fCount > 0 ? ` (${fCount})` : ''}
-              </button>
-              ${(fCount > 0 || plannerState.groupMode !== 'all') ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
-            `;
-          })()}
-          <span class="meal-pool-count-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
-        </div>
-
-        <div class="meal-action-group">
           ${groupActive ? `
             <div class="ctrl-subgroup" style="gap:5px;">
               <span class="ctrl-row-label">Off-Type:</span>
@@ -1407,20 +1395,39 @@ export function renderMealRecipePlannerTab() {
               </div>
             </div>
           ` : ''}
-          <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Pin up to 5 Pokémon; remaining slots are auto-filled by the solver">
-            Pin (${plannerState.pinnedMonIds.length}/5)
-          </button>
-          ${plannerState.pinnedMonIds.length > 0 ? `
-            <button type="button" id="meal-best-for-pinned-btn" class="primary-btn meal-best-pinned-btn" title="Find the highest-power 100% makeable meal using your pinned Pokémon + auto-filled teammates">
-              Best Meal for Pinned
+        </div>
+
+        <!-- Scope Row 2: Filter Roster (Left) | Pin & Exclude (Right) -->
+        <div class="meal-scope-row meal-scope-row-2">
+          <div class="meal-compact-filter-left">
+            ${(() => {
+              const fCount = getMealActiveFilterCount();
+              return `
+                <button type="button" id="meal-filter-modal-btn" class="dashboard-filter-btn ${fCount > 0 ? 'active' : ''}">
+                  Filter Roster${fCount > 0 ? ` (${fCount})` : ''}
+                </button>
+                ${(fCount > 0 || plannerState.groupMode !== 'all') ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
+              `;
+            })()}
+            <span class="meal-pool-count-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
+          </div>
+
+          <div class="meal-action-group meal-scope-right">
+            <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Pin up to 5 Pokémon; remaining slots are auto-filled by the solver">
+              Pin (${plannerState.pinnedMonIds.length}/5)
             </button>
-          ` : ''}
-          <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
-            Exclude (${plannerState.excludedMonIds.length})
-          </button>
-          ${plannerState.excludedMonIds.length > 0 ? `
-            <button type="button" id="meal-clear-excluded-btn" class="meal-reset-link">Clear Excluded</button>
-          ` : ''}
+            ${plannerState.pinnedMonIds.length > 0 ? `
+              <button type="button" id="meal-best-for-pinned-btn" class="primary-btn meal-best-pinned-btn" title="Find the highest-power 100% makeable meal using your pinned Pokémon + auto-filled teammates">
+                Best Meal for Pinned
+              </button>
+            ` : ''}
+            <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
+              Exclude (${plannerState.excludedMonIds.length})
+            </button>
+            ${plannerState.excludedMonIds.length > 0 ? `
+              <button type="button" id="meal-clear-excluded-btn" class="meal-reset-link">Clear Excluded</button>
+            ` : ''}
+          </div>
         </div>
       </div>
 
@@ -1430,33 +1437,58 @@ export function renderMealRecipePlannerTab() {
         const unlocksHigher = b1 && (!bp || b1.pwr > bp.pwr);
         const offHelper = b1?.sim?.team?.find(s => s.isOffFilter);
         const pDiff = (b1 && bp) ? (b1.pwr - bp.pwr) : (b1 ? b1.pwr : 0);
+        const renderInsightIngs = (rec) => {
+          if (!rec || !rec.ingredients) return '';
+          return `<div class="meal-insight-ings-row">${Object.entries(rec.ingredients).map(([iName, qty]) => `
+            <span class="meal-insight-ing-chip" title="${escapeHtml(iName)} &times;${qty}">
+              <img src="assets/ingredients/${slugify(iName)}.png" class="meal-insight-ing-ico" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/>
+              <strong>${qty}</strong>
+            </span>
+          `).join('')}</div>`;
+        };
         return `
           <div class="meal-group-insight-banner">
             <div class="meal-insight-card pure ${bp ? 'clickable' : ''}" ${bp ? `data-insight-recipe="${escapeHtml(bp.recipe.name)}" data-insight-off="0"` : ''}>
-              <div class="meal-insight-kicker">Pure ${escapeHtml(groupLabel)} Best (0 Off-Type)</div>
+              <div class="meal-insight-kicker">
+                <span>Pure ${escapeHtml(groupLabel)} Best (0 Off-Type)</span>
+                ${bp ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-mini-ico" alt=""/> ${bp.recipe.potSize}</span>` : ''}
+              </div>
               ${bp ? `
                 <div class="meal-insight-main">
                   <img src="assets/dishes/${bp.recipe.image || `${recipeSlugify(bp.recipe.name)}.png`}" class="meal-insight-dish-img" alt="" onerror="this.style.display='none'"/>
                   <div class="meal-insight-txt">
                     <strong>${escapeHtml(bp.recipe.name)}</strong>
-                    <span>${bp.pwr.toLocaleString()} Str &bull; ${bp.sim.team.length}/5 Slots &bull; ${isFinite(bp.sim.metrics.farmingHours) ? `${bp.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
+                    <div class="meal-insight-metrics">
+                      <span class="meal-insight-m"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> <strong>${bp.pwr.toLocaleString()}</strong></span>
+                      <span class="meal-insight-m">${bp.sim.team.length}/5 Slots</span>
+                      <span class="meal-insight-m">${renderIcon('clock', { size: 12 })} ${isFinite(bp.sim.metrics.farmingHours) ? `${bp.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
+                    </div>
                   </div>
                 </div>
+                ${renderInsightIngs(bp.recipe)}
               ` : `<div class="meal-insight-empty">No 100% makeable dish with 0 off-type helpers.</div>`}
             </div>
             <div class="meal-insight-card plusone ${b1 ? 'clickable' : ''}" ${b1 ? `data-insight-recipe="${escapeHtml(b1.recipe.name)}" data-insight-off="1"` : ''}>
-              <div class="meal-insight-kicker">Unlocked with +1 Off-Type ${unlocksHigher && pDiff > 0 ? `<span class="meal-insight-gain">+${pDiff.toLocaleString()} Str</span>` : ''}</div>
+              <div class="meal-insight-kicker">
+                <span>Unlocked with +1 Off-Type</span>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${b1 ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-mini-ico" alt=""/> ${b1.recipe.potSize}</span>` : ''}
+                  ${unlocksHigher && pDiff > 0 ? `<span class="meal-insight-gain"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> +${pDiff.toLocaleString()}</span>` : ''}
+                </div>
+              </div>
               ${b1 ? `
                 <div class="meal-insight-main">
                   <img src="assets/dishes/${b1.recipe.image || `${recipeSlugify(b1.recipe.name)}.png`}" class="meal-insight-dish-img" alt="" onerror="this.style.display='none'"/>
                   <div class="meal-insight-txt">
                     <strong>${escapeHtml(b1.recipe.name)}</strong>
-                    <span>
-                      ${b1.pwr.toLocaleString()} Str &bull; ${b1.sim.team.length}/5 Slots
-                      ${offHelper ? ` &bull; via <img src="${getSpriteFromMonData(offHelper.mon)}" class="meal-insight-helper-ico" alt=""/> <strong>${escapeHtml(offHelper.mon.Nickname || offHelper.mon.Pokemon)}</strong>` : ' &bull; Pure Group'}
-                    </span>
+                    <div class="meal-insight-metrics">
+                      <span class="meal-insight-m"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> <strong>${b1.pwr.toLocaleString()}</strong></span>
+                      <span class="meal-insight-m">${b1.sim.team.length}/5 Slots</span>
+                      ${offHelper ? `<span class="meal-insight-m">via <img src="${getSpriteFromMonData(offHelper.mon)}" class="meal-insight-helper-ico" alt=""/> <strong>${escapeHtml(offHelper.mon.Nickname || offHelper.mon.Pokemon)}</strong></span>` : '<span class="meal-insight-m">Pure Group</span>'}
+                    </div>
                   </div>
                 </div>
+                ${renderInsightIngs(b1.recipe)}
               ` : `<div class="meal-insight-empty">No 100% makeable dish even with +1 off-type helper.</div>`}
             </div>
           </div>
@@ -1543,18 +1575,21 @@ export function renderMealRecipePlannerTab() {
         </div>
       </div>
 
-      <!-- Search + Dish Filters (Fits Pot | Min Strength | Ingredient Filter | Makeable Only) -->
+      <!-- Modern Pill Search + Icon-Led Dish Filters (Fits Pot | Strength | 5x4 Ing Matrix | Makeable) -->
       <div class="meal-rec-search-strip meal-dish-filters-bar">
-        <div class="meal-rec-search-input-wrap">
-          <input type="text" id="recipe-search-input" class="meal-input" placeholder="Search dishes..." value="${escapeHtml(plannerState.recipeSearchQuery)}"/>
+        <div class="meal-modern-search-wrap">
+          ${renderIcon('search', { size: 14, className: 'meal-search-ico' })}
+          <input type="text" id="recipe-search-input" class="meal-modern-search-input" placeholder="Search dishes..." value="${escapeHtml(plannerState.recipeSearchQuery)}"/>
+          ${plannerState.recipeSearchQuery ? `<button type="button" id="meal-recipe-search-clear" class="meal-search-clear-x" title="Clear search">&times;</button>` : ''}
         </div>
 
-        <button type="button" id="meal-dish-fitspot-btn" class="meal-action-pill ${plannerState.dishFitsPotOnly ? 'active' : ''}" title="Only show dishes that fit within your ${effectivePot} effective pot cap">
-          Fits Pot (&le;${effectivePot})
+        <button type="button" id="meal-dish-fitspot-btn" class="meal-modern-filter-pill ${plannerState.dishFitsPotOnly ? 'active' : ''}" title="Only show dishes that fit within your ${effectivePot} effective pot cap">
+          <img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-filter-pill-ico" alt=""/>
+          <span>&le;${effectivePot}</span>
         </button>
 
-        <div class="ctrl-subgroup" style="gap:4px;">
-          <span class="ctrl-row-label">Min Str:</span>
+        <div class="meal-inline-minstr-wrap" title="Filter dishes by minimum Dish Strength">
+          <img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-filter-pill-ico" alt="Min Str"/>
           <div class="toggle-group mini-toggles" id="meal-dish-minstr-toggles">
             ${[
               { val: 0, lbl: 'All' },
@@ -1565,14 +1600,14 @@ export function renderMealRecipePlannerTab() {
           </div>
         </div>
 
-        <button type="button" id="meal-dish-ing-filter-btn" class="meal-action-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients">
-          Ingredients${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}
+        <button type="button" id="meal-dish-ing-filter-btn" class="meal-modern-filter-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients (5x4 icon matrix)">
+          <img src="assets/icons/Ingredient Icon.webp" class="meal-filter-pill-ico" alt=""/>
+          <span>Ing${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}</span>
         </button>
 
-        <label class="meal-makeable-toggle">
-          <input type="checkbox" id="makeable-only-toggle" ${plannerState.showOnlyMakeable ? 'checked' : ''}/>
+        <button type="button" id="meal-dish-makeable-btn" class="meal-modern-filter-pill ${plannerState.showOnlyMakeable ? 'active' : ''}" title="Only show 100% makeable dishes">
           <span>Makeable</span>
-        </label>
+        </button>
 
         ${(plannerState.dishFitsPotOnly || plannerState.dishMinPower > 0 || plannerState.dishFilterIngs.length > 0 || plannerState.showOnlyMakeable || plannerState.recipeSearchQuery) ? `
           <button type="button" id="meal-dish-filters-reset-btn" class="dashboard-reset-btn">Reset</button>
@@ -1580,21 +1615,20 @@ export function renderMealRecipePlannerTab() {
       </div>
 
       ${plannerState.dishIngPopoverOpen ? `
-        <div class="meal-type-picker-popover meal-dish-ing-popover" id="meal-dish-ing-popover">
+        <div class="meal-ing-matrix-popover" id="meal-dish-ing-popover">
           <div class="meal-type-pop-hdr">
-            <span>Show dishes containing selected ingredient(s):</span>
+            <span>Filter by Ingredient${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length} selected)` : ''}:</span>
             <div style="display:flex;gap:6px;align-items:center;">
               ${plannerState.dishFilterIngs.length > 0 ? `<button type="button" id="meal-dish-ing-clear" class="meal-reset-link">Clear</button>` : ''}
               <button type="button" id="meal-dish-ing-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
             </div>
           </div>
-          <div class="meal-type-pop-grid">
+          <div class="meal-ing-matrix-grid">
             ${ALL_INGREDIENTS_LIST.map(ing => {
               const isSel = plannerState.dishFilterIngs.includes(ing.name);
               return `
-                <button type="button" class="meal-type-chip meal-dish-ing-chip ${isSel ? 'active' : ''}" data-ding="${escapeHtml(ing.name)}" title="${escapeHtml(ing.name)}">
-                  <img src="assets/ingredients/${ing.slug}.png" class="meal-dish-ing-pop-ico" alt="${escapeHtml(ing.name)}" onerror="this.style.display='none'"/>
-                  <span>${escapeHtml(ing.name.replace(/^(Fancy|Warming|Snoozy|Tasty|Soothing|Greengrass|Rousing|Glossy|Plump|Snackable|Moomoo|Soft|Fiery|Bean|Pure|Large|Slowpoke)\s+/i, ''))}</span>
+                <button type="button" class="meal-ing-matrix-cell meal-dish-ing-chip ${isSel ? 'active' : ''}" data-ding="${escapeHtml(ing.name)}" title="${escapeHtml(ing.name)}" aria-label="${escapeHtml(ing.name)}">
+                  <img src="assets/ingredients/${ing.slug}.png" class="meal-ing-matrix-ico" alt="${escapeHtml(ing.name)}" onerror="this.style.display='none'"/>
                 </button>
               `;
             }).join('')}
@@ -1967,7 +2001,10 @@ function renderSolverStageBody(recipe, solvedResult, rotationPlan = null, header
     if (metrics.deficitDetails) {
       Object.keys(metrics.deficitDetails).forEach(ing => {
         const d = metrics.deficitDetails[ing];
-        if (d && d.deficit > 0) missingIngs.push(`-${d.deficit.toFixed(0)} ${ing}`);
+        if (d && d.deficit > 0) {
+          const fmtDef = d.deficit < 1 ? d.deficit.toFixed(1) : d.deficit.toFixed(0);
+          missingIngs.push(`-${fmtDef} ${ing}`);
+        }
       });
     }
     covPillHtml = `<span class="solver-cov-pill warn" title="Missing: ${escapeHtml(missingIngs.join(', '))}">${metrics.coveragePct.toFixed(0)}%${missingIngs.length ? ` (${missingIngs.slice(0, 2).join(', ')})` : ''}</span>`;
@@ -2116,10 +2153,6 @@ function renderTeamSlotCards(team, recipe) {
                 <span class="meal-slot-spec">${escapeHtml(spec)}</span>
                 <span class="ta-nature-pill meal-slot-nat" title="${isMinted ? 'Minted (Neutral)' : rawNature}">${isMinted ? `<img src="${MEAL_MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${rawNature}</span>
               </div>
-            </div>
-            <div class="meal-slot-actions">
-              <button type="button" class="meal-slot-act-btn pin meal-slot-pin-btn ${slotData.isPinned ? 'is-pinned' : ''}" data-pin-mon-id="${escapeHtml(monId)}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Pin this Pokémon to lock it on your cooking team'}">${slotData.isPinned ? 'Pinned' : 'Pin'}</button>
-              <button type="button" class="meal-slot-act-btn remove meal-slot-remove-btn" data-remove-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Exclude &amp; replace with next-best farmer'}" aria-label="Remove">&times;</button>
             </div>
           </div>
 
@@ -2679,6 +2712,15 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     plannerState.dishIngPopoverOpen = false;
     plannerState.showOnlyMakeable = false;
     plannerState.recipeSearchQuery = '';
+    renderMealRecipePlannerTab();
+  });
+
+  container.querySelector('#meal-recipe-search-clear')?.addEventListener('click', () => {
+    plannerState.recipeSearchQuery = '';
+    renderMealRecipePlannerTab();
+  });
+  container.querySelector('#meal-dish-makeable-btn')?.addEventListener('click', () => {
+    plannerState.showOnlyMakeable = !plannerState.showOnlyMakeable;
     renderMealRecipePlannerTab();
   });
 
