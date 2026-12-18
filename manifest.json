@@ -1,6 +1,6 @@
 {
-  "name": "Pokémon Sleep Optimization Engine",
-  "short_name": "Sleep Hub",
+  "name": "Petal & Orb",
+  "short_name": "Petal & Orb",
   "description": "Pokémon Sleep Production, Roster, Evaluator & Team Analysis Hub",
   "start_url": "./index.html",
   "scope": "./",
