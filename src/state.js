@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=297";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=297";
+import { calcProduction } from "./calculator.js?v=298";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=298";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -496,45 +496,33 @@ export function initInventoryState() {
   } catch(e) {}
 
   if (!loaded || !Array.isArray(loaded.snapshots) || loaded.snapshots.length === 0) {
-    candySnapshotStore = JSON.parse(JSON.stringify(defaultStore || {
-      seed_version: '2026_multi_snapshot_v2',
-      activeSnapshotId: 'entry_2',
+    const todayIso = new Date().toISOString().split('T')[0];
+    const displayDate = new Date(todayIso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    candySnapshotStore = {
+      seed_version: '2026_clean_start_v1',
+      activeSnapshotId: 'entry_1',
       comparisonSnapshotId: 'entry_1',
-      snapshots: []
-    }));
-    candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
-    const snaps = candySnapshotStore.snapshots || [];
-    activeSnapshotId = snaps.length ? snaps[snaps.length - 1].id : 'entry_2';
-    comparisonSnapshotId = snaps.length >= 2 ? snaps[snaps.length - 2].id : (snaps[0]?.id || 'entry_1');
-    candySnapshotStore.activeSnapshotId = activeSnapshotId;
-    candySnapshotStore.comparisonSnapshotId = comparisonSnapshotId;
+      snapshots: [
+        {
+          id: 'entry_1',
+          label: `Starter Bag (${displayDate})`,
+          date: todayIso,
+          displayDate,
+          items: { handy_candy_s: 0, handy_candy_m: 0, handy_candy_l: 0 },
+          pokemon_candies: {}
+        }
+      ]
+    };
+    activeSnapshotId = 'entry_1';
+    comparisonSnapshotId = 'entry_1';
     saveSnapshotStore();
   } else {
     candySnapshotStore = loaded;
-    // Non-destructive merge: add any new seed snapshots from candies.js that don't exist yet
-    if (defaultStore && Array.isArray(defaultStore.snapshots)) {
-      const existingIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
-      let mergedAny = false;
-      defaultStore.snapshots.forEach(seedSnap => {
-        if (seedSnap && seedSnap.id && !existingIds.has(seedSnap.id)) {
-          candySnapshotStore.snapshots.push(JSON.parse(JSON.stringify(seedSnap)));
-          mergedAny = true;
-        }
-      });
-      if (mergedAny) {
-        candySnapshotStore.snapshots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-        candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
-        const len = candySnapshotStore.snapshots.length;
-        candySnapshotStore.activeSnapshotId = candySnapshotStore.snapshots[len - 1].id;
-        candySnapshotStore.comparisonSnapshotId = len >= 2 ? candySnapshotStore.snapshots[len - 2].id : candySnapshotStore.snapshots[0].id;
-        saveSnapshotStore();
-      }
-    }
     const validIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
     const len = candySnapshotStore.snapshots.length;
     activeSnapshotId = validIds.has(candySnapshotStore.activeSnapshotId)
       ? candySnapshotStore.activeSnapshotId
-      : (len ? candySnapshotStore.snapshots[len - 1].id : 'entry_2');
+      : (len ? candySnapshotStore.snapshots[len - 1].id : 'entry_1');
     comparisonSnapshotId = validIds.has(candySnapshotStore.comparisonSnapshotId)
       ? candySnapshotStore.comparisonSnapshotId
       : (len >= 2 ? candySnapshotStore.snapshots[len - 2].id : activeSnapshotId);
@@ -925,7 +913,7 @@ export async function loadRoster() {
     }
   }
 
-  // 2. If not found in localStorage, fetch from API endpoint
+  // 2. If not found in localStorage, check local server.py API (only when running locally)
   if (!saved || saved === '[]') {
     try {
       const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
@@ -936,29 +924,9 @@ export async function loadRoster() {
           saved = JSON.stringify(data);
           localStorage.setItem(accountKey, saved);
         }
-      } else {
-        console.warn(`API returned ${res.status}, falling back to static file`);
       }
     } catch (e) {
-      console.warn('Server unreachable, falling back to static file:', e);
-    }
-  }
-
-  // 3. Fallback: Direct static JSON file fetch (for static hosts or offline caches)
-  if (!saved || saved === '[]') {
-    try {
-      const staticFile = activeAccount === 'main' ? 'pokemonPersonalRoster.json' : `pokemonPersonalRoster_${activeAccount}.json`;
-      const staticRes = await fetch(staticFile);
-      if (staticRes.ok) {
-        const data = await staticRes.json();
-        if (data && data.length > 0) {
-          saved = JSON.stringify(data);
-          localStorage.setItem(accountKey, saved);
-          console.log(`Loaded ${data.length} pokemon from static fallback ${staticFile}`);
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to load static roster file fallback:', err);
+      // Static host (e.g. GitHub Pages): brand-new visitors intentionally start with an empty box
     }
   }
 

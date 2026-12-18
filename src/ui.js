@@ -67,22 +67,24 @@ import {
   normalizeBenchmarkLevel,
   isCurrentBenchmark,
   getRecipeEffectivePower,
-  getRecipeLevel
-} from './state.js?v=297';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=297';
+  getRecipeLevel,
+  getBasePotCapacity,
+  setBasePotCapacity
+} from './state.js?v=298';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=298';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=297';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=297";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=297";
-import { renderIcon } from './icons.js?v=297';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=297';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=297';
-import { renderComparisonTab } from './comparison_ui.js?v=297';
-import { renderPokedexTab } from './pokedex_ui.js?v=297';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=297';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=297';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=297';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=297';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=298';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=298";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=298";
+import { renderIcon } from './icons.js?v=298';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=298';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=298';
+import { renderComparisonTab } from './comparison_ui.js?v=298';
+import { renderPokedexTab } from './pokedex_ui.js?v=298';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=298';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=298';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=298';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=298';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -92,7 +94,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=297';
+} from './rosterFilters.js?v=298';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -2297,9 +2299,75 @@ export function renderRosterTable(data) {
   tbody.innerHTML = '';
   if (mobileCardsContainer) mobileCardsContainer.innerHTML = '';
   if (!data || data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No Pok&eacute;mon in this Box yet. Click <strong>Add Pok&eacute;mon</strong> above to add your first helper.</td></tr>';
+    const potCap = typeof getBasePotCapacity === 'function' ? getBasePotCapacity() : 87;
+    const islandLabel = `${currentIsland || 'Greengrass Isle'} (+${currentAreaBonus || 0}%)`;
+    const potBtnsHtml = [21, 57, 69, 87].map(sz =>
+      `<button type="button" class="ftu-pot-btn ${potCap === sz ? 'active' : ''}" onclick="window.setWelcomeBasePot(${sz})">${sz}</button>`
+    ).join('');
+    if (typeof window !== 'undefined') {
+      window.setWelcomeBasePot = (sz) => {
+        setBasePotCapacity(sz);
+        renderApp();
+      };
+    }
+    const welcomeHtml = `
+      <div class="ftu-welcome-card">
+        <div class="ftu-welcome-hdr">
+          <img src="assets/pokemon/025.png" class="ftu-welcome-sprite" alt="Pikachu" />
+          <div class="ftu-welcome-copy">
+            <h3 class="ftu-welcome-title">Welcome to Pok&eacute;mon Sleep Optimization Engine</h3>
+            <p class="ftu-welcome-sub">Your Box is empty and ready. Add your Pok&eacute;mon or import a backup to start simulating teams, recipes, and investments.</p>
+          </div>
+        </div>
+        <div class="ftu-actions-grid">
+          <button type="button" class="ftu-action-tile primary" onclick="document.getElementById('add-mon-btn')?.click()">
+            <span class="ftu-tile-ico">${renderIcon('plus', { size: 18 })}</span>
+            <span class="ftu-tile-txt">
+              <strong>Add Your First Pok&eacute;mon</strong>
+              <span>Enter a helper's species, nature, subskills &amp; ingredients</span>
+            </span>
+          </button>
+          <button type="button" class="ftu-action-tile" onclick="window.openSyncModal && window.openSyncModal()">
+            <span class="ftu-tile-ico">${renderIcon('repeat', { size: 18 })}</span>
+            <span class="ftu-tile-txt">
+              <strong>Import / Transfer Backup</strong>
+              <span>Restore a .json backup or paste a transfer code</span>
+            </span>
+          </button>
+          <button type="button" class="ftu-action-tile" onclick="document.getElementById('excel-upload')?.click()">
+            <span class="ftu-tile-ico">${renderIcon('upload', { size: 18 })}</span>
+            <span class="ftu-tile-txt">
+              <strong>Upload Excel / CSV Roster</strong>
+              <span>Bulk-import your existing spreadsheet</span>
+            </span>
+          </button>
+          <button type="button" class="ftu-action-tile" onclick="document.querySelector('.tab-btn[data-target=\\'evaluator-tab\\']')?.click()">
+            <span class="ftu-tile-ico">${renderIcon('sparkles', { size: 18 })}</span>
+            <span class="ftu-tile-txt">
+              <strong>Try Pok&eacute;mon Evaluator</strong>
+              <span>Rate any single catch without adding a full box</span>
+            </span>
+          </button>
+        </div>
+        <div class="ftu-quick-setup-bar">
+          <div class="ftu-setup-item">
+            <span class="ftu-setup-lbl"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="" /> Base Pot:</span>
+            <div class="ftu-pot-group">${potBtnsHtml}</div>
+          </div>
+          <div class="ftu-setup-links">
+            <button type="button" class="secondary-btn ftu-mini-btn" onclick="window.openIslandModal && window.openIslandModal('dashboard-tab')">
+              Island: ${islandLabel}
+            </button>
+            <button type="button" class="secondary-btn ftu-mini-btn" onclick="document.querySelector('.tab-btn[data-target=\\'pokedex-tab\\']')?.click()">
+              Browse Pok&eacute;dex (255)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; border:none;">${welcomeHtml}</td></tr>`;
     if (mobileCardsContainer) {
-      mobileCardsContainer.innerHTML = '<div class="empty-roster-prompt"><p>No Pokémon in this box yet. Tap <strong>+ Add</strong> above or sync from Desktop.</p></div>';
+      mobileCardsContainer.innerHTML = welcomeHtml;
     }
     return;
   }

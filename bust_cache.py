@@ -5,7 +5,7 @@ files = [os.path.join('src', f) for f in os.listdir('src') if f.endswith('.js')]
 files.append('index.html')
 
 TARGET_V = '276'
-TARGET_V = '297'
+TARGET_V = '298'
 
 for path in files:
     with open(path, 'r', encoding='utf-8') as f:
