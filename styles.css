@@ -38199,3 +38199,213 @@ html[data-theme="dark"] .rec-status-pill.eff {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+   v281: COMPACT ACTIVE DISH SOLVER, DISHES RANK HEADER & LARGE INGREDIENT ICONS
+   ============================================================================ */
+.meal-pool-chip {
+  padding: 4px 9px !important;
+  gap: 6px !important;
+}
+
+.meal-pool-icon {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+.meal-pool-count {
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+}
+
+.rec-ing-chip {
+  padding: 3px 7px !important;
+  gap: 4px !important;
+  font-size: 0.78rem !important;
+}
+
+.rec-ing-icon {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.bar-ing-icon {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.meal-slot-prod-chip img {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Compact Active Dish Breakdown (50%+ shorter vertical footprint) */
+.meal-solver-compact-card {
+  padding: 10px 14px !important;
+}
+
+.solver-compact-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.solver-compact-dish-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.solver-dish-compact .solver-dish-img {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.solver-compact-dish-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.solver-compact-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.solver-compact-title-row .solver-dish-name {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.2;
+}
+
+.solver-cov-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.solver-cov-pill.ok {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+}
+
+html[data-theme="dark"] .solver-cov-pill.ok {
+  color: #4ade80;
+}
+
+.solver-cov-pill.warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+html[data-theme="dark"] .solver-cov-pill.warn {
+  color: #fbbf24;
+}
+
+.solver-badge.slots {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.solver-badge.pot-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.solver-compact-actions-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.solver-mini-btn {
+  padding: 4px 9px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  border-radius: 7px !important;
+  white-space: nowrap;
+}
+
+.solver-compact-body {
+  margin-top: 8px !important;
+}
+
+.meal-rot-compact {
+  gap: 6px !important;
+}
+
+.meal-rot-phase-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.solver-compact-bars {
+  margin-top: 8px !important;
+}
+
+.solver-compact-bars .solver-bars-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.solver-compact-bars .solver-bar-card {
+  padding: 7px 10px !important;
+}
+
+.solver-compact-bars .bar-track {
+  height: 6px !important;
+  margin: 4px 0 !important;
+}
+
+.solver-compact-bars .bar-footer {
+  font-size: 0.72rem !important;
+}
+
+/* Top Dishes Header with Rank Bar */
+.meal-dishes-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meal-dishes-rank-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+@media (max-width: 768px) {
+  .solver-compact-actions-right {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .meal-dishes-rank-bar {
+    width: 100%;
+    margin-left: 0;
+  }
+}

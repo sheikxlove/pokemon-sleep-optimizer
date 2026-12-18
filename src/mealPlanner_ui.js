@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=280';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=280';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=280';
-import { getPokemonStats } from './pokemonData.js?v=280';
-import { BERRY_DATA } from './berryData.js?v=280';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=280';
+} from './state.js?v=281';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=281';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=281';
+import { getPokemonStats } from './pokemonData.js?v=281';
+import { BERRY_DATA } from './berryData.js?v=281';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=281';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=280';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=280';
-import { recipeSlugify, escapeHtml } from './ui.js?v=280';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=280';
-import { renderIcon } from './icons.js?v=280';
+} from './eventPlanner.js?v=281';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=281';
+import { recipeSlugify, escapeHtml } from './ui.js?v=281';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=281';
+import { renderIcon } from './icons.js?v=281';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=280';
+} from './rosterFilters.js?v=281';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1359,37 +1359,22 @@ export function renderMealRecipePlannerTab() {
         </div>
 
         <div class="ctrl-subgroup" style="gap:6px;">
-          <span class="ctrl-row-label">Rank:</span>
-          <div class="toggle-group mini-toggles" id="strategy-toggles">
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power" title="Highest Dish Power among makeable meals">Power</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed" title="Shortest farming hours to complete the target window">Fastest</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'slots' ? 'active' : ''}" data-val="slots" title="Fewest team slots needed (maximizes open Flex Slots)">Fewest Slots</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency" title="Highest Dish Power per team slot used">Efficiency</button>
+          <span class="ctrl-row-label">Group:</span>
+          <div class="toggle-group mini-toggles" id="meal-group-mode-toggles">
+            <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'all' ? 'active' : ''}" data-gmode="all">Full Box</button>
+            <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'island' ? 'active' : ''}" data-gmode="island" title="Filter to Pokémon matching ${escapeHtml(currentIsland)}'s favored berries">Island Fav</button>
           </div>
         </div>
       </div>
 
-      <!-- GROUP FOCUS, OFF-TYPE ALLOWANCE & PINNING TOOLBAR -->
+      <!-- COMPACT POOL FILTER, OFF-TYPE ALLOWANCE & PINNING TOOLBAR -->
       <div class="meal-compact-filter-bar meal-group-bar">
         <div class="meal-compact-filter-left">
-          <div class="ctrl-subgroup" style="gap:5px;">
-            <span class="ctrl-row-label">Group:</span>
-            <div class="toggle-group mini-toggles" id="meal-group-mode-toggles">
-              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'all' ? 'active' : ''}" data-gmode="all">Full Box</button>
-              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'island' ? 'active' : ''}" data-gmode="island" title="Filter to Pokémon matching ${escapeHtml(currentIsland)}'s favored berries">Island Fav</button>
-              <button type="button" id="meal-type-picker-btn" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0 ? 'active' : ''}" data-gmode="types" title="Filter by 1 or more Pokémon Types (e.g. Ice)">
-                ${plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0
-                  ? `<img src="${getTypeBerryIcon(plannerState.selectedTypes[0])}" class="ta-dock-icon" alt="" /> ${escapeHtml(getActiveGroupLabel())}`
-                  : 'Pick Type'}
-              </button>
-            </div>
-          </div>
-
           ${(() => {
             const fCount = getMealActiveFilterCount();
             return `
               <button type="button" id="meal-filter-modal-btn" class="dashboard-filter-btn ${fCount > 0 ? 'active' : ''}">
-                More Filters${fCount > 0 ? ` (${fCount})` : ''}
+                Filter Roster${fCount > 0 ? ` (${fCount})` : ''}
               </button>
               ${(fCount > 0 || plannerState.groupMode !== 'all') ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
             `;
@@ -1425,29 +1410,6 @@ export function renderMealRecipePlannerTab() {
           ` : ''}
         </div>
       </div>
-
-      ${plannerState.typePopoverOpen ? `
-        <div class="meal-type-picker-popover" id="meal-type-picker-popover">
-          <div class="meal-type-pop-hdr">
-            <span>Select Pokémon Type(s) to evaluate:</span>
-            <div style="display:flex;gap:6px;align-items:center;">
-              ${plannerState.selectedTypes.length > 0 ? `<button type="button" id="meal-type-pop-clear" class="meal-reset-link">Clear</button>` : ''}
-              <button type="button" id="meal-type-pop-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
-            </div>
-          </div>
-          <div class="meal-type-pop-grid">
-            ${POKEMON_TYPES_LIST.map(t => {
-              const isSel = plannerState.selectedTypes.includes(t);
-              return `
-                <button type="button" class="meal-type-chip ${isSel ? 'active' : ''}" data-ptype="${t}">
-                  <img src="${getTypeBerryIcon(t)}" class="meal-type-chip-ico" alt="${t}" />
-                  <span>${t}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : ''}
 
       ${groupInsightData ? (() => {
         const bp = groupInsightData.bestPure;
@@ -1546,42 +1508,26 @@ export function renderMealRecipePlannerTab() {
       </div>
     </div>
 
-    <!-- INLINE TEAM BREAKDOWN & SOLVER BAR (Directly above Grid for instant response) -->
-    <div class="meal-stage-card stage-2-card" id="meal-stage-2-container">
-      <div class="meal-stage-header">
-        <div class="meal-stage-title-wrap">
-          <span class="meal-stage-number">${isSolvingPlanned ? 'Planned Meals' : 'Active Dish'}</span>
-          <h3 class="meal-stage-title">${escapeHtml(solverTargetRecipe.name)} &bull; Team Solver Breakdown</h3>
-        </div>
-        <div class="meal-stage-active-badge" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          ${plannedCombinedRecipe ? `
-            <button type="button" id="meal-toggle-planned-mode-btn" class="meal-action-pill ${isSolvingPlanned ? 'active' : ''}" title="Switch between solving all selected Planned Meals together or a single dish">
-              ${isSolvingPlanned ? `Solving Planned (${plannedSummary.length})` : `Solve Planned Meals (${plannedSummary.length})`}
-            </button>
-          ` : ''}
-          ${isSolvingPlanned
-            ? `<span>Combined Power: <strong>${Math.round(solverTargetRecipe.basePower || 0).toLocaleString()}</strong> &bull; Max Pot: <strong>${solverTargetRecipe.potSize}</strong> <span style="color:${solverTargetRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot})</span></span>`
-            : `<span>Lv. <strong>${getRecipeLevel(activeRecipe.name)}</strong> &bull; Power: <strong>${getDishPower(activeRecipe).toLocaleString()}</strong> &bull; Pot: <strong>${activeRecipe.potSize}</strong> <span style="color:${activeRecipe.potSize > effectivePot ? '#d97706' : '#059669'}; font-weight:700;">(Pot Cap: ${effectivePot}${activeRecipe.potSize > effectivePot ? `, needs +${activeRecipe.potSize - effectivePot}` : ''})</span></span>`}
-          <button type="button" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" style="padding:3px 8px; border-radius:6px; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; cursor:pointer;">Recipe Levels</button>
-        </div>
-      </div>
-
-      ${renderSolverStageBody(solverTargetRecipe, activeSolvedResult, rotationPlan)}
+    <!-- COMPACT ACTIVE DISH TEAM SOLVER (Single Merged Header + Team + Compact Bars) -->
+    <div class="meal-stage-card stage-2-card meal-solver-compact-card" id="meal-stage-2-container">
+      ${renderSolverStageBody(solverTargetRecipe, activeSolvedResult, rotationPlan, { isSolvingPlanned, plannedCombinedRecipe, plannedSummary, effectivePot })}
     </div>
 
-    <!-- TOP RECIPES DISCOVERY GRID -->
+    <!-- TOP RECIPES DISCOVERY GRID (With Rank Controls Directly Next to Dishes) -->
     <div class="meal-stage-card">
-      <div class="meal-stage-header">
+      <div class="meal-stage-header meal-dishes-hdr">
         <div class="meal-stage-title-wrap">
           <span class="meal-stage-number">Top Dishes</span>
-          <h3 class="meal-stage-title">Top Recipe Recommender (${visibleRecipes.length} Dishes)</h3>
+          <h3 class="meal-stage-title">Recipes (${visibleRecipes.length})</h3>
         </div>
-        <!-- Category Buttons -->
-        <div class="meal-cat-pills">
-          <button class="meal-cat-btn ${plannerState.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">All Recipes (${allRecipes.length})</button>
-          <button class="meal-cat-btn ${plannerState.selectedCategory === 'Curry' ? 'active' : ''}" data-cat="Curry"><img src="assets/recipes/cutsukiyakicurry.png" style="width:16px;height:16px;vertical-align:middle;margin-right:3px;" alt="" onerror="this.outerHTML=window.renderIcon('soup',{size:15})"/> Curries (${allRecipes.filter(r => r.category === 'Curry').length})</button>
-          <button class="meal-cat-btn ${plannerState.selectedCategory === 'Salad' ? 'active' : ''}" data-cat="Salad"><img src="assets/recipes/beanhamsalad.png" style="width:16px;height:16px;vertical-align:middle;margin-right:3px;" alt="" onerror="this.outerHTML=window.renderIcon('leaf',{size:15})"/> Salads (${allRecipes.filter(r => r.category === 'Salad').length})</button>
-          <button class="meal-cat-btn ${plannerState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/recipes/bigmalasada.png" style="width:16px;height:16px;vertical-align:middle;margin-right:3px;" alt="" onerror="this.outerHTML=window.renderIcon('cake',{size:15})"/> Desserts (${allRecipes.filter(r => r.category === 'Dessert').length})</button>
+        <div class="meal-dishes-rank-bar">
+          <span class="ctrl-row-label">Rank:</span>
+          <div class="toggle-group mini-toggles" id="strategy-toggles">
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power" title="Highest Dish Power among makeable meals">Power</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed" title="Shortest farming hours to complete the target window">Fastest</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'slots' ? 'active' : ''}" data-val="slots" title="Fewest team slots needed (maximizes open Flex Slots)">Fewest Slots</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency" title="Highest Dish Power per team slot used">Efficiency</button>
+          </div>
         </div>
       </div>
 
@@ -1894,79 +1840,37 @@ function renderSwapRotationSchedule(rotationPlan) {
     : `<div class="meal-rot-noswap-note">All required ingredients fit in Shift 1 (no mid-day farmer swap required). Bench each farmer as soon as their timer finishes to run Berry/Skill specialists!</div>`;
 
   return `
-    <div class="meal-rot-wrap">
-      <div class="meal-rot-summary-bar">
-        <span>Total Farm Time: <strong>${fmtHrs(rotationPlan.totalHours)}</strong> / ${rotationPlan.windowHours}h</span>
-        <span class="meal-rot-free-pill">${rotationPlan.freeHours > 0 ? `+${fmtHrs(rotationPlan.freeHours)} Free for Berry/Skill Team` : 'Full-Window Farming Needed'}</span>
+    <div class="meal-rot-wrap meal-rot-compact">
+      <div class="meal-rot-phase-row">
+        <span class="meal-rot-phase-lbl">Shift 1 &bull; Total <strong>${fmtHrs(rotationPlan.totalHours)}</strong> / ${rotationPlan.windowHours}h</span>
+        <span class="meal-rot-free-pill">${rotationPlan.freeHours > 0 ? `+${fmtHrs(rotationPlan.freeHours)} Free for Berry/Skill Team` : 'Full-Window Farming'}</span>
       </div>
-      <div class="meal-rot-phase-lbl">Shift 1 (Start at 0.0h &mdash; Keep Each Farmer Until Quota Met)</div>
       <div class="meal-rot-grid">${shift1Html}</div>
-      ${swapsHtml}
+      ${rotationPlan.swaps.length > 0 ? swapsHtml : ''}
     </div>
   `;
 }
 
-// Render Stage 2 Solver Body
-function renderSolverStageBody(recipe, solvedResult, rotationPlan = null) {
+// Render Compact Stage 2 Solver Body (Single Merged Header + Team + Compact Coverage Strip)
+function renderSolverStageBody(recipe, solvedResult, rotationPlan = null, headerCtx = {}) {
   const slug = recipeSlugify(recipe.name);
   const dishImg = recipe.image || `${slug}.png`;
   const safeRecipeName = escapeHtml(recipe.name);
+  const { isSolvingPlanned = false, plannedCombinedRecipe = null, plannedSummary = [], effectivePot = getEffectivePotCapacity() } = headerCtx || {};
   const metrics = solvedResult?.metrics || {
     coveragePct: 0,
     totalDeficit: 0,
     farmingHours: Infinity,
     isCompleteCoverage: false,
     potNeededPerCook: 0,
-    effectivePotCap: getEffectivePotCapacity(),
+    effectivePotCap: effectivePot,
     potCovered: true,
     deficitDetails: {},
     dailyProduced: {},
     offFilterCount: 0
   };
   const team = solvedResult?.team || [];
-
-  const windowLabel = plannerState.targetFarmingWindow === 1 ? '1 Cook (~8 hrs)' : (plannerState.targetFarmingWindow === 21 ? '21 Cooks / 1 Week' : '3 Cooks / 1 Day');
-  const powerVal = getDishPower(recipe);
-  const mealsPerDayCapacity = (metrics.farmingHours && isFinite(metrics.farmingHours))
-    ? ((24 / Math.max(0.1, metrics.farmingHours)) * plannerState.targetFarmingWindow)
-    : 0;
-  const potNote = (metrics.potNeededPerCook > 0)
-    ? (metrics.potCovered
-      ? ` Pot size (+${metrics.potNeededPerCook}/cook) is covered by team pot expansion.`
-      : ` Note: Dish needs +${metrics.potNeededPerCook} pot expansion per cook (or Good Camp / Sunday 2x Pot).`)
-    : '';
-
-  // Overall feasibility banner
-  let feasibilityBanner = '';
-  if (metrics.isCompleteCoverage) {
-    feasibilityBanner = `
-      <div class="solver-feasibility-banner success">
-        <div class="banner-text">
-          <strong>100% Sustainable Ingredient Coverage!</strong>
-          <span>Ready to farm ${plannerState.targetFarmingWindow} ${plannerState.targetFarmingWindow === 1 ? 'cook' : 'cooks'} in ${metrics.farmingHours.toFixed(1)} hours (${mealsPerDayCapacity.toFixed(1)} meals/day capacity).${potNote}</span>
-        </div>
-      </div>
-    `;
-  } else {
-    const missingIngs = [];
-    if (metrics.deficitDetails) {
-      Object.keys(metrics.deficitDetails).forEach(ing => {
-        const d = metrics.deficitDetails[ing];
-        if (d && d.deficit > 0) {
-          missingIngs.push(`${d.deficit.toFixed(1)} ${ing}`);
-        }
-      });
-    }
-    feasibilityBanner = `
-      <div class="solver-feasibility-banner warning">
-        <div class="banner-text">
-          <strong>${metrics.coveragePct.toFixed(0)}% Coverage — Missing ${missingIngs.join(', ')}</strong>
-          <span>Highest coverage team generated. Toggle 'Allow Off-Filter Helpers' or add missing ingredient producers.${potNote}</span>
-        </div>
-      </div>
-    `;
-  }
-
+  const powerVal = Math.round(recipe.isPlannedCombined ? (recipe.basePower || 0) : getDishPower(recipe));
   const rLvl = recipe.isPlannedCombined ? '' : getRecipeLevel(recipe.name);
   const teamIdsJson = escapeHtml(JSON.stringify(team.map(s => s?.mon?.id).filter(Boolean)));
   const dishVisualHtml = (recipe.isPlannedCombined && Array.isArray(recipe.plannedDishes) && recipe.plannedDishes.length > 0)
@@ -1977,65 +1881,77 @@ function renderSolverStageBody(recipe, solvedResult, rotationPlan = null) {
           const pl = getRecipeLevel(pd.recipe.name);
           const sLbl = pd.slot === 1 ? 'B' : (pd.slot === 2 ? 'L' : 'D');
           return `
-            <span class="recipe-dish-wrap solver-dish-wrap solver-planned-dish-item" title="${sLbl}: ${escapeHtml(pd.recipe.name)} (Lv.${pl})">
+            <span class="recipe-dish-wrap solver-dish-wrap solver-dish-compact solver-planned-dish-item" title="${sLbl}: ${escapeHtml(pd.recipe.name)} (Lv.${pl})">
               <img src="assets/dishes/${pi}" class="solver-dish-img" alt="${escapeHtml(pd.recipe.name)}" onerror="this.onerror=null; this.src='assets/recipes/${ps}.png';"/>
               <span class="recipe-lvl-sub">${pl}</span>
             </span>
           `;
         }).join('')}
       </div>`
-    : `<span class="recipe-dish-wrap solver-dish-wrap" title="${safeRecipeName} (Lv.${rLvl})">
+    : `<span class="recipe-dish-wrap solver-dish-wrap solver-dish-compact" title="${safeRecipeName} (Lv.${rLvl})">
         <img src="assets/dishes/${dishImg}" class="solver-dish-img" alt="${safeRecipeName}" onerror="this.onerror=null; this.src='assets/recipes/${slug}.png'; if(this.src.endsWith('${slug}.png')) this.onerror=function(){this.src='assets/icons/Sleep_Pot_Icon_S.png';};"/>
         <span class="recipe-lvl-sub">${rLvl}</span>
       </span>`;
 
+  let covPillHtml = '';
+  if (metrics.isCompleteCoverage) {
+    const hrs = isFinite(metrics.farmingHours) ? `${metrics.farmingHours.toFixed(1)}h` : 'Ready';
+    covPillHtml = `<span class="solver-cov-pill ok">100% &bull; ${hrs}</span>`;
+  } else {
+    const missingIngs = [];
+    if (metrics.deficitDetails) {
+      Object.keys(metrics.deficitDetails).forEach(ing => {
+        const d = metrics.deficitDetails[ing];
+        if (d && d.deficit > 0) missingIngs.push(`-${d.deficit.toFixed(0)} ${ing}`);
+      });
+    }
+    covPillHtml = `<span class="solver-cov-pill warn" title="Missing: ${escapeHtml(missingIngs.join(', '))}">${metrics.coveragePct.toFixed(0)}%${missingIngs.length ? ` (${missingIngs.slice(0, 2).join(', ')})` : ''}</span>`;
+  }
+
   return `
-    <!-- Active Dish Header Strip -->
-    <div class="solver-dish-header-strip">
-      ${dishVisualHtml}
-      <div class="solver-dish-details">
-        <h4 class="solver-dish-name">${safeRecipeName}</h4>
-        <div class="solver-dish-meta-row">
-          <span class="solver-badge pot">Pot: ${recipe.potSize}</span>
-          <span class="solver-badge power">Power: ${Math.round(recipe.isPlannedCombined ? (recipe.basePower || 0) : powerVal).toLocaleString()}</span>
-          <span class="solver-badge window">Target: ${recipe.isPlannedCombined ? (plannerState.targetFarmingWindow === 21 ? '1 Week Plan' : '1 Day Plan') : windowLabel}</span>
-          ${metrics.potNeededPerCook > 0 ? `
-            <span class="solver-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d;">
-              Needs +${metrics.potNeededPerCook} Pot / Cook
-            </span>
-          ` : ''}
-          ${metrics.teamMagnetSurplus > 0 ? `
-            <span class="solver-badge" style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc;">
-              +${metrics.teamMagnetSurplus.toFixed(1)} Magnet Filler/d
-            </span>
-          ` : ''}
+    <!-- SINGLE MERGED COMPACT ACTIVE DISH HEADER -->
+    <div class="solver-compact-top-bar">
+      <div class="solver-compact-dish-left">
+        ${dishVisualHtml}
+        <div class="solver-compact-dish-info">
+          <div class="solver-compact-title-row">
+            <span class="meal-stage-number">${isSolvingPlanned ? 'Planned' : 'Active'}</span>
+            <h4 class="solver-dish-name">${safeRecipeName}</h4>
+          </div>
+          <div class="solver-dish-meta-row">
+            ${covPillHtml}
+            <span class="solver-badge pot">Pot: ${recipe.potSize}</span>
+            <span class="solver-badge power">${powerVal.toLocaleString()} Str</span>
+            <span class="solver-badge slots">${team.length}/5 Slots</span>
+            ${metrics.potNeededPerCook > 0 ? `<span class="solver-badge pot-warn">+${metrics.potNeededPerCook} Pot</span>` : ''}
+          </div>
         </div>
+      </div>
+
+      <div class="solver-compact-actions-right">
+        ${plannedCombinedRecipe ? `
+          <button type="button" id="meal-toggle-planned-mode-btn" class="meal-action-pill ${isSolvingPlanned ? 'active' : ''}" title="Switch between solving all Planned Meals together or a single dish">
+            ${isSolvingPlanned ? `Planned (${plannedSummary.length})` : `Solve Planned (${plannedSummary.length})`}
+          </button>
+        ` : ''}
+        <div class="toggle-group mini-toggles" id="meal-solver-view-toggles">
+          <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'single' ? 'active' : ''}" data-sview="single">Team</button>
+          <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'rotation' ? 'active' : ''}" data-sview="rotation" title="Keep duration &amp; swap schedule">Rotation${rotationPlan?.hasSwaps ? ` (+${rotationPlan.swaps.length})` : ''}</button>
+        </div>
+        <button type="button" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" class="secondary-btn solver-mini-btn">Recipe Lv</button>
+        ${team.length > 0 ? `<button type="button" id="meal-send-to-ta-btn" class="primary-btn solver-mini-btn" data-team-ids="${teamIdsJson}" data-recipe-name="${safeRecipeName}" title="Send squad to Team Analysis">Team Analysis &rarr;</button>` : ''}
       </div>
     </div>
 
-    <!-- Feasibility Banner -->
-    ${feasibilityBanner}
-
-    <!-- 5-Slot Team Display / Swap Rotation Schedule -->
-    <div class="solver-team-section">
-      <div class="solver-section-title solver-team-hdr-row">
-        <div class="meal-solver-view-left">
-          <span>${plannerState.solverViewMode === 'rotation' ? 'Swap Rotation Schedule (Keep Time &amp; Swaps)' : `Optimal Team Composition (${team.length}/5 Slots Filled)`}</span>
-          <div class="toggle-group mini-toggles" id="meal-solver-view-toggles">
-            <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'single' ? 'active' : ''}" data-sview="single">Single Team</button>
-            <button type="button" class="toggle-btn ${plannerState.solverViewMode === 'rotation' ? 'active' : ''}" data-sview="rotation" title="See exact hours to keep each farmer before swapping them out for the next meal">Swap Rotation${rotationPlan?.hasSwaps ? ` (+${rotationPlan.swaps.length})` : ''}</button>
-          </div>
-        </div>
-        ${team.length > 0 ? `<button type="button" id="meal-send-to-ta-btn" class="primary-btn meal-send-ta-btn" data-team-ids="${teamIdsJson}" data-recipe-name="${safeRecipeName}" title="Load this ${team.length}-Pokémon cooking squad into Team Analysis with ${safeRecipeName} as your meal plan">Send to Team Analysis &rarr;</button>` : ''}
-      </div>
+    <!-- TEAM SLOTS / ROTATION -->
+    <div class="solver-team-section solver-compact-body">
       ${plannerState.solverViewMode === 'rotation'
         ? renderSwapRotationSchedule(rotationPlan)
         : `<div class="solver-team-grid">${renderTeamSlotCards(team, recipe)}</div>`}
     </div>
 
-    <!-- Ingredient Coverage Progress Bars -->
-    <div class="solver-coverage-section">
-      <div class="solver-section-title">Required Ingredient Production vs Target Window</div>
+    <!-- COMPACT INGREDIENT COVERAGE STRIP -->
+    <div class="solver-coverage-section solver-compact-bars">
       <div class="solver-bars-grid">
         ${renderIngredientCoverageBars(recipe, metrics)}
       </div>
