@@ -20,11 +20,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=290" />
+  <link rel="stylesheet" href="styles.css?v=291" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=290"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=290"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=290"></script>
+  <script type="module" src="src/icons.js?v=291"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=291"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=291"></script>
 </head>
 
 <body>
@@ -63,9 +63,17 @@
           <span id="header-event-badge" class="header-event-badge" style="display:none;"></span>
         </button>
         <button id="open-sync-modal-btn" class="sync-header-btn" onclick="window.openSyncModal()"
-          title="Cross-Device State Sync">
+          title="Transfer your Pokémon Box &amp; settings to another device">
           <span id="sync-status-dot" class="sync-dot"></span>
-          <span>Sync</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 2l4 4-4 4" />
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+            <path d="M7 22l-4-4 4-4" />
+            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span class="desk-only-inline">Transfer / Sync</span>
+          <span class="mob-only-inline">Sync</span>
         </button>
         <button id="theme-toggle-btn" type="button" class="theme-toggle-header-btn" onclick="window.toggleAppTheme()"
           title="Switch to Dark Mode" aria-label="Toggle Dark Mode">
@@ -1956,90 +1964,148 @@
     </div>
   </div>
 
-  <!-- Cross-Device State Sync Modal -->
+  <!-- Cross-Device Transfer & Sync Modal -->
   <div id="sync-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10050;"
     onclick="if(event.target===this) window.closeSyncModal()">
-    <div class="modal-content bottom-sheet-content" style="max-width: 520px; width: 94%;">
+    <div class="modal-content bottom-sheet-content sync-modern-modal">
       <div class="bottom-sheet-drag-handle mob-only-block"></div>
-      <div class="modal-header">
-        <h3 style="margin:0;">Cross-Device State Sync</h3>
-        <button onclick="window.closeSyncModal()" class="modal-close-btn">&times;</button>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:14px; font-size:0.88rem; color:#334155;">
-        <!-- Local Network Server Status -->
-        <div id="sync-server-card"
-          style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="color:#0f172a;">Local Network Auto-Sync</strong>
-            <span id="sync-modal-status-badge"
-              style="font-size:0.75rem; font-weight:800; padding:3px 8px; border-radius:999px; background:#e2e8f0; color:#475569;">Checking...</span>
+      <div class="modal-header sync-modern-hdr">
+        <div class="sync-hdr-title-wrap">
+          <div class="sync-hdr-icon-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 2l4 4-4 4" />
+              <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+              <path d="M7 22l-4-4 4-4" />
+              <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+            </svg>
           </div>
-          <p style="margin:0 0 10px 0; font-size:0.8rem; color:#64748b;">
-            Automatically syncs your <strong>Main & F2P Rosters</strong>, <strong>Saved Teams</strong>, <strong>Island
-              Bonuses</strong>, and <strong>Candy Bag</strong> across your Desktop and Phone on the same Wi-Fi.
-          </p>
-          <div id="sync-lan-url-box"
-            style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px; margin-bottom:12px; font-size:0.85rem; color:#166534;">
-            <div
-              style="font-weight:700; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;">
-              <span>Open on Mobile (Zero Setup / HTTPS)</span>
-              <span style="font-size:0.75rem; color:#16a34a; font-weight:normal;">Scan QR with Camera</span>
-            </div>
-            <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
-              <div id="sync-qr-container"
-                style="background:#fff; padding:6px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; flex-shrink:0;">
-                <img id="sync-qr-img"
-                  src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23f1f5f9'/></svg>"
-                  alt="Scan QR Code" style="width:120px; height:120px; display:block;" />
-                <span style="font-size:0.68rem; color:#64748b; font-weight:600; display:block; margin-top:2px;">Scan
-                  with Camera</span>
-              </div>
-              <div style="flex:1; min-width:180px; display:flex; flex-direction:column; gap:6px;">
-                <div
-                  style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; word-break:break-all; font-family:monospace; font-size:0.95rem; font-weight:bold; color:#0f172a;">
-                  <span id="sync-lan-url-text">Not connected</span>
-                </div>
-                <button type="button" class="secondary-btn" style="padding:6px 10px; font-size:0.78rem;"
-                  onclick="navigator.clipboard?.writeText(document.getElementById('sync-lan-url-text').textContent); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy URL', 1500);">Copy
-                  URL</button>
-                <div style="font-size:0.74rem; color:#15803d; line-height:1.35; margin-top:2px;">
-                  <strong>Instant Access</strong>: Signed HTTPS link. Works on 5G/Wi-Fi with zero VPN, DNS, or router
-                  configuration needed!
-                </div>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="sync-pull-btn" class="primary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
-              onclick="window.handleServerSyncNow('pull')">Pull from Server</button>
-            <button type="button" id="sync-push-btn" class="secondary-btn" style="flex:1; padding:10px 12px; font-size:0.85rem;"
-              onclick="window.handleServerSyncNow('push')">Push to Server</button>
-          </div>
-          <div id="sync-feedback-msg"
-            style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; font-size:0.82rem; font-weight:700; text-align:center;">
+          <div>
+            <h3 class="sync-hdr-title">Transfer &amp; Sync Devices</h3>
+            <p class="sync-hdr-sub">Move your Pok&eacute;mon Box, Saved Teams, Candy Bag &amp; settings between Desktop and Phone.</p>
           </div>
         </div>
+        <button onclick="window.closeSyncModal()" class="modal-close-btn" aria-label="Close">&times;</button>
+      </div>
 
-        <!-- 1-Tap File / Clipboard Backup Sync (Works Anywhere / Offline PWA) -->
-        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:14px;">
-          <strong style="color:#0f172a; display:block; margin-bottom:6px;">1-Tap Portable Sync (Anywhere /
-            Offline)</strong>
-          <p style="margin:0 0 10px 0; font-size:0.8rem; color:#64748b;">
-            Transfer your complete Main + F2P state via a single JSON file or clipboard sync code (AirDrop, iCloud,
-            Messages, etc.).
-          </p>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-            <button type="button" class="primary-btn" style="padding:10px 12px; font-size:0.84rem;"
-              onclick="window.exportSyncBackupFile()">Export Sync File</button>
-            <button type="button" class="secondary-btn" style="padding:10px 12px; font-size:0.84rem;"
-              onclick="document.getElementById('import-sync-file-input').click()">Import Sync File</button>
-            <button type="button" class="secondary-btn" style="padding:10px 12px; font-size:0.84rem;"
-              onclick="window.copySyncCodeToClipboard()">Copy Sync Code</button>
-            <button type="button" class="secondary-btn" style="padding:10px 12px; font-size:0.84rem;"
-              onclick="window.pasteSyncCodeFromClipboard()">Paste Sync Code</button>
+      <div class="sync-modern-body">
+        <!-- What's Included Strip -->
+        <div class="sync-included-strip">
+          <span class="sync-inc-chip">Main &amp; F2P Pok&eacute;mon</span>
+          <span class="sync-inc-chip">Saved Teams</span>
+          <span class="sync-inc-chip">Candy Bag</span>
+          <span class="sync-inc-chip">Islands &amp; Recipes</span>
+        </div>
+
+        <!-- CARD 1: Transfer to Another Device (Works Anywhere / Offline) -->
+        <div class="sync-section-card">
+          <div class="sync-section-hdr">
+            <div>
+              <strong class="sync-section-title">Transfer to Another Device</strong>
+              <span class="sync-section-desc">Works anywhere via AirDrop, iCloud, Drive, or Messages &mdash; no server required.</span>
+            </div>
+            <span class="sync-tag-pill portable">Any Device</span>
           </div>
+
+          <div class="sync-action-grid">
+            <button type="button" class="sync-tile-btn primary" onclick="window.exportSyncBackupFile()">
+              <span class="sync-tile-ico" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </span>
+              <span class="sync-tile-txt">
+                <strong>Export Backup File</strong>
+                <span>Download .json to send to another device</span>
+              </span>
+            </button>
+
+            <button type="button" class="sync-tile-btn" onclick="document.getElementById('import-sync-file-input').click()">
+              <span class="sync-tile-ico" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </span>
+              <span class="sync-tile-txt">
+                <strong>Import Backup File</strong>
+                <span>Load .json exported from another device</span>
+              </span>
+            </button>
+
+            <button type="button" class="sync-tile-btn" onclick="window.copySyncCodeToClipboard()">
+              <span class="sync-tile-ico" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </span>
+              <span class="sync-tile-txt">
+                <strong>Copy Transfer Code</strong>
+                <span>Copy to paste in Messages or Notes</span>
+              </span>
+            </button>
+
+            <button type="button" class="sync-tile-btn" onclick="window.pasteSyncCodeFromClipboard()">
+              <span class="sync-tile-ico" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                </svg>
+              </span>
+              <span class="sync-tile-txt">
+                <strong>Paste Transfer Code</strong>
+                <span>Restore a code from your other device</span>
+              </span>
+            </button>
+          </div>
+
           <input type="file" id="import-sync-file-input" accept=".json,application/json" style="display:none;"
             onchange="window.importSyncBackupFile(event)" />
+        </div>
+
+        <!-- CARD 2: Same Wi-Fi Auto-Sync (Local Server) -->
+        <div id="sync-server-card" class="sync-section-card">
+          <div class="sync-section-hdr">
+            <div>
+              <strong class="sync-section-title">Same Wi-Fi Auto-Sync</strong>
+              <span class="sync-section-desc">Live sync between your Desktop and Phone on the same local network.</span>
+            </div>
+            <span id="sync-modal-status-badge" class="sync-status-badge">Checking...</span>
+          </div>
+
+          <div id="sync-lan-url-box" class="sync-lan-card" style="display:none;">
+            <div class="sync-lan-top">
+              <strong>Open on Phone (Scan QR)</strong>
+              <span>Same Wi-Fi &bull; Instant Sync</span>
+            </div>
+            <div class="sync-lan-body">
+              <div id="sync-qr-container" class="sync-qr-box">
+                <img id="sync-qr-img"
+                  src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='108' height='108' viewBox='0 0 108 108'><rect width='108' height='108' fill='%23f1f5f9'/></svg>"
+                  alt="Scan QR Code" style="width:108px; height:108px; display:block;" />
+              </div>
+              <div class="sync-lan-info">
+                <div class="sync-lan-url-pill">
+                  <span id="sync-lan-url-text">Not connected</span>
+                </div>
+                <button type="button" class="secondary-btn sync-copy-url-btn"
+                  onclick="navigator.clipboard?.writeText(document.getElementById('sync-lan-url-text').textContent); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Mobile Link', 1500);">Copy Mobile Link</button>
+                <span class="sync-lan-hint">Open this link on your phone to sync automatically without exporting files.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sync-server-btn-row">
+            <button type="button" id="sync-pull-btn" class="primary-btn sync-srv-btn"
+              onclick="window.handleServerSyncNow('pull')">Pull from Server</button>
+            <button type="button" id="sync-push-btn" class="secondary-btn sync-srv-btn"
+              onclick="window.handleServerSyncNow('push')">Push to Server</button>
+          </div>
+          <div id="sync-feedback-msg" class="sync-feedback-banner" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -2340,9 +2406,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=290"></script>
-  <script src="candies.js?v=290"></script>
-  <script type="module" src="src/main.js?v=290"></script>
+  <script src="recipes.js?v=291"></script>
+  <script src="candies.js?v=291"></script>
+  <script type="module" src="src/main.js?v=291"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
