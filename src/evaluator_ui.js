@@ -1,12 +1,12 @@
-import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=296';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=296';
-import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=296';
-import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=296';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=296';
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=296';
-import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=296';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=296';
-import { renderIcon } from './icons.js?v=296';
+import { calculateSpeciesCeiling, detectHybrids, determineVerdict, determineCatchVerdict, generateBoxBenchmarks, calculateHowManyMore } from './evaluator.js?v=297';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=297';
+import { saveRoster, globalData, EVOLUTION_FAMILY_MAP, getActiveFavoriteBerries, currentAreaBonus, isMaxSkillInvestment, activeMealIngredients, getExpertSettings } from './state.js?v=297';
+import { renderApp, openAddMonModalForSandbox, getSpeciesMaxSkillLevel } from './ui.js?v=297';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=297';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getGoodNightRibbonBonus } from './pokemonData.js?v=297';
+import { slugify, getVal, SPRITE_CACHE_V } from './excelParser.js?v=297';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=297';
+import { renderIcon } from './icons.js?v=297';
 
 const NATURES = {
   "Hardy": "", "Lonely": "(+Spd, -Energy)", "Brave": "(+Spd, -EXP)", "Adamant": "(+Spd, -Ing)", "Naughty": "(+Spd, -Skill)",
@@ -238,9 +238,9 @@ function renderHowManyMorePanel(evalLevel) {
           <img src="${sc.icon}" class="${sc.icoCls}" alt="" onerror="this.style.display='none'"/>
           <span>${sc.label}</span>
         </div>
-        <div class="eval-hmm-cell-num" title="50% chance to find a better ${sc.label} within ~${fmtCatches(d.medianCatches50)} catches"><strong>~${fmtCatches(d.medianCatches50)}</strong> <small>catches</small></div>
-        <div class="eval-hmm-cell-num" title="90% chance to find a better ${sc.label} within ~${fmtCatches(d.catches90)} catches"><strong>~${fmtCatches(d.catches90)}</strong></div>
-        <div class="eval-hmm-cell-pct" title="${pTxt} of wild catches beat your Pokémon in ${sc.label}">${pTxt}</div>
+        <div class="eval-hmm-cell-num" title="50% chance to find a better ${sc.label} within ~${fmtCatches(d.medianCatches50)} catches"><span class="eval-hmm-mob-lbl">50%:</span> <strong>~${fmtCatches(d.medianCatches50)}</strong> <small>catches</small></div>
+        <div class="eval-hmm-cell-num" title="90% chance to find a better ${sc.label} within ~${fmtCatches(d.catches90)} catches"><span class="eval-hmm-mob-lbl">90%:</span> <strong>~${fmtCatches(d.catches90)}</strong></div>
+        <div class="eval-hmm-cell-pct" title="${pTxt} of wild catches beat your Pokémon in ${sc.label}"><span class="eval-hmm-mob-lbl">Beat:</span> ${pTxt}</div>
         <span class="eval-hmm-row-verdict">${d.verdictLabel}</span>
       </div>
     `;

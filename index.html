@@ -21,11 +21,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=296" />
+  <link rel="stylesheet" href="styles.css?v=297" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=296"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=296"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=296"></script>
+  <script type="module" src="src/icons.js?v=297"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=297"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=297"></script>
 </head>
 
 <body>
@@ -72,7 +72,7 @@
             <path d="M7 22l-4-4 4-4" />
             <path d="M21 13v1a4 4 0 0 1-4 4H3" />
           </svg>
-          <span>Transfer</span>
+          <span class="transfer-btn-label">Transfer</span>
         </button>
         <button id="theme-toggle-btn" type="button" class="theme-toggle-header-btn" onclick="window.toggleAppTheme()"
           title="Switch to Dark Mode" aria-label="Toggle Dark Mode">
@@ -2371,9 +2371,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=296"></script>
-  <script src="candies.js?v=296"></script>
-  <script type="module" src="src/main.js?v=296"></script>
+  <script src="recipes.js?v=297"></script>
+  <script src="candies.js?v=297"></script>
+  <script type="module" src="src/main.js?v=297"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">
@@ -2681,7 +2681,7 @@
           </div>
           <div id="rl-summary-stats" class="rl-summary-stats">81 Official Recipes | Defaults to Lv. 1</div>
         </div>
-        <button type="button" id="close-recipe-levels-modal" class="close-btn" aria-label="Close">&times;</button>
+        <button type="button" id="close-recipe-levels-modal" class="modal-close-btn" aria-label="Close">&times;</button>
       </div>
 
       <!-- Global Base Cooking Pot Capacity (21–87, auto-synced across Meal Planner) -->
