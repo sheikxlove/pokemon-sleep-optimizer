@@ -38747,3 +38747,113 @@ html[data-theme="dark"] .solver-cov-pill.warn {
     max-width: 100%;
   }
 }
+
+
+/* ============================================================================
+   v285: UNIFORM CARD ALIGNMENT, COVERAGE BAR SPACING & ICON-LED DISH BADGES
+   ============================================================================ */
+.meal-vd-slot-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.meal-vd-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.meal-vd-pool-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.meal-vd-prod-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 44px;
+}
+
+.meal-vd-prod-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.meal-vd-subs-row {
+  margin-top: auto !important;
+  padding-top: 2px;
+}
+
+/* Fix Coverage Bar Header Collision (e.g. Tasty Mushroom) */
+.solver-compact-bars .bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.solver-compact-bars .bar-ing-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.solver-compact-bars .bar-ing-title strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.80rem;
+}
+
+.solver-compact-bars .bar-status {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Crisp Inline Icons on Active Dish Header & Top Dishes Cards */
+.rec-inline-ico {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.solver-pill-ing-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 1px;
+}
+
+.rec-dish-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rec-meta-ico-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.solver-badge,
+.solver-cov-pill,
+.rec-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

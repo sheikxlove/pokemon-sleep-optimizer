@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=284';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=284';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=284';
-import { getPokemonStats } from './pokemonData.js?v=284';
-import { BERRY_DATA } from './berryData.js?v=284';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=284';
+} from './state.js?v=285';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=285';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=285';
+import { getPokemonStats } from './pokemonData.js?v=285';
+import { BERRY_DATA } from './berryData.js?v=285';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=285';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=284';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=284';
-import { recipeSlugify, escapeHtml } from './ui.js?v=284';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=284';
-import { renderIcon } from './icons.js?v=284';
+} from './eventPlanner.js?v=285';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=285';
+import { recipeSlugify, escapeHtml } from './ui.js?v=285';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=285';
+import { renderIcon } from './icons.js?v=285';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=284';
+} from './rosterFilters.js?v=285';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1437,14 +1437,18 @@ export function renderMealRecipePlannerTab() {
         const unlocksHigher = b1 && (!bp || b1.pwr > bp.pwr);
         const offHelper = b1?.sim?.team?.find(s => s.isOffFilter);
         const pDiff = (b1 && bp) ? (b1.pwr - bp.pwr) : (b1 ? b1.pwr : 0);
+        const winMult = Math.max(1, Number(plannerState.targetFarmingWindow) || 3);
         const renderInsightIngs = (rec) => {
           if (!rec || !rec.ingredients) return '';
-          return `<div class="meal-insight-ings-row">${Object.entries(rec.ingredients).map(([iName, qty]) => `
-            <span class="meal-insight-ing-chip" title="${escapeHtml(iName)} &times;${qty}">
-              <img src="assets/ingredients/${slugify(iName)}.png" class="meal-insight-ing-ico" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/>
-              <strong>${qty}</strong>
-            </span>
-          `).join('')}</div>`;
+          return `<div class="meal-insight-ings-row">${Object.entries(rec.ingredients).map(([iName, qty]) => {
+            const totalQty = Math.round((Number(qty) || 0) * winMult);
+            return `
+              <span class="meal-insight-ing-chip" title="${escapeHtml(iName)}: ${qty}/cook &times; ${winMult} = ${totalQty}">
+                <img src="assets/ingredients/${slugify(iName)}.png" class="meal-insight-ing-ico" alt="${escapeHtml(iName)}" onerror="this.style.display='none'"/>
+                <strong>${totalQty}</strong>
+              </span>
+            `;
+          }).join('')}</div>`;
         };
         return `
           <div class="meal-group-insight-banner">
@@ -1531,23 +1535,27 @@ export function renderMealRecipePlannerTab() {
           </div>
         </div>
         <div class="meal-pool-chips-row">
-          ${visibleIngPool.length > 0 ? [...visibleIngPool].sort((a, b) => {
-            const valA = plannerState.poolDisplayMode === 'best' ? (a.topProducers?.[0]?.amt || 0) : a.totalYield;
-            const valB = plannerState.poolDisplayMode === 'best' ? (b.topProducers?.[0]?.amt || 0) : b.totalYield;
-            return valB - valA;
-          }).map(ing => {
-            const bestOne = ing.topProducers?.[0];
-            const bestVal = bestOne ? bestOne.amt : 0;
-            const dispVal = plannerState.poolDisplayMode === 'best' ? bestVal : ing.totalYield;
-            const topList = ing.topProducers.map(p => `${p.mon.Nickname || p.mon.Pokemon}: ${p.amt.toFixed(1)}/d`).join(', ');
-            const isWeak = plannerState.poolDisplayMode === 'best' && bestVal < 35;
-            return `
-              <div class="meal-pool-chip active ${isWeak ? 'is-weak-farmer' : ''}" title="${ing.name}\nBest Farmer: ${bestOne ? `${bestOne.mon.Nickname || bestOne.mon.Pokemon} (${bestVal.toFixed(1)}/d)` : 'None'}\nBox Sum: ${ing.totalYield.toFixed(1)}/d\nTop 3: ${topList || 'None'}">
-                <img src="assets/ingredients/${ing.slug}.png" class="meal-pool-icon" alt="${ing.name}" onerror="this.src='assets/items/apple.png'"/>
-                <span class="meal-pool-count">${Math.round(dispVal)}/d</span>
-              </div>
-            `;
-          }).join('') : `
+          ${visibleIngPool.length > 0 ? (() => {
+            const poolScale = plannerState.targetFarmingWindow === 1 ? (1 / 3) : (plannerState.targetFarmingWindow === 21 ? 7 : 1);
+            const poolUnit = plannerState.targetFarmingWindow === 1 ? '/8h' : (plannerState.targetFarmingWindow === 21 ? '/wk' : '/d');
+            return [...visibleIngPool].sort((a, b) => {
+              const valA = plannerState.poolDisplayMode === 'best' ? (a.topProducers?.[0]?.amt || 0) : a.totalYield;
+              const valB = plannerState.poolDisplayMode === 'best' ? (b.topProducers?.[0]?.amt || 0) : b.totalYield;
+              return valB - valA;
+            }).map(ing => {
+              const bestOne = ing.topProducers?.[0];
+              const bestVal = bestOne ? bestOne.amt : 0;
+              const dispVal = (plannerState.poolDisplayMode === 'best' ? bestVal : ing.totalYield) * poolScale;
+              const topList = ing.topProducers.map(p => `${p.mon.Nickname || p.mon.Pokemon}: ${(p.amt * poolScale).toFixed(1)}${poolUnit}`).join(', ');
+              const isWeak = plannerState.poolDisplayMode === 'best' && bestVal < 35;
+              return `
+                <div class="meal-pool-chip active ${isWeak ? 'is-weak-farmer' : ''}" title="${ing.name}\nBest Farmer: ${bestOne ? `${bestOne.mon.Nickname || bestOne.mon.Pokemon} (${(bestVal * poolScale).toFixed(1)}${poolUnit})` : 'None'}\nBox Sum: ${(ing.totalYield * poolScale).toFixed(1)}${poolUnit}\nTop 3: ${topList || 'None'}">
+                  <img src="assets/ingredients/${ing.slug}.png" class="meal-pool-icon" alt="${ing.name}" onerror="this.src='assets/items/apple.png'"/>
+                  <span class="meal-pool-count">${Math.round(dispVal)}${poolUnit}</span>
+                </div>
+              `;
+            }).join('');
+          })() : `
             <div class="meal-pool-empty-msg">No ingredient producers in current filter. Try relaxing island or type filters.</div>
           `}
         </div>
@@ -1602,7 +1610,7 @@ export function renderMealRecipePlannerTab() {
         </div>
 
         <button type="button" id="meal-dish-ing-filter-btn" class="meal-modern-filter-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients (5x4 icon matrix)">
-          <img src="assets/icons/Ingredient Icon.webp" class="meal-filter-pill-ico" alt=""/>
+          <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="meal-filter-pill-ico" alt=""/>
           <span>Ing${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}</span>
         </button>
 
@@ -1699,14 +1707,14 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
   let statusBadge = '';
   if (covPct >= 100) {
     const hours = (sim?.metrics?.farmingHours != null && isFinite(sim.metrics.farmingHours)) ? `${sim.metrics.farmingHours.toFixed(1)}h` : 'Ready';
-    statusBadge = `<span class="rec-status-pill green">100% &bull; ${hours}</span>`;
+    statusBadge = `<span class="rec-status-pill green">100% &bull; ${renderIcon('clock', { size: 11 })} ${hours}</span>`;
   } else if (covPct > 0) {
     statusBadge = `<span class="rec-status-pill yellow">${covPct}%</span>`;
   } else {
     statusBadge = `<span class="rec-status-pill red">0%</span>`;
   }
   if (slotsUsed > 0) {
-    statusBadge += ` <span class="rec-status-pill neutral" title="${slotsUsed} farming slots used (${flexSlots} open Flex Slots)">${slotsUsed}/5 Slots</span>`;
+    statusBadge += ` <span class="rec-status-pill neutral" title="${slotsUsed} farming slots used (${flexSlots} open Flex Slots)">${renderIcon('users', { size: 11 })} ${slotsUsed}/5</span>`;
   }
   if (groupActive && covPct > 0) {
     statusBadge += offCnt === 0
@@ -1722,7 +1730,7 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
     statusBadge += ` <span class="rec-status-pill eff" title="Dish Power per Team Slot">${(pwrPerSlot / 1000).toFixed(1)}k/slot</span>`;
   }
   if (potNeeded > 0) {
-    statusBadge += ` <span class="rec-status-pill yellow" title="Recipe requires ${recipe.potSize} pot slots vs ${sim?.metrics?.effectivePotCap || getEffectivePotCapacity()} effective pot cap">Pot +${potNeeded}</span>`;
+    statusBadge += ` <span class="rec-status-pill yellow" title="Recipe requires ${recipe.potSize} pot slots vs ${sim?.metrics?.effectivePotCap || getEffectivePotCapacity()} effective pot cap"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="rec-inline-ico" alt=""/> +${potNeeded}</span>`;
   }
 
   // Render team avatars directly onto card
@@ -1747,8 +1755,8 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
         <div class="rec-dish-info">
           <div class="rec-dish-title">${safeRecipeName}</div>
           <div class="rec-dish-meta">
-            <span>Pot: <strong>${recipe.potSize}</strong></span> &bull; 
-            <span>Power: <strong>${powerVal.toLocaleString()}</strong></span>
+            <span class="rec-meta-ico-pair"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="rec-inline-ico" alt="Pot"/> <strong>${recipe.potSize}</strong></span>
+            <span class="rec-meta-ico-pair"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="rec-inline-ico" alt="Power"/> <strong>${powerVal.toLocaleString()}</strong></span>
           </div>
           <div class="rec-status-wrap">${statusBadge}</div>
         </div>
@@ -1762,15 +1770,16 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
         </div>
       </div>
 
-      <!-- Ingredient Chips -->
+      <!-- Window-Scaled Ingredient Chips -->
       <div class="rec-ings-strip">
         ${Object.keys(recipe.ingredients).map(ing => {
-          const qty = recipe.ingredients[ing];
+          const perCook = recipe.ingredients[ing];
+          const winQty = Math.round(perCook * cooksInWin);
           const ingSlug = slugify(ing);
           return `
-            <span class="rec-ing-chip">
+            <span class="rec-ing-chip" title="${escapeHtml(ing)}: ${perCook}/cook &times; ${cooksInWin} = ${winQty}">
               <img src="assets/ingredients/${ingSlug}.png" class="rec-ing-icon" alt="${ing}" onerror="this.src='assets/items/apple.png'"/>
-              <span>${qty}</span>
+              <span>${winQty}</span>
             </span>
           `;
         }).join('')}
@@ -1889,37 +1898,92 @@ function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []
   };
 }
 
-function renderSwapRotationSchedule(rotationPlan) {
+function renderSwapRotationSchedule(rotationPlan, recipe = null) {
   if (!rotationPlan || !rotationPlan.shift1 || rotationPlan.shift1.length === 0) {
     return `<div class="meal-rot-empty">Not enough ingredient producers in your filtered roster to build a swap schedule.</div>`;
   }
 
+  const targetIngSet = new Set(Object.keys(recipe?.ingredients || {}));
   const fmtHrs = (h) => `${Math.max(0.1, Number(h) || 0).toFixed(1)}h`;
-  const renderFarmerPill = (f, timeLabel) => {
-    const sprite = getSpriteFromMonData(f.mon);
-    const name = escapeHtml(f.mon.Nickname || f.mon.Pokemon);
+  const renderFarmerCard = (f, timeLabel, idx) => {
+    const mon = f.mon;
+    const sprite = getSpriteFromMonData(mon);
+    const name = escapeHtml(mon.Nickname || mon.Pokemon);
+    const spec = mon.Pokemon;
+    const stats = getPokemonStats(spec);
+    const effLvl = getEffectiveMonLevel(mon);
+    const rawNature = mon.Nature || 'Hardy';
+    const isMinted = isMonMinted(mon);
+    const color = TEAM_COLORS[idx % TEAM_COLORS.length];
+
+    const ingA = mon['Ingredient A'] || stats?.ingredients?.lvl1?.[0]?.name || '';
+    const ingB = mon['Ingredient B'] || stats?.ingredients?.lvl30?.[0]?.name || ingA;
+    const ingC = mon['Ingredient C'] || stats?.ingredients?.lvl60?.[0]?.name || ingB;
+    const ingACnt = stats?.ingredients?.lvl1?.find(x => x.name === ingA)?.count || stats?.ingredients?.lvl1?.[0]?.count || 1;
+    const ingBCnt = stats?.ingredients?.lvl30?.find(x => x.name === ingB)?.count || stats?.ingredients?.lvl30?.[0]?.count || 2;
+    const ingCCnt = stats?.ingredients?.lvl60?.find(x => x.name === ingC)?.count || stats?.ingredients?.lvl60?.[0]?.count || 3;
+    const poolHtml = [
+      { lvl: 1, name: ingA, cnt: ingACnt },
+      { lvl: 30, name: ingB, cnt: ingBCnt },
+      { lvl: 60, name: ingC, cnt: ingCCnt }
+    ].filter(s => s.name).map(s => {
+      const isLocked = effLvl < s.lvl;
+      const isMatch = targetIngSet.has(s.name);
+      return `<span class="ta-ing-sub-item ${isLocked ? 'locked' : ''} ${isMatch ? 'meal-match' : ''}" title="${s.name} x${s.cnt} (Lv.${s.lvl})"><img src="assets/ingredients/${slugify(s.name)}.png" alt="${s.name}" onerror="this.style.display='none'"/><sub>${s.cnt}</sub></span>`;
+    }).join('');
+
+    let subskills = [];
+    try {
+      subskills = typeof mon.Subskills === 'string' ? JSON.parse(mon.Subskills) : (mon.Subskills || []);
+    } catch (e) { subskills = []; }
+    const subsHtml = [10, 25, 50, 70, 80].map(lvl => {
+      const sk = getMealSubskillAtLevel(subskills, lvl);
+      if (!sk) return `<span class="inv-sub-pill-mini empty locked">--</span>`;
+      const abbr = MEAL_SUB_ABBREVS[sk.name] || sk.name;
+      const tierCls = MEAL_GOLD_SUBS.has(sk.name) ? 'sub-gold' : (MEAL_SILVER_SUBS.has(sk.name) ? 'sub-silver' : 'sub-white');
+      const stCls = effLvl >= lvl ? 'unlocked' : 'locked';
+      return `<span class="inv-sub-pill-mini ${tierCls} ${stCls}" title="Lv.${lvl}: ${sk.name}">${abbr}</span>`;
+    }).join('');
+
     const ingsHtml = f.assignments.map(a => `
-      <span class="meal-rot-ing-chip" title="${escapeHtml(a.ing)}: need ${Math.round(a.req)} (${a.dailyRate.toFixed(1)}/d)">
+      <span class="meal-slot-prod-chip meal-match" title="${escapeHtml(a.ing)}: need ${Math.round(a.req)} (${a.dailyRate.toFixed(1)}/d)">
         <img src="assets/ingredients/${slugify(a.ing)}.png" alt="${escapeHtml(a.ing)}" onerror="this.style.display='none'"/>
         <strong>${Math.round(a.req)}</strong>
       </span>
     `).join('');
+
     return `
-      <div class="meal-rot-card">
-        <div class="meal-rot-card-top">
-          <img src="${sprite}" class="meal-rot-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
-          <div class="meal-rot-ident">
-            <strong>${name}</strong>
-            <span>${escapeHtml(f.mon.Pokemon)}</span>
+      <div class="solver-slot-card active-member meal-vd-slot-card" style="border-top: 3px solid ${color};">
+        <div class="slot-card-header meal-vd-hdr">
+          <img src="${sprite}" class="slot-mon-sprite" alt="${name}" onerror="this.src='assets/pokemon/default.png'"/>
+          <div class="slot-mon-meta">
+            <div class="slot-mon-name-line">
+              <strong class="slot-mon-name" title="${name}">${name}</strong>
+              <span class="meal-rot-time-pill">${timeLabel}</span>
+            </div>
+            <div class="slot-mon-sub-line">
+              <span class="meal-slot-lvl-tag">Lv.${effLvl}</span>
+              <span class="meal-slot-spec">${escapeHtml(spec)}</span>
+              <span class="ta-nature-pill meal-slot-nat">${isMinted ? `<img src="${MEAL_MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${rawNature}</span>
+            </div>
           </div>
-          <span class="meal-rot-time-pill">${timeLabel}</span>
         </div>
-        <div class="meal-rot-ings">${ingsHtml}</div>
+        <div class="meal-vd-slot-body">
+          <div class="meal-vd-pool-row">
+            <span class="meal-vd-mini-lbl">Pool:</span>
+            <div class="ta-ing-sub-chain meal-vd-ing-chain">${poolHtml}</div>
+          </div>
+          <div class="meal-vd-prod-row">
+            <span class="meal-vd-mini-lbl">Target:</span>
+            <div class="meal-vd-prod-chips">${ingsHtml || '<span class="text-muted">—</span>'}</div>
+          </div>
+          <div class="inv-sub-pills-row meal-vd-subs-row">${subsHtml}</div>
+        </div>
       </div>
     `;
   };
 
-  const shift1Html = rotationPlan.shift1.map(f => renderFarmerPill(f, `Keep ${fmtHrs(f.hoursNeeded)}`)).join('');
+  const shift1Html = rotationPlan.shift1.map((f, idx) => renderFarmerCard(f, `Keep ${fmtHrs(f.hoursNeeded)}`, idx)).join('');
   const swapsHtml = rotationPlan.swaps.length > 0
     ? `
       <div class="meal-rot-swaps-block">
@@ -1945,7 +2009,7 @@ function renderSwapRotationSchedule(rotationPlan) {
         <span class="meal-rot-phase-lbl">Shift 1 &bull; Total <strong>${fmtHrs(rotationPlan.totalHours)}</strong> / ${rotationPlan.windowHours}h</span>
         <span class="meal-rot-free-pill">${rotationPlan.freeHours > 0 ? `+${fmtHrs(rotationPlan.freeHours)} Free for Berry/Skill Team` : 'Full-Window Farming'}</span>
       </div>
-      <div class="meal-rot-grid">${shift1Html}</div>
+      <div class="solver-team-grid">${shift1Html}</div>
       ${rotationPlan.swaps.length > 0 ? swapsHtml : ''}
     </div>
   `;
@@ -1996,19 +2060,21 @@ function renderSolverStageBody(recipe, solvedResult, rotationPlan = null, header
   let covPillHtml = '';
   if (metrics.isCompleteCoverage) {
     const hrs = isFinite(metrics.farmingHours) ? `${metrics.farmingHours.toFixed(1)}h` : 'Ready';
-    covPillHtml = `<span class="solver-cov-pill ok">100% &bull; ${hrs}</span>`;
+    covPillHtml = `<span class="solver-cov-pill ok">100% &bull; ${renderIcon('clock', { size: 12 })} ${hrs}</span>`;
   } else {
-    const missingIngs = [];
+    const missingItems = [];
     if (metrics.deficitDetails) {
       Object.keys(metrics.deficitDetails).forEach(ing => {
         const d = metrics.deficitDetails[ing];
         if (d && d.deficit > 0) {
           const fmtDef = d.deficit < 1 ? d.deficit.toFixed(1) : d.deficit.toFixed(0);
-          missingIngs.push(`-${fmtDef} ${ing}`);
+          missingItems.push({ ing, fmtDef });
         }
       });
     }
-    covPillHtml = `<span class="solver-cov-pill warn" title="Missing: ${escapeHtml(missingIngs.join(', '))}">${metrics.coveragePct.toFixed(0)}%${missingIngs.length ? ` (${missingIngs.slice(0, 2).join(', ')})` : ''}</span>`;
+    const missingHtml = missingItems.slice(0, 2).map(m => `<img src="assets/ingredients/${slugify(m.ing)}.png" class="solver-pill-ing-ico" alt="${escapeHtml(m.ing)}" title="${escapeHtml(m.ing)}" onerror="this.style.display='none'"/>-${m.fmtDef}`).join(' ');
+    const missingTitle = missingItems.map(m => `-${m.fmtDef} ${m.ing}`).join(', ');
+    covPillHtml = `<span class="solver-cov-pill warn" title="Missing: ${escapeHtml(missingTitle)}">${metrics.coveragePct.toFixed(0)}%${missingHtml ? ` (${missingHtml})` : ''}</span>`;
   }
 
   return `
@@ -2023,10 +2089,10 @@ function renderSolverStageBody(recipe, solvedResult, rotationPlan = null, header
           </div>
           <div class="solver-dish-meta-row">
             ${covPillHtml}
-            <span class="solver-badge pot">Pot: ${recipe.potSize}</span>
-            <span class="solver-badge power">${powerVal.toLocaleString()} Str</span>
-            <span class="solver-badge slots">${team.length}/5 Slots</span>
-            ${metrics.potNeededPerCook > 0 ? `<span class="solver-badge pot-warn">+${metrics.potNeededPerCook} Pot</span>` : ''}
+            <span class="solver-badge pot"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="rec-inline-ico" alt="Pot"/> ${recipe.potSize}</span>
+            <span class="solver-badge power"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="rec-inline-ico" alt="Power"/> ${powerVal.toLocaleString()}</span>
+            <span class="solver-badge slots">${renderIcon('users', { size: 12 })} ${team.length}/5</span>
+            ${metrics.potNeededPerCook > 0 ? `<span class="solver-badge pot-warn"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="rec-inline-ico" alt="Pot"/> +${metrics.potNeededPerCook}</span>` : ''}
           </div>
         </div>
       </div>
@@ -2049,7 +2115,7 @@ function renderSolverStageBody(recipe, solvedResult, rotationPlan = null, header
     <!-- TEAM SLOTS / ROTATION -->
     <div class="solver-team-section solver-compact-body">
       ${plannerState.solverViewMode === 'rotation'
-        ? renderSwapRotationSchedule(rotationPlan)
+        ? renderSwapRotationSchedule(rotationPlan, recipe)
         : `<div class="solver-team-grid">${renderTeamSlotCards(team, recipe)}</div>`}
     </div>
 
@@ -2153,6 +2219,7 @@ function renderTeamSlotCards(team, recipe) {
               <div class="slot-mon-sub-line">
                 <span class="meal-slot-spec">${escapeHtml(spec)}</span>
                 <span class="ta-nature-pill meal-slot-nat" title="${isMinted ? 'Minted (Neutral)' : rawNature}">${isMinted ? `<img src="${MEAL_MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${rawNature}</span>
+                ${badgeHtml}
               </div>
             </div>
           </div>
@@ -2161,14 +2228,11 @@ function renderTeamSlotCards(team, recipe) {
             <div class="meal-vd-pool-row">
               <span class="meal-vd-mini-lbl">Pool:</span>
               <div class="ta-ing-sub-chain meal-vd-ing-chain">${poolHtml}</div>
-              ${badgeHtml}
             </div>
-            ${prodHtml ? `
-              <div class="meal-vd-prod-row">
-                <span class="meal-vd-mini-lbl">Yield/d:</span>
-                <div class="meal-vd-prod-chips">${prodHtml}</div>
-              </div>
-            ` : ''}
+            <div class="meal-vd-prod-row">
+              <span class="meal-vd-mini-lbl">Yield/d:</span>
+              <div class="meal-vd-prod-chips">${prodHtml || '<span class="text-muted">—</span>'}</div>
+            </div>
             <div class="inv-sub-pills-row meal-vd-subs-row">${subsHtml}</div>
           </div>
         </div>
@@ -2210,8 +2274,8 @@ function renderIngredientCoverageBars(recipe, metrics) {
             <img src="assets/ingredients/${slugify(ing)}.png" class="bar-ing-icon" alt="${ing}" onerror="this.src='assets/items/apple.png'"/>
             <strong>${ing}</strong>
           </div>
-          <div class="bar-status ${isCovered ? 'covered' : 'deficit'}">
-            ${isCovered ? `Covered (+${surplus.toFixed(1)} surplus)` : `Deficit: -${deficit.toFixed(1)} needed`}
+          <div class="bar-status ${isCovered ? 'covered' : 'deficit'}" title="${isCovered ? `Covered (+${surplus.toFixed(1)} surplus)` : `Deficit: -${deficit.toFixed(1)} needed`}">
+            ${isCovered ? `+${surplus.toFixed(1)}` : `-${deficit.toFixed(1)}`}
           </div>
         </div>
         <div class="bar-track">
@@ -2755,18 +2819,39 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // 1-Click Send Solved Squad to Team Analysis (with active dish set as planned meals)
+  // 1-Click Send Solved Squad to Team Analysis (transfers Island, Area Bonus, Expert, Pot, Benchmark, Buffs & Dish)
   const sendTaBtn = container.querySelector('#meal-send-to-ta-btn');
   if (sendTaBtn) {
     sendTaBtn.addEventListener('click', () => {
       try {
         const ids = JSON.parse(sendTaBtn.dataset.teamIds || '[]');
         const rName = sendTaBtn.dataset.recipeName || plannerState.selectedRecipeName;
-        if (rName && typeof window !== 'undefined' && window.appState) {
-          window.appState.plannedMeals = { 1: rName, 2: rName, 3: rName };
+        const ctx = getPlannerIslandContext();
+        const allRecipes = window.RECIPES_DATA || [];
+        const matchedRec = allRecipes.find(r => r.name === rName);
+        const dishCat = matchedRec?.category || (plannerState.selectedCategory !== 'ALL' ? plannerState.selectedCategory : 'ALL');
+
+        if (rName && matchedRec && typeof window !== 'undefined' && typeof window.applyPlannedMealsSummary === 'function') {
+          window.applyPlannedMealsSummary([
+            { slot: 1, name: matchedRec.name },
+            { slot: 2, name: matchedRec.name },
+            { slot: 3, name: matchedRec.name }
+          ]);
         }
+
         if (Array.isArray(ids) && ids.length > 0) {
-          loadGeneratedTeamIntoAnalysis(ids);
+          loadGeneratedTeamIntoAnalysis(ids, {
+            island: ctx.selectedIsland,
+            areaBonus: ctx.areaBonus,
+            favoriteBerries: ctx.favoriteBerries,
+            expertSettings: ctx.expertSettings,
+            dishCategory: dishCat,
+            potSize: getBasePotCapacity(),
+            benchmark: getBenchmarkLevel(),
+            goodCamp: getIsGoodCampActive(),
+            maxSkillSeeds: isMaxSkillInvestment,
+            sessionName: `Meal: ${rName}`
+          });
         }
       } catch (err) {
         console.error('Failed to send meal squad to Team Analysis:', err);
