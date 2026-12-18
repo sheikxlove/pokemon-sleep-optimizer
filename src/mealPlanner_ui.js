@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=277';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=277';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=277';
-import { getPokemonStats } from './pokemonData.js?v=277';
-import { BERRY_DATA } from './berryData.js?v=277';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=277';
+} from './state.js?v=278';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=278';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=278';
+import { getPokemonStats } from './pokemonData.js?v=278';
+import { BERRY_DATA } from './berryData.js?v=278';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=278';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=277';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=277';
-import { recipeSlugify, escapeHtml } from './ui.js?v=277';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=277';
-import { renderIcon } from './icons.js?v=277';
+} from './eventPlanner.js?v=278';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=278';
+import { recipeSlugify, escapeHtml } from './ui.js?v=278';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=278';
+import { renderIcon } from './icons.js?v=278';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=277';
+} from './rosterFilters.js?v=278';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -459,7 +459,8 @@ function clearMealFilterSets() {
 
 // Helper: Check if mon matches the active filter
 export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
-  if (plannerState.excludedMonIds.includes(mon.id)) return false;
+  const monIdStr = String(mon.id);
+  if (plannerState.excludedMonIds.some(x => String(x) === monIdStr)) return false;
 
   const species = mon.Pokemon || mon.name || mon.species;
   const stats = getPokemonStats(species);
@@ -530,6 +531,7 @@ export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
 export function solveMealTeam({
   recipe,
   batchMultiplier = 3,
+  windowDays = null,
   strategy = 'power',
   allRoster = [],
   filterTypeOrIsland = 'ALL',
@@ -561,8 +563,11 @@ export function solveMealTeam({
     totalRequired += req;
   });
 
+  const excludedSet = new Set((excludedMonIds || []).map(x => String(x)));
+  const pinnedSet = new Set((pinnedMonIds || []).map(x => String(x)));
+
   // Separate allRoster into on-filter and off-filter sets (excluding blacklisted)
-  const availableRoster = allRoster.filter(m => !excludedMonIds.includes(m.id));
+  const availableRoster = allRoster.filter(m => !excludedSet.has(String(m.id)));
   const onFilterRoster = [];
   const offFilterRoster = [];
 
@@ -574,52 +579,70 @@ export function solveMealTeam({
     }
   });
 
-  // Extract pinned Pokémon
-  const pinnedMons = availableRoster.filter(m => pinnedMonIds.includes(m.id));
+  // Extract pinned Pokémon (always kept in team)
+  const pinnedMons = availableRoster.filter(m => pinnedSet.has(String(m.id)));
+  const pinnedMonObjSet = new Set(pinnedMons);
 
-  // Pre-filter candidate pool: pick top 3-4 on-filter producers per required ingredient
-  const candidateSet = new Set();
-  pinnedMons.forEach(m => candidateSet.add(m));
-
-  Object.keys(targetIngs).forEach(ing => {
-    // 1. Top on-filter producers
-    const sortedOn = [...onFilterRoster].sort((a, b) => {
-      const yA = (getMonDailyIngredients(a)[ing] || 0);
-      const yB = (getMonDailyIngredients(b)[ing] || 0);
-      return yB - yA;
-    });
-    sortedOn.slice(0, 3).forEach(m => {
-      if ((getMonDailyIngredients(m)[ing] || 0) > 0) candidateSet.add(m);
-    });
-
-    // 2. Top off-filter producers (if bypass enabled)
-    if (allowOffTypeBypass) {
-      const sortedOff = [...offFilterRoster].sort((a, b) => {
-        const yA = (getMonDailyIngredients(a)[ing] || 0);
-        const yB = (getMonDailyIngredients(b)[ing] || 0);
-        return yB - yA;
-      });
-      sortedOff.slice(0, 2).forEach(m => {
-        if ((getMonDailyIngredients(m)[ing] || 0) > 0) candidateSet.add(m);
-      });
-    }
+  // Round-robin balanced candidate pool across ALL required ingredients so no ingredient's
+  // top producers are ever truncated on multi-ingredient dishes or 3-meal combined plans.
+  const targetIngKeys = Object.keys(targetIngs);
+  const perIngRanked = targetIngKeys.map(ing => {
+    const rankedOn = onFilterRoster
+      .filter(m => !pinnedMonObjSet.has(m) && (getMonDailyIngredients(m)[ing] || 0) > 0.05)
+      .sort((a, b) => (getMonDailyIngredients(b)[ing] || 0) - (getMonDailyIngredients(a)[ing] || 0));
+    const rankedOff = allowOffTypeBypass
+      ? offFilterRoster
+          .filter(m => !pinnedMonObjSet.has(m) && (getMonDailyIngredients(m)[ing] || 0) > 0.05)
+          .sort((a, b) => (getMonDailyIngredients(b)[ing] || 0) - (getMonDailyIngredients(a)[ing] || 0))
+      : [];
+    return { ing, rankedOn, rankedOff };
   });
 
-  // If Count Ingredient Magnet is active, add top random-ingredient skill specialists to pool
-  if (plannerState.countIngredientMagnet) {
-    const magnetMons = [...onFilterRoster, ...(allowOffTypeBypass ? offFilterRoster : [])].filter(m => {
-      const s = getPokemonStats(m.Pokemon);
-      const rawSkill = (m['Main Skill'] || m.mainSkill || m.customSkill || s?.main_skill?.name || s?.main_skill || '').toString();
-      return rawSkill.includes('Ingredient Magnet') || rawSkill.includes('Present') || rawSkill.includes('Bulk Up') || rawSkill.includes('Cooking Assist');
-    });
-    magnetMons.sort((a, b) => {
-      const yA = getMonDailyIngredients(a)._magnetYield || 0;
-      const yB = getMonDailyIngredients(b)._magnetYield || 0;
-      return yB - yA;
-    }).slice(0, 2).forEach(m => candidateSet.add(m));
+  const nonPinnedList = [];
+  const addedSet = new Set();
+  const MAX_POOL = 12;
+  const tryAdd = (m) => {
+    if (!m || addedSet.has(m) || pinnedMonObjSet.has(m) || nonPinnedList.length >= MAX_POOL) return;
+    addedSet.add(m);
+    nonPinnedList.push(m);
+  };
+
+  // Pass 1..3: round-robin #1, #2, #3 on-filter producer per required ingredient
+  for (let rank = 0; rank < 3 && nonPinnedList.length < MAX_POOL; rank++) {
+    for (let i = 0; i < perIngRanked.length && nonPinnedList.length < MAX_POOL; i++) {
+      tryAdd(perIngRanked[i].rankedOn[rank]);
+    }
+  }
+  // Pass 4..5: round-robin #1, #2 off-filter producer per required ingredient (when bypass allowed)
+  if (allowOffTypeBypass) {
+    for (let rank = 0; rank < 2 && nonPinnedList.length < MAX_POOL; rank++) {
+      for (let i = 0; i < perIngRanked.length && nonPinnedList.length < MAX_POOL; i++) {
+        tryAdd(perIngRanked[i].rankedOff[rank]);
+      }
+    }
+  }
+  // Pass 6: top multi-ingredient total coverage specialists for remaining slots
+  if (nonPinnedList.length < MAX_POOL) {
+    const poolSource = allowOffTypeBypass ? availableRoster : onFilterRoster;
+    const multiRanked = poolSource
+      .filter(m => !pinnedMonObjSet.has(m) && !addedSet.has(m))
+      .map(m => {
+        const y = getMonDailyIngredients(m);
+        let cov = 0;
+        for (let k = 0; k < targetIngKeys.length; k++) {
+          const ing = targetIngKeys[k];
+          cov += Math.min(targetIngs[ing], y[ing] || 0);
+        }
+        return { m, cov };
+      })
+      .filter(x => x.cov > 0.05)
+      .sort((a, b) => b.cov - a.cov);
+    for (let i = 0; i < multiRanked.length && nonPinnedList.length < MAX_POOL; i++) {
+      tryAdd(multiRanked[i].m);
+    }
   }
 
-  const candidatePool = Array.from(candidateSet);
+  const candidatePool = [...pinnedMons, ...nonPinnedList];
   const effectivePotCap = getEffectivePotCapacity();
   const potNeededPerCook = Math.max(0, (recipe.potSize || 15) - effectivePotCap);
 
@@ -650,14 +673,16 @@ export function solveMealTeam({
     };
   }
 
-  // Evaluate candidate teams of size minSize to 5 (cap pool to top 10 highest-impact specialists for instant <40ms filter switching)
+  // Evaluate candidate teams from 0 extra slots up to neededSlots (leaving unnecessary slots as Flex Slots)
   const onFilterSet = new Set(onFilterRoster);
-  const nonPinnedCandidates = candidatePool.filter(m => !pinnedMons.includes(m)).slice(0, 10);
+  const nonPinnedCandidates = nonPinnedList;
   const maxTeamSlots = 5;
   const neededSlots = Math.max(0, maxTeamSlots - pinnedMons.length);
-  const targetIngKeys = Object.keys(targetIngs);
-  const windowHours = batchMultiplier === 1 ? 8 : (batchMultiplier === 21 ? 168 : 24);
-  const windowRatio = windowHours / 24;
+  const resolvedWindowDays = (windowDays !== null && windowDays !== undefined && Number(windowDays) > 0)
+    ? Number(windowDays)
+    : (batchMultiplier === 1 ? (1 / 3) : (batchMultiplier === 21 ? 7 : 1));
+  const windowHours = resolvedWindowDays * 24;
+  const windowRatio = resolvedWindowDays;
 
   // Precompute per-candidate metadata ONCE (zero JSON.parse or cache-key building inside combo loop!)
   const candMeta = new Map();
@@ -708,9 +733,8 @@ export function solveMealTeam({
   }
 
   const maxPossible = Math.min(neededSlots, nonPinnedCandidates.length);
-  const sizesToTest = strategy === 'efficiency'
-    ? Array.from({ length: maxPossible + 1 }, (_, i) => i) // test smaller teams first
-    : (maxPossible > 0 ? [maxPossible] : [0]);
+  // Test smaller team sizes first across ALL strategies so we never stuff Flex Slots with unneeded helpers
+  const sizesToTest = Array.from({ length: maxPossible + 1 }, (_, i) => i);
 
   for (const extraCount of sizesToTest) {
     if (strategy === 'efficiency' && bestMetrics && bestMetrics.isCompleteCoverage) {
@@ -790,14 +814,12 @@ export function solveMealTeam({
         ? Math.max(0, Math.min(100, ((totalRequired - totalDeficit) / totalRequired) * 100))
         : 100;
 
-      // Scoring
-      let score = (coveragePct * 100000) - (offFilterCount * 5000);
+      // Scoring: Coverage -> On-Filter -> Strategy (Speed/Power vs Fewest Slots) while preserving Flex Slots
+      const freeSlotBonus = (5 - fullTeam.length) * (strategy === 'efficiency' ? 2500 : 120);
+      let score = (coveragePct * 100000) - (offFilterCount * 5000) + freeSlotBonus;
       if (strategy === 'speed' || strategy === 'power') {
-        const speedBonus = isFinite(maxHours) ? Math.max(0, 1000 - maxHours) : -5000;
+        const speedBonus = isFinite(maxHours) ? Math.max(0, 1000 - maxHours * 8) : -5000;
         score += speedBonus;
-      } else {
-        const slotBonus = (5 - fullTeam.length) * 500;
-        score += slotBonus;
       }
 
       if (score > bestScore) {
@@ -839,7 +861,7 @@ export function solveMealTeam({
     const hasOwnHB = subs.some(sk => (sk.name === 'Helping Bonus' || (sk.name && sk.name.toLowerCase().includes('helping bonus'))) && isSubskillUnlocked(sk, lvl));
     const extHB = finalHBCount - (hasOwnHB ? 1 : 0);
     const yields = getMonDailyIngredients(mon, extHB);
-    const isPinned = pinnedMonIds.includes(mon.id);
+    const isPinned = pinnedSet.has(String(mon.id));
     const isOffFilter = !onFilterRoster.includes(mon);
 
     let topIng = '';
@@ -1102,10 +1124,15 @@ export function renderMealRecipePlannerTab() {
 
   const isSolvingPlanned = Boolean(plannerState.solvePlannedMealsMode && plannedCombinedRecipe);
   const solverTargetRecipe = isSolvingPlanned ? plannedCombinedRecipe : activeRecipe;
+  const plannedBatchMult = plannerState.targetFarmingWindow === 21 ? 7 : 1;
+  const plannedWindowDays = plannerState.targetFarmingWindow === 21
+    ? 7
+    : ((plannerState.targetFarmingWindow === 1 && plannedSummary.length === 1) ? (1 / 3) : 1);
   const activeSolvedResult = isSolvingPlanned
     ? solveMealTeam({
         recipe: plannedCombinedRecipe,
-        batchMultiplier: plannerState.targetFarmingWindow === 21 ? 7 : 1,
+        batchMultiplier: plannedBatchMult,
+        windowDays: plannedWindowDays,
         strategy: plannerState.optimizationStrategy,
         allRoster: currentRoster,
         filterTypeOrIsland: plannerState.filterTypeOrIsland,
@@ -1119,8 +1146,10 @@ export function renderMealRecipePlannerTab() {
   const rotationPlan = computeMealSwapRotation(
     solverTargetRecipe,
     currentRoster,
-    isSolvingPlanned ? (plannerState.targetFarmingWindow === 21 ? 7 : 1) : plannerState.targetFarmingWindow,
-    plannerState.excludedMonIds
+    isSolvingPlanned ? plannedBatchMult : plannerState.targetFarmingWindow,
+    plannerState.excludedMonIds,
+    plannerState.pinnedMonIds,
+    isSolvingPlanned ? plannedWindowDays : (plannerState.targetFarmingWindow === 1 ? (1 / 3) : (plannerState.targetFarmingWindow === 21 ? 7 : 1))
   );
 
   // Number of recipes to display (Top 9 vs All)
@@ -1201,15 +1230,15 @@ export function renderMealRecipePlannerTab() {
           <span class="pill-track"><span class="pill-check-icon">ON</span><span class="pill-thumb"></span></span>
           <span class="pill-label"><img src="assets/icons/Sleep_Energy_Icon_S.png" class="pill-label-icon" alt="" /> Max Energy</span>
         </button>
-      </div>
 
-      <!-- ROW 3: Cooking Parameters (Auto-Synced Global Pot | Dish Type w/ Icons | Window | Rank) -->
-      <div class="meal-params-row">
         <button type="button" class="meal-synced-pot-pill" onclick="window.openRecipeLevelsModal && window.openRecipeLevelsModal()" title="Configured globally in Recipes &amp; Cooking Pot modal (click to edit)">
           <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" />
           <span>Pot: <strong>${plannerState.potCapacity}</strong>${effectivePot !== plannerState.potCapacity ? ` &rarr; <strong>${effectivePot}</strong>` : ''}</span>
         </button>
+      </div>
 
+      <!-- ROW 3: Cooking Parameters (Dish Type w/ Icons | Window | Rank) -->
+      <div class="meal-params-row">
         <div class="ctrl-subgroup" style="gap:6px;">
           <span class="ctrl-row-label">Dish Type:</span>
           <div class="toggle-group mini-toggles" id="meal-top-cat-toggles">
@@ -1266,14 +1295,37 @@ export function renderMealRecipePlannerTab() {
           <button id="meal-exclude-btn" class="meal-action-pill ${plannerState.excludedMonIds.length > 0 ? 'active' : ''}" title="Exclude Pokémon from solver">
             Exclude (${plannerState.excludedMonIds.length})
           </button>
-          ${(plannerState.pinnedMonIds.length > 0 || plannerState.excludedMonIds.length > 0) ? `
-            <button id="meal-clear-pins-btn" class="meal-reset-link">Reset Pins</button>
+          ${plannerState.excludedMonIds.length > 0 ? `
+            <button type="button" id="meal-clear-excluded-btn" class="meal-reset-link">Clear Excluded</button>
           ` : ''}
           <button type="button" id="meal-bypass-toggle-btn" class="meal-bypass-btn ${plannerState.allowOffTypeBypass ? 'enabled' : 'disabled'}">
             ${plannerState.allowOffTypeBypass ? 'Allow Off-Filter Helpers' : 'Strict Filter Only'}
           </button>
         </div>
       </div>
+
+      ${plannerState.pinnedMonIds.length > 0 ? (() => {
+        const pinnedChips = plannerState.pinnedMonIds.map(pid => {
+          const pm = currentRoster.find(m => String(m.id) === String(pid));
+          if (!pm) return '';
+          const pName = pm.Nickname || pm.Pokemon;
+          const pSprite = getSpriteFromMonData(pm);
+          return `
+            <span class="meal-pinned-chip" title="${escapeHtml(pName)} (${escapeHtml(pm.Pokemon)})">
+              <img src="${pSprite}" class="meal-pinned-chip-sprite" alt="${escapeHtml(pName)}" onerror="this.src='assets/pokemon/default.png'"/>
+              <span class="meal-pinned-chip-name">${escapeHtml(pName)}</span>
+              <button type="button" class="meal-pinned-chip-x" data-unpin-id="${escapeHtml(String(pid))}" title="Unpin ${escapeHtml(pName)}" aria-label="Unpin">&times;</button>
+            </span>
+          `;
+        }).filter(Boolean).join('');
+        return `
+          <div class="meal-pinned-strip">
+            <span class="meal-pinned-strip-lbl">Pinned Squad (${plannerState.pinnedMonIds.length}/5):</span>
+            <div class="meal-pinned-chips-wrap">${pinnedChips}</div>
+            <button type="button" id="meal-clear-pins-btn" class="meal-reset-link">Clear Pins</button>
+          </div>
+        `;
+      })() : ''}
 
       <!-- AVAILABLE INGREDIENT POOL STRIP (Top Producer vs Box Sum Toggle) -->
       <div class="meal-ing-pool-strip">
@@ -1378,10 +1430,6 @@ export function renderMealRecipePlannerTab() {
         </div>
       ` : ''}
     </div>
-
-    <!-- PIN & EXCLUDE MODALS -->
-    ${renderPinModal(currentRoster)}
-    ${renderExcludeModal(currentRoster)}
   `;
 
   const prevScrollY = window.scrollY;
@@ -1488,11 +1536,13 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
 // ============================================================================
 // 4B. SWAP ROTATION SCHEDULER (SHIFT 1 -> SWAP -> SHIFT 2 WITH EXACT HOURS)
 // ============================================================================
-function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []) {
+function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = [], pinnedIds = [], windowDays = 1) {
   if (!recipe || !recipe.ingredients || !Array.isArray(roster) || roster.length === 0) {
     return null;
   }
-  const avail = roster.filter(m => !excludedIds.includes(String(m.id)) && !excludedIds.includes(m.id));
+  const exSet = new Set((excludedIds || []).map(x => String(x)));
+  const pinSet = new Set((pinnedIds || []).map(x => String(x)));
+  const avail = roster.filter(m => !exSet.has(String(m.id)));
   if (avail.length === 0) return null;
 
   const reqEntries = Object.entries(recipe.ingredients)
@@ -1500,9 +1550,35 @@ function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []
     .filter(e => e.req > 0);
   if (reqEntries.length === 0) return null;
 
-  // For each required ingredient, pick the single fastest producer (greedy assignment with shared-farmer merging)
+  const winHours = Math.max(8, (Number(windowDays) || 1) * 24);
   const monMap = new Map();
-  reqEntries.forEach(({ name, req }) => {
+
+  // Anchor pinned Pokémon in Shift 1 first and credit their yields across the window
+  const remainingReqs = reqEntries.map(e => ({ ...e }));
+  const pinnedAvail = avail.filter(m => pinSet.has(String(m.id)));
+  pinnedAvail.forEach(pm => {
+    const y = getMonDailyIngredients(pm) || {};
+    const key = String(pm.id || `${pm.Pokemon}_${pm.Nickname}`);
+    const rec = { mon: pm, yields: y, assignments: [], hoursNeeded: 0, isPinned: true };
+    remainingReqs.forEach(entry => {
+      if (entry.req <= 0.05) return;
+      const rate = Number(y[entry.name]) || 0;
+      if (rate > 0.1) {
+        const producedInWindow = (rate / 24) * winHours;
+        const used = Math.min(entry.req, producedInWindow);
+        const hrs = (used / rate) * 24;
+        rec.assignments.push({ ing: entry.name, req: Math.round(used), dailyRate: rate, hours: hrs });
+        if (hrs > rec.hoursNeeded) rec.hoursNeeded = hrs;
+        entry.req = Math.max(0, entry.req - used);
+      }
+    });
+    if (rec.assignments.length === 0) rec.hoursNeeded = winHours;
+    monMap.set(key, rec);
+  });
+
+  // For each remaining ingredient requirement, pick the fastest producer
+  remainingReqs.forEach(({ name, req }) => {
+    if (req <= 0.05) return;
     let best = null;
     avail.forEach(m => {
       const y = getMonDailyIngredients(m) || {};
@@ -1514,24 +1590,25 @@ function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []
     if (!best) return;
     const key = String(best.mon.id || `${best.mon.Pokemon}_${best.mon.Nickname}`);
     if (!monMap.has(key)) {
-      monMap.set(key, { mon: best.mon, yields: best.yields, assignments: [], hoursNeeded: 0 });
+      monMap.set(key, { mon: best.mon, yields: best.yields, assignments: [], hoursNeeded: 0, isPinned: pinSet.has(String(best.mon.id)) });
     }
     const rec = monMap.get(key);
     const hrs = (req / best.rate) * 24;
-    rec.assignments.push({ ing: name, req, dailyRate: best.rate, hours: hrs });
+    rec.assignments.push({ ing: name, req: Math.round(req), dailyRate: best.rate, hours: hrs });
     if (hrs > rec.hoursNeeded) rec.hoursNeeded = hrs;
   });
 
-  // Sort farmers by longest farm time first
-  const farmers = Array.from(monMap.values()).sort((a, b) => b.hoursNeeded - a.hoursNeeded);
+  // Sort pinned farmers first, then longest farm time first
+  const farmers = Array.from(monMap.values()).sort((a, b) => {
+    if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+    return b.hoursNeeded - a.hoursNeeded;
+  });
   if (farmers.length === 0) return null;
 
   // Shift 1: up to 5 farmers simultaneously
   const shift1 = farmers.slice(0, 5);
   const overflow = farmers.slice(5);
 
-  // If <= 5 farmers, show exact per-farmer keep duration & early swap-out times
-  // If > 5 farmers, schedule Shift 2 swaps onto whichever Shift 1 slot finishes earliest!
   const slotEndTimes = shift1.map(f => f.hoursNeeded);
   const swaps = [];
   overflow.forEach(nextFarmer => {
@@ -1553,7 +1630,7 @@ function computeMealSwapRotation(recipe, roster, batchMult = 1, excludedIds = []
   });
 
   const totalHours = Math.max(...slotEndTimes, 0);
-  const windowHours = batchMult >= 7 ? 168 : 24;
+  const windowHours = winHours;
   const freeHours = Math.max(0, windowHours - totalHours);
 
   return {
@@ -1860,8 +1937,8 @@ function renderTeamSlotCards(team, recipe) {
               </div>
             </div>
             <div class="meal-slot-actions">
-              <button type="button" class="meal-slot-act-btn swap meal-slot-swap-btn" data-swap-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="Swap this slot with another Pokémon from your box">Swap</button>
-              <button type="button" class="meal-slot-act-btn remove meal-slot-remove-btn" data-remove-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Exclude &amp; replace with next-best farmer'}" aria-label="Replace">&times;</button>
+              <button type="button" class="meal-slot-act-btn pin meal-slot-pin-btn ${slotData.isPinned ? 'is-pinned' : ''}" data-pin-mon-id="${escapeHtml(monId)}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Pin this Pokémon to lock it on your cooking team'}">${slotData.isPinned ? 'Pinned' : 'Pin'}</button>
+              <button type="button" class="meal-slot-act-btn remove meal-slot-remove-btn" data-remove-mon-id="${escapeHtml(monId)}" data-is-pinned="${slotData.isPinned ? '1' : '0'}" title="${slotData.isPinned ? 'Unpin this Pokémon' : 'Exclude &amp; replace with next-best farmer'}" aria-label="Remove">&times;</button>
             </div>
           </div>
 
@@ -2038,29 +2115,36 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // Best Meal for Pinned Team (auto-fills remaining slots and picks highest-power 100% makeable dish)
+  // Best Meal for Pinned Team (evaluates all recipes in active Dish Type, auto-fills remaining slots)
   const bestForPinnedBtn = container.querySelector('#meal-best-for-pinned-btn');
-  if (bestForPinnedBtn && getCachedSim && visibleRecipes.length > 0) {
+  if (bestForPinnedBtn && getCachedSim) {
     bestForPinnedBtn.addEventListener('click', () => {
+      const allRecipes = window.RECIPES_DATA || [];
+      const catPool = allRecipes.filter(r => plannerState.selectedCategory === 'ALL' || r.category === plannerState.selectedCategory);
       const effPot = getEffectivePotCapacity();
-      let bestFull = null;
+      let bestFullFit = null;
+      let bestFullAnyPot = null;
       let bestPartial = null;
-      visibleRecipes.forEach(r => {
+      catPool.forEach(r => {
         const sim = getCachedSim(r);
         if (!sim || !sim.metrics) return;
         const pwr = getDishPower(r);
         const fitsPot = (r.potSize || 0) <= effPot || sim.metrics.potCovered;
-        if (sim.metrics.isCompleteCoverage && fitsPot) {
-          if (!bestFull || pwr > bestFull.pwr) bestFull = { r, pwr };
+        if (sim.metrics.isCompleteCoverage) {
+          if (fitsPot && (!bestFullFit || pwr > bestFullFit.pwr)) bestFullFit = { r, pwr, cov: 100 };
+          if (!bestFullAnyPot || pwr > bestFullAnyPot.pwr) bestFullAnyPot = { r, pwr, cov: 100 };
         }
         const score = (sim.metrics.coveragePct || 0) * 1000000 + pwr;
-        if (!bestPartial || score > bestPartial.score) bestPartial = { r, score };
+        if (!bestPartial || score > bestPartial.score) bestPartial = { r, score, cov: Math.round(sim.metrics.coveragePct || 0) };
       });
-      const chosen = bestFull?.r || bestPartial?.r;
-      if (chosen) {
+      const chosen = bestFullFit || bestFullAnyPot || bestPartial;
+      if (chosen && chosen.r) {
         plannerState.solvePlannedMealsMode = false;
-        plannerState.selectedRecipeName = chosen.name;
+        plannerState.selectedRecipeName = chosen.r.name;
         renderMealRecipePlannerTab();
+        if (typeof window.showAppToast === 'function') {
+          window.showAppToast(`Best dish for pinned squad: ${chosen.r.name} (${chosen.cov}% covered)`, 'success');
+        }
         const stage2 = document.getElementById('meal-stage-2-container');
         if (stage2) stage2.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -2090,38 +2174,59 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     expertSettings: getExpertSettings() || null
   });
 
-  // Per-Slot Swap button (opens shared Box Roster Picker to swap a specific slot)
-  container.querySelectorAll('.meal-slot-swap-btn').forEach(btn => {
+  // 1-Click Pin / Unpin button directly on each solved team card
+  container.querySelectorAll('.meal-slot-pin-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const oldId = String(e.currentTarget.dataset.swapMonId || '');
-      openSharedRosterPickerModal({
-        mode: 'select',
-        closeOnSelect: true,
-        islandOverride: getMealPickerIslandOverride(),
-        title: () => 'Swap Team Member (Auto-Pins Replacement)',
-        getSelectedIds: () => plannerState.pinnedMonIds,
-        checkSpecialLimit: false,
-        onSelect: (newMonId) => {
-          const newId = String(newMonId);
-          if (!newId || newId === oldId) return;
-          // Remove oldId from pins if it was pinned, exclude oldId if auto-filled so it doesn't bounce back
-          if (plannerState.pinnedMonIds.includes(oldId)) {
-            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== oldId);
-          } else if (oldId && !plannerState.excludedMonIds.includes(oldId)) {
-            plannerState.excludedMonIds.push(oldId);
+      const monId = String(e.currentTarget.dataset.pinMonId || '');
+      if (!monId) return;
+      if (plannerState.pinnedMonIds.some(x => String(x) === monId)) {
+        plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => String(x) !== monId);
+      } else {
+        if (plannerState.pinnedMonIds.length >= 5) {
+          if (typeof window.showAppToast === 'function') {
+            window.showAppToast('You can pin a maximum of 5 Pokémon.', 'error');
           }
-          if (!plannerState.pinnedMonIds.includes(newId)) {
-            if (plannerState.pinnedMonIds.length >= 5) plannerState.pinnedMonIds.pop();
-            plannerState.pinnedMonIds.push(newId);
-          }
-          plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== newId);
-          persistentSimCache.clear();
-          renderMealRecipePlannerTab();
+          return;
         }
-      });
+        const nextIds = [...plannerState.pinnedMonIds, monId];
+        const nextMons = currentRoster.filter(m => nextIds.includes(String(m.id)));
+        const sFlags = nextMons.map(m => getSpecialFlag(m.Pokemon || m.name || m.species));
+        if (!isLegalSpecialTeam(sFlags[0] || 0, sFlags[1] || 0, sFlags[2] || 0, sFlags[3] || 0, sFlags[4] || 0)) {
+          if (typeof window.showAppToast === 'function') {
+            window.showAppToast('Only 1 Special Pokémon may be fielded per team (except the Latios + Latias Eon Duo).', 'error');
+          }
+          return;
+        }
+        plannerState.pinnedMonIds.push(monId);
+        plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => String(x) !== monId);
+      }
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
     });
   });
+
+  // Live Pinned Squad chip 1-click unpin buttons
+  container.querySelectorAll('.meal-pinned-chip-x').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const monId = String(e.currentTarget.dataset.unpinId || '');
+      if (!monId) return;
+      plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => String(x) !== monId);
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+    });
+  });
+
+  // Separate Clear Excluded button
+  const clearExclBtn = container.querySelector('#meal-clear-excluded-btn');
+  if (clearExclBtn) {
+    clearExclBtn.addEventListener('click', () => {
+      plannerState.excludedMonIds = [];
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+    });
+  }
 
   // Per-Slot Remove / Replace button (unpins if pinned, or excludes if auto-filled)
   container.querySelectorAll('.meal-slot-remove-btn').forEach(btn => {
@@ -2336,21 +2441,29 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // Pin button -> open shared Visual Dashboard Roster Picker modal (up to 2 pinned)
+  // Pin button -> open shared Visual Dashboard Roster Picker modal (up to 5 pinned, sorted by Ing, pinned floated to top)
   const pinBtn = container.querySelector('#meal-pin-btn');
   if (pinBtn) {
     pinBtn.addEventListener('click', () => {
       openSharedRosterPickerModal({
         mode: 'pin',
         closeOnSelect: false,
+        defaultSort: 'ingYield',
+        floatSelectedFirst: true,
+        maxSelected: 5,
         islandOverride: getMealPickerIslandOverride(),
         title: () => `Pin Required Pokémon (${plannerState.pinnedMonIds.length}/5)`,
         getSelectedIds: () => plannerState.pinnedMonIds,
         checkSpecialLimit: true,
+        onClearAll: () => {
+          plannerState.pinnedMonIds = [];
+          persistentSimCache.clear();
+          renderMealRecipePlannerTab();
+        },
         onToggle: (monId) => {
           const id = String(monId);
-          if (plannerState.pinnedMonIds.includes(id)) {
-            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
+          if (plannerState.pinnedMonIds.some(x => String(x) === id)) {
+            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => String(x) !== id);
           } else {
             if (plannerState.pinnedMonIds.length >= 5) {
               if (typeof window.showAppToast === 'function') {
@@ -2368,7 +2481,7 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
               return;
             }
             plannerState.pinnedMonIds.push(id);
-            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== id);
+            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => String(x) !== id);
           }
           persistentSimCache.clear();
           renderMealRecipePlannerTab();
@@ -2377,24 +2490,31 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // Exclude button -> open shared Visual Dashboard Roster Picker modal
+  // Exclude button -> open shared Visual Dashboard Roster Picker modal (mode: 'exclude', sorted by Ing, excluded floated to top)
   const excludeBtn = container.querySelector('#meal-exclude-btn');
   if (excludeBtn) {
     excludeBtn.addEventListener('click', () => {
       openSharedRosterPickerModal({
-        mode: 'pin',
+        mode: 'exclude',
         closeOnSelect: false,
+        defaultSort: 'ingYield',
+        floatSelectedFirst: true,
         islandOverride: getMealPickerIslandOverride(),
         title: () => `Exclude Pokémon from Meal Solver (${plannerState.excludedMonIds.length})`,
         getSelectedIds: () => plannerState.excludedMonIds,
         checkSpecialLimit: false,
+        onClearAll: () => {
+          plannerState.excludedMonIds = [];
+          persistentSimCache.clear();
+          renderMealRecipePlannerTab();
+        },
         onToggle: (monId) => {
           const id = String(monId);
-          if (plannerState.excludedMonIds.includes(id)) {
-            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => x !== id);
+          if (plannerState.excludedMonIds.some(x => String(x) === id)) {
+            plannerState.excludedMonIds = plannerState.excludedMonIds.filter(x => String(x) !== id);
           } else {
             plannerState.excludedMonIds.push(id);
-            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => x !== id);
+            plannerState.pinnedMonIds = plannerState.pinnedMonIds.filter(x => String(x) !== id);
           }
           persistentSimCache.clear();
           renderMealRecipePlannerTab();
@@ -2515,12 +2635,12 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // Reset pins & exclusions
+  // Clear Pins button (only clears pins, preserving exclusions)
   const resetPinsBtn = container.querySelector('#meal-clear-pins-btn');
   if (resetPinsBtn) {
     resetPinsBtn.addEventListener('click', () => {
       plannerState.pinnedMonIds = [];
-      plannerState.excludedMonIds = [];
+      persistentSimCache.clear();
       renderMealRecipePlannerTab();
     });
   }

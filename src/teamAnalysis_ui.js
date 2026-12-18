@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=277';
+import { simulateTeam } from './teamAnalysis.js?v=278';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=277';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=277';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=277';
-import { renderIcon } from './icons.js?v=277';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=277';
+} from './state.js?v=278';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=278';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=278';
+import { renderIcon } from './icons.js?v=278';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=278';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=277';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=277';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=277';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=277';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=277';
+} from './eventPlanner.js?v=278';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=278';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=278';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=278';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=278';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=277';
+} from './rosterFilters.js?v=278';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2585,6 +2585,10 @@ function openTeamPicker(slotIndex) {
     clearSlotBtn.style.display = '';
   }
   if (search) search.value = '';
+  if (config.defaultSort) {
+    pickerState.sortKey = config.defaultSort;
+    pickerState.sortDir = 'desc';
+  }
 
   const sortPillsWrap = document.getElementById('team-picker-sort-pills');
   if (sortPillsWrap) {
@@ -2629,6 +2633,10 @@ export function openSharedRosterPickerModal(config) {
     clearSlotBtn.style.display = typeof config.onClearAll === 'function' ? '' : 'none';
   }
   if (search) search.value = '';
+  if (config.defaultSort) {
+    pickerState.sortKey = config.defaultSort;
+    pickerState.sortDir = 'desc';
+  }
 
   const sortPillsWrap = document.getElementById('team-picker-sort-pills');
   if (sortPillsWrap) {
@@ -2783,7 +2791,7 @@ function renderPickerMonGrid() {
       (effLevel >= 60 && Boolean(activeMealIngredients[ingC]))
     );
     const monType = BERRY_SLEEP_TYPE_MAP[stats.berry] || BERRY_TO_TYPE[stats.berry] || '';
-    const isExtSelected = extCfg ? extSelectedIds.includes(mon.id) : false;
+    const isExtSelected = extCfg ? extSelectedIds.some(x => String(x) === String(mon.id)) : false;
     const isSelectedInSlot = extCfg ? isExtSelected : Boolean(
       currentSlotCfg && (
         (currentSlotCfg.monId && mon.id && currentSlotCfg.monId === mon.id) ||
@@ -2928,9 +2936,13 @@ function renderPickerMonGrid() {
     return true;
   });
 
-  // 3. Sort (7 Visual Dashboard Modes + Asc/Desc)
+  // 3. Sort (7 Visual Dashboard Modes + Asc/Desc; optionally float pinned/excluded items to top)
   const dirMul = pickerState.sortDir === 'asc' ? -1 : 1;
+  const floatSelected = Boolean(extCfg && extCfg.floatSelectedFirst);
   filtered.sort((a, b) => {
+    if (floatSelected && a.isExtSelected !== b.isExtSelected) {
+      return a.isExtSelected ? -1 : 1;
+    }
     let cmp = 0;
     switch (pickerState.sortKey) {
       case 'berryStr':
