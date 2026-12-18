@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=275';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=275';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=275';
-import { BERRY_DATA } from './berryData.js?v=275';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=275';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=275';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=275';
-import { renderIcon } from './icons.js?v=275';
+} from './state.js?v=276';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=276';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=276';
+import { BERRY_DATA } from './berryData.js?v=276';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=276';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=276';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=276';
+import { renderIcon } from './icons.js?v=276';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -2127,6 +2127,7 @@ function renderCandidateRow(item) {
     const pctOfLead = Math.round(Math.max(0, (item.targetMetric.value / (item.leaderCurrentMetricVal || 1)) * 100));
     const pctBadgeCls = diffNow > 0 ? 'pos' : (pctOfLead >= 85 ? 'near' : 'neutral');
     const pctBadgeTxt = diffNow > 0 ? `+${Math.round((diffNow / (item.leaderCurrentMetricVal || 1)) * 100)}%` : `${pctOfLead}%`;
+    const ldrNatPillHtml = `<span class="ta-nature-pill inv-ldr-nat" title="${ldrMinted ? 'Minted (Neutral)' : ldrNature}">${ldrMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${ldrNature}</span>`;
     vsLeaderNowHtml = `
       <div class="inv-leader-hdr-line">
         ${leaderSpriteImg}
@@ -2134,7 +2135,6 @@ function renderCandidateRow(item) {
           <div class="inv-leader-name-row">
             <strong class="inv-leader-name" title="${escapeHtml(item.boxLeaderName)}">${escapeHtml(item.boxLeaderName)}</strong>
             <span class="inv-ldr-lvl">Lv.${ldrLvl}</span>
-            <span class="ta-nature-pill inv-ldr-nat" title="${ldrMinted ? 'Minted (Neutral)' : ldrNature}">${ldrMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${ldrNature}</span>
           </div>
           <div class="inv-leader-val-row" title="Box #1 ${escapeHtml(item.boxLeaderName)} current output">
             <span class="inv-ldr-lbl">#1:</span> ${focusIconImgHtml} <strong>${fmtMetricNum(item.leaderCurrentMetricVal)}</strong>
@@ -2142,7 +2142,10 @@ function renderCandidateRow(item) {
           </div>
         </div>
       </div>
-      ${ldrSpreadHtml}
+      <div class="inv-ldr-spread-row">
+        ${ldrSpreadHtml}
+        ${ldrNatPillHtml}
+      </div>
       ${ldrSubsHtml}
     `;
     if (item.overtakesRaised) {

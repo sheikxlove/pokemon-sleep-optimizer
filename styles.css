@@ -34854,9 +34854,17 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
   }
 }
 
+.inv-ldr-spread-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
 .inv-ldr-spread {
   gap: 4px;
-  margin-top: 5px;
+  margin-top: 0;
 }
 
 .inv-ldr-spread .ta-ing-sub-item img {
