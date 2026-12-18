@@ -3,13 +3,13 @@
 // Pokédex Reference & Database Management Tab
 // ============================================================================
 
-import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=162';
-import { renderIcon } from './icons.js?v=162';
-import { renderChartsView } from './charts_ui.js?v=162';
-import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=162';
-import { EVOLUTION_FAMILY_MAP } from './state.js?v=162';
-import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=162';
-import { RESEARCH_AREAS_DATA, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=162';
+import { POKEMON_BASE_STATS, getPokemonStats, MEW_VERSATILE_SKILLS, getMainSkillIconPath, getRemainingEvolutions } from './pokemonData.js?v=298';
+import { renderIcon } from './icons.js?v=298';
+import { renderChartsView } from './charts_ui.js?v=298';
+import { MAIN_SKILLS_DATA } from './mainSkillsData.js?v=298';
+import { EVOLUTION_FAMILY_MAP } from './state.js?v=298';
+import { slugify, SPRITE_CACHE_V } from './excelParser.js?v=298';
+import { RESEARCH_AREAS_DATA, EXPERT_SNORLAX_RANKS, getPokemonIslands, getSnorlaxRankIconPath } from './researchAreasData.js?v=298';
 
 const ISLAND_ART_LOOKUP = {
   'Greengrass Isle': 'assets/Islands/Greengrass_Isle.png',
@@ -90,15 +90,55 @@ export const TYPE_LIST = [
   'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
 ];
 
+const PDX_INGREDIENTS = [
+  'Bean Sausage', 'Fancy Apple', 'Fancy Egg', 'Fiery Herb', 'Glossy Avocado',
+  'Greengrass Corn', 'Greengrass Soybeans', 'Honey', 'Large Leek', 'Moomoo Milk',
+  'Plump Pumpkin', 'Pure Oil', 'Rousing Coffee', 'Slowpoke Tail', 'Snoozy Tomato',
+  'Soft Potato', 'Soothing Cacao', 'Tasty Mushroom', 'Warming Ginger'
+];
+
+const PDX_SKILL_GROUPS = [
+  {
+    title: 'Energy Recovery',
+    skills: [
+      'Energy for Everyone S', 'Lunar Blessing', 'Berry Juice', 'Energizing Cheer S',
+      'Heal Pulse', 'Nuzzle', 'Charge Energy S', 'Moonlight'
+    ]
+  },
+  {
+    title: 'Strength & Berry Burst',
+    skills: [
+      'Charge Strength S', 'Charge Strength M', 'Aura Sphere', 'Berry Burst',
+      'Disguise', 'Draco Meteor', 'Psystrike', 'Bad Dreams', 'Stockpile'
+    ]
+  },
+  {
+    title: 'Ingredients & Cooking',
+    skills: [
+      'Ingredient Magnet S', 'Present', 'Ingredient Draw S', 'Hyper Cutter',
+      'Super Luck', 'Plus', 'Minus', 'Bulk Up', 'Cooking Power-Up S', 'Tasty Chance S', 'Mystical Fire'
+    ]
+  },
+  {
+    title: 'Extra Helps & Utility',
+    skills: [
+      'Extra Helpful S', 'Helper Boost', 'Dream Shard Magnet S', 'Metronome', 'Skill Copy', 'Versatile'
+    ]
+  }
+];
+
 let pokedexFilterState = {
-  view: 'pokedex', // 'pokedex' | 'areas'
+  view: 'pokedex', // 'pokedex' | 'charts' | 'areas'
   selectedArea: 'Greengrass Isle',
+  areaRankMode: 'standard', // 'standard' | 'expert'
   search: '',
   island: 'ALL',
   stage: 'ALL',
   specialty: 'ALL',
   type: 'ALL',
   berry: 'ALL',
+  ingredient: 'ALL',
+  mainSkill: 'ALL',
   sleepType: 'ALL',
   sort: 'dex-asc',
   auditOnly: false
@@ -497,18 +537,17 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
 
   const renderIngOptions = (list) => {
     if (!list || list.length === 0) {
-      return `<div class="pokedex-ing-empty">Missing Ingredients</div>`;
+      return `<span class="pokedex-ing-empty">&mdash;</span>`;
     }
     return list.map(item => {
       const ingName = item.name || 'Unknown';
       const ingSlug = slugify(ingName);
       const count = item.count || 0;
       return `
-        <div class="pokedex-ing-option-chip" title="${ingName} ×${count}">
+        <span class="pdx-ing-sub-item" title="${ingName} ×${count}">
           <img src="assets/ingredients/${ingSlug}.png" alt="${ingName}" onerror="this.onerror=null; this.src='assets/ingredients/fancyapple.png'" />
-          <span class="pokedex-ing-name">${ingName}</span>
-          <span class="pokedex-ing-count-badge">×${count}</span>
-        </div>
+          <sub class="pdx-ing-sub-cnt">${count}</sub>
+        </span>
       `;
     }).join('');
   };
@@ -575,7 +614,7 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
               <img src="assets/icons/120px-${berryType}_icon_Sleep.png" class="pokedex-type-icon" alt="${berryType}" onerror="this.style.display='none'" />
               <span>${berryType}</span>
             </span>
-            <span class="pokedex-berry-pill pokedex-berry-badge-sep" title="${berryName} Berry (×${berryCountPerHelp} per help)">
+            <span class="pokedex-berry-pill pokedex-berry-badge-sep pdx-berry-badge-lg" title="${berryName} Berry (×${berryCountPerHelp} per help)">
               <img src="assets/berries/${berrySlug}.png" alt="${berryName}" onerror="this.onerror=null; this.src='assets/items/${berrySlug}berry.png'" />
               <strong>&times;${berryCountPerHelp}</strong>
             </span>
@@ -593,123 +632,78 @@ export function renderSpeciesAuditCard(speciesKey, stats) {
         </div>
 
         <div class="pokedex-card-header-status">
-          ${audit.isComplete 
-            ? `<span class="pokedex-status-tag verified" title="All parameters and 3 ingredient slot pools verified">Complete</span>`
-            : `<span class="pokedex-status-tag incomplete" title="${audit.issues.join(', ')}">Incomplete Pool</span>`
-          }
+          <button type="button" class="pokedex-qa-btn eval pdx-eval-hdr-btn" onclick="window.evaluatePokedexSpecies && window.evaluatePokedexSpecies('${(stats.name || speciesKey).replace(/'/g, "\\'")}')" title="Open ${stats.name || speciesKey} in Pokémon Evaluator">Evaluate</button>
         </div>
       </div>
 
       ${warningBannerHTML}
 
-      <!-- BASE STATS GRID -->
-      <div class="pokedex-stats-grid">
-        <!-- Frequency -->
-        <div class="pokedex-stat-cell">
-          <span class="pokedex-stat-label">Base Help Frequency</span>
-          <strong class="pokedex-stat-value">${formatFrequency(stats.base_freq_s)}</strong>
-          <span class="pokedex-stat-sub">Raw: ${stats.base_freq_s} seconds</span>
+      <!-- COMPACT 4-COLUMN BASE STATS STRIP -->
+      <div class="pdx-stat-strip">
+        <div class="pdx-stat-mini" title="Raw: ${stats.base_freq_s} seconds">
+          <span class="pdx-stat-lbl">Base Freq</span>
+          <strong class="pdx-stat-val">${formatFrequency(stats.base_freq_s).replace(/^[\d,]+s\s*\((.+)\)$/, '$1')}</strong>
+          <span class="pdx-stat-sub">${stats.base_freq_s}s</span>
         </div>
-
-        <!-- Inventory -->
-        <div class="pokedex-stat-cell">
-          <span class="pokedex-stat-label">Carry Limit / Inventory</span>
-          <strong class="pokedex-stat-value">${baseInv}</strong>
-          <span class="pokedex-stat-sub">${invSubtext}</span>
+        <div class="pdx-stat-mini" title="${invSubtext}">
+          <span class="pdx-stat-lbl">Carry</span>
+          <strong class="pdx-stat-val">${baseInv}</strong>
+          <span class="pdx-stat-sub">${invSubtext.replace(/\s*\(v[\d.]+\)/, '')}</span>
         </div>
-
-        <!-- Ingredient Rate -->
-        <div class="pokedex-stat-cell">
-          <span class="pokedex-stat-label">Ingredient Rate</span>
-          <strong class="pokedex-stat-value" style="color:#d97706;">${stats.base_ing_rate ? (stats.base_ing_rate * 100).toFixed(1) + '%' : '0.0%'}</strong>
-          <span class="pokedex-stat-sub">Proc chance per help</span>
+        <div class="pdx-stat-mini" title="Ingredient proc chance per help">
+          <span class="pdx-stat-lbl">Ing %</span>
+          <strong class="pdx-stat-val" style="color:#d97706;">${stats.base_ing_rate ? (stats.base_ing_rate * 100).toFixed(1) + '%' : '0.0%'}</strong>
+          <span class="pdx-stat-sub">per help</span>
         </div>
-
-        <!-- Skill Rate & Pity -->
-        <div class="pokedex-stat-cell">
-          <span class="pokedex-stat-label">Skill Trigger Rate</span>
-          <strong class="pokedex-stat-value" style="color:#0284c7;">${stats.base_skill_rate ? (stats.base_skill_rate * 100).toFixed(1) + '%' : '0.0%'}</strong>
-          <span class="pokedex-stat-sub">Pity: ${stats.pity_proc_count ? stats.pity_proc_count + ' helps' : 'None / N/A'}</span>
+        <div class="pdx-stat-mini" title="Skill trigger chance per help">
+          <span class="pdx-stat-lbl">Skill %</span>
+          <strong class="pdx-stat-val" style="color:#0284c7;">${stats.base_skill_rate ? (stats.base_skill_rate * 100).toFixed(1) + '%' : '0.0%'}</strong>
+          <span class="pdx-stat-sub">${stats.pity_proc_count ? `Pity ${stats.pity_proc_count}` : 'No pity'}</span>
         </div>
+      </div>
 
-        <!-- Main Skill Details Box -->
-        <div class="pokedex-stat-cell pokedex-stat-cell-wide">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:2px;">
-            <span class="pokedex-stat-label" style="margin-bottom:0; display:inline-flex; align-items:center; gap:5px;"><img src="${getMainSkillIconPath(stats.main_skill)}" style="width:20px;height:20px;object-fit:contain;" alt="" /> <span>Main Skill</span></span>
+      <!-- COMPACT MAIN SKILL & EVOLUTION STRIPS -->
+      <div class="pdx-compact-info-stack">
+        <div class="pdx-compact-skill-bar">
+          <div class="pdx-csb-top">
+            <span class="pdx-csb-name">
+              <img src="${getMainSkillIconPath(stats.main_skill)}" class="pdx-csb-ico" alt="" />
+              <strong>${stats.main_skill}</strong>
+            </span>
             <span class="pokedex-skill-scaling-badge">${skill.scalingText}</span>
           </div>
-          <strong class="pokedex-stat-value" style="color:#0369a1; font-size:0.95rem;">${stats.main_skill}</strong>
-          <p class="pokedex-skill-desc">${skill.description}</p>
+          <p class="pokedex-skill-desc pdx-compact-desc">${skill.description}</p>
         </div>
 
-        <!-- Evolution Line Details Box -->
-        <div class="pokedex-stat-cell pokedex-stat-cell-wide">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:4px;">
-            <span class="pokedex-stat-label" style="margin-bottom:0;">Evolution Family</span>
-            <span class="pokedex-evo-stage-badge">${evoStageLabel}</span>
+        <div class="pdx-compact-evo-bar">
+          <div class="pdx-evo-inline-chain">
+            <span class="pdx-evo-lbl">Evo:</span>
+            <span class="pokedex-evo-names-wrap">${evolvesFromHTML}</span>
+            <span class="pokedex-evo-arrow">&rarr;</span>
+            <strong class="pdx-evo-cur">${stats.name}</strong>
+            <span class="pokedex-evo-arrow">&rarr;</span>
+            <span class="pokedex-evo-names-wrap">${evolvesToHTML}</span>
           </div>
-          <div class="pokedex-evo-chain-row">
-            <div class="pokedex-evo-col">
-              <span class="pokedex-evo-sub-label">Evolves From:</span>
-              <div class="pokedex-evo-names-wrap">${evolvesFromHTML}</div>
-            </div>
-            <div class="pokedex-evo-arrow">&rarr;</div>
-            <div class="pokedex-evo-col">
-              <span class="pokedex-evo-sub-label">Current:</span>
-              <strong style="color:#0f172a; font-size:0.85rem;">${stats.name}</strong>
-            </div>
-            <div class="pokedex-evo-arrow">&rarr;</div>
-            <div class="pokedex-evo-col">
-              <span class="pokedex-evo-sub-label">Evolves Into:</span>
-              <div class="pokedex-evo-names-wrap">${evolvesToHTML}</div>
-            </div>
-          </div>
+          <span class="pokedex-evo-stage-badge">${evoStageLabel}</span>
         </div>
 
         ${mewVersatileHtml}
       </div>
 
-      <!-- INGREDIENT UNLOCK POOL (3 SLOTS) -->
-      <div class="pokedex-ing-pool-section">
-        <div class="pokedex-ing-pool-header">
-          <span style="font-weight:700; color:#334155; font-size:0.82rem; display:flex; align-items:center; gap:5px;">
-            <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt=""/> Milestone Ingredient Unlock Pools
-          </span>
-          <span style="font-size:0.72rem; color:#64748b;">(A / B / C Drop Sets)</span>
-        </div>
-
-        <div class="pokedex-ing-slots-grid">
-          <!-- Slot A (Lv. 1) -->
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-a">Slot A</span>
-              <span class="pokedex-slot-lvl">Level 1</span>
-            </div>
-            <div class="pokedex-slot-options">
-              ${renderIngOptions(lvl1List)}
-            </div>
+      <!-- BALANCED 3-COLUMN INGREDIENT UNLOCK POOL (Lv.1 | Lv.30 | Lv.60) -->
+      <div class="pokedex-ing-pool-section pdx-ing-compact">
+        <div class="pdx-ing-3col-grid ${(lvl1List.length > 3 || lvl30List.length > 3 || lvl60List.length > 3) ? 'pdx-ing-multi-pool' : ''}">
+          <div class="pdx-ing-tier-col">
+            <span class="pokedex-slot-tag slot-a">Lv.1</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl1List)}</div>
           </div>
-
-          <!-- Slot B (Lv. 30) -->
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-b">Slot B</span>
-              <span class="pokedex-slot-lvl">Level 30</span>
-            </div>
-            <div class="pokedex-slot-options">
-              ${renderIngOptions(lvl30List)}
-            </div>
+          <div class="pdx-ing-tier-col">
+            <span class="pokedex-slot-tag slot-b">Lv.30</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl30List)}</div>
           </div>
-
-          <!-- Slot C (Lv. 60) -->
-          <div class="pokedex-ing-slot-col">
-            <div class="pokedex-slot-header">
-              <span class="pokedex-slot-tag slot-c">Slot C</span>
-              <span class="pokedex-slot-lvl">Level 60</span>
-            </div>
-            <div class="pokedex-slot-options">
-              ${renderIngOptions(lvl60List)}
-            </div>
+          <div class="pdx-ing-tier-col">
+            <span class="pokedex-slot-tag slot-c">Lv.60</span>
+            <div class="pdx-ing-icons-row">${renderIngOptions(lvl60List)}</div>
           </div>
         </div>
       </div>
@@ -730,7 +724,13 @@ export function renderResearchAreasView() {
   if (!activeArea) return;
 
   const fmt = n => Number(n || 0).toLocaleString();
-  const m20 = activeArea.snorlaxRanks?.[activeArea.snorlaxRanks.length - 1];
+  const expertKey = activeArea.name === 'Greengrass Isle'
+    ? 'Greengrass Expert'
+    : (activeArea.name === 'Cyan Beach' ? 'Cyan Expert' : null);
+  const hasExpertRanks = !!(expertKey && EXPERT_SNORLAX_RANKS?.[expertKey]);
+  const isExpertModeView = hasExpertRanks && pokedexFilterState.areaRankMode === 'expert';
+  const activeRankList = isExpertModeView ? EXPERT_SNORLAX_RANKS[expertKey] : (activeArea.snorlaxRanks || []);
+  const m20 = activeRankList[activeRankList.length - 1];
 
   const sleepSections = ['Dozing', 'Snoozing', 'Slumbering'].map(st => {
     const list = activeArea.spawnsBySleepType?.[st] || [];
@@ -794,11 +794,21 @@ export function renderResearchAreasView() {
     <div class="ra-content-layout">
       <div class="ra-ranks-card card">
         <div class="ra-card-hdr">
-          <h4>Snorlax Rank Strength Thresholds (Basic 1 &ndash; Master 20)</h4>
-          <span class="ra-card-sub">35 Ranks &bull; Weekly Strength targets</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%;">
+            <div>
+              <h4>${isExpertModeView ? `${expertKey} ` : ''}Snorlax Rank Strength Thresholds (Basic 1 &ndash; Master 20)</h4>
+              <span class="ra-card-sub">35 Ranks &bull; Weekly Strength targets${isExpertModeView ? ' (Official Expert Mode)' : ''}</span>
+            </div>
+            ${hasExpertRanks ? `
+              <div class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn ${!isExpertModeView ? 'active' : ''}" data-ra-rankmode="standard">Standard</button>
+                <button type="button" class="toggle-btn ${isExpertModeView ? 'active' : ''}" data-ra-rankmode="expert">Expert Mode</button>
+              </div>
+            ` : ''}
+          </div>
         </div>
         <div class="ra-ranks-grid">
-          ${(activeArea.snorlaxRanks || []).map(r => {
+          ${activeRankList.map(r => {
             const tier = r.rank.split(' ')[0].toLowerCase();
             const rIcon = getSnorlaxRankIconPath(r.rank);
             return `
@@ -827,6 +837,14 @@ export function renderResearchAreasView() {
   wrap.querySelectorAll('[data-ra-island]').forEach(btn => {
     btn.addEventListener('click', () => {
       pokedexFilterState.selectedArea = btn.dataset.raIsland;
+      pokedexFilterState.areaRankMode = 'standard';
+      renderResearchAreasView();
+    });
+  });
+
+  wrap.querySelectorAll('[data-ra-rankmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pokedexFilterState.areaRankMode = btn.dataset.raRankmode === 'expert' ? 'expert' : 'standard';
       renderResearchAreasView();
     });
   });
@@ -835,21 +853,14 @@ export function renderResearchAreasView() {
 export function renderPokedexTab() {
   const speciesView = document.getElementById('pokedex-species-view');
   const areasView = document.getElementById('pokedex-research-areas-view');
-  const chartsView = document.getElementById('pokedex-charts-view');
   const isAreas = pokedexFilterState.view === 'areas';
-  const isCharts = pokedexFilterState.view === 'charts';
-  if (speciesView) speciesView.style.display = (isAreas || isCharts) ? 'none' : '';
+  if (speciesView) speciesView.style.display = isAreas ? 'none' : '';
   if (areasView) areasView.style.display = isAreas ? '' : 'none';
-  if (chartsView) chartsView.style.display = isCharts ? '' : 'none';
   document.querySelectorAll('#pokedex-subview-toggle button').forEach(b => {
-    b.classList.toggle('active', b.dataset.pdxView === pokedexFilterState.view);
+    b.classList.toggle('active', b.dataset.pdxView === (isAreas ? 'areas' : 'pokedex'));
   });
   if (isAreas) {
     renderResearchAreasView();
-    return;
-  }
-  if (isCharts) {
-    renderChartsView();
     return;
   }
 
@@ -912,9 +923,27 @@ export function renderPokedexTab() {
       if (bType.toLowerCase() !== pokedexFilterState.type.toLowerCase()) return false;
     }
 
-    // Native Berry filter (separate from Type)
+    // Native Berry filter
     if (pokedexFilterState.berry && pokedexFilterState.berry !== 'ALL') {
       if ((stats.berry || '').toLowerCase() !== pokedexFilterState.berry.toLowerCase()) return false;
+    }
+
+    // Ingredient filter (matches any Lv.1 / Lv.30 / Lv.60 pool slot)
+    if (pokedexFilterState.ingredient && pokedexFilterState.ingredient !== 'ALL') {
+      const targetIng = pokedexFilterState.ingredient.toLowerCase();
+      const pools = [
+        ...(stats.ingredients?.lvl1 || []),
+        ...(stats.ingredients?.lvl30 || []),
+        ...(stats.ingredients?.lvl60 || [])
+      ];
+      if (!pools.some(i => i && (i.name || '').toLowerCase() === targetIng)) return false;
+    }
+
+    // Main Skill filter
+    if (pokedexFilterState.mainSkill && pokedexFilterState.mainSkill !== 'ALL') {
+      const targetSkill = pokedexFilterState.mainSkill.toLowerCase();
+      const monSkill = (stats.main_skill || '').toLowerCase();
+      if (!monSkill.startsWith(targetSkill) && !monSkill.includes(targetSkill)) return false;
     }
 
     // Island / Research Area filter
@@ -1034,12 +1063,15 @@ export function resetPokedexFilters() {
   pokedexFilterState = {
     view: pokedexFilterState.view || 'pokedex',
     selectedArea: pokedexFilterState.selectedArea || 'Greengrass Isle',
+    areaRankMode: pokedexFilterState.areaRankMode || 'standard',
     search: '',
     island: 'ALL',
     stage: 'ALL',
     specialty: 'ALL',
     type: 'ALL',
     berry: 'ALL',
+    ingredient: 'ALL',
+    mainSkill: 'ALL',
     sleepType: 'ALL',
     sort: 'dex-asc',
     auditOnly: false
@@ -1070,15 +1102,30 @@ function syncPillStates() {
   document.querySelectorAll('#pokedex-island-pills .pokedex-island-filter-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.island === pokedexFilterState.island);
   });
-  document.querySelectorAll('#pokedex-type-pills .pokedex-type-pill').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.type === pokedexFilterState.type);
-  });
   document.querySelectorAll('#pokedex-berry-pills .pokedex-berry-filter-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.berry === pokedexFilterState.berry);
   });
-  const auditBtn = document.getElementById('pokedex-audit-filter-btn');
-  if (auditBtn) {
-    auditBtn.classList.toggle('active', !!pokedexFilterState.auditOnly);
+  document.querySelectorAll('#pokedex-ing-pills .pdx-fm-ing-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ing === pokedexFilterState.ingredient);
+  });
+  document.querySelectorAll('#pokedex-skill-pills .pdx-fm-skill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.skill === pokedexFilterState.mainSkill);
+  });
+
+  const modalFilterCount = ['stage', 'sleepType', 'island', 'berry', 'ingredient', 'mainSkill']
+    .filter(k => pokedexFilterState[k] && pokedexFilterState[k] !== 'ALL').length;
+  const totalActiveCount = modalFilterCount
+    + (pokedexFilterState.specialty && pokedexFilterState.specialty !== 'ALL' ? 1 : 0)
+    + ((pokedexFilterState.search || '').trim() ? 1 : 0);
+
+  const filterModalBtn = document.getElementById('pokedex-filter-modal-btn');
+  if (filterModalBtn) {
+    filterModalBtn.textContent = modalFilterCount > 0 ? `Filter Species (${modalFilterCount})` : 'Filter Species';
+    filterModalBtn.classList.toggle('active', modalFilterCount > 0);
+  }
+  const resetBtn = document.getElementById('pokedex-reset-filters-btn');
+  if (resetBtn) {
+    resetBtn.style.display = totalActiveCount > 0 ? 'inline-flex' : 'none';
   }
 }
 
@@ -1104,6 +1151,79 @@ export function exportSpeciesJson() {
 export function initPokedexTab() {
   const container = document.getElementById('pokedex-tab');
   if (!container) return;
+
+  // Fixed Evaluator Handoff: switch tab FIRST so Evaluator initializes, then load exact species & sprite
+  window.evaluatePokedexSpecies = function(speciesName) {
+    if (!speciesName) return;
+    if (typeof window.switchTab === 'function') {
+      window.switchTab('evaluator-tab');
+    }
+    if (typeof window.loadCandidateIntoEvaluator === 'function') {
+      window.loadCandidateIntoEvaluator({ Pokemon: speciesName, Nickname: speciesName, Level: 30, Nature: 'Hardy' });
+    }
+  };
+
+  window.openPokedexFilterModal = function() {
+    const m = document.getElementById('pokedex-filter-modal');
+    if (m) m.style.display = 'flex';
+  };
+  window.closePokedexFilterModal = function() {
+    const m = document.getElementById('pokedex-filter-modal');
+    if (m) m.style.display = 'none';
+  };
+
+  const filterModalBtn = document.getElementById('pokedex-filter-modal-btn');
+  if (filterModalBtn && !filterModalBtn._bound) {
+    filterModalBtn._bound = true;
+    filterModalBtn.addEventListener('click', () => window.openPokedexFilterModal());
+  }
+
+  // 1. Build Ingredient Icon Grid inside #pokedex-filter-modal
+  const ingBar = document.getElementById('pokedex-ing-pills');
+  if (ingBar) {
+    ingBar.innerHTML = PDX_INGREDIENTS.map(ing => {
+      const slug = slugify(ing);
+      return `
+        <button type="button" class="pdx-fm-ing-btn" data-ing="${ing}" title="${ing}">
+          <img src="assets/ingredients/${slug}.png" alt="${ing}" onerror="this.src='assets/items/apple.png'" />
+        </button>
+      `;
+    }).join('');
+    ingBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pdx-fm-ing-btn');
+      if (!btn) return;
+      const val = btn.dataset.ing;
+      pokedexFilterState.ingredient = (pokedexFilterState.ingredient === val) ? 'ALL' : val;
+      syncPillStates();
+      renderPokedexTab();
+    });
+  }
+
+  // 1B. Build Categorized Main Skill Icon Pills inside #pokedex-filter-modal
+  const skillBar = document.getElementById('pokedex-skill-pills');
+  if (skillBar) {
+    skillBar.innerHTML = PDX_SKILL_GROUPS.map(grp => `
+      <div class="pdx-fm-skill-group">
+        <div class="pdx-fm-subhdr">${grp.title}</div>
+        <div class="pdx-fm-skill-row">
+          ${grp.skills.map(sk => `
+            <button type="button" class="pdx-fm-skill-btn" data-skill="${sk}" title="${sk}">
+              <img src="${getMainSkillIconPath(sk)}" alt="" onerror="this.style.display='none'" />
+              <span>${sk}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+    skillBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pdx-fm-skill-btn');
+      if (!btn) return;
+      const val = btn.dataset.skill;
+      pokedexFilterState.mainSkill = (pokedexFilterState.mainSkill === val) ? 'ALL' : val;
+      syncPillStates();
+      renderPokedexTab();
+    });
+  }
 
   // 1A. Build Research Area Pills Bar (Full Names + Island Artwork)
   const islandBar = document.getElementById('pokedex-island-pills');
@@ -1180,8 +1300,9 @@ export function initPokedexTab() {
     searchInput.addEventListener('input', (e) => {
       pokedexFilterState.search = e.target.value;
       if (clearBtn) {
-        clearBtn.style.display = e.target.value.trim() ? 'block' : 'none';
+        clearBtn.style.display = e.target.value.trim() ? 'inline-flex' : 'none';
       }
+      syncPillStates();
       renderPokedexTab();
     });
   }
@@ -1191,6 +1312,7 @@ export function initPokedexTab() {
       if (searchInput) searchInput.value = '';
       clearBtn.style.display = 'none';
       pokedexFilterState.search = '';
+      syncPillStates();
       renderPokedexTab();
     });
   }

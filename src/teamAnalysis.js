@@ -15,18 +15,20 @@ import {
   NATURE_FREQ_MULT,
   NATURE_ENERGY_MULT,
   SUBSKILL_SKILL,
-  SECONDS_IN_DAY
-} from './calculator.js?v=162';
-import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=162';
-import { getBerryStrength } from './berryData.js?v=162';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=162';
-import { renderIcon } from './icons.js?v=162';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=162';
+  SECONDS_IN_DAY,
+  isMonMinted,
+  resolveEffectiveNature
+} from './calculator.js?v=298';
+import { getIsGoodCampActive, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=298';
+import { getBerryStrength } from './berryData.js?v=298';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMewBaseSkillRate, getMewVersatileCandiesPerProc, getSkillResonanceBonus, applySkillResonanceBonus, getGoodNightRibbonBonus, getMonSleepHours } from './pokemonData.js?v=298';
+import { renderIcon } from './icons.js?v=298';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=298';
 import {
   evaluateMonEventModifiers,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=162';
+} from './eventPlanner.js?v=298';
 
 // ----------------------------------------------------------------------------
 // DYNAMIC 24-HOUR ENERGY CURVE & HEALER STRATEGY ENGINE
@@ -363,16 +365,18 @@ export function simulateTeam(teamSlots, options = {}) {
     const nickname = getVal(mon, 'Nickname') || mon.nickname || species;
     const actualLevel = parseInt(getVal(mon, 'Level') || mon.level) || 30;
 
-    // Resolve effective level based on benchmark (floor semantics: never de-level below actualLevel)
+    // Resolve effective level based on benchmark (exact selected benchmark level even when lower than actualLevel)
     let effLevel = actualLevel;
     if (slot.overrideLevel) {
       effLevel = slot.overrideLevel === 'MAX' ? 100 : (parseInt(slot.overrideLevel) || actualLevel);
     } else if (!isCurrentBenchmark(benchmarkLevel)) {
       const benchTarget = benchmarkLevel === 'MAX' ? 100 : (parseInt(benchmarkLevel) || actualLevel);
-      effLevel = Math.max(actualLevel, benchTarget);
+      effLevel = benchTarget;
     }
 
-    const nature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
+    const rawNature = getVal(mon, 'Nature') || mon.nature || 'Hardy';
+    const minted = isMonMinted(mon);
+    const nature = resolveEffectiveNature(rawNature, minted);
 
     // Extract subskills
     let rawSubs = getVal(mon, 'Subskills') || mon.subskills || [];
@@ -1121,10 +1125,12 @@ export function simulateTeam(teamSlots, options = {}) {
         if (baseE > 0 && !cleanSkillName.includes('Bad Dreams')) {
           const perMemberE = expectedSkills * baseE * periodMultiplier;
           if (!berryBurstComp) {
+            const isBerryJuice = cleanSkillName === 'Berry Juice' || cleanSkillName.includes('Berry Juice') || (stats?.name === 'Shuckle');
             skillPanelDetailArr[idx] = {
               kind: 'e4e',
               energyAll: Math.round(perMemberE),
-              perProcE: Math.round(baseE)
+              perProcE: Math.round(baseE),
+              berryJuiceCount: isBerryJuice ? (expectedSkills * 0.185 * periodMultiplier) : 0
             };
           }
           synergyOutgoingMap[idx].push({
@@ -2299,9 +2305,103 @@ export function simulateTeam(teamSlots, options = {}) {
   let recipeUsedMap = {};
   let fillerUsedMap = {};
   let cookedRecipesList = [];
-  const hasPlannedMeals = Boolean(activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
+  const plannedRecipeNames = Array.isArray(options.plannedRecipeNames) ? options.plannedRecipeNames.filter(Boolean).slice(0, 3) : [];
+  const hasPlannedMeals = Boolean(plannedRecipeNames.length === 0 && activeMealIngredients && Object.keys(activeMealIngredients).length > 0);
 
-  if (hasPlannedMeals) {
+  if (plannedRecipeNames.length > 0) {
+    // Explicit Planned Meals Mode (Auto Team Generator / Meal Plan Parity):
+    // Lock each affordable planned meal first; fill only remaining open slots (out of 3) optimally, then pot filler.
+    const allRecs = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA)) ? window.RECIPES_DATA : candidateRecipes;
+    const featIng = cookingMetrics?.featuredIngredient || null;
+    const featMult = (featIng && (cookingMetrics?.featuredIngDishMult || 1.0) > 1.0) ? cookingMetrics.featuredIngDishMult : 1.0;
+    const maxMealCap = Math.floor(dailyMaxPotSlots / 3);
+    const workPool = { ...dailyPool };
+    const lockedItems = [];
+
+    for (const rName of plannedRecipeNames) {
+      const rec = allRecs.find(r => r && r.name === rName);
+      if (!rec || !rec.ingredients) continue;
+      if ((rec.potSize || 0) > maxMealCap) continue;
+      const entries = Object.entries(rec.ingredients);
+      const reqSum = entries.reduce((s, [, q]) => s + (q || 0), 0);
+      if (recipeIngredientsUsed + reqSum > dailyMaxPotSlots) continue;
+      let ok = true;
+      for (const [ingN, reqQ] of entries) {
+        if ((workPool[ingN] || 0) < reqQ) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const [ingN, reqQ] of entries) {
+        workPool[ingN] = Math.max(0, (workPool[ingN] || 0) - reqQ);
+        recipeUsedMap[ingN] = (recipeUsedMap[ingN] || 0) + reqQ;
+        recipeIngredientsUsed += reqQ;
+      }
+      const basePow = getRecipeEffectivePower(rec) || rec.basePower || 0;
+      const hasFeat = featIng && (rec.ingredients[featIng] || 0) > 0;
+      totalRecipePower += hasFeat ? (basePow * featMult) : basePow;
+      cookedRecipesList.push(rec);
+      lockedItems.push(rec);
+    }
+
+    const openSlots = Math.max(0, 3 - plannedRecipeNames.length);
+    let remPot = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+    if (openSlots > 0 && remPot > 0) {
+      // Fill only the remaining open meal slot(s) with best affordable category recipe(s)
+      const openSol = solveOptimal3MealsForPool(
+        workPool,
+        candidateRecipes,
+        remPot,
+        0,
+        RANDOM_FILLER_BASE_VAL,
+        null,
+        cookingMetrics
+      );
+      const pickedOpen = (openSol.cookedRecipesList || []).slice(0, openSlots);
+      for (const rec of pickedOpen) {
+        if (!rec || !rec.ingredients) continue;
+        const entries = Object.entries(rec.ingredients);
+        const reqSum = entries.reduce((s, [, q]) => s + (q || 0), 0);
+        if (recipeIngredientsUsed + reqSum > dailyMaxPotSlots) continue;
+        let ok = true;
+        for (const [ingN, reqQ] of entries) {
+          if ((workPool[ingN] || 0) < reqQ) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (const [ingN, reqQ] of entries) {
+          workPool[ingN] = Math.max(0, (workPool[ingN] || 0) - reqQ);
+          recipeUsedMap[ingN] = (recipeUsedMap[ingN] || 0) + reqQ;
+          recipeIngredientsUsed += reqQ;
+        }
+        const basePow = getRecipeEffectivePower(rec) || rec.basePower || 0;
+        const hasFeat = featIng && (rec.ingredients[featIng] || 0) > 0;
+        totalRecipePower += hasFeat ? (basePow * featMult) : basePow;
+        cookedRecipesList.push(rec);
+      }
+      remPot = Math.max(0, dailyMaxPotSlots - recipeIngredientsUsed);
+    }
+
+    // Fill remaining pot space with surplus ingredients + random filler
+    const surplusIngs = Object.entries(workPool)
+      .map(([name, qty]) => ({
+        name,
+        qty,
+        baseVal: (INGREDIENT_BASE_STRENGTH[name] || 90) * ((featIng && name === featIng) ? featMult : 1.0),
+        isRandom: false
+      }))
+      .filter(item => item.qty > 0);
+    if (teamRandomFillerDaily > 0) {
+      surplusIngs.push({ name: '__RANDOM_FILLER__', qty: teamRandomFillerDaily, baseVal: RANDOM_FILLER_BASE_VAL, isRandom: true });
+    }
+    surplusIngs.sort((a, b) => b.baseVal - a.baseVal);
+    for (const item of surplusIngs) {
+      if (remPot <= 0) break;
+      const useAmt = Math.min(item.qty, remPot);
+      totalFillerPower += useAmt * item.baseVal;
+      if (item.isRandom) randomFillerUsed += useAmt;
+      else fillerUsedMap[item.name] = (fillerUsedMap[item.name] || 0) + useAmt;
+      totalFillerUsed += useAmt;
+      remPot -= useAmt;
+    }
+  } else if (hasPlannedMeals) {
     // Evaluate against the user's selected Meal Plan targets & multipliers
     Object.entries(activeMealIngredients).forEach(([ingName, mealData]) => {
       const avail = dailyPool[ingName] || 0;
@@ -2426,6 +2526,8 @@ export function simulateTeam(teamSlots, options = {}) {
 
   // Compute Helping Bonus Aura Outgoing & Incoming + Eon Duo Incoming + Finalize Direct Production
   const hbMembers = activeMembersBase.filter(bm => bm && bm.hasOwnHB);
+  let totalTeamBerryJuice = 0;
+  let totalTeamCandies = 0;
   membersResult.forEach((m, mIdx) => {
     if (!m) return;
     const baseMon = activeMembersBase[mIdx];
@@ -2508,6 +2610,11 @@ export function simulateTeam(teamSlots, options = {}) {
       }
     } else if (detail && detail.kind === 'e4e') {
       baseSkillChips.push(`<span class="rx-val-chip en">${enTeamIcon}+${detail.energyAll} En/${pUnit}</span>`);
+      if (detail.berryJuiceCount > 0) {
+        totalTeamBerryJuice += detail.berryJuiceCount;
+        const pOpt = period === 'weekly' ? '/wk' : '';
+        baseSkillChips.push(`<span class="rx-val-chip juice" title="Berry Juice (18.5% chance/proc): +${detail.berryJuiceCount.toFixed(2)}/${pUnit}"><img src="assets/items/berryjuice.png?v=187" class="ta-chip-icon" alt="Berry Juice" onerror="this.style.display='none'" />+${detail.berryJuiceCount.toFixed(2)}${pOpt}</span>`);
+      }
       if (m.skillStrength > 0) {
         baseSkillChips.push(`<span class="rx-val-chip str">${strIcon}+${m.skillStrength.toLocaleString()}</span>`);
       }
@@ -2573,6 +2680,29 @@ export function simulateTeam(teamSlots, options = {}) {
       }
     }
 
+    // Bonus Candy Production: Delibird Present (33.33% x 4 candies/proc) & Mew Versatile (Lv.1-5: 1, Lv.6: 2, Lv.7: 3, Lv.8: 4)
+    const procsScaled = parseFloat(m.expectedSkills) || 0;
+    const isMewMember = baseMon?.cfg?.stats?.name === 'Mew';
+    const isPresentSkill = (m.skillName || '').toLowerCase().includes('present') || (baseMon?.cfg?.stats?.name === 'Delibird');
+    let memberCandies = 0;
+    let candyTooltip = '';
+    if (isMewMember && procsScaled > 0) {
+      const perProcC = getMewVersatileCandiesPerProc(m.skillLevel || 1);
+      memberCandies += procsScaled * perProcC;
+      candyTooltip = `Mew Versatile Bonus (+${perProcC} Team Candy/proc at Lv.${m.skillLevel || 1})`;
+    }
+    if (isPresentSkill && procsScaled > 0) {
+      memberCandies += procsScaled * 4 * (1 / 3);
+      candyTooltip = candyTooltip
+        ? `${candyTooltip} + Present (33.33% for 4 candies/proc)`
+        : `Present Bonus Candies (33.33% chance for 4 candies/proc)`;
+    }
+    if (memberCandies > 0.01) {
+      totalTeamCandies += memberCandies;
+      const pOpt = period === 'weekly' ? '/wk' : '';
+      baseSkillChips.push(`<span class="rx-val-chip candy" title="${candyTooltip}: +${memberCandies.toFixed(2)}/${pUnit}"><img src="assets/items/handycandys.png?v=187" class="ta-chip-icon" alt="Candy" onerror="this.style.display='none'" />+${memberCandies.toFixed(1)}${pOpt}</span>`);
+    }
+
     const incomingChipsHtml = (synergyIncomingMap[mIdx] || [])
       .map(inc => inc.badgeHtml)
       .filter(Boolean)
@@ -2622,6 +2752,8 @@ export function simulateTeam(teamSlots, options = {}) {
     totalDailySkills: totalDailySkills.toFixed(2),
     totalPotExpansion: totalTeamPotExpansion * periodMultiplier,
     totalTastyChance: totalTeamTastyChance * periodMultiplier,
+    totalTeamBerryJuice,
+    totalTeamCandies,
     cookingSummary: fullCookingSummary,
     potUsed: potUsed * periodMultiplier,
     dailyMaxPotSlots: dailyMaxPotSlots * periodMultiplier,

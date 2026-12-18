@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=162';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=298';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -1012,7 +1012,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 11,
     "sleep_type": "Slumbering",
     "pity_proc_count": 40,
-    "main_skill": "Aura Sphere (Dream Shard Magnet S)",
+    "main_skill": "Ingredient Draw S",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -1919,16 +1919,34 @@ export const POKEMON_BASE_STATS = {
     "stage_to_final": 1,
     "ingredients": {
       "lvl1": [
-        { "name": "Fiery Herb", "count": 1 }
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
       ],
       "lvl30": [
-        { "name": "Fiery Herb", "count": 2 },
-        { "name": "Tasty Mushroom", "count": 2 }
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
       ],
       "lvl60": [
-        { "name": "Fiery Herb", "count": 4 },
-        { "name": "Tasty Mushroom", "count": 3 },
-        { "name": "Warming Ginger", "count": 4 }
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
       ]
     }
   },
@@ -1995,16 +2013,34 @@ export const POKEMON_BASE_STATS = {
     "stage_to_final": 0,
     "ingredients": {
       "lvl1": [
-        { "name": "Fiery Herb", "count": 1 }
+        {
+          "name": "Fiery Herb",
+          "count": 1
+        }
       ],
       "lvl30": [
-        { "name": "Fiery Herb", "count": 2 },
-        { "name": "Tasty Mushroom", "count": 2 }
+        {
+          "name": "Fiery Herb",
+          "count": 2
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 2
+        }
       ],
       "lvl60": [
-        { "name": "Fiery Herb", "count": 4 },
-        { "name": "Tasty Mushroom", "count": 3 },
-        { "name": "Warming Ginger", "count": 4 }
+        {
+          "name": "Fiery Herb",
+          "count": 4
+        },
+        {
+          "name": "Tasty Mushroom",
+          "count": 3
+        },
+        {
+          "name": "Warming Ginger",
+          "count": 4
+        }
       ]
     }
   },
@@ -3546,7 +3582,7 @@ export const POKEMON_BASE_STATS = {
     "id": 150,
     "dex": 150,
     "name": "Mewtwo",
-    "classification": "Special Pok\u00e9mon",
+    "classification": "Special Pokémon",
     "specialty": "Skills",
     "berry": "Mago",
     "base_freq_s": 2300,
@@ -3593,7 +3629,7 @@ export const POKEMON_BASE_STATS = {
     "id": 151,
     "dex": 151,
     "name": "Mew",
-    "classification": "Special Pok\u00e9mon",
+    "classification": "Special Pokémon",
     "specialty": "All",
     "berry": "Mago",
     "berry_count": 2,
@@ -4882,7 +4918,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 13,
     "sleep_type": "Dozing",
     "pity_proc_count": 40,
-    "main_skill": "Bad Dreams (Charge Strength M)",
+    "main_skill": "Super Luck (Ingredient Draw S)",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -5208,7 +5244,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 17,
     "sleep_type": "Dozing",
     "pity_proc_count": 78,
-    "main_skill": "Metronome",
+    "main_skill": "Tasty Chance S",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -5720,7 +5756,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 8,
     "sleep_type": "Dozing",
     "pity_proc_count": 40,
-    "main_skill": "Mimic (Skill Copy)",
+    "main_skill": "Berry Burst",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -5768,7 +5804,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 11,
     "sleep_type": "Dozing",
     "pity_proc_count": 43,
-    "main_skill": "Mimic (Skill Copy)",
+    "main_skill": "Berry Burst",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -6004,7 +6040,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 11,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Metronome",
+    "main_skill": "Tasty Chance S",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -6052,7 +6088,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 16,
     "sleep_type": "Slumbering",
     "pity_proc_count": 78,
-    "main_skill": "Metronome",
+    "main_skill": "Tasty Chance S",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -7320,7 +7356,7 @@ export const POKEMON_BASE_STATS = {
     "dex": "363-01",
     "name": "Spheal (Holiday)",
     "species": "Spheal (Holiday)",
-    "classification": "Special Costume Pok\u00e9mon",
+    "classification": "Special Costume Pokémon",
     "specialty": "Skills",
     "berry": "Rawst",
     "base_freq_s": 3300,
@@ -7852,7 +7888,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Snoozing",
     "pity_proc_count": 40,
-    "main_skill": "Mimic (Skill Copy)",
+    "main_skill": "Berry Burst",
     "evo_stage": 1,
     "stage_to_final": 2,
     "ingredients": {
@@ -7900,7 +7936,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 14,
     "sleep_type": "Slumbering",
     "pity_proc_count": 46,
-    "main_skill": "Mimic (Skill Copy)",
+    "main_skill": "Berry Burst",
     "evo_stage": 2,
     "stage_to_final": 1,
     "ingredients": {
@@ -8278,7 +8314,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 9,
     "sleep_type": "Dozing",
     "pity_proc_count": 40,
-    "main_skill": "Helper Boost",
+    "main_skill": "Stockpile (Charge Strength S)",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -9244,7 +9280,7 @@ export const POKEMON_BASE_STATS = {
     "id": 491,
     "dex": 491,
     "name": "Darkrai",
-    "classification": "Special Pok\u00e9mon",
+    "classification": "Special Pokémon",
     "specialty": "All",
     "berry": "Wiki",
     "berry_count": 2,
@@ -9756,7 +9792,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 10,
     "sleep_type": "Slumbering",
     "pity_proc_count": 40,
-    "main_skill": "Mimic (Skill Copy)",
+    "main_skill": "Berry Burst",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -10700,7 +10736,7 @@ export const POKEMON_BASE_STATS = {
     "base_inventory": 9,
     "sleep_type": "Snoozing",
     "pity_proc_count": 78,
-    "main_skill": "Versatile (Metronome)",
+    "main_skill": "Ingredient Draw S",
     "evo_stage": 1,
     "stage_to_final": 1,
     "ingredients": {
@@ -12271,6 +12307,16 @@ export function getMewBaseSkillRate(skillName) {
     return 0.0284;
   }
   return 0.0400;
+}
+
+/**
+ * Canonical Mew Versatile Candy Scaling per Trigger (Lv.1-8):
+ * Lv.1-5: 1 candy/proc | Lv.6: 2 candies/proc | Lv.7: 3 candies/proc | Lv.8: 4 candies/proc
+ */
+export function getMewVersatileCandiesPerProc(skillLevel) {
+  const lvl = Math.max(1, Math.min(8, Math.round(Number(skillLevel) || 1)));
+  const tbl = [0, 1, 1, 1, 1, 1, 2, 3, 4];
+  return tbl[lvl] || 1;
 }
 
 

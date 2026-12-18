@@ -20,6 +20,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_FILE = os.path.join(ROOT_DIR, "eventNewsCache.json")
 STATIC_FEED_FILE = os.path.join(ROOT_DIR, "data", "officialEvents.json")
 CACHE_TTL_SEC = 86400  # 24 hours (once per day)
+SCHEMA_VERSION = 2     # v2: multi-week event support (Week 1 / Week 2 separate configs)
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 MONTH_MAP = {
@@ -56,20 +57,12 @@ def clean_html_lines(raw_html):
     return lines
 
 
-def parse_event_period(text, ref_year):
-    """Extract start/end dates from 'Event Period: ... Dec. 21 (Mon) at 4:00 a.m. to Dec. 28 (Mon) at 3:59 a.m.'"""
-    # Anchor right after "Event Period" when present so earlier dates (e.g. Dream Gift dates in Outline) aren't matched
-    ep_idx = text.lower().find("event period")
-    search_text = text[ep_idx:ep_idx + 220] if ep_idx != -1 else text
+def _parse_single_date_range(text, ref_year):
+    """Parse a 'Mon. DD (Day) ... to Mon. DD (Day)' or 'Mon. DD to Mon. DD' date range."""
     m = re.search(
-        r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)[^•]{0,40}?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
-        search_text, re.I
+        r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*(?:\([^)]+\))?[^•\n]{0,45}?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*(?:\([^)]+\))?",
+        text, re.I
     )
-    if not m and ep_idx != -1:
-        m = re.search(
-            r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\).*?(?:to|[-–—])\s*([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s*\([^)]+\)",
-            text, re.I
-        )
     if not m:
         return None, None, ""
     m1_s, d1_s, m2_s, d2_s = m.group(1)[:3].lower(), int(m.group(2)), m.group(3)[:3].lower(), int(m.group(4))
@@ -78,7 +71,11 @@ def parse_event_period(text, ref_year):
     if not m1 or not m2:
         return None, None, ""
     y1 = ref_year
-    y2 = ref_year + (1 if m2 < m1 else 0)
+    # Handle events published in Nov/Dec that start in Jan of the following year
+    if m1 <= 2 and ref_year >= 2024:
+        # Check if we're crossing into next year (caller can adjust via base_start_month)
+        pass
+    y2 = y1 + (1 if m2 < m1 else 0)
     try:
         start_d = date(y1, m1, d1_s)
         end_d = date(y2, m2, d2_s)
@@ -88,11 +85,124 @@ def parse_event_period(text, ref_year):
         return None, None, ""
 
 
-def extract_bonus_bullets(lines):
-    """Collect bullet lines under 'Bonuses' up to the next major section."""
-    bullets = []
+def parse_event_period(text, ref_year):
+    """Extract start/end dates from 'Event Period: ... Dec. 21 (Mon) at 4:00 a.m. to Dec. 28 (Mon) at 3:59 a.m.'"""
+    ep_idx = text.lower().find("event period")
+    search_text = text[ep_idx:ep_idx + 220] if ep_idx != -1 else text
+    s_iso, e_iso, lbl = _parse_single_date_range(search_text, ref_year)
+    if not s_iso and ep_idx != -1:
+        s_iso, e_iso, lbl = _parse_single_date_range(text, ref_year)
+    return s_iso, e_iso, lbl
+
+
+def parse_event_periods(lines, ref_year, pub_month=None):
+    """Extract overall period AND any distinct Week 1 / Week 2 / Week N periods under 'Event Period'."""
+    week_periods = []
+    in_ep = False
+    stop_ep = {"event areas", "event area", "mission period", "event exchange", "bonuses", "outline", "details"}
+    for line in lines[:120]:
+        low = line.lower().strip().rstrip(":")
+        if low == "event period" or low.startswith("event period"):
+            in_ep = True
+            # Handle inline single-line period after "Event Period:"
+            rest = line[len("event period"):].lstrip(": ").strip()
+            if rest and not re.search(r"week\s*\d", rest, re.I):
+                s_iso, e_iso, lbl = _parse_single_date_range(rest, ref_year)
+                if s_iso:
+                    return s_iso, e_iso, lbl, []
+            continue
+        if in_ep:
+            if low in stop_ep or any(low.startswith(h) for h in stop_ep):
+                break
+            wm = re.search(r"week\s*(\d+)\s*[:：]\s*(.+)", line, re.I)
+            if wm:
+                w_num = int(wm.group(1))
+                w_text = wm.group(2)
+                w_ref_year = ref_year
+                if week_periods:
+                    prev_end = date.fromisoformat(week_periods[-1]["endDate"])
+                    w_ref_year = prev_end.year
+                elif pub_month and pub_month >= 10:
+                    # If published in Oct-Dec and week starts in Jan/Feb, bump year
+                    m_first = re.search(r"([A-Z][a-z]{2,8})\.?\s+\d{1,2}", w_text, re.I)
+                    if m_first and MONTH_MAP.get(m_first.group(1)[:3].lower(), 12) <= 2:
+                        w_ref_year = ref_year + 1
+                s_iso, e_iso, lbl = _parse_single_date_range(w_text, w_ref_year)
+                if s_iso and e_iso:
+                    # Guard against Dec -> Jan wrap when previous week ended in Jan
+                    if week_periods:
+                        prev_sd = date.fromisoformat(week_periods[-1]["startDate"])
+                        cur_sd = date.fromisoformat(s_iso)
+                        if cur_sd < prev_sd:
+                            cur_sd = date(cur_sd.year + 1, cur_sd.month, cur_sd.day)
+                            cur_ed = date.fromisoformat(e_iso)
+                            if cur_ed < cur_sd:
+                                cur_ed = date(cur_ed.year + 1, cur_ed.month, cur_ed.day)
+                            s_iso, e_iso = cur_sd.isoformat(), cur_ed.isoformat()
+                    week_periods.append({
+                        "weekNum": w_num,
+                        "startDate": s_iso,
+                        "endDate": e_iso,
+                        "periodLabel": lbl
+                    })
+            elif not week_periods:
+                s_iso, e_iso, lbl = _parse_single_date_range(line, ref_year)
+                if s_iso and e_iso:
+                    return s_iso, e_iso, lbl, []
+
+    if len(week_periods) >= 2:
+        week_periods.sort(key=lambda w: w["weekNum"])
+        first_w = week_periods[0]
+        last_w = week_periods[-1]
+        d1 = date.fromisoformat(first_w["startDate"])
+        d2 = date.fromisoformat(last_w["endDate"])
+        overall_label = f"{d1.strftime('%b')} {d1.day} - {d2.strftime('%b')} {d2.day}"
+        return first_w["startDate"], last_w["endDate"], overall_label, week_periods
+
+    if len(week_periods) == 1:
+        w = week_periods[0]
+        return w["startDate"], w["endDate"], w["periodLabel"], []
+
+    joined_text = " ".join(lines[:120])
+    s_iso, e_iso, lbl = parse_event_period(joined_text, ref_year)
+    return s_iso, e_iso, lbl, []
+
+
+def _parse_single_month_day(text, ref_year):
+    """Extract the first 'Mon. DD' date from a subheader like '— Jan. 1 —' or '— Jan. 2 to Jan. 3 —'."""
+    m = re.search(r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\b", text, re.I)
+    if not m:
+        return None
+    mon = MONTH_MAP.get(m.group(1)[:3].lower())
+    if not mon:
+        return None
+    try:
+        return date(ref_year, mon, int(m.group(2)))
+    except Exception:
+        return None
+
+
+def extract_bonus_sections(lines, week_periods=None):
+    """Collect bullet lines under 'Bonuses' grouped into shared + per-week buckets."""
+    shared = []
+    by_week = {}
+    all_bullets = []
     in_bonuses = False
+    current_bucket = "shared"  # "shared" | int(weekNum)
     stop_headers = {"greater appearance rates", "details", "notes", "how to progress", "special missions", "limited-time"}
+
+    def match_date_to_week(header_text):
+        if not week_periods:
+            return "shared"
+        for wp in week_periods:
+            sd = date.fromisoformat(wp["startDate"])
+            ed = date.fromisoformat(wp["endDate"])
+            for yr in {sd.year, ed.year}:
+                d = _parse_single_month_day(header_text, yr)
+                if d and sd <= d <= ed:
+                    return wp["weekNum"]
+        return "shared"
+
     for line in lines:
         low = line.lower().strip()
         if low == "bonuses" or low.startswith("bonuses "):
@@ -101,14 +211,43 @@ def extract_bonus_bullets(lines):
         if in_bonuses:
             if low in stop_headers or any(low.startswith(h) for h in stop_headers):
                 break
-            if line.startswith("•") or line.startswith("-") or line.startswith("—"):
+            # Detect section subheaders like "— All Days —", "— Week 1 ( Dec. 28 to Jan. 3 ) —", "— Jan. 1 —"
+            is_dash_header = (line.startswith("—") or line.startswith("–") or line.startswith("--")) and len(line) < 90
+            is_week_header = bool(re.match(r"^[—–\-\s]*week\s*(\d+)\b", low))
+            if is_dash_header or is_week_header:
+                if "all days" in low or "all weeks" in low or "entire" in low:
+                    current_bucket = "shared"
+                else:
+                    wm = re.search(r"week\s*(\d+)", low)
+                    if wm:
+                        current_bucket = int(wm.group(1))
+                    else:
+                        current_bucket = match_date_to_week(line)
+                continue
+
+            if line.startswith("•") or line.startswith("-"):
                 clean = line.lstrip("•- ").strip()
                 if clean and not clean.startswith("—"):
-                    bullets.append(clean)
-            elif len(bullets) > 0 and len(line) < 180 and not line.endswith(":"):
+                    all_bullets.append(clean)
+                    if current_bucket == "shared":
+                        shared.append(clean)
+                    else:
+                        by_week.setdefault(current_bucket, []).append(clean)
+            elif len(all_bullets) > 0 and len(line) < 180 and not line.endswith(":"):
                 # Continuation of wrapped inline span inside a bullet
-                bullets[-1] = (bullets[-1] + " " + line).strip()
-    return bullets[:14]
+                all_bullets[-1] = (all_bullets[-1] + " " + line).strip()
+                if current_bucket == "shared" and shared:
+                    shared[-1] = (shared[-1] + " " + line).strip()
+                elif isinstance(current_bucket, int) and by_week.get(current_bucket):
+                    by_week[current_bucket][-1] = (by_week[current_bucket][-1] + " " + line).strip()
+
+    return all_bullets[:20], shared[:14], by_week
+
+
+def extract_bonus_bullets(lines):
+    """Backward-compatible wrapper returning all flat bonus bullets."""
+    all_bullets, _, _ = extract_bonus_sections(lines, None)
+    return all_bullets[:14]
 
 
 def parse_bonuses_to_event_config(title, bullets):
@@ -440,18 +579,36 @@ def extract_event_banner_image(raw_html):
 
 def sync_official_events(force=False):
     now_ts = time.time()
-    if not force and os.path.exists(CACHE_FILE):
+    prev_cached = None
+    if os.path.exists(CACHE_FILE):
         try:
             with open(CACHE_FILE, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-            if (now_ts - float(cached.get("fetchedAt", 0))) < CACHE_TTL_SEC:
-                return cached
+                prev_cached = json.load(f)
+            if (
+                not force
+                and prev_cached.get("schemaVersion", 1) >= SCHEMA_VERSION
+                and (now_ts - float(prev_cached.get("fetchedAt", 0))) < CACHE_TTL_SEC
+                and len(prev_cached.get("events", [])) > 0
+            ):
+                return prev_cached
         except Exception:
-            pass
+            prev_cached = None
 
     today = date.today()
     events = []
     error_msg = None
+
+    def compute_status(s_iso, e_iso):
+        if s_iso and e_iso:
+            sd = date.fromisoformat(s_iso)
+            ed = date.fromisoformat(e_iso)
+            if sd <= today <= ed:
+                return "live"
+            if today > ed:
+                return "ended"
+            return "upcoming"
+        return "upcoming"
+
     try:
         index_urls = [
             NEWS_INDEX_URL,
@@ -479,39 +636,70 @@ def sync_official_events(force=False):
                     continue
                 date_m = re.search(r"(\d{4})/(\d{2})/(\d{2})", inner)
                 pub_year = int(date_m.group(1)) if date_m else today.year
+                pub_month = int(date_m.group(2)) if date_m else today.month
                 pub_date = f"{date_m.group(1)}-{date_m.group(2)}-{date_m.group(3)}" if date_m else today.isoformat()
                 title = re.sub(r"^.*?-->\s*", "", inner).strip()
                 title = re.sub(r"^(?:New Events|Special Campaigns)\s*\d{4}/\d{2}/\d{2}\s*", "", title, flags=re.I).strip()
                 title = re.sub(r"^Event:\s*", "", title, flags=re.I).strip()
-                candidates.append((url, title, pub_date, pub_year))
+                candidates.append((url, title, pub_date, pub_year, pub_month))
                 if len(candidates) >= 16:
                     break
             if len(candidates) >= 16:
                 break
 
-        for url, title, pub_date, pub_year in candidates:
+        for url, title, pub_date, pub_year, pub_month in candidates:
             try:
                 page_html = http_get(url, timeout=15)
                 lines = clean_html_lines(page_html)
-                joined_text = " ".join(lines[:120])
-                start_iso, end_iso, period_label = parse_event_period(joined_text, pub_year)
-                bullets = extract_bonus_bullets(lines)
+                start_iso, end_iso, period_label, week_periods = parse_event_periods(lines, pub_year, pub_month)
+                all_bullets, shared_bullets, by_week_bullets = extract_bonus_sections(lines, week_periods)
                 image_url = extract_event_banner_image(page_html)
-                config, has_gameplay_bonus, summary_chips = parse_bonuses_to_event_config(title, bullets)
 
-                status = "upcoming"
-                if start_iso and end_iso:
-                    sd = date.fromisoformat(start_iso)
-                    ed = date.fromisoformat(end_iso)
-                    if sd <= today <= ed:
-                        status = "live"
-                    elif today > ed:
-                        status = "ended"
-                    else:
-                        status = "upcoming"
+                status = compute_status(start_iso, end_iso)
+                weeks_entries = []
 
-                events.append({
-                    "id": config["presetId"],
+                if len(week_periods) >= 2:
+                    base_slug = "official:" + re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:42]
+                    for wp in week_periods:
+                        w_num = wp["weekNum"]
+                        w_bullets = shared_bullets + by_week_bullets.get(w_num, [])
+                        w_title = f"{title} (Week {w_num})"
+                        w_cfg, w_has_gp, w_chips = parse_bonuses_to_event_config(w_title, w_bullets)
+                        w_id = f"{base_slug}:w{w_num}"
+                        w_cfg["presetId"] = w_id
+                        w_cfg["officialTitle"] = w_title
+                        weeks_entries.append({
+                            "id": w_id,
+                            "weekNum": w_num,
+                            "label": f"Week {w_num}",
+                            "title": w_title,
+                            "startDate": wp["startDate"],
+                            "endDate": wp["endDate"],
+                            "periodLabel": wp["periodLabel"],
+                            "status": compute_status(wp["startDate"], wp["endDate"]),
+                            "hasGameplayBonus": w_has_gp,
+                            "summaryChips": w_chips,
+                            "rawBonuses": w_bullets[:6],
+                            "config": w_cfg
+                        })
+
+                    # Default parent config points to currently live week or Week 1
+                    default_w = next((w for w in weeks_entries if w["status"] == "live"), weeks_entries[0])
+                    config = default_w["config"]
+                    has_gameplay_bonus = any(w["hasGameplayBonus"] for w in weeks_entries)
+                    # Union of chips for quick fallback, though UI renders per-week chips
+                    summary_chips = []
+                    for w in weeks_entries:
+                        for c in w["summaryChips"]:
+                            if c not in summary_chips:
+                                summary_chips.append(c)
+                    ev_id = base_slug
+                else:
+                    config, has_gameplay_bonus, summary_chips = parse_bonuses_to_event_config(title, all_bullets)
+                    ev_id = config["presetId"]
+
+                ev_entry = {
+                    "id": ev_id,
                     "title": title,
                     "url": url,
                     "imageUrl": image_url,
@@ -522,13 +710,22 @@ def sync_official_events(force=False):
                     "status": status,
                     "hasGameplayBonus": has_gameplay_bonus,
                     "summaryChips": summary_chips,
-                    "rawBonuses": bullets[:6],
+                    "rawBonuses": all_bullets[:6],
                     "config": config
-                })
+                }
+                if weeks_entries:
+                    ev_entry["weeks"] = weeks_entries
+                events.append(ev_entry)
             except Exception:
                 continue
     except Exception as e:
         error_msg = str(e)
+
+    # Guard against transient network failure wiping a good cache
+    if len(events) == 0 and prev_cached and len(prev_cached.get("events", [])) > 0:
+        fallback = dict(prev_cached)
+        fallback["error"] = error_msg or "Unable to reach pokemonsleep.net — showing cached events"
+        return fallback
 
     # Sort: live first, then upcoming (soonest first), then ended (most recent first)
     def sort_key(ev):
@@ -544,6 +741,7 @@ def sync_official_events(force=False):
     events.sort(key=sort_key)
 
     payload = {
+        "schemaVersion": SCHEMA_VERSION,
         "fetchedAt": now_ts,
         "fetchedAtIso": datetime.now().isoformat(timespec="seconds"),
         "sourceUrl": NEWS_INDEX_URL,

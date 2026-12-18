@@ -6,12 +6,12 @@
 // Cooking/Pot/Extra Tasty Scaling, Dish Energy (+15/d), and Custom Presets.
 // ============================================================================
 
-import { MAIN_SKILLS_DB } from './pokemonData.js?v=162';
+import { MAIN_SKILLS_DB } from './pokemonData.js?v=298';
 
 export const CUSTOM_EVENT_PRESETS_KEY = 'custom_event_presets';
 export const GLOBAL_EVENT_CONFIG_KEY = 'global_event_planner';
 export const GLOBAL_EVENT_TAB_OVERRIDES_KEY = 'global_event_tab_overrides';
-export const EVENT_TAB_KEYS = ['dashboard', 'evaluator', 'comparison', 'teamAnalysis', 'teamOptimizer'];
+export const EVENT_TAB_KEYS = ['dashboard', 'evaluator', 'comparison', 'teamAnalysis', 'teamOptimizer', 'investment', 'mealPlanner'];
 
 export const TYPE_BERRY_LIST = [
   { type: 'Normal',   berry: 'Persim', emoji: '' },
@@ -1074,7 +1074,10 @@ let globalTabEventOverrides = {
   dashboard: true,
   evaluator: true,
   comparison: true,
-  teamAnalysis: true
+  teamAnalysis: true,
+  teamOptimizer: true,
+  investment: true,
+  mealPlanner: true
 };
 
 const globalEventListeners = new Set();
@@ -1100,7 +1103,10 @@ export function createDefaultTabOverrides() {
     dashboard: true,
     evaluator: true,
     comparison: true,
-    teamAnalysis: true
+    teamAnalysis: true,
+    teamOptimizer: true,
+    investment: true,
+    mealPlanner: true
   };
 }
 

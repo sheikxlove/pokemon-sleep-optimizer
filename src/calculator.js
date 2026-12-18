@@ -73,17 +73,18 @@ import {
   getPokemonStats,
   MAIN_SKILLS_DB,
   getMewBaseSkillRate,
+  getMewVersatileCandiesPerProc,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=162';
-import { renderIcon } from './icons.js?v=162';
-import { getBerryStrength } from './berryData.js?v=162';
+} from './pokemonData.js?v=298';
+import { renderIcon } from './icons.js?v=298';
+import { getBerryStrength } from './berryData.js?v=298';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=162';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=162';
+} from './eventPlanner.js?v=298';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=298';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -113,6 +114,20 @@ export const NATURE_ENERGY_MULT = {
   "Bold": 1.2, "Impish": 1.2, "Lax": 1.2, "Relaxed": 1.2,
   "Lonely": 0.88, "Mild": 0.88, "Hasty": 0.88, "Gentle": 0.88
 };
+
+export const MINT_ICON_PATH = 'assets/icons/120px-Sleep_Neutralizing_Mint.png';
+
+export function isMonMinted(mon) {
+  if (!mon) return false;
+  if (mon.Mint === true || mon.minted === true || mon.mint === true) return true;
+  const raw = String(mon.Mint ?? mon.minted ?? mon.mint ?? '').trim().toLowerCase();
+  return raw === 'true' || raw === 'yes' || raw === '1' || raw === 'minted';
+}
+
+export function resolveEffectiveNature(natureName, isMinted = false) {
+  if (isMinted) return 'Hardy';
+  return natureName || 'Hardy';
+}
 
 /**
  * Canonical 24-hour normal energy decay curve for solo production (when Max Energy is OFF):
@@ -250,6 +265,9 @@ export function calcIngRate(baseIngRate, nature, subskills=[], level=30) {
 export function formatTime(s) { return `${Math.floor(s/60)}m ${s%60}s`; }
 
 export function calcProduction(speciesName, level, natureName, subskills, ing30Name, ing60Name, evolutions = 0, skillSeeds = 0, activeFavoriteBerries = [], areaBonus = 0, isMaxSkillInvestment = false, activeMealIngredients = {}, expertSettings = null, eventConfig = null, customSkill = null, ing1Name = null, sleepHours = 0) {
+  if (eventConfig && eventConfig._isMinted) {
+    natureName = 'Hardy';
+  }
   const stats = getPokemonStats(speciesName);
   if (!stats) return { error: "Species not found" };
 
@@ -617,7 +635,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                const shardEffMult = getComponentEffectMultiplier(monEvent.skillEffectMults, 'dream_shards');
                shardsPerProc *= shardEffMult;
                const dailyShards = expectedSkills * shardsPerProc;
-               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</span><span style="font-size:0.75rem; font-weight:bold; color:#8b5cf6; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/120px-Sleep_Skill_Dream_Shard_Magnet_S.png" class="vd-skill-prod-icon" alt="Shards" />+${Math.round(dailyShards).toLocaleString()} Shards</span></div>`;
+               compFormatted = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:2px;">${ingIconsHtml}</div><div style="font-size:0.75rem; font-weight:bold; color:#0ea5e9; display:inline-flex; align-items:center; gap:3px;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="vd-skill-prod-icon" alt="Str" />+${Math.floor(rawStr).toLocaleString()}</div>`;
                if (dailyShards > 0) {
                  skillYields.push({
                    type: 'dream_shards',
@@ -735,7 +753,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
               if (cleanSkillName === "Berry Juice" || cn.includes("Berry Juice") || (levelData && levelData.value && levelData.value.item === "drink")) {
                 const juiceRate = 0.185; // 18.5% datamined trigger probability
                 compDailyYield = expectedSkills * juiceRate * (compSkillValue || 1);
-                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice"><img src="assets/items/berryjuice.png" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
+                compFormatted = `<span class="inline-flex items-center gap-1" title="Berry Juice (18.5% chance/proc)"><img src="assets/items/berryjuice.png?v=187" class="vd-skill-prod-icon" alt="Berry Juice" onerror="this.style.display='none'"/>+${compDailyYield.toFixed(2)}</span>`;
               } else if (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help") || cleanSkillName === "Helper Boost" || cn.includes("Extra Helps")) {
                 const expectedHelps = (cleanSkillName.includes("Helpful") || cleanSkillName.includes("Skillful Help")) ? compDailyYield * 0.20 : compDailyYield;
                 
@@ -775,7 +793,8 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
                }
              } else if (component.component_name.includes("Candies")) {
              const expectedCandies = compDailyYield * (1 / 3); // 33.33% canonical Present candy chance
-             compFormatted = `<div style="display:flex; align-items:center;"><img src="assets/items/handy_candy_s.png" style="width:26px;height:26px;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)} Candy</div>`;
+             compDailyYield = expectedCandies;
+             compFormatted = `<span class="inline-flex items-center gap-1" title="Present Bonus Candies (33.33% chance for 4 candies/proc)"><img src="assets/items/handycandys.png?v=187" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${expectedCandies.toFixed(2)}</span>`;
            } else {
              const displayType = compSkillType.replace('_', ' ');
              compFormatted = `+${compDailyYield.toFixed(1)} ${displayType}`;
@@ -792,7 +811,7 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
          const drawIngMult = isSuperLuckDraw ? 0.86 : 1.0;
 
          skillYields.push({
-           type: compSkillType,
+           type: (compSkillType === "item_proc" && component.component_name.includes("Candies")) ? "item_proc_candy" : compSkillType,
            name: component.component_name || cleanSkillName,
            value: compSkillValue,
            dailyYield: compDailyYield,
@@ -814,6 +833,22 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
          });
        }
      });
+  }
+
+  // Mew Versatile Passive: Always grants Team Candies per skill trigger (Lv.1-5: 1 | Lv.6: 2 | Lv.7: 3 | Lv.8: 4)
+  const isMewSpecies = stats.name === 'Mew' || (speciesName && speciesName.toLowerCase().includes('mew') && !speciesName.toLowerCase().includes('mewtwo') && !speciesName.toLowerCase().includes('meowth') && !speciesName.toLowerCase().includes('meowscarada'));
+  if (isMewSpecies && expectedSkills > 0) {
+    const mewCandiesPerProc = getMewVersatileCandiesPerProc(finalSkillLevel);
+    const mewDailyCandies = expectedSkills * mewCandiesPerProc;
+    skillYields.push({
+      type: 'item_proc_candy',
+      name: 'Versatile Team Candies',
+      value: mewCandiesPerProc,
+      dailyYield: mewDailyCandies,
+      formatted: `<span class="inline-flex items-center gap-1" title="Mew Versatile Bonus: +${mewCandiesPerProc} Team Candy/proc at Skill Lv.${finalSkillLevel}"><img src="assets/items/handycandys.png?v=187" class="vd-skill-prod-icon" alt="Candy" onerror="this.style.display='none'"/>+${mewDailyCandies.toFixed(2)}</span>`,
+      targetLabel: null,
+      rawStr: 0
+    });
   }
 
   const ingYields = {};

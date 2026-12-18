@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=162";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=162";
+import { calcProduction } from "./calculator.js?v=298";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=298";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -496,45 +496,33 @@ export function initInventoryState() {
   } catch(e) {}
 
   if (!loaded || !Array.isArray(loaded.snapshots) || loaded.snapshots.length === 0) {
-    candySnapshotStore = JSON.parse(JSON.stringify(defaultStore || {
-      seed_version: '2026_multi_snapshot_v2',
-      activeSnapshotId: 'entry_2',
+    const todayIso = new Date().toISOString().split('T')[0];
+    const displayDate = new Date(todayIso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    candySnapshotStore = {
+      seed_version: '2026_clean_start_v1',
+      activeSnapshotId: 'entry_1',
       comparisonSnapshotId: 'entry_1',
-      snapshots: []
-    }));
-    candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
-    const snaps = candySnapshotStore.snapshots || [];
-    activeSnapshotId = snaps.length ? snaps[snaps.length - 1].id : 'entry_2';
-    comparisonSnapshotId = snaps.length >= 2 ? snaps[snaps.length - 2].id : (snaps[0]?.id || 'entry_1');
-    candySnapshotStore.activeSnapshotId = activeSnapshotId;
-    candySnapshotStore.comparisonSnapshotId = comparisonSnapshotId;
+      snapshots: [
+        {
+          id: 'entry_1',
+          label: `Starter Bag (${displayDate})`,
+          date: todayIso,
+          displayDate,
+          items: { handy_candy_s: 0, handy_candy_m: 0, handy_candy_l: 0 },
+          pokemon_candies: {}
+        }
+      ]
+    };
+    activeSnapshotId = 'entry_1';
+    comparisonSnapshotId = 'entry_1';
     saveSnapshotStore();
   } else {
     candySnapshotStore = loaded;
-    // Non-destructive merge: add any new seed snapshots from candies.js that don't exist yet
-    if (defaultStore && Array.isArray(defaultStore.snapshots)) {
-      const existingIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
-      let mergedAny = false;
-      defaultStore.snapshots.forEach(seedSnap => {
-        if (seedSnap && seedSnap.id && !existingIds.has(seedSnap.id)) {
-          candySnapshotStore.snapshots.push(JSON.parse(JSON.stringify(seedSnap)));
-          mergedAny = true;
-        }
-      });
-      if (mergedAny) {
-        candySnapshotStore.snapshots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-        candySnapshotStore.seed_version = '2026_multi_snapshot_v2';
-        const len = candySnapshotStore.snapshots.length;
-        candySnapshotStore.activeSnapshotId = candySnapshotStore.snapshots[len - 1].id;
-        candySnapshotStore.comparisonSnapshotId = len >= 2 ? candySnapshotStore.snapshots[len - 2].id : candySnapshotStore.snapshots[0].id;
-        saveSnapshotStore();
-      }
-    }
     const validIds = new Set(candySnapshotStore.snapshots.map(s => s.id));
     const len = candySnapshotStore.snapshots.length;
     activeSnapshotId = validIds.has(candySnapshotStore.activeSnapshotId)
       ? candySnapshotStore.activeSnapshotId
-      : (len ? candySnapshotStore.snapshots[len - 1].id : 'entry_2');
+      : (len ? candySnapshotStore.snapshots[len - 1].id : 'entry_1');
     comparisonSnapshotId = validIds.has(candySnapshotStore.comparisonSnapshotId)
       ? candySnapshotStore.comparisonSnapshotId
       : (len >= 2 ? candySnapshotStore.snapshots[len - 2].id : activeSnapshotId);
@@ -925,7 +913,7 @@ export async function loadRoster() {
     }
   }
 
-  // 2. If not found in localStorage, fetch from API endpoint
+  // 2. If not found in localStorage, check local server.py API (only when running locally)
   if (!saved || saved === '[]') {
     try {
       const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
@@ -936,29 +924,9 @@ export async function loadRoster() {
           saved = JSON.stringify(data);
           localStorage.setItem(accountKey, saved);
         }
-      } else {
-        console.warn(`API returned ${res.status}, falling back to static file`);
       }
     } catch (e) {
-      console.warn('Server unreachable, falling back to static file:', e);
-    }
-  }
-
-  // 3. Fallback: Direct static JSON file fetch (for static hosts or offline caches)
-  if (!saved || saved === '[]') {
-    try {
-      const staticFile = activeAccount === 'main' ? 'pokemonPersonalRoster.json' : `pokemonPersonalRoster_${activeAccount}.json`;
-      const staticRes = await fetch(staticFile);
-      if (staticRes.ok) {
-        const data = await staticRes.json();
-        if (data && data.length > 0) {
-          saved = JSON.stringify(data);
-          localStorage.setItem(accountKey, saved);
-          console.log(`Loaded ${data.length} pokemon from static fallback ${staticFile}`);
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to load static roster file fallback:', err);
+      // Static host (e.g. GitHub Pages): brand-new visitors intentionally start with an empty box
     }
   }
 
@@ -1211,37 +1179,83 @@ export let expertMainBerry = "";
 export let expertSubBerries = [];
 export let expertWeeklyBonus = "berry"; // 'berry', 'ingredient', 'skill'
 
+// Independent per-tab Island Profiles (Visual Dashboard, Team Analysis, Auto Team Generator, Production Comparison)
+const ISLAND_SCOPED_TABS = new Set(['dashboard-tab', 'team-analysis-tab', 'team-optimizer-tab', 'comparison-tab']);
+export let activeIslandTabId = 'dashboard-tab';
+let tabIslandProfiles = {};
+
+function snapshotCurrentIslandProfile() {
+  return {
+    currentIsland,
+    customFavoriteBerries: Array.isArray(customFavoriteBerries) ? customFavoriteBerries.slice(0, 3) : [],
+    expertMainBerry: typeof expertMainBerry === 'string' ? expertMainBerry : '',
+    expertSubBerries: Array.isArray(expertSubBerries) ? expertSubBerries.slice(0, 2) : [],
+    expertWeeklyBonus: typeof expertWeeklyBonus === 'string' ? expertWeeklyBonus : 'berry'
+  };
+}
+
+function applyIslandProfileSnapshot(prof) {
+  if (!prof || typeof prof !== 'object') return;
+  if (prof.currentIsland && ISLAND_DB[prof.currentIsland]) {
+    currentIsland = prof.currentIsland;
+  }
+  if (Array.isArray(prof.customFavoriteBerries)) {
+    customFavoriteBerries = prof.customFavoriteBerries.slice(0, 3);
+  }
+  if (typeof prof.expertMainBerry === 'string') expertMainBerry = prof.expertMainBerry;
+  if (Array.isArray(prof.expertSubBerries)) expertSubBerries = prof.expertSubBerries.slice(0, 2);
+  if (typeof prof.expertWeeklyBonus === 'string') expertWeeklyBonus = prof.expertWeeklyBonus;
+  currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
+}
+
 function saveIslandContext() {
+  if (ISLAND_SCOPED_TABS.has(activeIslandTabId)) {
+    tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
+  }
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(getAccountKey('island_context'), JSON.stringify({
-      currentIsland,
-      customFavoriteBerries,
-      expertMainBerry,
-      expertSubBerries,
-      expertWeeklyBonus
-    }));
+    localStorage.setItem(getAccountKey('island_context'), JSON.stringify(snapshotCurrentIslandProfile()));
+    localStorage.setItem(getAccountKey('tab_island_profiles'), JSON.stringify(tabIslandProfiles));
   } catch (e) { }
 }
 
 export function loadIslandContext() {
+  tabIslandProfiles = {};
   if (typeof localStorage === 'undefined') return;
   try {
     const raw = localStorage.getItem(getAccountKey('island_context'));
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.currentIsland && ISLAND_DB[parsed.currentIsland]) {
-        currentIsland = parsed.currentIsland;
+      applyIslandProfileSnapshot(JSON.parse(raw));
+    }
+    const rawProfiles = localStorage.getItem(getAccountKey('tab_island_profiles'));
+    if (rawProfiles) {
+      const parsedProfiles = JSON.parse(rawProfiles);
+      if (parsedProfiles && typeof parsedProfiles === 'object') {
+        tabIslandProfiles = parsedProfiles;
       }
-      if (Array.isArray(parsed.customFavoriteBerries)) {
-        customFavoriteBerries = parsed.customFavoriteBerries.slice(0, 3);
+    }
+    if (ISLAND_SCOPED_TABS.has(activeIslandTabId)) {
+      if (tabIslandProfiles[activeIslandTabId]) {
+        applyIslandProfileSnapshot(tabIslandProfiles[activeIslandTabId]);
+      } else {
+        tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
       }
-      if (typeof parsed.expertMainBerry === 'string') expertMainBerry = parsed.expertMainBerry;
-      if (Array.isArray(parsed.expertSubBerries)) expertSubBerries = parsed.expertSubBerries.slice(0, 2);
-      if (typeof parsed.expertWeeklyBonus === 'string') expertWeeklyBonus = parsed.expertWeeklyBonus;
-      currentAreaBonus = getSavedIslandAreaBonus(currentIsland);
     }
   } catch (e) { }
+}
+
+export function setActiveIslandTab(tabId) {
+  if (!tabId || !ISLAND_SCOPED_TABS.has(tabId)) return;
+  if (ISLAND_SCOPED_TABS.has(activeIslandTabId) && !tabIslandProfiles[activeIslandTabId]) {
+    tabIslandProfiles[activeIslandTabId] = snapshotCurrentIslandProfile();
+  }
+  activeIslandTabId = tabId;
+  if (tabIslandProfiles[tabId]) {
+    applyIslandProfileSnapshot(tabIslandProfiles[tabId]);
+  } else {
+    tabIslandProfiles[tabId] = snapshotCurrentIslandProfile();
+    saveIslandContext();
+  }
 }
 
 export function setCurrentIsland(islandName) {
@@ -1576,6 +1590,33 @@ export function setTeammateHBStacks(count) {
   notifyGlobalBuffsChanged();
 }
 
+// Global Base Cooking Pot Capacity (21–87, per-account, synced across Recipes modal & Meal Planner)
+export const MIN_BASE_POT = 21;
+export const MAX_BASE_POT = 87;
+export function getBasePotCapacity() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(getAccountKey('base_pot_capacity'));
+      if (raw !== null && raw !== '') {
+        const parsed = parseInt(raw, 10);
+        if (!isNaN(parsed)) return Math.max(MIN_BASE_POT, Math.min(MAX_BASE_POT, parsed));
+      }
+    }
+  } catch (e) { /* ignore */ }
+  return MAX_BASE_POT;
+}
+
+export function setBasePotCapacity(val) {
+  const clamped = Math.max(MIN_BASE_POT, Math.min(MAX_BASE_POT, parseInt(val, 10) || MAX_BASE_POT));
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(getAccountKey('base_pot_capacity'), String(clamped));
+    }
+  } catch (e) { /* ignore */ }
+  notifyGlobalBuffsChanged();
+  return clamped;
+}
+
 // ============================================================================
 // 4. CROSS-DEVICE STATE SYNC (LOCAL NETWORK SERVER + 1-TAP EXPORT/IMPORT)
 // ============================================================================
@@ -1597,6 +1638,8 @@ export const SYNC_STORAGE_KEYS = [
   'candy_snapshot_store_f2p',
   'candy_inventory_main',
   'candy_inventory_f2p',
+  'base_pot_capacity_main',
+  'base_pot_capacity_f2p',
   'item_inventory_main',
   'item_inventory_f2p',
   'good_camp_active_main',
@@ -1698,6 +1741,9 @@ export async function applyFullSyncBundle(bundle, pushBackToServer = false) {
   }
   loadAreaBonuses();
   currentAreaBonus = islandAreaBonuses[currentIsland] || 0;
+  if (typeof window !== 'undefined' && typeof window.reloadGlobalEventPlannerUI === 'function') {
+    window.reloadGlobalEventPlannerUI();
+  }
 
   if (pushBackToServer) {
     await pushStateToServer();
@@ -1787,5 +1833,29 @@ export async function pullStateFromServer() {
     serverSyncMeta.connected = false;
     notifySyncUI();
     return false;
+  }
+}
+
+const MODIFIER_BADGES_STORAGE_KEY = 'pks_show_modifier_badges_v1';
+let showModifierBadges = (() => {
+  try {
+    const saved = localStorage.getItem(MODIFIER_BADGES_STORAGE_KEY);
+    return saved === null ? true : saved === 'true';
+  } catch (e) {
+    return true;
+  }
+})();
+
+export function getShowModifierBadges() {
+  return !!showModifierBadges;
+}
+
+export function setShowModifierBadges(val) {
+  showModifierBadges = !!val;
+  try {
+    localStorage.setItem(MODIFIER_BADGES_STORAGE_KEY, String(showModifierBadges));
+  } catch (e) { }
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('hide-modifier-badges', !showModifierBadges);
   }
 }

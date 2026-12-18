@@ -12,3 +12,10 @@ __pycache__/
 *.pyc
 
 eventNewsCache.json
+
+# Personal user data & local runtime sync files (never publish to GitHub)
+pokemonPersonalRoster.json
+pokemonPersonalRoster_f2p.json
+Pokemon Personal Roster.js
+appStateSync.json
+candy_snapshot_*.json

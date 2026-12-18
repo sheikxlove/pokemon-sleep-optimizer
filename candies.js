@@ -1,5 +1,5 @@
 // ============================================================================
-// CANDIES & ITEM INVENTORY DATASETS (MULTI-SNAPSHOT DATE HISTORY)
+// CANDIES & ITEM INVENTORY DATASETS (CLEAN DEFAULT TEMPLATE — ZERO PERSONAL DATA)
 // ============================================================================
 
 const DEFAULT_CANDY_INVENTORY = [
@@ -7,511 +7,511 @@ const DEFAULT_CANDY_INVENTORY = [
     "dex": 1,
     "species": "Bulbasaur",
     "familyId": "bulbasaur_family",
-    "count": 721
+    "count": 0
   },
   {
     "dex": 4,
     "species": "Charmander",
     "familyId": "charmander_family",
-    "count": 1610
+    "count": 0
   },
   {
     "dex": 7,
     "species": "Squirtle",
     "familyId": "squirtle_family",
-    "count": 1586
+    "count": 0
   },
   {
     "dex": 10,
     "species": "Caterpie",
     "familyId": "caterpie_family",
-    "count": 2423
+    "count": 0
   },
   {
     "dex": 19,
     "species": "Rattata",
     "familyId": "rattata_family",
-    "count": 254
+    "count": 0
   },
   {
     "dex": 23,
     "species": "Ekans",
     "familyId": "ekans_family",
-    "count": 489
+    "count": 0
   },
   {
     "dex": 25,
     "species": "Pikachu",
     "familyId": "pikachu_family",
-    "count": 1535
+    "count": 0
   },
   {
     "dex": 27,
     "species": "Sandshrew",
     "familyId": "sandshrew_family",
-    "count": 721
+    "count": 0
   },
   {
     "dex": 35,
     "species": "Clefairy",
     "familyId": "clefairy_family",
-    "count": 975
+    "count": 0
   },
   {
     "dex": 37,
     "species": "Vulpix",
     "familyId": "vulpix_family",
-    "count": 329
+    "count": 0
   },
   {
     "dex": 39,
     "species": "Jigglypuff",
     "familyId": "jigglypuff_family",
-    "count": 1268
+    "count": 0
   },
   {
     "dex": 50,
     "species": "Diglett",
     "familyId": "diglett_family",
-    "count": 619
+    "count": 0
   },
   {
     "dex": 52,
     "species": "Meowth",
     "familyId": "meowth_family",
-    "count": 1518
+    "count": 0
   },
   {
     "dex": 54,
     "species": "Psyduck",
     "familyId": "psyduck_family",
-    "count": 56
+    "count": 0
   },
   {
     "dex": 56,
     "species": "Mankey",
     "familyId": "mankey_family",
-    "count": 1772
+    "count": 0
   },
   {
     "dex": 58,
     "species": "Growlithe",
     "familyId": "growlithe_family",
-    "count": 895
+    "count": 0
   },
   {
     "dex": 69,
     "species": "Bellsprout",
     "familyId": "bellsprout_family",
-    "count": 107
+    "count": 0
   },
   {
     "dex": 74,
     "species": "Geodude",
     "familyId": "geodude_family",
-    "count": 286
+    "count": 0
   },
   {
     "dex": 79,
     "species": "Slowpoke",
     "familyId": "slowpoke_family",
-    "count": 698
+    "count": 0
   },
   {
     "dex": 81,
     "species": "Magnemite",
     "familyId": "magnemite_family",
-    "count": 592
+    "count": 0
   },
   {
     "dex": 83,
     "species": "Farfetch'd",
     "familyId": "farfetchd_family",
-    "count": 226
+    "count": 0
   },
   {
     "dex": 84,
     "species": "Doduo",
     "familyId": "doduo_family",
-    "count": 139
+    "count": 0
   },
   {
     "dex": 92,
     "species": "Gastly",
     "familyId": "gastly_family",
-    "count": 174
+    "count": 0
   },
   {
     "dex": 95,
     "species": "Onix",
     "familyId": "onix_family",
-    "count": 1015
+    "count": 0
   },
   {
     "dex": 104,
     "species": "Cubone",
     "familyId": "cubone_family",
-    "count": 1533
+    "count": 0
   },
   {
     "dex": 113,
     "species": "Chansey",
     "familyId": "chansey_family",
-    "count": 225
+    "count": 0
   },
   {
     "dex": 115,
     "species": "Kangaskhan",
     "familyId": "kangaskhan_family",
-    "count": 506
+    "count": 0
   },
   {
     "dex": 122,
     "species": "Mr. Mime",
     "familyId": "mr_mime_family",
-    "count": 81
+    "count": 0
   },
   {
     "dex": 127,
     "species": "Pinsir",
     "familyId": "pinsir_family",
-    "count": 922
+    "count": 0
   },
   {
     "dex": 132,
     "species": "Ditto",
     "familyId": "ditto_family",
-    "count": 253
+    "count": 0
   },
   {
     "dex": 133,
     "species": "Eevee",
     "familyId": "eevee_family",
-    "count": 321
+    "count": 0
   },
   {
     "dex": 147,
     "species": "Dratini",
     "familyId": "dratini_family",
-    "count": 306
+    "count": 0
   },
   {
     "dex": 150,
     "species": "Mewtwo",
     "familyId": "mewtwo_family",
-    "count": 1001
+    "count": 0
   },
   {
     "dex": 151,
     "species": "Mew",
     "familyId": "mew_family",
-    "count": 854
+    "count": 0
   },
   {
     "dex": 152,
     "species": "Chikorita",
     "familyId": "chikorita_family",
-    "count": 695
+    "count": 0
   },
   {
     "dex": 155,
     "species": "Cyndaquil",
     "familyId": "cyndaquil_family",
-    "count": 1438
+    "count": 0
   },
   {
     "dex": 158,
     "species": "Totodile",
     "familyId": "totodile_family",
-    "count": 527
+    "count": 0
   },
   {
     "dex": 175,
     "species": "Togepi",
     "familyId": "togepi_family",
-    "count": 104
+    "count": 0
   },
   {
     "dex": 177,
     "species": "Natu",
     "familyId": "natu_family",
-    "count": 1406
+    "count": 0
   },
   {
     "dex": 179,
     "species": "Mareep",
     "familyId": "mareep_family",
-    "count": 1819
+    "count": 0
   },
   {
     "dex": 185,
     "species": "Sudowoodo",
     "familyId": "sudowoodo_family",
-    "count": 1779
+    "count": 0
   },
   {
     "dex": 194,
     "species": "Wooper",
     "familyId": "wooper_family",
-    "count": 424
+    "count": 0
   },
   {
     "dex": 198,
     "species": "Murkrow",
     "familyId": "murkrow_family",
-    "count": 342
+    "count": 0
   },
   {
     "dex": 200,
-    "species": "Misdreavus / Mismagius",
+    "species": "Misdreavus",
     "familyId": "misdreavus_family",
-    "count": 844
+    "count": 0
   },
   {
     "dex": 202,
     "species": "Wobbuffet",
     "familyId": "wobbuffet_family",
-    "count": 263
+    "count": 0
   },
   {
     "dex": 213,
     "species": "Shuckle",
     "familyId": "shuckle_family",
-    "count": 260
+    "count": 0
   },
   {
     "dex": 214,
     "species": "Heracross",
     "familyId": "heracross_family",
-    "count": 94
+    "count": 0
   },
   {
     "dex": 215,
     "species": "Sneasel",
     "familyId": "sneasel_family",
-    "count": 647
+    "count": 0
   },
   {
     "dex": 225,
     "species": "Delibird",
     "familyId": "delibird_family",
-    "count": 101
+    "count": 0
   },
   {
     "dex": 228,
     "species": "Houndour",
     "familyId": "houndour_family",
-    "count": 986
+    "count": 0
   },
   {
     "dex": 243,
     "species": "Raikou",
     "familyId": "raikou_family",
-    "count": 109
+    "count": 0
   },
   {
     "dex": 244,
     "species": "Entei",
     "familyId": "entei_family",
-    "count": 666
+    "count": 0
   },
   {
     "dex": 245,
     "species": "Suicune",
     "familyId": "suicune_family",
-    "count": 153
+    "count": 0
   },
   {
     "dex": 246,
     "species": "Larvitar",
     "familyId": "larvitar_family",
-    "count": 626
+    "count": 0
   },
   {
     "dex": 252,
     "species": "Treecko",
     "familyId": "treecko_family",
-    "count": 2417
+    "count": 0
   },
   {
     "dex": 255,
     "species": "Torchic",
     "familyId": "torchic_family",
-    "count": 358
+    "count": 0
   },
   {
     "dex": 258,
     "species": "Mudkip",
     "familyId": "mudkip_family",
-    "count": 25
+    "count": 0
   },
   {
     "dex": 280,
     "species": "Ralts",
     "familyId": "ralts_family",
-    "count": 914
+    "count": 0
   },
   {
     "dex": 287,
     "species": "Slakoth",
     "familyId": "slakoth_family",
-    "count": 652
+    "count": 0
   },
   {
     "dex": 302,
     "species": "Sableye",
     "familyId": "sableye_family",
-    "count": 202
+    "count": 0
   },
   {
     "dex": 303,
     "species": "Mawile",
     "familyId": "mawile_family",
-    "count": 597
+    "count": 0
   },
   {
     "dex": 304,
     "species": "Aron",
     "familyId": "aron_family",
-    "count": 144
+    "count": 0
   },
   {
     "dex": 311,
     "species": "Plusle",
     "familyId": "plusle_family",
-    "count": 333
+    "count": 0
   },
   {
     "dex": 312,
     "species": "Minun",
     "familyId": "minun_family",
-    "count": 518
+    "count": 0
   },
   {
     "dex": 316,
     "species": "Gulpin",
     "familyId": "gulpin_family",
-    "count": 1022
+    "count": 0
   },
   {
     "dex": 328,
     "species": "Trapinch",
     "familyId": "trapinch_family",
-    "count": 776
+    "count": 0
   },
   {
     "dex": 334,
     "species": "Swablu",
     "familyId": "swablu_family",
-    "count": 226
+    "count": 0
   },
   {
     "dex": 353,
     "species": "Shuppet",
     "familyId": "shuppet_family",
-    "count": 546
+    "count": 0
   },
   {
     "dex": 359,
     "species": "Absol",
     "familyId": "absol_family",
-    "count": 157
+    "count": 0
   },
   {
     "dex": 363,
     "species": "Spheal",
     "familyId": "spheal_family",
-    "count": 425
+    "count": 0
   },
   {
     "dex": 371,
     "species": "Bagon",
     "familyId": "bagon_family",
-    "count": 151
+    "count": 0
   },
   {
     "dex": 380,
     "species": "Latias",
     "familyId": "latias_family",
-    "count": 302
+    "count": 0
   },
   {
     "dex": 381,
     "species": "Latios",
     "familyId": "latios_family",
-    "count": 816
+    "count": 0
   },
   {
     "dex": 387,
     "species": "Turtwig",
     "familyId": "turtwig_family",
-    "count": 188
+    "count": 0
   },
   {
     "dex": 390,
     "species": "Chimchar",
     "familyId": "chimchar_family",
-    "count": 1180
+    "count": 0
   },
   {
     "dex": 393,
     "species": "Piplup",
     "familyId": "piplup_family",
-    "count": 1347
+    "count": 0
   },
   {
     "dex": 403,
     "species": "Shinx",
     "familyId": "shinx_family",
-    "count": 188
+    "count": 0
   },
   {
     "dex": 425,
     "species": "Drifloon",
     "familyId": "drifloon_family",
-    "count": 684
+    "count": 0
   },
   {
     "dex": 442,
     "species": "Spiritomb",
     "familyId": "spiritomb_family",
-    "count": 111
+    "count": 0
   },
   {
     "dex": 447,
     "species": "Riolu / Lucario",
     "familyId": "lucario_family",
-    "count": 216
+    "count": 0
   },
   {
     "dex": 453,
     "species": "Croagunk",
     "familyId": "croagunk_family",
-    "count": 1492
+    "count": 0
   },
   {
     "dex": 459,
     "species": "Snover",
     "familyId": "snover_family",
-    "count": 100
+    "count": 0
   },
   {
     "dex": 488,
     "species": "Cresselia",
     "familyId": "cresselia_family",
-    "count": 99
+    "count": 0
   },
   {
     "dex": 491,
     "species": "Darkrai",
     "familyId": "darkrai_family",
-    "count": 1252
+    "count": 0
   },
   {
     "dex": 517,
     "species": "Munna",
     "familyId": "munna_family",
-    "count": 9
+    "count": 0
   },
   {
     "dex": 546,
@@ -523,165 +523,165 @@ const DEFAULT_CANDY_INVENTORY = [
     "dex": 557,
     "species": "Dwebble",
     "familyId": "dwebble_family",
-    "count": 351
+    "count": 0
   },
   {
     "dex": 591,
     "species": "Amoonguss",
     "familyId": "foongus_family",
-    "count": 498
+    "count": 0
   },
   {
     "dex": 627,
     "species": "Rufflet",
     "familyId": "rufflet_family",
-    "count": 1392
+    "count": 0
   },
   {
     "dex": 696,
     "species": "Tyrunt",
     "familyId": "tyrunt_family",
-    "count": 680
+    "count": 0
   },
   {
     "dex": 701,
     "species": "Hawlucha",
     "familyId": "hawlucha_family",
-    "count": 280
+    "count": 0
   },
   {
     "dex": 702,
     "species": "Dedenne",
     "familyId": "dedenne_family",
-    "count": 186
+    "count": 0
   },
   {
     "dex": 710,
     "species": "Pumpkaboo",
     "familyId": "pumpkaboo_family",
-    "count": 94
+    "count": 0
   },
   {
     "dex": 714,
     "species": "Noibat",
     "familyId": "noibat_family",
-    "count": 253
+    "count": 0
   },
   {
     "dex": 736,
     "species": "Grubbin",
     "familyId": "grubbin_family",
-    "count": 424
+    "count": 0
   },
   {
     "dex": 742,
     "species": "Cutiefly",
     "familyId": "cutiefly_family",
-    "count": 838
+    "count": 0
   },
   {
     "dex": 759,
     "species": "Stufful",
     "familyId": "stufful_family",
-    "count": 80
+    "count": 0
   },
   {
     "dex": 764,
     "species": "Comfey",
     "familyId": "comfey_family",
-    "count": 609
+    "count": 0
   },
   {
     "dex": 777,
     "species": "Togedemaru",
     "familyId": "togedemaru_family",
-    "count": 82
+    "count": 0
   },
   {
     "dex": 778,
     "species": "Mimikyu",
     "familyId": "mimikyu_family",
-    "count": 448
+    "count": 0
   },
   {
     "dex": 780,
     "species": "Drampa",
     "familyId": "drampa_family",
-    "count": 46
+    "count": 0
   },
   {
     "dex": 845,
     "species": "Cramorant",
     "familyId": "cramorant_family",
-    "count": 220
+    "count": 0
   },
   {
     "dex": 848,
     "species": "Toxel",
     "familyId": "toxel_family",
-    "count": 992
+    "count": 0
   },
   {
     "dex": 906,
     "species": "Sprigatito",
     "familyId": "sprigatito_family",
-    "count": 368
+    "count": 0
   },
   {
     "dex": 909,
     "species": "Fuecoco",
     "familyId": "fuecoco_family",
-    "count": 1244
+    "count": 0
   },
   {
     "dex": 912,
     "species": "Quaxly",
     "familyId": "quaxly_family",
-    "count": 1160
+    "count": 0
   },
   {
     "dex": 921,
     "species": "Pawmi",
     "familyId": "pawmi_family",
-    "count": 1096
+    "count": 0
   },
   {
     "dex": 959,
     "species": "Tinkaton",
     "familyId": "tinkatink_family",
-    "count": 811
+    "count": 0
   },
   {
     "dex": 974,
     "species": "Cetoddle",
     "familyId": "cetoddle_family",
-    "count": 392
+    "count": 0
   }
 ];
 
 const DEFAULT_ITEM_INVENTORY = {
   "handy_candies": {
     "handy_candy_s": {
-      "count": 369,
+      "count": 0,
       "yieldPerItem": 3,
-      "totalCandies": 1107
+      "totalCandies": 0
     },
     "handy_candy_m": {
-      "count": 11,
+      "count": 0,
       "yieldPerItem": 20,
-      "totalCandies": 220
+      "totalCandies": 0
     },
     "handy_candy_l": {
-      "count": 4,
+      "count": 0,
       "yieldPerItem": 100,
-      "totalCandies": 400
+      "totalCandies": 0
     }
   },
   "type_candies": {
     "normal": {
-      "s": 5,
+      "s": 0,
       "m": 0,
-      "totalCandies": 20
+      "totalCandies": 0
     },
     "fire": {
       "s": 0,
@@ -689,9 +689,9 @@ const DEFAULT_ITEM_INVENTORY = {
       "totalCandies": 0
     },
     "water": {
-      "s": 5,
+      "s": 0,
       "m": 0,
-      "totalCandies": 20
+      "totalCandies": 0
     },
     "electric": {
       "s": 0,
@@ -699,39 +699,39 @@ const DEFAULT_ITEM_INVENTORY = {
       "totalCandies": 0
     },
     "grass": {
-      "s": 5,
+      "s": 0,
       "m": 0,
-      "totalCandies": 20
+      "totalCandies": 0
     },
     "ice": {
-      "s": 15,
+      "s": 0,
       "m": 0,
-      "totalCandies": 60
+      "totalCandies": 0
     },
     "fighting": {
       "s": 0,
-      "m": 5,
-      "totalCandies": 125
+      "m": 0,
+      "totalCandies": 0
     },
     "poison": {
-      "s": 5,
-      "m": 4,
-      "totalCandies": 120
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
     },
     "ground": {
-      "s": 5,
-      "m": 1,
-      "totalCandies": 45
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
     },
     "flying": {
-      "s": 5,
+      "s": 0,
       "m": 0,
-      "totalCandies": 20
+      "totalCandies": 0
     },
     "psychic": {
-      "s": 38,
-      "m": 7,
-      "totalCandies": 327
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
     },
     "bug": {
       "s": 0,
@@ -739,330 +739,41 @@ const DEFAULT_ITEM_INVENTORY = {
       "totalCandies": 0
     },
     "rock": {
-      "s": 15,
+      "s": 0,
       "m": 0,
-      "totalCandies": 60
+      "totalCandies": 0
     },
     "ghost": {
-      "s": 9,
-      "m": 3,
-      "totalCandies": 111
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
     },
     "dragon": {
-      "s": 4,
+      "s": 0,
       "m": 0,
-      "totalCandies": 16
-    },
-    "steel": {
-      "s": 20,
-      "m": 2,
-      "totalCandies": 130
+      "totalCandies": 0
     },
     "dark": {
-      "s": 8,
-      "m": 1,
-      "totalCandies": 57
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
+    },
+    "steel": {
+      "s": 0,
+      "m": 0,
+      "totalCandies": 0
     },
     "fairy": {
-      "s": 5,
+      "s": 0,
       "m": 0,
-      "totalCandies": 20
+      "totalCandies": 0
     }
   },
-  "items": {
-    "handy_candy_s": 369,
-    "handy_candy_m": 11,
-    "handy_candy_l": 4,
-    "candy_normal_s": 5,
-    "candy_water_s": 5,
-    "candy_grass_s": 5,
-    "candy_ice_s": 15,
-    "candy_fighting_m": 5,
-    "candy_poison_s": 5,
-    "candy_poison_m": 4,
-    "candy_ground_s": 5,
-    "candy_ground_m": 1,
-    "candy_flying_s": 5,
-    "candy_psychic_s": 38,
-    "candy_psychic_m": 7,
-    "candy_rock_s": 15,
-    "candy_ghost_s": 9,
-    "candy_ghost_m": 3,
-    "candy_dragon_s": 4,
-    "candy_dark_s": 8,
-    "candy_dark_m": 1,
-    "candy_steel_s": 20,
-    "candy_steel_m": 2,
-    "candy_fairy_s": 5
-  }
+  "raw_items": {}
 };
 
 const CANDY_SNAPSHOT_STORE = {
-  "snapshots": [
-    {
-      "id": "entry_1",
-      "label": "Entry #1 (Baseline)",
-      "date": "2026-08-01",
-      "displayDate": "Aug 1, 2026",
-      "items": {
-        "handy_candy_s": 0,
-        "handy_candy_m": 0,
-        "handy_candy_l": 0
-      },
-      "pokemon_candies": {
-        "caterpie": 2187,
-        "treecko": 2037,
-        "mareep": 1654,
-        "sudowoodo": 1674,
-        "mankey": 1772,
-        "charmander": 1474,
-        "squirtle": 1467,
-        "pikachu": 1332,
-        "cubone": 1406,
-        "meowth": 1524,
-        "croagunk": 1443,
-        "cyndaquil": 1221,
-        "natu": 1006,
-        "rufflet": 1215,
-        "piplup": 1040,
-        "jigglypuff": 1207,
-        "darkrai": 1051,
-        "fuecoco": 1162,
-        "chimchar": 919,
-        "quaxly": 967,
-        "pawmi": 1172,
-        "gulpin": 1172,
-        "onix": 904,
-        "mewtwo": 0,
-        "toxel": 934,
-        "houndour": 844,
-        "clefairy": 946,
-        "pinsir": 799,
-        "ralts": 404,
-        "growlithe": 819,
-        "mew": 293,
-        "misdreavus": 0,
-        "cutiefly": 759,
-        "latios": 785,
-        "tinkatink": 0,
-        "trapinch": 638,
-        "sandshrew": 673,
-        "bulbasaur": 543,
-        "slowpoke": 647,
-        "chikorita": 551,
-        "drifloon": 656,
-        "tyrunt": 609,
-        "entei": 642,
-        "slakoth": 559,
-        "sneasel": 536,
-        "larvitar": 520,
-        "diglett": 616,
-        "comfey": 580,
-        "mawile": 551,
-        "magnemite": 484,
-        "shuppet": 244,
-        "totodile": 325,
-        "minun": 485,
-        "kangaskhan": 501,
-        "foongus": 0,
-        "ekans": 419,
-        "mimikyu": 322,
-        "spheal": 300,
-        "grubbin": 355,
-        "wooper": 898,
-        "cetoddle": 361,
-        "sprigatito": 2161,
-        "torchic": 194,
-        "dwebble": 336,
-        "murkrow": 312,
-        "plusle": 279,
-        "vulpix": 1737,
-        "eevee": 368,
-        "dratini": 195,
-        "latias": 228,
-        "geodude": 251,
-        "hawlucha": 0,
-        "wobbuffet": 185,
-        "shuckle": 162,
-        "rattata": 251,
-        "noibat": 126,
-        "ditto": 1566,
-        "swablu": 113,
-        "farfetchd": 138,
-        "chansey": 484,
-        "cramorant": 130,
-        "lucario": 214,
-        "sableye": 178,
-        "turtwig": 831,
-        "shinx": 178,
-        "dedenne": 116,
-        "gastly": 325,
-        "absol": 146,
-        "suicune": 100,
-        "bagon": 65,
-        "aron": 54,
-        "doduo": 1517,
-        "spiritomb": 438,
-        "raikou": 101,
-        "bellsprout": 394,
-        "togepi": 41,
-        "delibird": 61,
-        "snover": 4,
-        "cresselia": 168,
-        "heracross": 657,
-        "pumpkaboo": 9,
-        "togedemaru": 24,
-        "mrmime": 807,
-        "stufful": 149,
-        "psyduck": 8,
-        "drampa": 9,
-        "mudkip": 150,
-        "munna": 169
-      }
-    },
-    {
-      "id": "entry_2",
-      "label": "Entry #2 (Latest Update)",
-      "date": "2026-11-06",
-      "displayDate": "Nov 6, 2026",
-      "items": {
-        "handy_candy_s": 369,
-        "handy_candy_m": 11,
-        "handy_candy_l": 4,
-        "candy_normal_s": 5,
-        "candy_water_s": 5,
-        "candy_grass_s": 5,
-        "candy_ice_s": 15,
-        "candy_fighting_m": 5,
-        "candy_poison_s": 5,
-        "candy_poison_m": 4,
-        "candy_ground_s": 5,
-        "candy_ground_m": 1,
-        "candy_flying_s": 5,
-        "candy_psychic_s": 38,
-        "candy_psychic_m": 7,
-        "candy_rock_s": 15,
-        "candy_ghost_s": 9,
-        "candy_ghost_m": 3,
-        "candy_dragon_s": 4,
-        "candy_dark_s": 8,
-        "candy_dark_m": 1,
-        "candy_steel_s": 20,
-        "candy_steel_m": 2,
-        "candy_fairy_s": 5
-      },
-      "pokemon_candies": {
-        "caterpie": 2423,
-        "treecko": 2417,
-        "mareep": 1819,
-        "sudowoodo": 1779,
-        "mankey": 1772,
-        "charmander": 1610,
-        "squirtle": 1586,
-        "pikachu": 1535,
-        "cubone": 1533,
-        "meowth": 1518,
-        "croagunk": 1492,
-        "cyndaquil": 1438,
-        "natu": 1406,
-        "rufflet": 1392,
-        "piplup": 1347,
-        "jigglypuff": 1268,
-        "darkrai": 1252,
-        "fuecoco": 1244,
-        "chimchar": 1180,
-        "quaxly": 1160,
-        "pawmi": 1096,
-        "gulpin": 1022,
-        "onix": 1015,
-        "mewtwo": 1001,
-        "toxel": 992,
-        "houndour": 986,
-        "clefairy": 975,
-        "pinsir": 922,
-        "ralts": 914,
-        "growlithe": 895,
-        "mew": 854,
-        "misdreavus": 844,
-        "cutiefly": 838,
-        "latios": 816,
-        "tinkatink": 811,
-        "trapinch": 776,
-        "sandshrew": 721,
-        "bulbasaur": 721,
-        "slowpoke": 698,
-        "chikorita": 695,
-        "drifloon": 684,
-        "tyrunt": 680,
-        "entei": 666,
-        "slakoth": 652,
-        "sneasel": 647,
-        "larvitar": 626,
-        "diglett": 619,
-        "comfey": 609,
-        "mawile": 597,
-        "magnemite": 592,
-        "shuppet": 546,
-        "totodile": 527,
-        "minun": 518,
-        "kangaskhan": 506,
-        "foongus": 498,
-        "ekans": 489,
-        "mimikyu": 448,
-        "spheal": 425,
-        "grubbin": 424,
-        "wooper": 424,
-        "cetoddle": 392,
-        "sprigatito": 368,
-        "torchic": 358,
-        "dwebble": 351,
-        "murkrow": 342,
-        "plusle": 333,
-        "vulpix": 329,
-        "eevee": 321,
-        "dratini": 306,
-        "latias": 302,
-        "geodude": 286,
-        "hawlucha": 280,
-        "wobbuffet": 263,
-        "shuckle": 260,
-        "rattata": 254,
-        "noibat": 253,
-        "ditto": 253,
-        "swablu": 226,
-        "farfetchd": 226,
-        "chansey": 225,
-        "cramorant": 220,
-        "lucario": 216,
-        "sableye": 202,
-        "turtwig": 188,
-        "shinx": 188,
-        "dedenne": 186,
-        "gastly": 174,
-        "absol": 157,
-        "suicune": 153,
-        "bagon": 151,
-        "aron": 144,
-        "doduo": 139,
-        "spiritomb": 111,
-        "raikou": 109,
-        "bellsprout": 107,
-        "togepi": 104,
-        "delibird": 101,
-        "snover": 100,
-        "cresselia": 99,
-        "heracross": 94,
-        "pumpkaboo": 94,
-        "togedemaru": 82,
-        "mrmime": 81,
-        "stufful": 80,
-        "psyduck": 56,
-        "drampa": 46,
-        "mudkip": 25,
-        "munna": 9
-      }
-    }
-  ]
+  "snapshots": []
 };
 
 if (typeof window !== 'undefined') {

@@ -7,8 +7,8 @@ import {
   initInventoryState, commitBagDraft, discardBagDraft, exportDataJSFile, loadRoster, globalData, setAccount,
   pullStateFromServer, pushStateToServer, buildFullSyncBundle, applyFullSyncBundle, serverSyncMeta,
   subscribeRecipeLevelChanges, loadRecipeLevels
-} from './state.js?v=162';
-import { handleFileSelect } from './excelParser.js?v=162';
+} from './state.js?v=298';
+import { handleFileSelect } from './excelParser.js?v=298';
 import { 
   handleFilterChange, exportInfographic, clearFilters, toggleMainView, 
   switchTab, renderCandyBagTab, renderApp, setupTableSortListeners,
@@ -16,17 +16,17 @@ import {
   setupMaxSkillToggle, setupLevelDeltasToggle, setupMealModal, loadPlannedMealsFromStorage,
   openIslandModal, closeIslandModal, openMealModal, closeMealModal,
   initTagModal, setupAddMonModal, initGlobalBuffControls, syncAllCompactControls
-} from './ui.js?v=162';
-import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=162';
-import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=162';
-import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=162';
-import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=162';
-import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=162';
-import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=162';
-import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=162';
-import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=162';
-import { initRecipeLevelsModal } from './recipeLevels_ui.js?v=162';
-import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=162';
+} from './ui.js?v=298';
+import { initInvestmentSeedUI, renderInvestmentSeedTab } from './investmentSeed_ui.js?v=298';
+import { initMealPlannerUI, renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=298';
+import { initEvaluatorForm, renderEvaluatorTab } from './evaluator_ui.js?v=298';
+import { initTeamAnalysisTab, reloadTeamStateAndRender } from './teamAnalysis_ui.js?v=298';
+import { initTeamOptimizer, renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=298';
+import { initComparisonTab, reloadComparisonStateAndRender } from './comparison_ui.js?v=298';
+import { initPokedexTab, renderPokedexTab, exportSpeciesJson, filterPokedexBySpecies, resetPokedexFilters } from './pokedex_ui.js?v=298';
+import { initGlobalEventPlannerUI, renderHeaderEventButton, renderAllEventStatusBanners } from './eventPlanner_ui.js?v=298';
+import { initRecipeLevelsModal } from './recipeLevels_ui.js?v=298';
+import { subscribeGlobalEventChanges, loadGlobalEventState } from './eventPlanner.js?v=298';
 
 function bindEvent(id, event, fn) {
   const el = document.getElementById(id);
@@ -122,7 +122,7 @@ async function initApp() {
   try {
     initGlobalEventPlannerUI();
     let eventPushDebounceTimer = null;
-    subscribeGlobalEventChanges(() => {
+    subscribeGlobalEventChanges((_cfg, _overrides, meta) => {
       const activeTabEl = document.querySelector('.tab-content.active-tab');
       const activeTabId = activeTabEl ? activeTabEl.id : 'dashboard-tab';
       try {
@@ -144,13 +144,43 @@ async function initApp() {
       } catch (e) {
         console.error('Active tab event recalculation error:', e);
       }
+      // Never echo-push back to server immediately after a server pull
+      if (meta && meta.reason === 'serverPull') return;
       if (eventPushDebounceTimer !== null) {
         clearTimeout(eventPushDebounceTimer);
       }
       eventPushDebounceTimer = setTimeout(() => {
         eventPushDebounceTimer = null;
         pushStateToServer();
-      }, 400);
+      }, 250);
+    });
+
+    // Auto-pull latest server state (including Event Planner changes) when returning to an open tab
+    let lastAutoPullTs = Date.now();
+    const triggerBackgroundServerPull = async () => {
+      if (document.hidden) return;
+      if (!serverSyncMeta.connected) return;
+      const now = Date.now();
+      if ((now - lastAutoPullTs) < 15000) return;
+      lastAutoPullTs = now;
+      try {
+        const prevEventRaw = localStorage.getItem('global_event_planner');
+        const prevOverridesRaw = localStorage.getItem('global_event_tab_overrides');
+        const ok = await pullStateFromServer();
+        if (ok) {
+          const nextEventRaw = localStorage.getItem('global_event_planner');
+          const nextOverridesRaw = localStorage.getItem('global_event_tab_overrides');
+          if ((nextEventRaw !== prevEventRaw || nextOverridesRaw !== prevOverridesRaw) && typeof window.reloadGlobalEventPlannerUI === 'function') {
+            window.reloadGlobalEventPlannerUI();
+          }
+        }
+      } catch (e) { /* ignore offline */ }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) triggerBackgroundServerPull();
+    });
+    window.addEventListener('focus', () => {
+      triggerBackgroundServerPull();
     });
   } catch (e) {
     console.error("Global Event Planner init error:", e);

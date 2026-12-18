@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=162';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=162';
-import { renderIcon } from './icons.js?v=162';
+} from './state.js?v=298';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=298';
+import { renderIcon } from './icons.js?v=298';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -45,16 +45,99 @@ let activeSort = 'count-desc'; // 'count-desc' (default) | 'count-asc' | 'delta-
 let activeDensity = 'cards'; // 'cards' (default) | 'table'
 let chartMode = 'trend'; // 'trend' | 'top12' | 'changes'
 let trendFocusFamilyId = null; // null = Total Bag, or familyId string for single-family curve
+let trendSpeciesQuery = '';
 let isChartCollapsed = false;
+let snapshotsModalOpen = false;
 let reservesModalOpen = false;
 let reservesShowAll = false;
 let quickEditMode = false;
 let editingSnapshotId = null;
 let bulkModalOpen = false;
-let bulkModalTab = 'paste'; // 'paste' | 'backup'
+let bulkModalTab = 'export'; // 'export' | 'import'
+let exportSelectedSnapId = null;
 let bulkPasteText = '';
 let bulkNewSnapLabel = '';
 let bulkNewSnapDate = '';
+
+function getCleanCandySpeciesName(name) {
+  const raw = String(name || '').trim();
+  if (/^misdreavus\s*\/\s*mismagius$/i.test(raw) || /^mismagius$/i.test(raw)) {
+    return 'Misdreavus';
+  }
+  return raw;
+}
+
+function triggerBlobDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportSingleSnapshotJSON(snap) {
+  if (!snap) return;
+  const datePart = snap.date || new Date().toISOString().split('T')[0];
+  const payload = {
+    version: 2,
+    exportedMode: 'single_date',
+    exportedDate: datePart,
+    activeSnapshotId: snap.id,
+    snapshots: [snap]
+  };
+  triggerBlobDownload(JSON.stringify(payload, null, 2), `candy_snapshot_${datePart}.json`, 'application/json');
+}
+
+function exportBlankTemplateCSV(candyList = []) {
+  const rows = ['Dex,Family,Count'];
+  candyList.forEach(item => {
+    const cleanName = getCleanCandySpeciesName(item.species);
+    rows.push(`${item.dex},"${cleanName.replace(/"/g, '""')}",0`);
+  });
+  triggerBlobDownload(rows.join('\n'), 'candy_template_blank.csv', 'text/csv;charset=utf-8;');
+}
+
+function exportCurrentTemplateCSV(candyList = []) {
+  const rows = ['Dex,Family,Count'];
+  candyList.forEach(item => {
+    const cleanName = getCleanCandySpeciesName(item.species);
+    rows.push(`${item.dex},"${cleanName.replace(/"/g, '""')}",${Number(item.count) || 0}`);
+  });
+  triggerBlobDownload(rows.join('\n'), 'candy_template_current.csv', 'text/csv;charset=utf-8;');
+}
+
+function buildSmoothSplinePath(pts) {
+  if (!Array.isArray(pts) || pts.length < 2) return '';
+  let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function exportSingleSnapshotCSV(snap, candyList = []) {
+  if (!snap) return;
+  const datePart = snap.date || new Date().toISOString().split('T')[0];
+  const rows = [`Dex,Family,"${(snap.displayDate || datePart).replace(/"/g, '""')}"`];
+  candyList.forEach(item => {
+    const cleanName = getCleanCandySpeciesName(item.species);
+    const val = getSnapshotFamilyCount(snap, item);
+    rows.push(`${item.dex},"${cleanName.replace(/"/g, '""')}",${val}`);
+  });
+  triggerBlobDownload(rows.join('\n'), `candy_snapshot_${datePart}.csv`, 'text/csv;charset=utf-8;');
+}
 
 // Helpers for Multi-Snapshot History Computation
 function getSnapshotFamilyCount(snap, item) {
@@ -367,88 +450,159 @@ export function renderCandyBagTab() {
   const candiesPerWeek = weeksElapsed > 0 ? Math.round(netSpeciesDelta / weeksElapsed) : null;
   const accountLabel = (activeAccount || 'main').toUpperCase();
 
-  // Render Full HTML Component (Compact Layout — Handy & Type Candies in Pop-Up Modal)
+  // Render Full HTML Component (Clean Visual Dashboard Parity — Snapshots & Import/Export in Pop-Up Modals)
+  const sortBase = activeSort.startsWith('count-') ? 'count'
+    : (activeSort.startsWith('dex-') ? 'dex'
+    : (activeSort.startsWith('name-') ? 'name' : 'delta'));
+  const sortDirArrow = activeSort.endsWith('-asc') ? '&uarr;' : '&darr;';
+  if (!exportSelectedSnapId || !snapshots.some(s => s.id === exportSelectedSnapId)) {
+    exportSelectedSnapId = activeSnap.id;
+  }
+
   bagTab.innerHTML = `
-    <section class="bag-section bag-compact-section">
-      <!-- 1. SLIM SINGLE-ROW ACTION HEADER -->
-      <div class="bag-action-bar bag-slim-bar">
-        <div class="bag-header-left" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
-          <h2 class="bag-title" style="font-size:1.05rem;margin:0;">Candies &amp; Bag</h2>
-          <span class="bag-subtitle" style="font-size:0.75rem;">
-            <strong>${snapshots.length} pts</strong>
-            ${candiesPerWeek !== null ? ` &bull; <strong style="color:${candiesPerWeek >= 0 ? '#16a34a' : '#dc2626'};">${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk</strong> (${daysElapsed}d)` : ''}
-          </span>
-        </div>
-        <div class="bag-header-actions" style="gap:6px;">
-          <button type="button" id="bag-open-reserves-btn" class="secondary-btn bag-action-btn bag-reserves-pill-btn" title="Open Handy &amp; Type Candy Reserves Manager">
-            <img src="assets/items/handy_candy_s.png" style="width:16px;height:16px;object-fit:contain;" alt="" />
-            <span>Handy &amp; Type: <strong>${totalWildcardCandies.toLocaleString()}</strong></span>
-          </button>
-          <button id="bag-new-snapshot-btn" class="secondary-btn bag-action-btn bag-new-snap-accent" title="Append a new dated snapshot">+ Snapshot</button>
-          <button id="bag-bulk-import-btn" class="secondary-btn bag-action-btn bag-bulk-accent" title="Bulk paste, CSV, or JSON backup/restore">Import / Backup</button>
-          <button id="bag-save-btn" class="primary-btn bag-action-btn" title="Save active snapshot">Save</button>
-          ${dirtyCount > 0 ? `<button id="bag-discard-btn" class="secondary-btn bag-action-btn" title="Revert unsaved edits">Discard</button>` : ''}
-          <button id="bag-export-btn" class="secondary-btn bag-action-btn" title="Download candies.js">JS</button>
-          <button id="bag-reset-all-btn" class="secondary-btn bag-action-btn" style="border-color:#fca5a5;color:#dc2626;background:#fef2f2;font-weight:700;" title="Reset all candies to 0">Reset</button>
-          <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
-            ${dirtyCount > 0 ? `${dirtyCount} unsaved` : `Saved`}
-          </span>
-        </div>
-      </div>
-
-      <!-- 2. COMPACT HORIZONTAL SNAPSHOT TIMELINE BAR -->
-      <div class="bag-snapshot-bar bag-snapshot-compact">
-        <div class="bag-timeline-pills-row">
-          <span class="bag-snapshot-lead">Snapshots:</span>
-          ${snapshots.map((s, idx) => {
-            const isAct = s.id === activeSnap.id;
-            const isComp = s.id === compSnap.id;
-            const snapTotal = isAct ? totalSpeciesCandies : getSnapshotTotalSpeciesCandies(s);
-            const shortDate = String(s.displayDate || s.date || '').replace(/,\s*\d{4}$/, '');
-            const totalK = snapTotal >= 1000 ? `${(snapTotal / 1000).toFixed(1)}k` : snapTotal.toLocaleString();
-            return `
-              <div class="bag-snap-pill compact ${isAct ? 'is-active' : ''} ${isComp ? 'is-baseline' : ''}" data-snap-id="${escapeHtml(s.id)}">
-                <button type="button" class="bag-snap-main-btn" data-snap-select="${escapeHtml(s.id)}" title="${escapeHtml(s.label)} (${escapeHtml(s.displayDate)}) — ${snapTotal.toLocaleString()} species candies">
-                  <span class="bag-snap-idx">#${idx + 1}</span>
-                  <span class="bag-snap-date">${escapeHtml(shortDate)}</span>
-                  <span class="bag-snap-total">${totalK}</span>
-                </button>
-                <div class="bag-snap-pill-actions">
-                  ${isAct ? `<span class="bag-snap-role-tag active">Act</span>` : ''}
-                  ${isComp ? `<span class="bag-snap-role-tag baseline">Base</span>` : `<button type="button" class="bag-snap-vs-btn" data-snap-compare="${escapeHtml(s.id)}" title="Compare as Baseline">vs</button>`}
-                  <button type="button" class="bag-snap-edit-btn" data-snap-edit="${escapeHtml(s.id)}" title="Rename or change date">Edit</button>
-                  ${snapshots.length > 1 ? `<button type="button" class="bag-snap-del-btn" data-snap-delete="${escapeHtml(s.id)}" title="Delete snapshot">&times;</button>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-          <span class="bag-snapshot-summary-pill" style="margin-left:auto;">
-            ${deltaCount} &Delta; (${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()})
-          </span>
-        </div>
-        ${editingSnapshotId ? (() => {
-          const editSnap = snapshots.find(s => s.id === editingSnapshotId);
-          if (!editSnap) return '';
-          return `
-            <div class="bag-snap-inline-editor">
-              <span class="bag-snap-edit-title">Edit:</span>
-              <input type="text" id="bag-snap-edit-label" class="bag-snap-edit-input" value="${escapeHtml(editSnap.label)}" placeholder="Label" />
-              <input type="date" id="bag-snap-edit-date" class="bag-snap-edit-date" value="${escapeHtml(editSnap.date || '')}" />
-              <button type="button" id="bag-snap-edit-save-btn" class="primary-btn bag-mini-btn">Save</button>
-              <button type="button" id="bag-snap-edit-cancel-btn" class="secondary-btn bag-mini-btn">Cancel</button>
+    <section class="bag-section bag-modern-shell">
+      <div class="bag-split-layout">
+        <!-- LEFT STICKY SIDEBAR (KPIs, Reserves, Vertical Filters, Snapshots & Import/Export) -->
+        <aside class="bag-sidebar">
+          <div class="bag-side-card">
+            <div class="bag-side-top-row">
+              <span class="bag-active-date-pill" title="Active snapshot: ${escapeHtml(activeSnap.label)} (${escapeHtml(activeSnap.displayDate)})">
+                ${escapeHtml(activeSnap.displayDate)}
+              </span>
+              <span id="bag-status-banner" class="${dirtyCount > 0 ? 'bag-status-dirty' : 'bag-status-clean'}">
+                ${dirtyCount > 0 ? `${dirtyCount} unsaved` : `Saved`}
+              </span>
             </div>
-          `;
-        })() : ''}
+
+            <div class="bag-side-kpi-grid">
+              <div class="bag-side-kpi">
+                <span class="bag-side-kpi-lbl">Species Candies</span>
+                <strong class="bag-side-kpi-val">${totalSpeciesCandies.toLocaleString()}</strong>
+              </div>
+              <button type="button" id="bag-open-reserves-btn" class="bag-side-kpi clickable" title="Open Handy &amp; Type Candy Reserves Manager">
+                <span class="bag-side-kpi-lbl"><img src="assets/items/handy_candy_s.png" class="bag-side-kpi-ico" alt=""/> Wildcards</span>
+                <strong class="bag-side-kpi-val">${totalWildcardCandies.toLocaleString()}</strong>
+              </button>
+            </div>
+
+            ${dirtyCount > 0 ? `
+              <div class="bag-side-save-row">
+                <button type="button" id="bag-save-btn" class="primary-btn bag-side-btn-primary">Save Changes</button>
+                <button type="button" id="bag-discard-btn" class="secondary-btn bag-side-btn-sm">Discard</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="bag-side-nav-group">
+            <div class="bag-side-section-lbl">Filter Species</div>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">
+              <span>All Species</span>
+              <span class="bag-side-nav-cnt">${allCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'in_box' ? 'active' : ''}" data-filter="in_box">
+              <span>In My Box</span>
+              <span class="bag-side-nav-cnt">${inBoxCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'changed' ? 'active' : ''}" data-filter="changed">
+              <span>Changed</span>
+              <span class="bag-side-nav-cnt ${changedCount > 0 ? 'highlight' : ''}">${changedCount}</span>
+            </button>
+            <button type="button" class="bag-side-nav-item bag-filter-pill ${activeFilter === 'non_zero' ? 'active' : ''}" data-filter="non_zero">
+              <span>Non-Zero</span>
+              <span class="bag-side-nav-cnt">${nonZeroCount}</span>
+            </button>
+          </div>
+
+          <div class="bag-side-tools-group">
+            <div class="bag-side-section-lbl">History &amp; Data</div>
+            <button type="button" id="bag-open-snapshots-btn" class="bag-side-tool-btn" title="Open Snapshots Timeline &amp; Inventory Analytics">
+              ${renderIcon('barChart', { size: 15, className: 'icon-sky' })}
+              <span>Snapshots (${snapshots.length})</span>
+              ${deltaCount > 0 ? `<span class="bag-snap-delta-chip">${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()}</span>` : ''}
+            </button>
+            <button type="button" id="bag-bulk-import-btn" class="bag-side-tool-btn" title="Export or Import a specific date or full candy history">
+              ${renderIcon('download', { size: 15 })}
+              <span>Import / Export</span>
+            </button>
+            <button type="button" id="bag-reset-all-btn" class="bag-side-tool-btn danger" title="Reset all candies to 0">
+              ${renderIcon('refreshCw', { size: 14 })}
+              <span>Reset Bag to 0</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- RIGHT MAIN WORKSPACE (Flat Utility Strip + Full-Height Airy Candy Grid) -->
+        <div class="bag-main-col">
+          <div class="bag-flat-top-bar">
+            <div class="bag-search-box bag-pill-search bag-main-search">
+              ${renderIcon('search', { size: 14, className: 'bag-search-ico' })}
+              <input type="text" id="bag-candy-search" placeholder="Search species or Dex #..." value="${escapeHtml(searchQuery)}" />
+              ${searchQuery ? `<button type="button" id="bag-search-clear" class="bag-search-clear-btn" title="Clear search">&times;</button>` : ''}
+            </div>
+
+            <div class="bag-sort-density-wrap bag-toolbar-right">
+              <div id="bag-sort-pills" class="toggle-group mini-toggles">
+                <button type="button" class="toggle-btn ${sortBase === 'count' ? 'active' : ''}" data-sort-key="count" title="Sort by Candy Count (click again to reverse)">Candies${sortBase === 'count' ? ` ${sortDirArrow}` : ''}</button>
+                <button type="button" class="toggle-btn ${sortBase === 'delta' ? 'active' : ''}" data-sort-key="delta" title="Sort by Largest Change (+/-)">Delta</button>
+                <button type="button" class="toggle-btn ${sortBase === 'dex' ? 'active' : ''}" data-sort-key="dex" title="Sort by Dex # (click again to reverse)">Dex #${sortBase === 'dex' ? ` ${sortDirArrow}` : ''}</button>
+                <button type="button" class="toggle-btn ${sortBase === 'name' ? 'active' : ''}" data-sort-key="name" title="Sort Alphabetically (click again to reverse)">A&ndash;Z${sortBase === 'name' ? ` ${sortDirArrow}` : ''}</button>
+              </div>
+
+              <button type="button" id="bag-quick-edit-toggle-btn" class="bag-quick-edit-pill ${quickEditMode ? 'active' : ''}" title="Fast-entry mode: shows +1/+5/+10/+50 buttons and focuses the first count for Enter-to-next">
+                ${quickEditMode ? 'Quick Edit: ON' : 'Quick Edit'}
+              </button>
+
+              <div class="bag-density-toggle toggle-group mini-toggles">
+                <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Modern Cards View">Cards</button>
+                <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MAIN SPECIES CONTAINER (NO INNER SCROLLBOX TRAP) -->
+          ${displayList.length === 0 ? `
+            <div class="bag-empty-state">
+              <p><strong>No Pokémon found</strong> matching the current filter or search query.</p>
+              <button id="bag-reset-filters-btn" class="secondary-btn" style="margin-top:8px;">Reset Filters</button>
+            </div>
+          ` : activeDensity === 'cards' ? `
+            <div id="bag-candies-grid" class="bag-candies-grid bag-modern-grid ${quickEditMode ? 'quick-edit-on' : ''}">
+              ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
+            </div>
+          ` : `
+            <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap ${quickEditMode ? 'quick-edit-on' : ''}">
+              <table class="bag-candies-ledger-table">
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">Dex #</th>
+                    <th style="width: 50px;">Sprite</th>
+                    <th>Family / Species</th>
+                    <th style="width: 100px; text-align: center;">Baseline (${compSnap.displayDate})</th>
+                    <th style="width: 120px; text-align: center;">Current (${activeSnap.displayDate})</th>
+                    <th style="width: 90px; text-align: center;">Delta (&Delta;)</th>
+                    <th style="width: 220px; text-align: right;">Quick Adjust</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${displayList.map(item => renderLedgerRow(item, snapshots, activeSnap)).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
       </div>
 
-      <!-- 3. POP-UP MODAL FOR HANDY & TYPE CANDY RESERVES -->
+      <!-- POP-UP MODAL FOR SNAPSHOTS & INVENTORY ANALYTICS -->
+      ${snapshotsModalOpen ? renderSnapshotsModal(snapshots, activeSnap, compSnap, totalSpeciesCandies, netSpeciesDelta, deltaCount, candiesPerWeek, daysElapsed) : ''}
+
+      <!-- POP-UP MODAL FOR HANDY & TYPE CANDY RESERVES -->
       ${reservesModalOpen ? `
         <div id="bag-reserves-modal" class="bag-bulk-modal-overlay">
           <div class="bag-bulk-modal-card" style="max-width:780px;">
             <div class="bag-bulk-modal-header">
               <div>
-                <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">Handy &amp; Type Candy Reserves</h3>
-                <div style="font-size:0.76rem;color:#64748b;margin-top:2px;">Total Wildcard Pool: <strong>${totalWildcardCandies.toLocaleString()}</strong> Candies</div>
+                <h3 style="margin:0;font-size:1rem;font-weight:800;color:var(--text-heading);">Handy &amp; Type Candy Reserves</h3>
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">Total Wildcard Pool: <strong>${totalWildcardCandies.toLocaleString()}</strong> Candies</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <button type="button" id="bag-toggle-reserves-filter-btn" class="secondary-btn bag-mini-btn">
@@ -468,102 +622,7 @@ export function renderCandyBagTab() {
         </div>
       ` : ''}
 
-      <!-- 4. EMBEDDED ANALYTICS CHART -->
-      <div class="bag-chart-container">
-        <div class="bag-chart-header">
-          <div class="bag-chart-title-wrap">
-            <span class="bag-subhead-title" style="display:inline-flex;align-items:center;gap:5px;">${renderIcon('barChart', { size: 15, className: 'w-4 h-4 icon-sky' })} Inventory Analytics</span>
-            <div class="bag-chart-mode-pills">
-              <button class="bag-chart-pill ${chartMode === 'trend' ? 'active' : ''}" data-mode="trend">History Trend (${snapshots.length} pts)</button>
-              <button class="bag-chart-pill ${chartMode === 'top12' ? 'active' : ''}" data-mode="top12">Top 12 Reserves</button>
-              <button class="bag-chart-pill ${chartMode === 'changes' ? 'active' : ''}" data-mode="changes">
-                Changes: ${activeSnap.displayDate} vs. ${compSnap.displayDate} (${deltaCount})
-              </button>
-            </div>
-          </div>
-          <button id="bag-chart-toggle-btn" class="bag-mini-btn" title="Collapse or expand analytics chart">
-            ${isChartCollapsed ? 'Show Chart' : 'Hide Chart'}
-          </button>
-        </div>
-        <div id="bag-chart-body" class="bag-chart-body" style="display: ${isChartCollapsed ? 'none' : 'block'};">
-          ${renderAnalyticsChartBody(chartMode, snapshots, activeSnap)}
-        </div>
-      </div>
-
-      <!-- 4. SPECIES CANDIES SECTION -->
-      <div class="bag-candies-section">
-        <!-- TOOLBAR: SEARCH + PILLS + SORT + DENSITY -->
-        <div class="bag-toolbar">
-          <div class="bag-search-box">
-            <input type="text" id="bag-candy-search" placeholder="Search species or Dex #..." value="${escapeHtml(searchQuery)}" />
-            ${searchQuery ? `<button id="bag-search-clear" class="bag-search-clear-btn" title="Clear search">&times;</button>` : ''}
-          </div>
-
-          <div class="bag-filter-pills">
-            <button class="bag-filter-pill ${activeFilter === 'in_box' ? 'active' : ''}" data-filter="in_box">
-              In My Box <span class="bag-pill-badge">${inBoxCount}</span>
-            </button>
-            <button class="bag-filter-pill ${activeFilter === 'changed' ? 'active' : ''}" data-filter="changed">
-              Changed <span class="bag-pill-badge ${changedCount > 0 ? 'highlight' : ''}">${changedCount}</span>
-            </button>
-            <button class="bag-filter-pill ${activeFilter === 'non_zero' ? 'active' : ''}" data-filter="non_zero">
-              Non-Zero <span class="bag-pill-badge">${nonZeroCount}</span>
-            </button>
-            <button class="bag-filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">
-              All Species <span class="bag-pill-badge">${allCount}</span>
-            </button>
-          </div>
-
-          <div class="bag-sort-density-wrap">
-            <div id="bag-sort-pills" class="toggle-group mini-toggles">
-              <button type="button" class="toggle-btn ${activeSort === 'count-desc' ? 'active' : ''}" data-sort="count-desc" title="Candies (High to Low)">Candies &darr;</button>
-              <button type="button" class="toggle-btn ${activeSort === 'count-asc' ? 'active' : ''}" data-sort="count-asc" title="Candies (Low to High)">Candies &uarr;</button>
-              <button type="button" class="toggle-btn ${activeSort === 'delta-desc' ? 'active' : ''}" data-sort="delta-desc" title="Largest Change (+/-)">Delta</button>
-              <button type="button" class="toggle-btn ${activeSort === 'dex-asc' ? 'active' : ''}" data-sort="dex-asc" title="Dex # (1 to 999)">Dex #</button>
-              <button type="button" class="toggle-btn ${activeSort === 'name-asc' ? 'active' : ''}" data-sort="name-asc" title="Name (A to Z)">A&ndash;Z</button>
-            </div>
-
-            <div class="bag-density-toggle">
-              <button type="button" id="bag-quick-edit-toggle-btn" class="bag-density-btn ${quickEditMode ? 'active' : ''}" title="Show +1/+5/+10/+50 quick-bump buttons and Enter-to-next input">Quick Edit</button>
-              <button class="bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Compact Cards View" style="display:inline-flex;align-items:center;gap:4px;">${renderIcon('package', { size: 13 })} Cards</button>
-              <button class="bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- MAIN SPECIES CONTAINER (CARDS OR TABLE LEDGER) -->
-        ${displayList.length === 0 ? `
-          <div class="bag-empty-state">
-            <p><strong>No Pokémon found</strong> matching the current filter or search query.</p>
-            <button id="bag-reset-filters-btn" class="secondary-btn" style="margin-top:8px;">Reset Filters</button>
-          </div>
-        ` : activeDensity === 'cards' ? `
-          <div id="bag-candies-grid" class="bag-candies-grid ${quickEditMode ? 'quick-edit-on' : ''}">
-            ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
-          </div>
-        ` : `
-          <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap">
-            <table class="bag-candies-ledger-table">
-              <thead>
-                <tr>
-                  <th style="width: 60px;">Dex #</th>
-                  <th style="width: 50px;">Sprite</th>
-                  <th>Family / Species</th>
-                  <th style="width: 100px; text-align: center;">Baseline (${compSnap.displayDate})</th>
-                  <th style="width: 120px; text-align: center;">Current (${activeSnap.displayDate})</th>
-                  <th style="width: 90px; text-align: center;">Delta (&Delta;)</th>
-                  <th style="width: 220px; text-align: right;">Quick Adjust</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${displayList.map(item => renderLedgerRow(item, snapshots, activeSnap)).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
-      </div>
-
-      ${bulkModalOpen ? renderBulkImportModal(snapshots) : ''}
+      ${bulkModalOpen ? renderBulkImportModal(snapshots, activeSnap) : ''}
 
       <!-- DOUBLE SECURITY CONFIRMATION MODAL FOR RESET ALL CANDIES TO 0 -->
       <div id="bag-double-reset-modal" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.68);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
@@ -720,13 +779,16 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
     const points = snaps.map(s => {
       const isAct = activeSnap && s.id === activeSnap.id;
       let val = 0;
+      let spTotal = 0;
+      let wcTotal = 0;
       if (focusItem) {
         val = isAct ? (Number(focusItem.count) || 0) : getSnapshotFamilyCount(s, focusItem);
+        spTotal = val;
       } else {
-        const spTotal = isAct
+        spTotal = isAct
           ? draftCandyList.reduce((acc, it) => acc + (Number(it.count) || 0), 0)
           : getSnapshotTotalSpeciesCandies(s);
-        const wcTotal = isAct
+        wcTotal = isAct
           ? calculateWildcardTotalCandies(draftItemInventory)
           : getSnapshotWildcardCandies(s);
         val = spTotal + wcTotal;
@@ -735,20 +797,23 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
         id: s.id,
         date: s.displayDate || s.date || s.id,
         label: s.label || s.id,
-        val
+        val,
+        spTotal,
+        wcTotal
       };
     });
 
-    const w = 680;
-    const h = 155;
+    const w = 700;
+    const h = 180;
     const padL = 56;
     const padR = 32;
-    const padT = 24;
-    const padB = 34;
-    const minV = Math.min(...points.map(p => p.val));
-    const maxV = Math.max(...points.map(p => p.val));
-    const yMin = Math.max(0, Math.floor(minV * 0.92));
-    const yMax = Math.max(yMin + 10, Math.ceil(maxV * 1.06));
+    const padT = 26;
+    const padB = 36;
+    const allVals = focusItem ? points.map(p => p.val) : [...points.map(p => p.val), ...points.map(p => p.spTotal)];
+    const minV = Math.min(...allVals);
+    const maxV = Math.max(...allVals);
+    const yMin = Math.max(0, Math.floor(minV * 0.93));
+    const yMax = Math.max(yMin + 10, Math.ceil(maxV * 1.05));
     const ySpan = Math.max(1, yMax - yMin);
 
     const coords = points.map((p, idx) => {
@@ -756,61 +821,87 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
         ? (padL + (w - padL - padR) / 2)
         : padL + (idx / (points.length - 1)) * (w - padL - padR);
       const y = h - padB - ((p.val - yMin) / ySpan) * (h - padT - padB);
-      return { ...p, x, y };
+      const spY = h - padB - ((p.spTotal - yMin) / ySpan) * (h - padT - padB);
+      const prevDelta = idx > 0 ? (p.val - points[idx - 1].val) : 0;
+      return { ...p, x, y, spY, prevDelta };
     });
 
-    const polyLine = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const splineLine = buildSmoothSplinePath(coords);
     const areaPath = coords.length >= 2
-      ? `M ${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} ` +
-        coords.map(c => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') +
-        ` L ${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
+      ? `${splineLine} L ${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} L ${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
       : '';
+    const spCoords = coords.map(c => ({ x: c.x, y: c.spY }));
+    const spSplineLine = (!focusItem && coords.length >= 2) ? buildSmoothSplinePath(spCoords) : '';
 
-    const firstVal = points[0].val;
-    const lastVal = points[points.length - 1].val;
-    const totalGrowth = lastVal - firstVal;
-    const totalDays = snaps.length >= 2 ? getDaysBetweenSnapshots(snaps[0], snaps[snaps.length - 1]) : 0;
-    const wkRate = totalDays > 0 ? Math.round(totalGrowth / (totalDays / 7)) : null;
+    // Quick-pick species candidates (search match or top 5 biggest gainers/reserves)
+    const q = trendSpeciesQuery.trim().toLowerCase();
+    const quickSpecies = q
+      ? draftCandyList.filter(it => getCleanCandySpeciesName(it.species).toLowerCase().includes(q) || String(it.dex).includes(q)).slice(0, 8)
+      : [...draftCandyList].sort((a, b) => Math.abs(getCandyDelta(b.familyId)) - Math.abs(getCandyDelta(a.familyId)) || b.count - a.count).slice(0, 6);
 
     return `
       <div class="bag-trend-wrap">
-        <div class="bag-trend-meta-row">
-          <div class="bag-trend-title">
-            ${focusItem
-              ? `<img src="assets/pokemon/${String(focusItem.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(focusItem.species)}" />
-                 <strong>${escapeHtml(focusItem.species)} Family</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'}
-                 <button type="button" id="bag-trend-reset-total-btn" class="bag-mini-btn" style="margin-left:6px;">Back to Total Bag</button>`
-              : `<strong>Total Bag Candies (Species + Wildcards)</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'} <span style="color:#64748b;font-weight:500;">(click any species card sparkline to inspect its curve)</span>`
-            }
+        <!-- IN-MODAL CONFIGURABLE SPECIES CANDY SCOPE BAR -->
+        <div class="bag-trend-scope-bar">
+          <span class="bag-trend-scope-lbl">Chart Scope:</span>
+          <button type="button" id="bag-trend-reset-total-btn" class="bag-scope-pill ${!focusItem ? 'active' : ''}">Total Bag</button>
+          <div class="bag-trend-search-wrap">
+            <input type="text" id="bag-trend-species-search" class="bag-trend-search-input" placeholder="Inspect a Pokémon's candy..." value="${escapeHtml(trendSpeciesQuery)}" />
           </div>
-          <div class="bag-trend-kpi-pills">
-            <span class="bag-trend-kpi">${points[0].date}: <strong>${firstVal.toLocaleString()}</strong></span>
-            <span class="bag-trend-kpi">&rarr; ${points[points.length - 1].date}: <strong>${lastVal.toLocaleString()}</strong></span>
-            <span class="bag-trend-kpi ${totalGrowth >= 0 ? 'pos' : 'neg'}">${totalGrowth >= 0 ? '+' : ''}${totalGrowth.toLocaleString()}${wkRate !== null ? ` (${wkRate >= 0 ? '+' : ''}${wkRate.toLocaleString()}/wk)` : ''}</span>
+          <div class="bag-trend-quick-chips">
+            ${quickSpecies.map(it => {
+              const nm = getCleanCandySpeciesName(it.species);
+              const isSel = focusItem && focusItem.familyId === it.familyId;
+              return `
+                <button type="button" class="bag-scope-chip ${isSel ? 'active' : ''}" data-trend-family="${it.familyId}" title="Plot ${escapeHtml(nm)} candy history">
+                  <img src="assets/pokemon/${String(it.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-scope-chip-ico" alt="" onerror="this.src='assets/pokemon/025.png'"/>
+                  <span>${escapeHtml(nm)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
+
+        <div class="bag-trend-legend-row">
+          <div class="bag-trend-focus-label">
+            ${focusItem
+              ? `<img src="assets/pokemon/${String(focusItem.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="" /> <strong>${escapeHtml(getCleanCandySpeciesName(focusItem.species))} Candy</strong>`
+              : `<strong>Total Bag</strong> <span class="bag-legend-dot solid"></span> Species + Wildcards <span class="bag-legend-dot dashed"></span> Species Only`
+            }
+          </div>
+          <div id="bag-trend-hover-readout" class="bag-trend-hover-readout">Hover a point for breakdown</div>
+        </div>
+
         <div class="bag-trend-svg-box">
           <svg viewBox="0 0 ${w} ${h}" class="bag-trend-svg" preserveAspectRatio="xMidYMid meet">
             <defs>
               <linearGradient id="bagTrendFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
+                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
               </linearGradient>
             </defs>
-            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="${padL}" y1="${((padT + h - padB) / 2).toFixed(1)}" x2="${w - padR}" y2="${((padT + h - padB) / 2).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#cbd5e1" />
+            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="var(--border-default, #e2e8f0)" stroke-dasharray="3,4" />
+            <line x1="${padL}" y1="${((padT + h - padB) / 2).toFixed(1)}" x2="${w - padR}" y2="${((padT + h - padB) / 2).toFixed(1)}" stroke="var(--border-default, #e2e8f0)" stroke-dasharray="3,4" />
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--border-strong, #cbd5e1)" />
             <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMax.toLocaleString()}</text>
             <text x="${padL - 8}" y="${h - padB + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMin.toLocaleString()}</text>
             ${areaPath ? `<path d="${areaPath}" fill="url(#bagTrendFill)" />` : ''}
-            ${coords.length >= 2 ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyLine}" />` : ''}
-            ${coords.map((c, idx) => `
-              <g>
-                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.8" fill="#ffffff" stroke="#2563eb" stroke-width="2.4" />
-                <text x="${c.x.toFixed(1)}" y="${(c.y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${c.val.toLocaleString()}</text>
-                <text x="${c.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">#${idx + 1} ${escapeHtml(c.date)}</text>
-              </g>
-            `).join('')}
+            ${spSplineLine ? `<path d="${spSplineLine}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,4" stroke-linecap="round" />` : ''}
+            ${splineLine ? `<path d="${splineLine}" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" />` : ''}
+            ${coords.map((c, idx) => {
+              const tip = focusItem
+                ? `${c.date}: ${c.val.toLocaleString()} candies${idx > 0 ? ` (${c.prevDelta >= 0 ? '+' : ''}${c.prevDelta.toLocaleString()})` : ''}`
+                : `${c.date}: ${c.val.toLocaleString()} Total (${c.spTotal.toLocaleString()} Species + ${c.wcTotal.toLocaleString()} Wildcards)${idx > 0 ? ` [${c.prevDelta >= 0 ? '+' : ''}${c.prevDelta.toLocaleString()}]` : ''}`;
+              return `
+                <g class="bag-trend-pt-group" data-pt-tip="${escapeHtml(tip)}">
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent" />
+                  <circle class="bag-trend-pt-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5" fill="#ffffff" stroke="#2563eb" stroke-width="2.6" />
+                  <text x="${c.x.toFixed(1)}" y="${(c.y - 11).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-heading, #0f172a)">${c.val.toLocaleString()}</text>
+                  <text x="${c.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">#${idx + 1} ${escapeHtml(c.date)}</text>
+                  <title>${escapeHtml(tip)}</title>
+                </g>
+              `;
+            }).join('')}
           </svg>
         </div>
       </div>
@@ -947,16 +1038,17 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
 function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
   const dexStr = String(item.dex).padStart(3, '0');
   const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+  const displayName = getCleanCandySpeciesName(item.species);
   const delta = getCandyDelta(item.familyId);
   const histVals = snapshots.map(s => (activeSnap && s.id === activeSnap.id) ? (Number(item.count) || 0) : getSnapshotFamilyCount(s, item));
   const histTitle = snapshots.map((s, i) => `${s.displayDate}: ${histVals[i].toLocaleString()}`).join(' -> ');
 
   return `
-    <div class="bag-candy-card ${delta !== 0 ? 'card-modified' : ''}" data-family="${item.familyId}">
+    <div class="bag-candy-card bag-modern-card ${delta !== 0 ? 'card-modified' : ''}" data-family="${item.familyId}">
       <div class="bag-card-top-row">
         <span class="bag-candy-dex">#${dexStr}</span>
         ${snapshots.length >= 2 ? `
-          <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History (${snapshots.length} pts): ${escapeHtml(histTitle)} — Click to plot">
+          <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History (${snapshots.length} pts): ${escapeHtml(histTitle)} — Click to view in Snapshots">
             ${renderMiniSparklineSvg(histVals)}
           </button>
         ` : ''}
@@ -964,12 +1056,14 @@ function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
           ${delta > 0 ? `+${delta}` : delta}
         </span>
       </div>
-      <img src="${sprite}" class="bag-candy-sprite" alt="${item.species}" onerror="this.src='assets/pokemon/025.png'" />
-      <span class="bag-candy-title" title="${item.species}">${item.species}</span>
-      <div class="bag-candy-controls">
-        <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-20" title="-20 candies">-20</button>
-        <input type="number" class="bag-candy-input" data-family="${item.familyId}" value="${item.count}" />
-        <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20" title="+20 candies">+20</button>
+      <div class="bag-modern-sprite-ring">
+        <img src="${sprite}" class="bag-candy-sprite bag-modern-sprite" alt="${escapeHtml(displayName)}" onerror="this.src='assets/pokemon/025.png'" />
+      </div>
+      <span class="bag-candy-title bag-modern-title" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
+      <div class="bag-candy-controls bag-pill-stepper">
+        <button type="button" class="bag-btn-adjust bag-step-btn" data-family="${item.familyId}" data-delta="-20" title="-20 candies">&minus;20</button>
+        <input type="number" class="bag-candy-input bag-step-input" data-family="${item.familyId}" value="${item.count}" />
+        <button type="button" class="bag-btn-adjust bag-step-btn" data-family="${item.familyId}" data-delta="20" title="+20 candies">+20</button>
       </div>
       ${quickEditMode ? `
         <div class="bag-quick-bump-row">
@@ -986,6 +1080,7 @@ function renderSpeciesCard(item, snapshots = [], activeSnap = null) {
 function renderLedgerRow(item, snapshots = [], activeSnap = null) {
   const dexStr = String(item.dex).padStart(3, '0');
   const sprite = `assets/pokemon/${dexStr}.png?v=${SPRITE_CACHE_V}`;
+  const displayName = getCleanCandySpeciesName(item.species);
   const delta = getCandyDelta(item.familyId);
   const baseItem = baselineCandyList.find(b => b.familyId === item.familyId);
   const baseCount = baseItem ? baseItem.count : 0;
@@ -996,16 +1091,16 @@ function renderLedgerRow(item, snapshots = [], activeSnap = null) {
     <tr class="bag-ledger-row ${delta !== 0 ? 'row-modified' : ''}" data-family="${item.familyId}">
       <td class="bag-ledger-dex">#${dexStr}</td>
       <td class="bag-ledger-sprite-cell">
-        <img src="${sprite}" class="bag-ledger-sprite" alt="${item.species}" onerror="this.src='assets/pokemon/025.png'" />
+        <img src="${sprite}" class="bag-ledger-sprite" alt="${escapeHtml(displayName)}" onerror="this.src='assets/pokemon/025.png'" />
       </td>
       <td class="bag-ledger-name-cell">
         <div style="display:flex;align-items:center;gap:8px;">
           <div>
-            <strong>${item.species}</strong>
+            <strong>${escapeHtml(displayName)}</strong>
             <span class="bag-ledger-sub">${item.familyId}</span>
           </div>
           ${snapshots.length >= 2 ? `
-            <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History: ${escapeHtml(histTitle)} — Click to plot">
+            <button type="button" class="bag-sparkline-btn" data-trend-family="${item.familyId}" title="History: ${escapeHtml(histTitle)} — Click to view in Snapshots">
               ${renderMiniSparklineSvg(histVals)}
             </button>
           ` : ''}
@@ -1023,101 +1118,253 @@ function renderLedgerRow(item, snapshots = [], activeSnap = null) {
       <td class="bag-ledger-actions">
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-20">-20</button>
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-5">-5</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="1">+1</button>` : ''}
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="5">+5</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="10">+10</button>` : ''}
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20">+20</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="50">+50</button>` : ''}
         <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot" style="display:inline-flex;align-items:center;justify-content:center;">${renderIcon('refreshCw', { size: 13 })}</button>
       </td>
     </tr>
   `;
 }
 
-function renderBulkImportModal(snapshots = []) {
+function renderSnapshotsModal(snapshots, activeSnap, compSnap, totalSpeciesCandies, netSpeciesDelta, deltaCount, candiesPerWeek, daysElapsed) {
+  const wcTotal = calculateWildcardTotalCandies(draftItemInventory);
+  const combinedTotal = totalSpeciesCandies + wcTotal;
+  let topGainer = null;
+  draftCandyList.forEach(item => {
+    const d = getCandyDelta(item.familyId);
+    if (d > 0 && (!topGainer || d > topGainer.delta)) {
+      topGainer = { item, delta: d };
+    }
+  });
+
+  return `
+    <div id="bag-snapshots-modal" class="bag-bulk-modal-overlay">
+      <div class="bag-bulk-modal-card bag-snap-modal-card">
+        <div class="bag-bulk-modal-header">
+          <div>
+            <h3 style="margin:0;font-size:1.08rem;font-weight:900;color:var(--text-heading);">Snapshots &amp; Inventory Analytics</h3>
+            <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">
+              Track total bag growth or pick any Pokémon's candy curve across <strong>${snapshots.length}</strong> snapshots.
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" id="bag-new-snapshot-btn" class="primary-btn bag-mini-btn">+ New Snapshot</button>
+            <button type="button" id="bag-snapshots-close-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+          </div>
+        </div>
+
+        <!-- 3 MODERN KPI STAT CARDS -->
+        <div class="bag-analytics-kpi-row">
+          <div class="bag-analytics-kpi-card">
+            <span class="bag-akpi-lbl">Total Bag</span>
+            <strong class="bag-akpi-val">${combinedTotal.toLocaleString()}</strong>
+            <span class="bag-akpi-sub">${totalSpeciesCandies.toLocaleString()} Species + ${wcTotal.toLocaleString()} Wildcards</span>
+          </div>
+          <div class="bag-analytics-kpi-card">
+            <span class="bag-akpi-lbl">Weekly Pace (${daysElapsed}d)</span>
+            <strong class="bag-akpi-val ${candiesPerWeek !== null ? (candiesPerWeek >= 0 ? 'pos' : 'neg') : ''}">
+              ${candiesPerWeek !== null ? `${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk` : '—'}
+            </strong>
+            <span class="bag-akpi-sub">${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()} across ${deltaCount} families</span>
+          </div>
+          <div class="bag-analytics-kpi-card ${topGainer ? 'clickable' : ''}" ${topGainer ? `data-trend-family="${topGainer.item.familyId}" title="Click to inspect ${escapeHtml(getCleanCandySpeciesName(topGainer.item.species))} trend"` : ''}>
+            <span class="bag-akpi-lbl">Biggest Gainer</span>
+            ${topGainer ? `
+              <div class="bag-akpi-gainer-row">
+                <img src="assets/pokemon/${String(topGainer.item.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-akpi-sprite" alt="" onerror="this.src='assets/pokemon/025.png'"/>
+                <div>
+                  <strong class="bag-akpi-val pos">+${topGainer.delta.toLocaleString()}</strong>
+                  <span class="bag-akpi-sub">${escapeHtml(getCleanCandySpeciesName(topGainer.item.species))}</span>
+                </div>
+              </div>
+            ` : `<strong class="bag-akpi-val">—</strong><span class="bag-akpi-sub">No gains vs baseline</span>`}
+          </div>
+        </div>
+
+        <div class="bag-snap-modal-timeline">
+          <div class="bag-timeline-pills-row">
+            ${snapshots.map((s, idx) => {
+              const isAct = s.id === activeSnap.id;
+              const isComp = s.id === compSnap.id;
+              const snapTotal = isAct ? totalSpeciesCandies : getSnapshotTotalSpeciesCandies(s);
+              const shortDate = String(s.displayDate || s.date || '').replace(/,\s*\d{4}$/, '');
+              const totalK = snapTotal >= 1000 ? `${(snapTotal / 1000).toFixed(1)}k` : snapTotal.toLocaleString();
+              return `
+                <div class="bag-snap-pill compact ${isAct ? 'is-active' : ''} ${isComp ? 'is-baseline' : ''}" data-snap-id="${escapeHtml(s.id)}">
+                  <button type="button" class="bag-snap-main-btn" data-snap-select="${escapeHtml(s.id)}" title="${escapeHtml(s.label)} (${escapeHtml(s.displayDate)}) — ${snapTotal.toLocaleString()} species candies">
+                    <span class="bag-snap-idx">#${idx + 1}</span>
+                    <span class="bag-snap-date">${escapeHtml(shortDate)}</span>
+                    <span class="bag-snap-total">${totalK}</span>
+                  </button>
+                  <div class="bag-snap-pill-actions">
+                    ${isAct ? `<span class="bag-snap-role-tag active">Act</span>` : ''}
+                    ${isComp ? `<span class="bag-snap-role-tag baseline">Base</span>` : `<button type="button" class="bag-snap-vs-btn" data-snap-compare="${escapeHtml(s.id)}" title="Compare as Baseline">vs</button>`}
+                    <button type="button" class="bag-snap-edit-btn" data-snap-edit="${escapeHtml(s.id)}" title="Rename or change date">Edit</button>
+                    ${snapshots.length > 1 ? `<button type="button" class="bag-snap-del-btn" data-snap-delete="${escapeHtml(s.id)}" title="Delete snapshot">&times;</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${editingSnapshotId ? (() => {
+            const editSnap = snapshots.find(s => s.id === editingSnapshotId);
+            if (!editSnap) return '';
+            return `
+              <div class="bag-snap-inline-editor">
+                <span class="bag-snap-edit-title">Edit:</span>
+                <input type="text" id="bag-snap-edit-label" class="bag-snap-edit-input" value="${escapeHtml(editSnap.label)}" placeholder="Label" />
+                <input type="date" id="bag-snap-edit-date" class="bag-snap-edit-date" value="${escapeHtml(editSnap.date || '')}" />
+                <button type="button" id="bag-snap-edit-save-btn" class="primary-btn bag-mini-btn">Save</button>
+                <button type="button" id="bag-snap-edit-cancel-btn" class="secondary-btn bag-mini-btn">Cancel</button>
+              </div>
+            `;
+          })() : ''}
+        </div>
+
+        <div class="bag-snap-modal-analytics">
+          <div class="bag-chart-mode-pills">
+            <button type="button" class="bag-chart-pill ${chartMode === 'trend' ? 'active' : ''}" data-mode="trend">History Trend (${snapshots.length} pts)</button>
+            <button type="button" class="bag-chart-pill ${chartMode === 'top12' ? 'active' : ''}" data-mode="top12">Top 12 Reserves</button>
+            <button type="button" class="bag-chart-pill ${chartMode === 'changes' ? 'active' : ''}" data-mode="changes">Changes: ${activeSnap.displayDate} vs. ${compSnap.displayDate} (${deltaCount})</button>
+          </div>
+          <div id="bag-chart-body" class="bag-chart-body bag-modal-chart-body">
+            ${renderAnalyticsChartBody(chartMode, snapshots, activeSnap)}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBulkImportModal(snapshots = [], activeSnap = null) {
   const today = new Date().toISOString().split('T')[0];
   const defaultLabel = bulkNewSnapLabel || `Entry #${snapshots.length + 1}`;
   const defaultDate = bulkNewSnapDate || today;
   const parsed = parseBulkCandyText(bulkPasteText);
+  const selectedExportSnap = snapshots.find(s => s.id === exportSelectedSnapId) || activeSnap || snapshots[snapshots.length - 1];
 
   return `
     <div id="bag-bulk-import-modal" class="bag-bulk-modal-overlay">
-      <div class="bag-bulk-modal-card">
+      <div class="bag-bulk-modal-card" style="max-width:760px;">
         <div class="bag-bulk-modal-header">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0f172a;">Bulk Candy Update &amp; Snapshot Transfer</h3>
-            <div style="font-size:0.78rem;color:#64748b;margin-top:2px;">Log a new dated data point in seconds — keeps all ${snapshots.length} previous snapshot${snapshots.length === 1 ? '' : 's'} intact.</div>
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:var(--text-heading);">Candy Import &amp; Export</h3>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Export or import a specific snapshot date, or back up your entire ${snapshots.length}-date history.</div>
           </div>
           <button type="button" id="bag-bulk-close-btn" class="modal-close-btn" aria-label="Close">&times;</button>
         </div>
 
         <div class="bag-bulk-tabs">
-          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'paste' ? 'active' : ''}" data-bulk-tab="paste">Quick Paste (Text / CSV)</button>
-          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'backup' ? 'active' : ''}" data-bulk-tab="backup">Backup &amp; Restore (JSON / CSV)</button>
+          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'export' ? 'active' : ''}" data-bulk-tab="export">Export Candy Data</button>
+          <button type="button" class="bag-bulk-tab-btn ${bulkModalTab === 'import' ? 'active' : ''}" data-bulk-tab="import">Import Candy Data</button>
         </div>
 
-        ${bulkModalTab === 'paste' ? `
+        ${bulkModalTab === 'export' ? `
           <div class="bag-bulk-body">
-            <div class="bag-bulk-snap-meta-row">
-              <div class="bag-bulk-field">
-                <label>New Snapshot Label</label>
-                <input type="text" id="bag-bulk-snap-label" value="${escapeHtml(defaultLabel)}" placeholder="e.g. Entry #${snapshots.length + 1} (Dec Update)" />
-              </div>
-              <div class="bag-bulk-field">
-                <label>Snapshot Date</label>
-                <input type="date" id="bag-bulk-snap-date" value="${escapeHtml(defaultDate)}" />
-              </div>
-            </div>
-
-            <label class="bag-bulk-textarea-label">
-              Paste lines in any format (<code>Pikachu 1650</code>, <code>Gardevoir +45</code>, <code>Charizard: 1720</code>, or CSV <code>Family,Count</code>):
-            </label>
-            <textarea id="bag-bulk-paste-textarea" class="bag-bulk-textarea" rows="6" placeholder="Pikachu 1650&#10;Gardevoir +45&#10;Charizard: 1720&#10;Eevee, 410">${escapeHtml(bulkPasteText)}</textarea>
-
-            <div class="bag-bulk-preview-box">
-              <div class="bag-bulk-preview-head">
-                <span class="bag-bulk-match-pill ok">Matched: <strong>${parsed.matched.length}</strong></span>
-                ${parsed.unmatched.length > 0 ? `<span class="bag-bulk-match-pill warn">Unmatched: <strong>${parsed.unmatched.length}</strong></span>` : ''}
-              </div>
-              ${parsed.matched.length > 0 ? `
-                <div class="bag-bulk-preview-list">
-                  ${parsed.matched.slice(0, 40).map(m => `
-                    <div class="bag-bulk-preview-row">
-                      <img src="assets/pokemon/${String(m.item.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(m.item.species)}" onerror="this.src='assets/pokemon/025.png'" />
-                      <span class="bag-bulk-prev-name">${escapeHtml(m.item.species)}</span>
-                      <span class="bag-bulk-prev-nums">${m.oldCount.toLocaleString()} &rarr; <strong>${m.newCount.toLocaleString()}</strong></span>
-                      <span class="bag-delta-badge ${m.delta > 0 ? 'pos' : m.delta < 0 ? 'neg' : 'neutral'}">${m.delta > 0 ? `+${m.delta}` : m.delta}</span>
-                    </div>
+            <div class="bag-backup-grid">
+              <div class="bag-backup-card">
+                <h4>Export Specific Date</h4>
+                <p>Pick any saved snapshot date to download only that date's candy inventory.</p>
+                <div class="bag-io-date-pills">
+                  ${snapshots.map((s, idx) => `
+                    <button type="button" class="bag-io-date-pill ${selectedExportSnap && s.id === selectedExportSnap.id ? 'active' : ''}" data-export-snap-id="${escapeHtml(s.id)}">
+                      #${idx + 1} ${escapeHtml(s.displayDate || s.date || s.label)}
+                    </button>
                   `).join('')}
-                  ${parsed.matched.length > 40 ? `<div style="font-size:0.75rem;color:#64748b;padding:4px 0;">...and ${parsed.matched.length - 40} more matched families</div>` : ''}
                 </div>
-              ` : `<div style="font-size:0.8rem;color:#64748b;padding:8px 0;">Start typing or pasting candy counts above to see a live preview with automatic evolved-name matching.</div>`}
-              ${parsed.unmatched.length > 0 ? `
-                <div class="bag-bulk-unmatched-box">
-                  ${parsed.unmatched.slice(0, 6).map(u => `<div>Line ${u.lineNo}: <code>${escapeHtml(u.raw)}</code> — ${escapeHtml(u.reason)}</div>`).join('')}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                  <button type="button" id="bag-export-single-json-btn" class="primary-btn bag-mini-btn">Export Date JSON</button>
+                  <button type="button" id="bag-export-single-csv-btn" class="secondary-btn bag-mini-btn">Export Date CSV</button>
                 </div>
-              ` : ''}
-            </div>
-
-            <div class="bag-bulk-footer">
-              <button type="button" id="bag-bulk-apply-active-btn" class="secondary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Apply to Active Snapshot</button>
-              <button type="button" id="bag-bulk-save-new-btn" class="primary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Save as New Snapshot (#${snapshots.length + 1})</button>
+              </div>
+              <div class="bag-backup-card">
+                <h4>Export Whole History</h4>
+                <p>Download all <strong>${snapshots.length}</strong> dated snapshots together for full backup or device transfer.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                  <button type="button" id="bag-export-json-btn" class="primary-btn bag-mini-btn">Full History JSON</button>
+                  <button type="button" id="bag-export-csv-btn" class="secondary-btn bag-mini-btn">Full History CSV</button>
+                  <button type="button" id="bag-export-btn" class="secondary-btn bag-mini-btn" title="Download candies.js">candies.js</button>
+                </div>
+              </div>
             </div>
           </div>
         ` : `
           <div class="bag-bulk-body">
-            <div class="bag-backup-grid">
-              <div class="bag-backup-card">
-                <h4>Export Full Snapshot History</h4>
-                <p>Download all <strong>${snapshots.length}</strong> dated snapshots to back up your timeline or transfer to mobile / another device.</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-                  <button type="button" id="bag-export-json-btn" class="primary-btn bag-mini-btn">Download JSON History</button>
-                  <button type="button" id="bag-export-csv-btn" class="secondary-btn bag-mini-btn">Download CSV Matrix</button>
+            <div class="bag-backup-card" style="margin-bottom:12px;">
+              <h4>Import Whole History or Single-Date JSON File</h4>
+              <p>Upload any exported JSON (full history or single-date snapshot) to merge into your timeline without overwriting other dates.</p>
+              <div style="margin-top:8px;">
+                <input type="file" id="bag-import-json-file" accept=".json,application/json" style="font-size:0.8rem;max-width:100%;" />
+              </div>
+            </div>
+
+            <div class="bag-backup-card">
+              <div class="bag-import-template-hdr">
+                <div>
+                  <h4 style="margin:0;">Import Specific Date (CSV File or Quick Paste)</h4>
+                  <div class="bag-import-fmt-chips">
+                    <span class="bag-fmt-chip">Pikachu 1650</span>
+                    <span class="bag-fmt-chip">Gardevoir +45</span>
+                    <span class="bag-fmt-chip">CSV: Dex,Family,Count</span>
+                  </div>
+                </div>
+                <div class="bag-import-template-btns">
+                  <button type="button" id="bag-dl-blank-csv-btn" class="secondary-btn bag-mini-btn" title="Download blank CSV template with all 109 species set to 0">Blank CSV Template</button>
+                  <button type="button" id="bag-dl-current-csv-btn" class="secondary-btn bag-mini-btn" title="Download current bag CSV so you only edit changed rows">Current Bag CSV</button>
+                  <button type="button" id="bag-insert-example-btn" class="secondary-btn bag-mini-btn" title="Fill an example into the paste box">Insert Example</button>
                 </div>
               </div>
-              <div class="bag-backup-card">
-                <h4>Import Snapshot JSON</h4>
-                <p>Merge a previously exported JSON file into your timeline without overwriting older dates.</p>
-                <div style="margin-top:10px;">
-                  <input type="file" id="bag-import-json-file" accept=".json,application/json" style="font-size:0.8rem;max-width:100%;" />
+              <div class="bag-bulk-snap-meta-row" style="margin-top:10px;">
+                <div class="bag-bulk-field">
+                  <label>Snapshot Date</label>
+                  <input type="date" id="bag-bulk-snap-date" value="${escapeHtml(defaultDate)}" />
                 </div>
+                <div class="bag-bulk-field">
+                  <label>Label (Optional)</label>
+                  <input type="text" id="bag-bulk-snap-label" value="${escapeHtml(defaultLabel)}" placeholder="e.g. Entry #${snapshots.length + 1}" />
+                </div>
+                <div class="bag-bulk-field">
+                  <label>Load CSV / Text File</label>
+                  <input type="file" id="bag-import-csv-file" accept=".csv,.txt,text/csv,text/plain" style="font-size:0.78rem;max-width:100%;" />
+                </div>
+              </div>
+
+              <label class="bag-bulk-textarea-label" style="margin-top:8px;">
+                Or paste lines (<code>Pikachu 1650</code>, <code>Gardevoir +45</code>, <code>Misdreavus: 844</code>, or CSV <code>Family,Count</code>):
+              </label>
+              <textarea id="bag-bulk-paste-textarea" class="bag-bulk-textarea" rows="5" placeholder="Pikachu 1650&#10;Gardevoir +45&#10;Misdreavus: 844">${escapeHtml(bulkPasteText)}</textarea>
+
+              <div class="bag-bulk-preview-box">
+                <div class="bag-bulk-preview-head">
+                  <span class="bag-bulk-match-pill ok">Matched: <strong>${parsed.matched.length}</strong></span>
+                  ${parsed.unmatched.length > 0 ? `<span class="bag-bulk-match-pill warn">Unmatched: <strong>${parsed.unmatched.length}</strong></span>` : ''}
+                </div>
+                ${parsed.matched.length > 0 ? `
+                  <div class="bag-bulk-preview-list">
+                    ${parsed.matched.slice(0, 30).map(m => `
+                      <div class="bag-bulk-preview-row">
+                        <img src="assets/pokemon/${String(m.item.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(getCleanCandySpeciesName(m.item.species))}" onerror="this.src='assets/pokemon/025.png'" />
+                        <span class="bag-bulk-prev-name">${escapeHtml(getCleanCandySpeciesName(m.item.species))}</span>
+                        <span class="bag-bulk-prev-nums">${m.oldCount.toLocaleString()} &rarr; <strong>${m.newCount.toLocaleString()}</strong></span>
+                        <span class="bag-delta-badge ${m.delta > 0 ? 'pos' : m.delta < 0 ? 'neg' : 'neutral'}">${m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                      </div>
+                    `).join('')}
+                    ${parsed.matched.length > 30 ? `<div style="font-size:0.75rem;color:var(--text-muted);padding:4px 0;">...and ${parsed.matched.length - 30} more matched families</div>` : ''}
+                  </div>
+                ` : `<div style="font-size:0.78rem;color:var(--text-muted);padding:6px 0;">Upload a CSV file or paste candy counts above to preview matched families.</div>`}
+                ${parsed.unmatched.length > 0 ? `
+                  <div class="bag-bulk-unmatched-box">
+                    ${parsed.unmatched.slice(0, 6).map(u => `<div>Line ${u.lineNo}: <code>${escapeHtml(u.raw)}</code> — ${escapeHtml(u.reason)}</div>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="bag-bulk-footer">
+                <button type="button" id="bag-bulk-apply-active-btn" class="secondary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Apply to Active Date</button>
+                <button type="button" id="bag-bulk-save-new-btn" class="primary-btn" ${parsed.matched.length === 0 ? 'disabled' : ''}>Save as Dated Snapshot</button>
               </div>
             </div>
           </div>
@@ -1319,12 +1566,31 @@ function attachBagEventListeners(container) {
     });
   }
 
-  // Bulk Update / Import Modal
+  // Snapshots & Analytics Pop-Up Modal Trigger & Close
+  container.querySelector('#bag-open-snapshots-btn')?.addEventListener('click', () => {
+    snapshotsModalOpen = true;
+    renderCandyBagTab();
+  });
+  const snapOverlay = container.querySelector('#bag-snapshots-modal');
+  if (snapOverlay) {
+    const closeSnaps = () => {
+      snapshotsModalOpen = false;
+      editingSnapshotId = null;
+      renderCandyBagTab();
+    };
+    container.querySelector('#bag-snapshots-close-btn')?.addEventListener('click', closeSnaps);
+    snapOverlay.addEventListener('click', (e) => {
+      if (e.target === snapOverlay) closeSnaps();
+    });
+  }
+
+  // Import / Export Modal Trigger
   const bulkBtn = container.querySelector('#bag-bulk-import-btn');
   if (bulkBtn) {
     bulkBtn.addEventListener('click', () => {
       bulkModalOpen = true;
-      bulkModalTab = 'paste';
+      bulkModalTab = 'export';
+      exportSelectedSnapId = getActiveSnapshot()?.id || null;
       bulkNewSnapDate = new Date().toISOString().split('T')[0];
       bulkNewSnapLabel = `Entry #${(candySnapshotStore?.snapshots?.length || 0) + 1}`;
       renderCandyBagTab();
@@ -1343,10 +1609,47 @@ function attachBagEventListeners(container) {
     });
     container.querySelectorAll('[data-bulk-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
-        bulkModalTab = btn.dataset.bulkTab || 'paste';
+        bulkModalTab = btn.dataset.bulkTab || 'export';
         renderCandyBagTab();
       });
     });
+    container.querySelectorAll('[data-export-snap-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        exportSelectedSnapId = btn.dataset.exportSnapId || null;
+        renderCandyBagTab();
+      });
+    });
+    container.querySelector('#bag-export-single-json-btn')?.addEventListener('click', () => {
+      const snaps = candySnapshotStore?.snapshots || [];
+      const target = snaps.find(s => s.id === exportSelectedSnapId) || getActiveSnapshot();
+      exportSingleSnapshotJSON(target);
+    });
+    container.querySelector('#bag-export-single-csv-btn')?.addEventListener('click', () => {
+      const snaps = candySnapshotStore?.snapshots || [];
+      const target = snaps.find(s => s.id === exportSelectedSnapId) || getActiveSnapshot();
+      exportSingleSnapshotCSV(target, draftCandyList);
+    });
+    container.querySelector('#bag-dl-blank-csv-btn')?.addEventListener('click', () => exportBlankTemplateCSV(draftCandyList));
+    container.querySelector('#bag-dl-current-csv-btn')?.addEventListener('click', () => exportCurrentTemplateCSV(draftCandyList));
+    container.querySelector('#bag-insert-example-btn')?.addEventListener('click', () => {
+      bulkPasteText = 'Pikachu 1650\nGardevoir +45\nMisdreavus: 844\n004, Charmander, 1620';
+      renderCandyBagTab();
+    });
+    const csvFileInput = container.querySelector('#bag-import-csv-file');
+    if (csvFileInput) {
+      csvFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          bulkPasteText = String(reader.result || '');
+          const dateMatch = file.name.match(/(\d{4}-\d{2}-\d{2})/);
+          if (dateMatch) bulkNewSnapDate = dateMatch[1];
+          renderCandyBagTab();
+        };
+        reader.readAsText(file);
+      });
+    }
     const pasteArea = container.querySelector('#bag-bulk-paste-textarea');
     if (pasteArea) {
       pasteArea.addEventListener('input', (e) => {
@@ -1417,12 +1720,46 @@ function attachBagEventListeners(container) {
     }
   }
 
-  // Quick Edit Mode Toggle & Sparkline Family Trend Focus
+  // Quick Edit Mode Toggle (auto-focus first input when turned ON)
   const quickEditBtn = container.querySelector('#bag-quick-edit-toggle-btn');
   if (quickEditBtn) {
     quickEditBtn.addEventListener('click', () => {
       quickEditMode = !quickEditMode;
       renderCandyBagTab();
+      if (quickEditMode) {
+        const firstInput = document.querySelector('#bag-tab .bag-candy-input');
+        if (firstInput) {
+          firstInput.focus();
+          firstInput.select();
+        }
+      }
+    });
+  }
+
+  // In-Modal Species Candy Search & Chart Point Hover Readout
+  const trendSearchInput = container.querySelector('#bag-trend-species-search');
+  if (trendSearchInput) {
+    trendSearchInput.addEventListener('input', (e) => {
+      trendSpeciesQuery = e.target.value;
+      renderCandyBagTab();
+      const ref = document.getElementById('bag-trend-species-search');
+      if (ref) {
+        ref.focus();
+        ref.setSelectionRange(ref.value.length, ref.value.length);
+      }
+    });
+  }
+  const hoverReadout = container.querySelector('#bag-trend-hover-readout');
+  if (hoverReadout) {
+    container.querySelectorAll('.bag-trend-pt-group').forEach(g => {
+      g.addEventListener('mouseenter', () => {
+        hoverReadout.textContent = g.dataset.ptTip || '';
+        hoverReadout.classList.add('active');
+      });
+      g.addEventListener('mouseleave', () => {
+        hoverReadout.textContent = 'Hover a point for breakdown';
+        hoverReadout.classList.remove('active');
+      });
     });
   }
 
@@ -1431,7 +1768,7 @@ function attachBagEventListeners(container) {
       e.stopPropagation();
       trendFocusFamilyId = btn.dataset.trendFamily || null;
       chartMode = 'trend';
-      isChartCollapsed = false;
+      snapshotsModalOpen = true;
       renderCandyBagTab();
     });
   });
@@ -1553,18 +1890,27 @@ function attachBagEventListeners(container) {
     });
   });
 
-  // Toolbar: Sort pills
-  container.querySelectorAll('#bag-sort-pills button[data-sort]').forEach(btn => {
+  // Toolbar: Sort pills (click active pill to flip Asc/Desc)
+  container.querySelectorAll('#bag-sort-pills button[data-sort-key]').forEach(btn => {
     btn.addEventListener('click', () => {
-      activeSort = btn.dataset.sort || 'count-desc';
+      const key = btn.dataset.sortKey || 'count';
+      if (key === 'count') {
+        activeSort = activeSort === 'count-desc' ? 'count-asc' : 'count-desc';
+      } else if (key === 'dex') {
+        activeSort = activeSort === 'dex-asc' ? 'dex-desc' : 'dex-asc';
+      } else if (key === 'name') {
+        activeSort = activeSort === 'name-asc' ? 'name-desc' : 'name-asc';
+      } else {
+        activeSort = 'delta-desc';
+      }
       renderCandyBagTab();
     });
   });
 
-  // Toolbar: Density
-  container.querySelectorAll('.bag-density-btn').forEach(btn => {
+  // Toolbar: Density (Cards vs Ledger only — Quick Edit handled separately)
+  container.querySelectorAll('.bag-density-btn[data-density]').forEach(btn => {
     btn.addEventListener('click', (e) => {
-      activeDensity = e.currentTarget.dataset.density;
+      activeDensity = e.currentTarget.dataset.density || 'cards';
       renderCandyBagTab();
     });
   });

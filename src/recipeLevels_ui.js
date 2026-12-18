@@ -9,9 +9,11 @@ import {
   getRecipeEffectivePower,
   activeAccount,
   loadRecipeLevels,
-  notifyRecipeLevelsChanged
-} from './state.js?v=162';
-import { slugify } from './excelParser.js?v=162';
+  notifyRecipeLevelsChanged,
+  getBasePotCapacity,
+  setBasePotCapacity
+} from './state.js?v=298';
+import { slugify } from './excelParser.js?v=298';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';
@@ -65,6 +67,15 @@ export function closeRecipeLevelsModal() {
   flushRecipeLevelsNotify();
 }
 
+function syncRecipeModalPotUI() {
+  const cur = getBasePotCapacity();
+  const inp = document.getElementById('rl-pot-input');
+  if (inp) inp.value = String(cur);
+  document.querySelectorAll('#rl-pot-presets .rl-pot-preset-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.pot, 10) === cur);
+  });
+}
+
 export function renderRecipeLevelsModal() {
   const listEl = document.getElementById('rl-modal-list');
   const acctBadge = document.getElementById('rl-account-badge');
@@ -74,6 +85,7 @@ export function renderRecipeLevelsModal() {
   if (acctBadge) {
     acctBadge.textContent = activeAccount === 'f2p' ? 'F2P Account' : 'Main Account';
   }
+  syncRecipeModalPotUI();
 
   const allRecipes = (typeof window !== 'undefined' && Array.isArray(window.RECIPES_DATA))
     ? window.RECIPES_DATA
@@ -290,6 +302,19 @@ export function initRecipeLevelsModal() {
       scheduleRecipeLevelsNotify();
     });
   }
+
+  // Global Base Cooking Pot Controls (21–87)
+  const applyPotVal = (val) => {
+    setBasePotCapacity(val);
+    syncRecipeModalPotUI();
+    scheduleRecipeLevelsNotify();
+  };
+  document.getElementById('rl-pot-minus')?.addEventListener('click', () => applyPotVal(getBasePotCapacity() - 3));
+  document.getElementById('rl-pot-plus')?.addEventListener('click', () => applyPotVal(getBasePotCapacity() + 3));
+  document.getElementById('rl-pot-input')?.addEventListener('change', (e) => applyPotVal(e.target.value));
+  document.querySelectorAll('#rl-pot-presets .rl-pot-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyPotVal(btn.dataset.pot));
+  });
 
   if (typeof window !== 'undefined') {
     window.openRecipeLevelsModal = openRecipeLevelsModal;
