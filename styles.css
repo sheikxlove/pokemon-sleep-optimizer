@@ -23149,6 +23149,97 @@ padding: 1px 5px;
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
 }
 
+.official-event-btn.multi-week {
+  cursor: default;
+}
+
+.official-event-btn.multi-week:hover {
+  transform: none;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+.official-event-btn.multi-week.active,
+.official-event-btn.multi-week.active:hover {
+  border-color: #16a34a;
+  background: var(--bg-tint-green);
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
+}
+
+.official-ev-multi-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.official-ev-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.official-ev-week-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.official-ev-week-btn:hover {
+  border-color: #2563eb;
+  background: var(--bg-tint-blue);
+}
+
+.official-ev-week-btn.active {
+  border-color: #16a34a;
+  background: var(--bg-tint-green-strong);
+  box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.28);
+}
+
+.official-ev-week-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.64rem;
+}
+
+.official-ev-week-lbl {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.official-ev-week-dates {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.6rem;
+}
+
+.official-ev-week-state {
+  margin-left: auto;
+  font-weight: 800;
+  color: var(--accent-blue-mid);
+}
+
+.official-ev-week-btn.active .official-ev-week-state {
+  color: var(--accent-green-text);
+}
+
 .official-ev-banner {
   position: relative;
   width: 100%;

@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=291';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=291';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=291';
-import { BERRY_DATA } from './berryData.js?v=291';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=291';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=291';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=291';
-import { renderIcon } from './icons.js?v=291';
+} from './state.js?v=292';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=292';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=292';
+import { BERRY_DATA } from './berryData.js?v=292';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=292';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=292';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=292';
+import { renderIcon } from './icons.js?v=292';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -546,7 +546,7 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
   const ingC = mon['Ingredient C'] || '';
   const customSkill = mon['Main Skill'] || mon.mainSkill || mon.customSkill || null;
 
-  const eventCfg = getEffectiveEventConfigForTab('dashboard');
+  const eventCfg = getEffectiveEventConfigForTab('investment');
   let favBerries = getActiveFavoriteBerries();
   let areaBonus = currentAreaBonus;
   let expertSettings = getExpertSettings();

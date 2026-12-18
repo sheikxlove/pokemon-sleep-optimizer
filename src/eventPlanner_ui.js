@@ -31,14 +31,14 @@ import {
   saveGlobalEventState,
   loadGlobalEventState,
   EVENT_TAB_KEYS
-} from './eventPlanner.js?v=291';
+} from './eventPlanner.js?v=292';
 
 import {
   pushStateToServer,
   currentIsland,
   ISLAND_DB
-} from './state.js?v=291';
-import { renderIcon } from './icons.js?v=291';
+} from './state.js?v=292';
+import { renderIcon } from './icons.js?v=292';
 
 let modalInitialized = false;
 let activeModalTabContext = 'dashboard';
@@ -46,44 +46,55 @@ let activeMatrixRuleIdx = 0;
 let matrixDelegationBound = false;
 let pendingEventNotifyTimer = null;
 let pendingEventNotifyMeta = null;
-let officialEventNewsCache = null; // { fetchedAtIso, events: [...] }
+let officialEventNewsCache = null; // { schemaVersion, fetchedAtIso, events: [...] }
 let officialEventNewsLoading = false;
+let officialEventSyncNotice = ''; // Optional status/error note shown after Sync News Now
 
 const OFFICIAL_EVENTS_LS_KEY = 'pkmn_sleep_official_events_cache';
+const OFFICIAL_EVENTS_MIN_SCHEMA = 2;
 
 async function fetchOfficialEventNews(force = false) {
   if (officialEventNewsLoading) return officialEventNewsCache;
   officialEventNewsLoading = true;
+  if (force) officialEventSyncNotice = '';
   if (!officialEventNewsCache && typeof localStorage !== 'undefined') {
     try {
       const saved = localStorage.getItem(OFFICIAL_EVENTS_LS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0) {
+        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0 && (parsed.schemaVersion || 1) >= OFFICIAL_EVENTS_MIN_SCHEMA) {
           officialEventNewsCache = parsed;
         }
       }
     } catch (e) {}
   }
+  renderOfficialEventsPanel();
   try {
     let loaded = null;
+    let usedLiveApi = false;
+    const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
     // 1. Try live local server.py API first
     try {
-      const endpoint = force ? '/api/event-news/refresh' : '/api/event-news';
+      const endpoint = force ? `${apiBase}/api/event-news/refresh` : `${apiBase}/api/event-news`;
       const resp = await fetch(endpoint, { method: force ? 'POST' : 'GET' });
       if (resp.ok) {
         const json = await resp.json();
-        if (json && Array.isArray(json.events)) loaded = json;
+        if (json && Array.isArray(json.events) && json.events.length > 0) {
+          loaded = json;
+          usedLiveApi = true;
+        }
       }
     } catch (e) {}
 
-    // 2. Static fallback for GitHub Pages / mobile PWA (data/officialEvents.json, auto-updated daily via GitHub Actions)
+    // 2. Static fallback for GitHub Pages / mobile PWA (data/officialEvents.json)
     if (!loaded) {
       const cacheBust = force ? Date.now() : Math.floor(Date.now() / 3600000);
       const staticResp = await fetch(`./data/officialEvents.json?t=${cacheBust}`);
       if (staticResp.ok) {
         const json = await staticResp.json();
-        if (json && Array.isArray(json.events)) loaded = json;
+        if (json && Array.isArray(json.events) && json.events.length > 0) {
+          loaded = json;
+        }
       }
     }
 
@@ -92,9 +103,20 @@ async function fetchOfficialEventNews(force = false) {
       if (typeof localStorage !== 'undefined') {
         try { localStorage.setItem(OFFICIAL_EVENTS_LS_KEY, JSON.stringify(loaded)); } catch (e) {}
       }
+      if (force) {
+        if (loaded.error) {
+          officialEventSyncNotice = 'Offline — showing cached events';
+        } else if (usedLiveApi) {
+          officialEventSyncNotice = 'Synced live from pokemonsleep.net';
+        } else {
+          officialEventSyncNotice = 'Loaded latest saved feed';
+        }
+      }
+    } else if (force) {
+      officialEventSyncNotice = 'Unable to refresh — showing cached events';
     }
   } catch (e) {
-    // Offline: retain localStorage cache if present
+    if (force) officialEventSyncNotice = 'Offline — showing cached events';
   } finally {
     officialEventNewsLoading = false;
     renderOfficialEventsPanel();
@@ -242,9 +264,51 @@ function renderEventChipHtml(text, chipCls = 'official-ev-chip', compact = false
   return `<span class="${chipCls}${compact ? ' compact' : ''}" title="${String(text || '').replace(/"/g, '&quot;')}">${iconsHtml}${labelHtml}</span>`;
 }
 
+function findOfficialPresetEntryById(evId) {
+  if (!evId || !officialEventNewsCache?.events) return null;
+  for (const ev of officialEventNewsCache.events) {
+    if (ev.id === evId) return ev;
+    if (Array.isArray(ev.weeks)) {
+      const wk = ev.weeks.find(w => w.id === evId);
+      if (wk) {
+        return {
+          ...wk,
+          imageUrl: ev.imageUrl || '',
+          url: ev.url || '',
+          parentTitle: ev.title || ''
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function resolveCurrentOfficialEntry(eventsList) {
+  const list = Array.isArray(eventsList) ? eventsList : [];
+  const pickEv = list.find(ev => ev.status === 'live' && ev.hasGameplayBonus)
+    || list.find(ev => ev.status === 'live')
+    || list.find(ev => ev.status === 'upcoming' && ev.hasGameplayBonus)
+    || list.find(ev => ev.hasGameplayBonus)
+    || list[0]
+    || null;
+  if (!pickEv) return null;
+  if (Array.isArray(pickEv.weeks) && pickEv.weeks.length > 0) {
+    const pickWk = pickEv.weeks.find(w => w.status === 'live')
+      || pickEv.weeks.find(w => w.status === 'upcoming')
+      || pickEv.weeks[0];
+    return {
+      ...pickWk,
+      imageUrl: pickEv.imageUrl || '',
+      url: pickEv.url || '',
+      parentTitle: pickEv.title || ''
+    };
+  }
+  return pickEv;
+}
+
 export function getActiveOfficialEvent(cfg) {
   if (!cfg || !cfg.presetId || !officialEventNewsCache?.events) return null;
-  return officialEventNewsCache.events.find(e => e.id === cfg.presetId) || null;
+  return findOfficialPresetEntryById(cfg.presetId);
 }
 
 function renderCompactSummaryChipsHtml(cfg) {
@@ -298,9 +362,11 @@ function renderOfficialEventsPanel() {
 
   const cfg = getGlobalEventConfig();
   const events = (officialEventNewsCache?.events || []).filter(ev => ev.status === 'live' || ev.status === 'upcoming' || ev.hasGameplayBonus).slice(0, 6);
-  const syncedLabel = officialEventNewsCache?.fetchedAtIso
-    ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
-    : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync');
+  const syncedLabel = officialEventSyncNotice
+    ? officialEventSyncNotice
+    : (officialEventNewsCache?.fetchedAtIso
+      ? `Synced ${officialEventNewsCache.fetchedAtIso.replace('T', ' ').slice(0, 16)}`
+      : (officialEventNewsLoading ? 'Checking pokemonsleep.net...' : 'Daily auto-sync'));
 
   panel.innerHTML = `
     <div class="official-events-head">
@@ -314,18 +380,54 @@ function renderOfficialEventsPanel() {
     </div>
     <div class="official-events-grid">
       ${events.length > 0 ? events.map(ev => {
-        const isActive = cfg.presetId === ev.id;
+        const hasWeeks = Array.isArray(ev.weeks) && ev.weeks.length > 1;
         const badgeCls = ev.status === 'live' ? 'live' : (ev.status === 'upcoming' ? 'upcoming' : 'ended');
         const badgeTxt = ev.status === 'live' ? 'LIVE' : (ev.status === 'upcoming' ? 'UPCOMING' : 'RECENT');
-        const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
-          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('')
-          : `<span class="official-ev-chip muted compact" title="Research / Spawn Event">Research</span>`;
         const bannerHtml = ev.imageUrl
-          ? `<div class="official-ev-banner"><img src="${ev.imageUrl}" alt="${ev.title}" loading="lazy" onerror="this.parentElement.style.display='none'" /><span class="official-ev-badge overlay ${badgeCls}">${badgeTxt}</span></div>`
+          ? `<div class="official-ev-banner"><img src="${ev.imageUrl}" alt="${ev.title}" loading="lazy" onerror="this.parentElement.style.display='none'" /><span class="official-ev-badge overlay ${badgeCls}">${badgeTxt}</span>${hasWeeks ? `<span class="official-ev-multi-badge">${ev.weeks.length} Weeks</span>` : ''}</div>`
           : '';
         const newsLinkHtml = ev.url
           ? `<a class="official-ev-news-link" href="${ev.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Read official announcement on pokemonsleep.net">News</a>`
           : '';
+
+        if (hasWeeks) {
+          const anyWeekActive = ev.weeks.some(w => cfg.presetId === w.id);
+          const weeksHtml = ev.weeks.map(w => {
+            const isWkActive = cfg.presetId === w.id;
+            const wkChipsHtml = (w.summaryChips && w.summaryChips.length > 0)
+              ? w.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('')
+              : `<span class="official-ev-chip muted compact" title="Research / Spawn Week">Research</span>`;
+            return `
+              <button type="button" class="official-ev-week-btn ${isWkActive ? 'active' : ''}" data-official-ev-id="${w.id}" title="${w.title} (${w.periodLabel})">
+                <div class="official-ev-week-head">
+                  <span class="official-ev-week-lbl">${w.label}</span>
+                  <span class="official-ev-week-dates">${w.periodLabel || ''}</span>
+                  <span class="official-ev-week-state">${isWkActive ? 'Enabled' : 'Enable'}</span>
+                </div>
+                <div class="official-ev-chips">${wkChipsHtml}</div>
+              </button>
+            `;
+          }).join('');
+          return `
+            <div class="official-event-btn multi-week ${anyWeekActive ? 'active' : ''}" title="${ev.title} (${ev.periodLabel})">
+              ${bannerHtml}
+              <div class="official-ev-body">
+                <div class="official-ev-top">
+                  ${!ev.imageUrl ? `<span class="official-ev-badge ${badgeCls}">${badgeTxt}</span>` : ''}
+                  <span class="official-ev-dates">${ev.periodLabel || ''}</span>
+                  <span class="official-ev-top-right">${newsLinkHtml}</span>
+                </div>
+                <div class="official-ev-name">${ev.title}</div>
+                <div class="official-ev-weeks">${weeksHtml}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const isActive = cfg.presetId === ev.id;
+        const chipsHtml = (ev.summaryChips && ev.summaryChips.length > 0)
+          ? ev.summaryChips.map(c => renderEventChipHtml(c, 'official-ev-chip', true)).join('')
+          : `<span class="official-ev-chip muted compact" title="Research / Spawn Event">Research</span>`;
         return `
           <button type="button" class="official-event-btn ${isActive ? 'active' : ''}" data-official-ev-id="${ev.id}" title="${ev.title} (${ev.periodLabel})">
             ${bannerHtml}
@@ -348,7 +450,7 @@ function renderOfficialEventsPanel() {
   if (syncBtn) {
     syncBtn.addEventListener('click', () => fetchOfficialEventNews(true));
   }
-  panel.querySelectorAll('.official-event-btn').forEach(btn => {
+  panel.querySelectorAll('[data-official-ev-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const evId = btn.dataset.officialEvId;
       const cur = getGlobalEventConfig();
@@ -357,7 +459,7 @@ function renderOfficialEventsPanel() {
         commitEventConfigUpdate(createDefaultEventConfig(), { presetId: 'standard' }, true);
         return;
       }
-      const found = (officialEventNewsCache?.events || []).find(e => e.id === evId);
+      const found = findOfficialPresetEntryById(evId);
       if (!found || !found.config) return;
       const nextCfg = normalizeEventConfig(found.config);
       commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
@@ -375,7 +477,6 @@ function scheduleGlobalEventNotify(meta = {}) {
     const finalMeta = pendingEventNotifyMeta || {};
     pendingEventNotifyMeta = null;
     notifyGlobalEventChanges(finalMeta);
-    pushStateToServer();
   }, 40);
 }
 
@@ -404,7 +505,9 @@ export const TAB_LABELS = {
   evaluator: 'Import Evaluator',
   comparison: 'Production Comparison',
   teamAnalysis: 'Team Analysis',
-  teamOptimizer: 'Auto Team Generator'
+  teamOptimizer: 'Auto Team Generator',
+  investment: 'Investment & Seed',
+  mealPlanner: 'Meal & Recipe'
 };
 
 export function setActiveEventTabContext(tabPanelId) {
@@ -413,6 +516,8 @@ export function setActiveEventTabContext(tabPanelId) {
   else if (tabPanelId === 'comparison-tab') activeModalTabContext = 'comparison';
   else if (tabPanelId === 'team-analysis-tab') activeModalTabContext = 'teamAnalysis';
   else if (tabPanelId === 'team-optimizer-tab') activeModalTabContext = 'teamOptimizer';
+  else if (tabPanelId === 'investment-seed-tab') activeModalTabContext = 'investment';
+  else if (tabPanelId === 'meal-recipe-tab') activeModalTabContext = 'mealPlanner';
 }
 if (typeof window !== 'undefined') {
   window.setActiveEventTabContext = setActiveEventTabContext;
@@ -574,11 +679,11 @@ export function renderAllEventStatusBanners() {
   }
   const invBanner = document.getElementById('investment-event-banner');
   if (invBanner) {
-    renderEventBannerForTab('dashboard', invBanner);
+    renderEventBannerForTab('investment', invBanner);
   }
   const mealBanner = document.getElementById('mealPlanner-event-banner');
   if (mealBanner) {
-    renderEventBannerForTab('dashboard', mealBanner);
+    renderEventBannerForTab('mealPlanner', mealBanner);
   }
 }
 
@@ -590,7 +695,7 @@ export function renderEventBannerForTab(tabKey, bannerEl) {
   const cfg = getGlobalEventConfig();
   const active = isEventActive(cfg);
 
-  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis' || tabKey === 'teamOptimizer' || tabKey === 'comparison';
+  const isDashInline = tabKey === 'dashboard' || tabKey === 'teamAnalysis' || tabKey === 'teamOptimizer' || tabKey === 'comparison' || tabKey === 'investment' || tabKey === 'mealPlanner';
   if (!active) {
     if (isDashInline) {
       bannerEl.style.display = 'flex';
@@ -727,6 +832,17 @@ export function openEventPlannerModal(sourceTabKey = 'dashboard') {
   const modal = document.getElementById('global-event-modal');
   if (!modal) return;
 
+  // Refresh official events in background if missing, old schema, or older than 6 hours
+  const fetchedAtMs = (officialEventNewsCache?.fetchedAt || 0) * 1000;
+  const isStale = !officialEventNewsCache
+    || (officialEventNewsCache.schemaVersion || 1) < OFFICIAL_EVENTS_MIN_SCHEMA
+    || !Array.isArray(officialEventNewsCache.events)
+    || officialEventNewsCache.events.length === 0
+    || (Date.now() - fetchedAtMs) > (6 * 3600 * 1000);
+  if (isStale && !officialEventNewsLoading) {
+    fetchOfficialEventNews(false);
+  }
+
   renderModalBody();
   modal.style.display = 'flex';
   modal.classList.remove('hidden');
@@ -754,11 +870,7 @@ function renderModalBody() {
   const presetPills = document.getElementById('modal-event-preset-pills');
   if (presetPills) {
     const allOfficial = officialEventNewsCache?.events || [];
-    const currentOfficial = allOfficial.find(ev => ev.status === 'live' && ev.hasGameplayBonus)
-      || allOfficial.find(ev => ev.status === 'live')
-      || allOfficial.find(ev => ev.hasGameplayBonus)
-      || allOfficial[0]
-      || null;
+    const currentOfficial = resolveCurrentOfficialEntry(allOfficial);
     const isStandard = !isEventActive(cfg) || cfg.presetId === 'standard';
     const isOfficialActive = !isStandard && !!getActiveOfficialEvent(cfg);
     const isCustomActive = !isStandard && !isOfficialActive && !String(cfg.presetId || '').startsWith('saved:');
@@ -785,7 +897,7 @@ function renderModalBody() {
             const nextCfg = normalizeEventConfig(currentOfficial.config);
             commitEventConfigUpdate(nextCfg, { presetId: nextCfg.presetId }, true);
           } else {
-            fetchOfficialEventsNews(true).then(() => renderModalBody());
+            fetchOfficialEventNews(true).then(() => renderModalBody());
           }
         } else if (mode === 'custom') {
           handlePresetSelection('custom');
