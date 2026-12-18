@@ -34,9 +34,9 @@ import {
   candySnapshotStore,
   getFamilyIdFromSpecies,
   globalData
-} from './state.js?v=288';
-import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=288';
-import { renderIcon } from './icons.js?v=288';
+} from './state.js?v=289';
+import { getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=289';
+import { renderIcon } from './icons.js?v=289';
 
 // Component Local UI State
 let activeFilter = 'all'; // 'all' (default) | 'in_box' | 'changed' | 'non_zero'
@@ -45,6 +45,7 @@ let activeSort = 'count-desc'; // 'count-desc' (default) | 'count-asc' | 'delta-
 let activeDensity = 'cards'; // 'cards' (default) | 'table'
 let chartMode = 'trend'; // 'trend' | 'top12' | 'changes'
 let trendFocusFamilyId = null; // null = Total Bag, or familyId string for single-family curve
+let trendSpeciesQuery = '';
 let isChartCollapsed = false;
 let snapshotsModalOpen = false;
 let reservesModalOpen = false;
@@ -89,6 +90,41 @@ function exportSingleSnapshotJSON(snap) {
     snapshots: [snap]
   };
   triggerBlobDownload(JSON.stringify(payload, null, 2), `candy_snapshot_${datePart}.json`, 'application/json');
+}
+
+function exportBlankTemplateCSV(candyList = []) {
+  const rows = ['Dex,Family,Count'];
+  candyList.forEach(item => {
+    const cleanName = getCleanCandySpeciesName(item.species);
+    rows.push(`${item.dex},"${cleanName.replace(/"/g, '""')}",0`);
+  });
+  triggerBlobDownload(rows.join('\n'), 'candy_template_blank.csv', 'text/csv;charset=utf-8;');
+}
+
+function exportCurrentTemplateCSV(candyList = []) {
+  const rows = ['Dex,Family,Count'];
+  candyList.forEach(item => {
+    const cleanName = getCleanCandySpeciesName(item.species);
+    rows.push(`${item.dex},"${cleanName.replace(/"/g, '""')}",${Number(item.count) || 0}`);
+  });
+  triggerBlobDownload(rows.join('\n'), 'candy_template_current.csv', 'text/csv;charset=utf-8;');
+}
+
+function buildSmoothSplinePath(pts) {
+  if (!Array.isArray(pts) || pts.length < 2) return '';
+  let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
 }
 
 function exportSingleSnapshotCSV(snap, candyList = []) {
@@ -512,8 +548,11 @@ export function renderCandyBagTab() {
                 <button type="button" class="toggle-btn ${sortBase === 'name' ? 'active' : ''}" data-sort-key="name" title="Sort Alphabetically (click again to reverse)">A&ndash;Z${sortBase === 'name' ? ` ${sortDirArrow}` : ''}</button>
               </div>
 
+              <button type="button" id="bag-quick-edit-toggle-btn" class="bag-quick-edit-pill ${quickEditMode ? 'active' : ''}" title="Fast-entry mode: shows +1/+5/+10/+50 buttons and focuses the first count for Enter-to-next">
+                ${quickEditMode ? 'Quick Edit: ON' : 'Quick Edit'}
+              </button>
+
               <div class="bag-density-toggle toggle-group mini-toggles">
-                <button type="button" id="bag-quick-edit-toggle-btn" class="toggle-btn bag-quick-edit-btn ${quickEditMode ? 'active' : ''}" title="Show +1/+5/+10/+50 quick-bump buttons and Enter-to-next input">Quick Edit</button>
                 <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'cards' ? 'active' : ''}" data-density="cards" title="Modern Cards View">Cards</button>
                 <button type="button" class="toggle-btn bag-density-btn ${activeDensity === 'table' ? 'active' : ''}" data-density="table" title="Table Ledger View">Ledger</button>
               </div>
@@ -531,7 +570,7 @@ export function renderCandyBagTab() {
               ${displayList.map(item => renderSpeciesCard(item, snapshots, activeSnap)).join('')}
             </div>
           ` : `
-            <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap">
+            <div id="bag-candies-ledger-wrap" class="bag-candies-ledger-wrap ${quickEditMode ? 'quick-edit-on' : ''}">
               <table class="bag-candies-ledger-table">
                 <thead>
                   <tr>
@@ -740,13 +779,16 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
     const points = snaps.map(s => {
       const isAct = activeSnap && s.id === activeSnap.id;
       let val = 0;
+      let spTotal = 0;
+      let wcTotal = 0;
       if (focusItem) {
         val = isAct ? (Number(focusItem.count) || 0) : getSnapshotFamilyCount(s, focusItem);
+        spTotal = val;
       } else {
-        const spTotal = isAct
+        spTotal = isAct
           ? draftCandyList.reduce((acc, it) => acc + (Number(it.count) || 0), 0)
           : getSnapshotTotalSpeciesCandies(s);
-        const wcTotal = isAct
+        wcTotal = isAct
           ? calculateWildcardTotalCandies(draftItemInventory)
           : getSnapshotWildcardCandies(s);
         val = spTotal + wcTotal;
@@ -755,20 +797,23 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
         id: s.id,
         date: s.displayDate || s.date || s.id,
         label: s.label || s.id,
-        val
+        val,
+        spTotal,
+        wcTotal
       };
     });
 
-    const w = 680;
-    const h = 155;
+    const w = 700;
+    const h = 180;
     const padL = 56;
     const padR = 32;
-    const padT = 24;
-    const padB = 34;
-    const minV = Math.min(...points.map(p => p.val));
-    const maxV = Math.max(...points.map(p => p.val));
-    const yMin = Math.max(0, Math.floor(minV * 0.92));
-    const yMax = Math.max(yMin + 10, Math.ceil(maxV * 1.06));
+    const padT = 26;
+    const padB = 36;
+    const allVals = focusItem ? points.map(p => p.val) : [...points.map(p => p.val), ...points.map(p => p.spTotal)];
+    const minV = Math.min(...allVals);
+    const maxV = Math.max(...allVals);
+    const yMin = Math.max(0, Math.floor(minV * 0.93));
+    const yMax = Math.max(yMin + 10, Math.ceil(maxV * 1.05));
     const ySpan = Math.max(1, yMax - yMin);
 
     const coords = points.map((p, idx) => {
@@ -776,61 +821,87 @@ function renderAnalyticsChartBody(mode, snapshots = [], activeSnap = null) {
         ? (padL + (w - padL - padR) / 2)
         : padL + (idx / (points.length - 1)) * (w - padL - padR);
       const y = h - padB - ((p.val - yMin) / ySpan) * (h - padT - padB);
-      return { ...p, x, y };
+      const spY = h - padB - ((p.spTotal - yMin) / ySpan) * (h - padT - padB);
+      const prevDelta = idx > 0 ? (p.val - points[idx - 1].val) : 0;
+      return { ...p, x, y, spY, prevDelta };
     });
 
-    const polyLine = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const splineLine = buildSmoothSplinePath(coords);
     const areaPath = coords.length >= 2
-      ? `M ${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} ` +
-        coords.map(c => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') +
-        ` L ${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
+      ? `${splineLine} L ${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} L ${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
       : '';
+    const spCoords = coords.map(c => ({ x: c.x, y: c.spY }));
+    const spSplineLine = (!focusItem && coords.length >= 2) ? buildSmoothSplinePath(spCoords) : '';
 
-    const firstVal = points[0].val;
-    const lastVal = points[points.length - 1].val;
-    const totalGrowth = lastVal - firstVal;
-    const totalDays = snaps.length >= 2 ? getDaysBetweenSnapshots(snaps[0], snaps[snaps.length - 1]) : 0;
-    const wkRate = totalDays > 0 ? Math.round(totalGrowth / (totalDays / 7)) : null;
+    // Quick-pick species candidates (search match or top 5 biggest gainers/reserves)
+    const q = trendSpeciesQuery.trim().toLowerCase();
+    const quickSpecies = q
+      ? draftCandyList.filter(it => getCleanCandySpeciesName(it.species).toLowerCase().includes(q) || String(it.dex).includes(q)).slice(0, 8)
+      : [...draftCandyList].sort((a, b) => Math.abs(getCandyDelta(b.familyId)) - Math.abs(getCandyDelta(a.familyId)) || b.count - a.count).slice(0, 6);
 
     return `
       <div class="bag-trend-wrap">
-        <div class="bag-trend-meta-row">
-          <div class="bag-trend-title">
-            ${focusItem
-              ? `<img src="assets/pokemon/${String(focusItem.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="${escapeHtml(focusItem.species)}" />
-                 <strong>${escapeHtml(focusItem.species)} Family</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'}
-                 <button type="button" id="bag-trend-reset-total-btn" class="bag-mini-btn" style="margin-left:6px;">Back to Total Bag</button>`
-              : `<strong>Total Bag Candies (Species + Wildcards)</strong> across ${points.length} snapshot${points.length === 1 ? '' : 's'} <span style="color:#64748b;font-weight:500;">(click any species card sparkline to inspect its curve)</span>`
-            }
+        <!-- IN-MODAL CONFIGURABLE SPECIES CANDY SCOPE BAR -->
+        <div class="bag-trend-scope-bar">
+          <span class="bag-trend-scope-lbl">Chart Scope:</span>
+          <button type="button" id="bag-trend-reset-total-btn" class="bag-scope-pill ${!focusItem ? 'active' : ''}">Total Bag</button>
+          <div class="bag-trend-search-wrap">
+            <input type="text" id="bag-trend-species-search" class="bag-trend-search-input" placeholder="Inspect a Pokémon's candy..." value="${escapeHtml(trendSpeciesQuery)}" />
           </div>
-          <div class="bag-trend-kpi-pills">
-            <span class="bag-trend-kpi">${points[0].date}: <strong>${firstVal.toLocaleString()}</strong></span>
-            <span class="bag-trend-kpi">&rarr; ${points[points.length - 1].date}: <strong>${lastVal.toLocaleString()}</strong></span>
-            <span class="bag-trend-kpi ${totalGrowth >= 0 ? 'pos' : 'neg'}">${totalGrowth >= 0 ? '+' : ''}${totalGrowth.toLocaleString()}${wkRate !== null ? ` (${wkRate >= 0 ? '+' : ''}${wkRate.toLocaleString()}/wk)` : ''}</span>
+          <div class="bag-trend-quick-chips">
+            ${quickSpecies.map(it => {
+              const nm = getCleanCandySpeciesName(it.species);
+              const isSel = focusItem && focusItem.familyId === it.familyId;
+              return `
+                <button type="button" class="bag-scope-chip ${isSel ? 'active' : ''}" data-trend-family="${it.familyId}" title="Plot ${escapeHtml(nm)} candy history">
+                  <img src="assets/pokemon/${String(it.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-scope-chip-ico" alt="" onerror="this.src='assets/pokemon/025.png'"/>
+                  <span>${escapeHtml(nm)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
+
+        <div class="bag-trend-legend-row">
+          <div class="bag-trend-focus-label">
+            ${focusItem
+              ? `<img src="assets/pokemon/${String(focusItem.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-chart-mon-sprite" alt="" /> <strong>${escapeHtml(getCleanCandySpeciesName(focusItem.species))} Candy</strong>`
+              : `<strong>Total Bag</strong> <span class="bag-legend-dot solid"></span> Species + Wildcards <span class="bag-legend-dot dashed"></span> Species Only`
+            }
+          </div>
+          <div id="bag-trend-hover-readout" class="bag-trend-hover-readout">Hover a point for breakdown</div>
+        </div>
+
         <div class="bag-trend-svg-box">
           <svg viewBox="0 0 ${w} ${h}" class="bag-trend-svg" preserveAspectRatio="xMidYMid meet">
             <defs>
               <linearGradient id="bagTrendFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
+                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
               </linearGradient>
             </defs>
-            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="${padL}" y1="${((padT + h - padB) / 2).toFixed(1)}" x2="${w - padR}" y2="${((padT + h - padB) / 2).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#cbd5e1" />
+            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="var(--border-default, #e2e8f0)" stroke-dasharray="3,4" />
+            <line x1="${padL}" y1="${((padT + h - padB) / 2).toFixed(1)}" x2="${w - padR}" y2="${((padT + h - padB) / 2).toFixed(1)}" stroke="var(--border-default, #e2e8f0)" stroke-dasharray="3,4" />
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--border-strong, #cbd5e1)" />
             <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMax.toLocaleString()}</text>
             <text x="${padL - 8}" y="${h - padB + 4}" text-anchor="end" font-size="10" fill="#64748b">${yMin.toLocaleString()}</text>
             ${areaPath ? `<path d="${areaPath}" fill="url(#bagTrendFill)" />` : ''}
-            ${coords.length >= 2 ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyLine}" />` : ''}
-            ${coords.map((c, idx) => `
-              <g>
-                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.8" fill="#ffffff" stroke="#2563eb" stroke-width="2.4" />
-                <text x="${c.x.toFixed(1)}" y="${(c.y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${c.val.toLocaleString()}</text>
-                <text x="${c.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">#${idx + 1} ${escapeHtml(c.date)}</text>
-              </g>
-            `).join('')}
+            ${spSplineLine ? `<path d="${spSplineLine}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,4" stroke-linecap="round" />` : ''}
+            ${splineLine ? `<path d="${splineLine}" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" />` : ''}
+            ${coords.map((c, idx) => {
+              const tip = focusItem
+                ? `${c.date}: ${c.val.toLocaleString()} candies${idx > 0 ? ` (${c.prevDelta >= 0 ? '+' : ''}${c.prevDelta.toLocaleString()})` : ''}`
+                : `${c.date}: ${c.val.toLocaleString()} Total (${c.spTotal.toLocaleString()} Species + ${c.wcTotal.toLocaleString()} Wildcards)${idx > 0 ? ` [${c.prevDelta >= 0 ? '+' : ''}${c.prevDelta.toLocaleString()}]` : ''}`;
+              return `
+                <g class="bag-trend-pt-group" data-pt-tip="${escapeHtml(tip)}">
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent" />
+                  <circle class="bag-trend-pt-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5" fill="#ffffff" stroke="#2563eb" stroke-width="2.6" />
+                  <text x="${c.x.toFixed(1)}" y="${(c.y - 11).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-heading, #0f172a)">${c.val.toLocaleString()}</text>
+                  <text x="${c.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">#${idx + 1} ${escapeHtml(c.date)}</text>
+                  <title>${escapeHtml(tip)}</title>
+                </g>
+              `;
+            }).join('')}
           </svg>
         </div>
       </div>
@@ -1047,8 +1118,11 @@ function renderLedgerRow(item, snapshots = [], activeSnap = null) {
       <td class="bag-ledger-actions">
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-20">-20</button>
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="-5">-5</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="1">+1</button>` : ''}
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="5">+5</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="10">+10</button>` : ''}
         <button class="bag-btn-adjust" data-family="${item.familyId}" data-delta="20">+20</button>
+        ${quickEditMode ? `<button class="bag-btn-adjust quick" data-family="${item.familyId}" data-delta="50">+50</button>` : ''}
         <button class="bag-btn-reset-single" data-family="${item.familyId}" title="Reset to baseline snapshot" style="display:inline-flex;align-items:center;justify-content:center;">${renderIcon('refreshCw', { size: 13 })}</button>
       </td>
     </tr>
@@ -1056,21 +1130,57 @@ function renderLedgerRow(item, snapshots = [], activeSnap = null) {
 }
 
 function renderSnapshotsModal(snapshots, activeSnap, compSnap, totalSpeciesCandies, netSpeciesDelta, deltaCount, candiesPerWeek, daysElapsed) {
+  const wcTotal = calculateWildcardTotalCandies(draftItemInventory);
+  const combinedTotal = totalSpeciesCandies + wcTotal;
+  let topGainer = null;
+  draftCandyList.forEach(item => {
+    const d = getCandyDelta(item.familyId);
+    if (d > 0 && (!topGainer || d > topGainer.delta)) {
+      topGainer = { item, delta: d };
+    }
+  });
+
   return `
     <div id="bag-snapshots-modal" class="bag-bulk-modal-overlay">
       <div class="bag-bulk-modal-card bag-snap-modal-card">
         <div class="bag-bulk-modal-header">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:var(--text-heading);">Snapshots &amp; Inventory Analytics</h3>
+            <h3 style="margin:0;font-size:1.08rem;font-weight:900;color:var(--text-heading);">Snapshots &amp; Inventory Analytics</h3>
             <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">
-              <strong>${snapshots.length} snapshots</strong>
-              ${candiesPerWeek !== null ? ` &bull; <strong style="color:${candiesPerWeek >= 0 ? '#16a34a' : '#dc2626'};">${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk</strong> (${daysElapsed}d)` : ''}
-              &bull; ${deltaCount} &Delta; (${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()})
+              Track total bag growth or pick any Pokémon's candy curve across <strong>${snapshots.length}</strong> snapshots.
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <button type="button" id="bag-new-snapshot-btn" class="primary-btn bag-mini-btn">+ New Snapshot</button>
             <button type="button" id="bag-snapshots-close-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+          </div>
+        </div>
+
+        <!-- 3 MODERN KPI STAT CARDS -->
+        <div class="bag-analytics-kpi-row">
+          <div class="bag-analytics-kpi-card">
+            <span class="bag-akpi-lbl">Total Bag</span>
+            <strong class="bag-akpi-val">${combinedTotal.toLocaleString()}</strong>
+            <span class="bag-akpi-sub">${totalSpeciesCandies.toLocaleString()} Species + ${wcTotal.toLocaleString()} Wildcards</span>
+          </div>
+          <div class="bag-analytics-kpi-card">
+            <span class="bag-akpi-lbl">Weekly Pace (${daysElapsed}d)</span>
+            <strong class="bag-akpi-val ${candiesPerWeek !== null ? (candiesPerWeek >= 0 ? 'pos' : 'neg') : ''}">
+              ${candiesPerWeek !== null ? `${candiesPerWeek >= 0 ? '+' : ''}${candiesPerWeek.toLocaleString()}/wk` : '—'}
+            </strong>
+            <span class="bag-akpi-sub">${netSpeciesDelta >= 0 ? '+' : ''}${netSpeciesDelta.toLocaleString()} across ${deltaCount} families</span>
+          </div>
+          <div class="bag-analytics-kpi-card ${topGainer ? 'clickable' : ''}" ${topGainer ? `data-trend-family="${topGainer.item.familyId}" title="Click to inspect ${escapeHtml(getCleanCandySpeciesName(topGainer.item.species))} trend"` : ''}>
+            <span class="bag-akpi-lbl">Biggest Gainer</span>
+            ${topGainer ? `
+              <div class="bag-akpi-gainer-row">
+                <img src="assets/pokemon/${String(topGainer.item.dex).padStart(3, '0')}.png?v=${SPRITE_CACHE_V}" class="bag-akpi-sprite" alt="" onerror="this.src='assets/pokemon/025.png'"/>
+                <div>
+                  <strong class="bag-akpi-val pos">+${topGainer.delta.toLocaleString()}</strong>
+                  <span class="bag-akpi-sub">${escapeHtml(getCleanCandySpeciesName(topGainer.item.species))}</span>
+                </div>
+              </div>
+            ` : `<strong class="bag-akpi-val">—</strong><span class="bag-akpi-sub">No gains vs baseline</span>`}
           </div>
         </div>
 
@@ -1192,8 +1302,22 @@ function renderBulkImportModal(snapshots = [], activeSnap = null) {
             </div>
 
             <div class="bag-backup-card">
-              <h4>Import Specific Date (CSV File or Quick Paste)</h4>
-              <div class="bag-bulk-snap-meta-row" style="margin-top:8px;">
+              <div class="bag-import-template-hdr">
+                <div>
+                  <h4 style="margin:0;">Import Specific Date (CSV File or Quick Paste)</h4>
+                  <div class="bag-import-fmt-chips">
+                    <span class="bag-fmt-chip">Pikachu 1650</span>
+                    <span class="bag-fmt-chip">Gardevoir +45</span>
+                    <span class="bag-fmt-chip">CSV: Dex,Family,Count</span>
+                  </div>
+                </div>
+                <div class="bag-import-template-btns">
+                  <button type="button" id="bag-dl-blank-csv-btn" class="secondary-btn bag-mini-btn" title="Download blank CSV template with all 109 species set to 0">Blank CSV Template</button>
+                  <button type="button" id="bag-dl-current-csv-btn" class="secondary-btn bag-mini-btn" title="Download current bag CSV so you only edit changed rows">Current Bag CSV</button>
+                  <button type="button" id="bag-insert-example-btn" class="secondary-btn bag-mini-btn" title="Fill an example into the paste box">Insert Example</button>
+                </div>
+              </div>
+              <div class="bag-bulk-snap-meta-row" style="margin-top:10px;">
                 <div class="bag-bulk-field">
                   <label>Snapshot Date</label>
                   <input type="date" id="bag-bulk-snap-date" value="${escapeHtml(defaultDate)}" />
@@ -1505,6 +1629,12 @@ function attachBagEventListeners(container) {
       const target = snaps.find(s => s.id === exportSelectedSnapId) || getActiveSnapshot();
       exportSingleSnapshotCSV(target, draftCandyList);
     });
+    container.querySelector('#bag-dl-blank-csv-btn')?.addEventListener('click', () => exportBlankTemplateCSV(draftCandyList));
+    container.querySelector('#bag-dl-current-csv-btn')?.addEventListener('click', () => exportCurrentTemplateCSV(draftCandyList));
+    container.querySelector('#bag-insert-example-btn')?.addEventListener('click', () => {
+      bulkPasteText = 'Pikachu 1650\nGardevoir +45\nMisdreavus: 844\n004, Charmander, 1620';
+      renderCandyBagTab();
+    });
     const csvFileInput = container.querySelector('#bag-import-csv-file');
     if (csvFileInput) {
       csvFileInput.addEventListener('change', (e) => {
@@ -1590,12 +1720,46 @@ function attachBagEventListeners(container) {
     }
   }
 
-  // Quick Edit Mode Toggle & Sparkline Family Trend Focus
+  // Quick Edit Mode Toggle (auto-focus first input when turned ON)
   const quickEditBtn = container.querySelector('#bag-quick-edit-toggle-btn');
   if (quickEditBtn) {
     quickEditBtn.addEventListener('click', () => {
       quickEditMode = !quickEditMode;
       renderCandyBagTab();
+      if (quickEditMode) {
+        const firstInput = document.querySelector('#bag-tab .bag-candy-input');
+        if (firstInput) {
+          firstInput.focus();
+          firstInput.select();
+        }
+      }
+    });
+  }
+
+  // In-Modal Species Candy Search & Chart Point Hover Readout
+  const trendSearchInput = container.querySelector('#bag-trend-species-search');
+  if (trendSearchInput) {
+    trendSearchInput.addEventListener('input', (e) => {
+      trendSpeciesQuery = e.target.value;
+      renderCandyBagTab();
+      const ref = document.getElementById('bag-trend-species-search');
+      if (ref) {
+        ref.focus();
+        ref.setSelectionRange(ref.value.length, ref.value.length);
+      }
+    });
+  }
+  const hoverReadout = container.querySelector('#bag-trend-hover-readout');
+  if (hoverReadout) {
+    container.querySelectorAll('.bag-trend-pt-group').forEach(g => {
+      g.addEventListener('mouseenter', () => {
+        hoverReadout.textContent = g.dataset.ptTip || '';
+        hoverReadout.classList.add('active');
+      });
+      g.addEventListener('mouseleave', () => {
+        hoverReadout.textContent = 'Hover a point for breakdown';
+        hoverReadout.classList.remove('active');
+      });
     });
   }
 

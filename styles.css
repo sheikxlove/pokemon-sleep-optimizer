@@ -39272,3 +39272,329 @@ html[data-theme="dark"] .bag-side-nav-item.active {
     gap: 10px !important;
   }
 }
+
+
+/* ============================================================================
+   v289: COMPACT CANDY CARDS, QUICK EDIT PILL, MODERN ANALYTICS & IMPORT GUIDE
+   ============================================================================ */
+.bag-modern-grid {
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)) !important;
+  gap: 9px !important;
+}
+
+.bag-modern-card {
+  border-radius: 12px !important;
+  padding: 8px 8px 10px !important;
+}
+
+.bag-modern-sprite-ring {
+  width: 54px !important;
+  height: 54px !important;
+  margin: 2px 0 4px !important;
+}
+
+.bag-modern-sprite {
+  width: 46px !important;
+  height: 46px !important;
+}
+
+.bag-modern-title {
+  font-size: 0.80rem !important;
+  margin: 0 0 6px !important;
+}
+
+/* Standalone Quick Edit Pill + Active Highlight */
+.bag-quick-edit-pill {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.bag-quick-edit-pill:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.bag-quick-edit-pill.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.bag-modern-grid.quick-edit-on .bag-pill-stepper,
+.bag-candies-ledger-wrap.quick-edit-on .bag-candy-input.ledger {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.14);
+}
+
+/* Modern Analytics Dashboard inside Snapshots Modal */
+.bag-analytics-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bag-analytics-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.bag-analytics-kpi-card.clickable {
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.bag-analytics-kpi-card.clickable:hover {
+  border-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.bag-akpi-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.bag-akpi-val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+
+.bag-akpi-val.pos {
+  color: #16a34a;
+}
+
+.bag-akpi-val.neg {
+  color: #dc2626;
+}
+
+.bag-akpi-sub {
+  font-size: 0.70rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.bag-akpi-gainer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.bag-akpi-sprite {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--bg-card);
+}
+
+/* In-Modal Configurable Species Candy Scope Bar */
+.bag-trend-scope-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.bag-trend-scope-lbl {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.bag-scope-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bag-scope-pill.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.bag-trend-search-input {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  width: 175px;
+  outline: none;
+}
+
+.bag-trend-search-input:focus {
+  border-color: #2563eb;
+}
+
+.bag-trend-quick-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bag-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bag-scope-chip:hover {
+  border-color: #2563eb;
+  color: var(--text-heading);
+}
+
+.bag-scope-chip.active {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.bag-scope-chip-ico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.bag-trend-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.bag-trend-focus-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.bag-legend-dot {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin-left: 6px;
+}
+
+.bag-legend-dot.solid {
+  background: #2563eb;
+}
+
+.bag-legend-dot.dashed {
+  border-top: 2px dashed #94a3b8;
+  height: 0;
+}
+
+.bag-trend-hover-readout {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+
+.bag-trend-hover-readout.active {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.bag-trend-pt-group {
+  cursor: pointer;
+}
+
+.bag-trend-pt-group:hover .bag-trend-pt-dot {
+  r: 6.5;
+  fill: #2563eb;
+}
+
+/* Import Template Header & Format Chips */
+.bag-import-template-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bag-import-fmt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.bag-fmt-chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.bag-import-template-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .bag-analytics-kpi-row {
+    grid-template-columns: 1fr;
+  }
+
+  .bag-modern-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)) !important;
+  }
+}
