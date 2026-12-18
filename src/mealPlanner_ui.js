@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=279';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=279';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=279';
-import { getPokemonStats } from './pokemonData.js?v=279';
-import { BERRY_DATA } from './berryData.js?v=279';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=279';
+} from './state.js?v=280';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=280';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=280';
+import { getPokemonStats } from './pokemonData.js?v=280';
+import { BERRY_DATA } from './berryData.js?v=280';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=280';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=279';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=279';
-import { recipeSlugify, escapeHtml } from './ui.js?v=279';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=279';
-import { renderIcon } from './icons.js?v=279';
+} from './eventPlanner.js?v=280';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=280';
+import { recipeSlugify, escapeHtml } from './ui.js?v=280';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=280';
+import { renderIcon } from './icons.js?v=280';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=279';
+} from './rosterFilters.js?v=280';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -140,11 +140,15 @@ let plannerState = {
   selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
   potCapacity: 87, // Base Pot Capacity (21–87)
   targetFarmingWindow: 3, // 1 (1 Cook), 3 (3 Cooks / 1 Day), 21 (21 Cooks / 1 Week)
-  optimizationStrategy: 'power', // 'power' (Highest Power) | 'speed' (Fastest Time) | 'efficiency' (Fewest Slots)
+  optimizationStrategy: 'power', // 'power' | 'speed' | 'slots' | 'efficiency'
   showOnlyMakeable: false,
   recipeSearchQuery: '',
   filterTypeOrIsland: 'ALL',
   filterCustomTag: 'ALL',
+  groupMode: 'all', // 'all' | 'island' | 'types'
+  selectedTypes: [], // e.g. ['Ice'] when groupMode === 'types'
+  typePopoverOpen: false,
+  maxOffTypeAllowed: 1, // 0 (Pure) | 1 (+1 Off) | 2 (+2 Off) | 5 (Any)
   pinnedMonIds: [],
   excludedMonIds: [],
   allowOffTypeBypass: true,
@@ -450,10 +454,41 @@ function getMealActiveFilterCount() {
     mealFilterSets.specialties.size + mealFilterSets.subskills.size + mealFilterSets.tags.size;
 }
 
+function getTypeBerryIcon(typeName) {
+  const target = String(typeName || '').toLowerCase();
+  const entry = Object.entries(BERRY_DATA || {}).find(([, info]) => String(info?.type || '').toLowerCase() === target);
+  const bKey = entry ? entry[0] : 'oran';
+  return `assets/berries/${bKey}.png`;
+}
+
+function isGroupFilterActive() {
+  return plannerState.groupMode === 'island' ||
+    (plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0) ||
+    getMealActiveFilterCount() > 0 ||
+    (plannerState.filterTypeOrIsland && plannerState.filterTypeOrIsland !== 'ALL') ||
+    (plannerState.filterCustomTag && plannerState.filterCustomTag !== 'ALL');
+}
+
+function getActiveGroupLabel() {
+  if (plannerState.groupMode === 'island') {
+    return `${currentIsland} Fav`;
+  }
+  if (plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0) {
+    return plannerState.selectedTypes.length <= 2
+      ? plannerState.selectedTypes.join(' + ')
+      : `${plannerState.selectedTypes[0]} +${plannerState.selectedTypes.length - 1}`;
+  }
+  if (getMealActiveFilterCount() > 0) return 'Filtered Group';
+  return 'Full Box';
+}
+
 function clearMealFilterSets() {
   Object.values(mealFilterSets).forEach(s => s.clear());
   plannerState.filterTypeOrIsland = 'ALL';
   plannerState.filterCustomTag = 'ALL';
+  plannerState.groupMode = 'all';
+  plannerState.selectedTypes = [];
+  plannerState.typePopoverOpen = false;
   persistentSimCache.clear();
 }
 
@@ -464,6 +499,17 @@ export function isMonMatchingFilter(mon, filterTypeOrIsland, filterCustomTag) {
 
   const species = mon.Pokemon || mon.name || mon.species;
   const stats = getPokemonStats(species);
+
+  // Quick Group Focus checks (Island Favored Berries or Picked Types)
+  if (plannerState.groupMode === 'island') {
+    const ctx = getPlannerIslandContext();
+    const favs = Array.isArray(ctx.favoriteBerries) ? ctx.favoriteBerries : [];
+    if (favs.length > 0 && (!stats || !favs.includes(stats.berry))) return false;
+  } else if (plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0) {
+    const bKey = (stats?.berry || '').toLowerCase();
+    const mType = BERRY_DATA[bKey] ? BERRY_DATA[bKey].type : (mon.Type || '');
+    if (!plannerState.selectedTypes.some(t => t.toLowerCase() === String(mType).toLowerCase())) return false;
+  }
 
   // Shared Filter Roster modal checks (OR within each category, AND across categories)
   if (mealFilterSets.types.size > 0) {
@@ -538,8 +584,13 @@ export function solveMealTeam({
   filterCustomTag = 'ALL',
   pinnedMonIds = [],
   excludedMonIds = [],
-  allowOffTypeBypass = true
+  allowOffTypeBypass = true,
+  maxOffTypeAllowed = null
 }) {
+  const resolvedMaxOff = (maxOffTypeAllowed !== null && maxOffTypeAllowed !== undefined)
+    ? Math.max(0, Number(maxOffTypeAllowed))
+    : (allowOffTypeBypass ? 5 : 0);
+  const canUseOffType = resolvedMaxOff > 0;
   if (!recipe || !recipe.ingredients) {
     return {
       team: [],
@@ -590,7 +641,7 @@ export function solveMealTeam({
     const rankedOn = onFilterRoster
       .filter(m => !pinnedMonObjSet.has(m) && (getMonDailyIngredients(m)[ing] || 0) > 0.05)
       .sort((a, b) => (getMonDailyIngredients(b)[ing] || 0) - (getMonDailyIngredients(a)[ing] || 0));
-    const rankedOff = allowOffTypeBypass
+    const rankedOff = canUseOffType
       ? offFilterRoster
           .filter(m => !pinnedMonObjSet.has(m) && (getMonDailyIngredients(m)[ing] || 0) > 0.05)
           .sort((a, b) => (getMonDailyIngredients(b)[ing] || 0) - (getMonDailyIngredients(a)[ing] || 0))
@@ -613,8 +664,8 @@ export function solveMealTeam({
       tryAdd(perIngRanked[i].rankedOn[rank]);
     }
   }
-  // Pass 4..5: round-robin #1, #2 off-filter producer per required ingredient (when bypass allowed)
-  if (allowOffTypeBypass) {
+  // Pass 4..5: round-robin #1, #2 off-filter producer per required ingredient (when off-type allowed)
+  if (canUseOffType) {
     for (let rank = 0; rank < 2 && nonPinnedList.length < MAX_POOL; rank++) {
       for (let i = 0; i < perIngRanked.length && nonPinnedList.length < MAX_POOL; i++) {
         tryAdd(perIngRanked[i].rankedOff[rank]);
@@ -623,7 +674,7 @@ export function solveMealTeam({
   }
   // Pass 6: top multi-ingredient total coverage specialists for remaining slots
   if (nonPinnedList.length < MAX_POOL) {
-    const poolSource = allowOffTypeBypass ? availableRoster : onFilterRoster;
+    const poolSource = canUseOffType ? availableRoster : onFilterRoster;
     const multiRanked = poolSource
       .filter(m => !pinnedMonObjSet.has(m) && !addedSet.has(m))
       .map(m => {
@@ -733,11 +784,13 @@ export function solveMealTeam({
   }
 
   const maxPossible = Math.min(neededSlots, nonPinnedCandidates.length);
+  const pinnedOffCount = pinnedMons.reduce((acc, m) => acc + (onFilterSet.has(m) ? 0 : 1), 0);
+  const effectiveOffCap = Math.max(resolvedMaxOff, pinnedOffCount);
   // Test smaller team sizes first across ALL strategies so we never stuff Flex Slots with unneeded helpers
   const sizesToTest = Array.from({ length: maxPossible + 1 }, (_, i) => i);
 
   for (const extraCount of sizesToTest) {
-    if (strategy === 'efficiency' && bestMetrics && bestMetrics.isCompleteCoverage) {
+    if ((strategy === 'slots' || strategy === 'efficiency') && bestMetrics && bestMetrics.isCompleteCoverage) {
       break;
     }
 
@@ -748,6 +801,13 @@ export function solveMealTeam({
       const fullTeam = pinnedMons.length > 0 ? [...pinnedMons, ...combo] : combo;
       const tLen = fullTeam.length;
       if (tLen === 0) continue;
+
+      // Strictly enforce Off-Type Allowance (Pure = 0, +1 Off = 1, +2 Off = 2, Any = 5)
+      let quickOffCnt = 0;
+      for (let i = 0; i < tLen; i++) {
+        if (candMeta.get(fullTeam[i]).isOff) quickOffCnt++;
+      }
+      if (quickOffCnt > effectiveOffCap) continue;
 
       // Enforce 1-Special-Pokemon-per-team rule (with Latios + Latias Eon Duo exception)
       const f0 = tLen > 0 ? candMeta.get(fullTeam[0]).sFlag : 0;
@@ -814,8 +874,8 @@ export function solveMealTeam({
         ? Math.max(0, Math.min(100, ((totalRequired - totalDeficit) / totalRequired) * 100))
         : 100;
 
-      // Scoring: Coverage -> On-Filter -> Strategy (Speed/Power vs Fewest Slots) while preserving Flex Slots
-      const freeSlotBonus = (5 - fullTeam.length) * (strategy === 'efficiency' ? 2500 : 120);
+      // Scoring: Coverage -> On-Filter -> Strategy (Speed/Power vs Fewest Slots / Efficiency) while preserving Flex Slots
+      const freeSlotBonus = (5 - fullTeam.length) * ((strategy === 'slots' || strategy === 'efficiency') ? 2500 : 120);
       let score = (coveragePct * 100000) - (offFilterCount * 5000) + freeSlotBonus;
       if (strategy === 'speed' || strategy === 'power') {
         const speedBonus = isFinite(maxHours) ? Math.max(0, 1000 - maxHours * 8) : -5000;
@@ -996,9 +1056,17 @@ export function renderMealRecipePlannerTab() {
     getSoloEnergyMode(),
     plannerState.filterTypeOrIsland,
     plannerState.filterCustomTag,
+    plannerState.groupMode,
+    plannerState.selectedTypes.join(','),
+    plannerState.maxOffTypeAllowed,
+    [...mealFilterSets.types].join(','),
+    [...mealFilterSets.specialties].join(','),
+    [...mealFilterSets.ingredients].join(','),
+    [...mealFilterSets.skills].join(','),
+    [...mealFilterSets.subskills].join(','),
+    [...mealFilterSets.tags].join(','),
     plannerState.pinnedMonIds.join(','),
     plannerState.excludedMonIds.join(','),
-    plannerState.allowOffTypeBypass ? 1 : 0,
     plannerState.targetFarmingWindow,
     plannerState.optimizationStrategy,
     effectivePot,
@@ -1016,8 +1084,11 @@ export function renderMealRecipePlannerTab() {
     lastSimCacheSig = solverSig;
   }
 
-  function getCachedSim(recipe) {
-    if (!persistentSimCache.has(recipe.name)) {
+  function getCachedSim(recipe, overrideMaxOff = null) {
+    const offKey = overrideMaxOff !== null ? `::off${overrideMaxOff}` : '';
+    const cacheKey = `${recipe.name}${offKey}`;
+    if (!persistentSimCache.has(cacheKey)) {
+      const effMaxOff = overrideMaxOff !== null ? overrideMaxOff : plannerState.maxOffTypeAllowed;
       const sim = solveMealTeam({
         recipe,
         batchMultiplier: plannerState.targetFarmingWindow,
@@ -1027,11 +1098,12 @@ export function renderMealRecipePlannerTab() {
         filterCustomTag: plannerState.filterCustomTag,
         pinnedMonIds: plannerState.pinnedMonIds,
         excludedMonIds: plannerState.excludedMonIds,
-        allowOffTypeBypass: plannerState.allowOffTypeBypass
+        allowOffTypeBypass: effMaxOff > 0,
+        maxOffTypeAllowed: effMaxOff
       });
-      persistentSimCache.set(recipe.name, sim);
+      persistentSimCache.set(cacheKey, sim);
     }
-    return persistentSimCache.get(recipe.name);
+    return persistentSimCache.get(cacheKey);
   }
 
   // Makeable filter
@@ -1042,7 +1114,7 @@ export function renderMealRecipePlannerTab() {
     });
   }
 
-  // AUTO-SORT DISHES: Highest Dish Power first among makeable recipes!
+  // AUTO-SORT DISHES: 4 Clear Lenses (Power | Fastest | Fewest Slots | Efficiency Power/Slot)
   visibleRecipes.sort((a, b) => {
     const simA = getCachedSim(a);
     const simB = getCachedSim(b);
@@ -1053,22 +1125,49 @@ export function renderMealRecipePlannerTab() {
     // 1. Complete coverage first
     if (covA !== covB) return covB - covA;
 
+    const pA = getDishPower(a);
+    const pB = getDishPower(b);
+    const sA = Math.max(1, (simA.team || []).length);
+    const sB = Math.max(1, (simB.team || []).length);
+
     // 2. Strategy sort
     if (plannerState.optimizationStrategy === 'speed') {
       const hA = simA.metrics.farmingHours || Infinity;
       const hB = simB.metrics.farmingHours || Infinity;
-      if (hA !== hB) return hA - hB;
-    } else if (plannerState.optimizationStrategy === 'efficiency') {
-      const sA = (simA.team || []).length;
-      const sB = (simB.team || []).length;
+      if (Math.abs(hA - hB) > 0.05) return hA - hB;
+    } else if (plannerState.optimizationStrategy === 'slots') {
       if (sA !== sB) return sA - sB;
+    } else if (plannerState.optimizationStrategy === 'efficiency') {
+      const effA = pA / sA;
+      const effB = pB / sB;
+      if (Math.abs(effB - effA) > 1) return effB - effA;
     }
 
-    // Default: Highest Dish Power Descending
-    const pA = getDishPower(a);
-    const pB = getDishPower(b);
+    // Default tie-breaker: Highest Dish Power Descending
     return pB - pA;
   });
+
+  // Live Group Insight Banner: Pure Group (0 Off-Type) vs Unlocked with +1 Off-Type
+  const groupActive = isGroupFilterActive();
+  const groupLabel = getActiveGroupLabel();
+  let groupInsightData = null;
+  if (groupActive) {
+    const catPool = allRecipes.filter(r => plannerState.selectedCategory === 'ALL' || r.category === plannerState.selectedCategory);
+    let bestPure = null;
+    let bestPlusOne = null;
+    catPool.forEach(r => {
+      const pwr = getDishPower(r);
+      const s0 = getCachedSim(r, 0);
+      if (s0?.metrics?.isCompleteCoverage && (!bestPure || pwr > bestPure.pwr)) {
+        bestPure = { recipe: r, sim: s0, pwr };
+      }
+      const s1 = getCachedSim(r, 1);
+      if (s1?.metrics?.isCompleteCoverage && (s1.metrics.offFilterCount || 0) <= 1 && (!bestPlusOne || pwr > bestPlusOne.pwr)) {
+        bestPlusOne = { recipe: r, sim: s1, pwr };
+      }
+    });
+    groupInsightData = { bestPure, bestPlusOne };
+  }
 
   // Detect live Planned Meals from Row 1's Meals card (1–3 slots: Breakfast / Lunch / Dinner)
   const plannedSummary = (typeof window !== 'undefined' && typeof window.getPlannedMealsSummary === 'function')
@@ -1139,7 +1238,8 @@ export function renderMealRecipePlannerTab() {
         filterCustomTag: plannerState.filterCustomTag,
         pinnedMonIds: plannerState.pinnedMonIds,
         excludedMonIds: plannerState.excludedMonIds,
-        allowOffTypeBypass: plannerState.allowOffTypeBypass
+        allowOffTypeBypass: plannerState.maxOffTypeAllowed > 0,
+        maxOffTypeAllowed: plannerState.maxOffTypeAllowed
       })
     : getCachedSim(activeRecipe);
 
@@ -1261,29 +1361,54 @@ export function renderMealRecipePlannerTab() {
         <div class="ctrl-subgroup" style="gap:6px;">
           <span class="ctrl-row-label">Rank:</span>
           <div class="toggle-group mini-toggles" id="strategy-toggles">
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power">Power</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed">Speed</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency">Slots</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power" title="Highest Dish Power among makeable meals">Power</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed" title="Shortest farming hours to complete the target window">Fastest</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'slots' ? 'active' : ''}" data-val="slots" title="Fewest team slots needed (maximizes open Flex Slots)">Fewest Slots</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency" title="Highest Dish Power per team slot used">Efficiency</button>
           </div>
         </div>
       </div>
 
-      <!-- Compact Pool Filter & Pinning Toolbar (Max 5 Pins + Best Meal for Pinned) -->
-      <div class="meal-compact-filter-bar">
+      <!-- GROUP FOCUS, OFF-TYPE ALLOWANCE & PINNING TOOLBAR -->
+      <div class="meal-compact-filter-bar meal-group-bar">
         <div class="meal-compact-filter-left">
+          <div class="ctrl-subgroup" style="gap:5px;">
+            <span class="ctrl-row-label">Group:</span>
+            <div class="toggle-group mini-toggles" id="meal-group-mode-toggles">
+              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'all' ? 'active' : ''}" data-gmode="all">Full Box</button>
+              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'island' ? 'active' : ''}" data-gmode="island" title="Filter to Pokémon matching ${escapeHtml(currentIsland)}'s favored berries">Island Fav</button>
+              <button type="button" id="meal-type-picker-btn" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0 ? 'active' : ''}" data-gmode="types" title="Filter by 1 or more Pokémon Types (e.g. Ice)">
+                ${plannerState.groupMode === 'types' && plannerState.selectedTypes.length > 0
+                  ? `<img src="${getTypeBerryIcon(plannerState.selectedTypes[0])}" class="ta-dock-icon" alt="" /> ${escapeHtml(getActiveGroupLabel())}`
+                  : 'Pick Type'}
+              </button>
+            </div>
+          </div>
+
           ${(() => {
             const fCount = getMealActiveFilterCount();
             return `
               <button type="button" id="meal-filter-modal-btn" class="dashboard-filter-btn ${fCount > 0 ? 'active' : ''}">
-                Filter Roster${fCount > 0 ? ` (${fCount})` : ''}
+                More Filters${fCount > 0 ? ` (${fCount})` : ''}
               </button>
-              ${fCount > 0 ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
+              ${(fCount > 0 || plannerState.groupMode !== 'all') ? `<button type="button" id="meal-filter-reset-btn" class="dashboard-reset-btn">Reset</button>` : ''}
             `;
           })()}
           <span class="meal-pool-count-pill">${filteredRoster.length}/${currentRoster.length} Mons</span>
         </div>
 
         <div class="meal-action-group">
+          ${groupActive ? `
+            <div class="ctrl-subgroup" style="gap:5px;">
+              <span class="ctrl-row-label">Off-Type:</span>
+              <div class="toggle-group mini-toggles" id="meal-offtype-cap-toggles">
+                <button type="button" class="toggle-btn meal-offcap-btn ${plannerState.maxOffTypeAllowed === 0 ? 'active' : ''}" data-offcap="0" title="Strictly 0 off-type helpers (Pure ${escapeHtml(groupLabel)} only)">Pure (0)</button>
+                <button type="button" class="toggle-btn meal-offcap-btn ${plannerState.maxOffTypeAllowed === 1 ? 'active' : ''}" data-offcap="1" title="Allow at most 1 off-type helper to complete dishes">+1 Off</button>
+                <button type="button" class="toggle-btn meal-offcap-btn ${plannerState.maxOffTypeAllowed === 2 ? 'active' : ''}" data-offcap="2" title="Allow up to 2 off-type helpers">+2 Off</button>
+                <button type="button" class="toggle-btn meal-offcap-btn ${plannerState.maxOffTypeAllowed >= 5 ? 'active' : ''}" data-offcap="5" title="Allow any number of off-type helpers">Any</button>
+              </div>
+            </div>
+          ` : ''}
           <button id="meal-pin-btn" class="meal-action-pill ${plannerState.pinnedMonIds.length > 0 ? 'active' : ''}" title="Pin up to 5 Pokémon; remaining slots are auto-filled by the solver">
             Pin (${plannerState.pinnedMonIds.length}/5)
           </button>
@@ -1298,11 +1423,70 @@ export function renderMealRecipePlannerTab() {
           ${plannerState.excludedMonIds.length > 0 ? `
             <button type="button" id="meal-clear-excluded-btn" class="meal-reset-link">Clear Excluded</button>
           ` : ''}
-          <button type="button" id="meal-bypass-toggle-btn" class="meal-bypass-btn ${plannerState.allowOffTypeBypass ? 'enabled' : 'disabled'}">
-            ${plannerState.allowOffTypeBypass ? 'Allow Off-Filter Helpers' : 'Strict Filter Only'}
-          </button>
         </div>
       </div>
+
+      ${plannerState.typePopoverOpen ? `
+        <div class="meal-type-picker-popover" id="meal-type-picker-popover">
+          <div class="meal-type-pop-hdr">
+            <span>Select Pokémon Type(s) to evaluate:</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${plannerState.selectedTypes.length > 0 ? `<button type="button" id="meal-type-pop-clear" class="meal-reset-link">Clear</button>` : ''}
+              <button type="button" id="meal-type-pop-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
+            </div>
+          </div>
+          <div class="meal-type-pop-grid">
+            ${POKEMON_TYPES_LIST.map(t => {
+              const isSel = plannerState.selectedTypes.includes(t);
+              return `
+                <button type="button" class="meal-type-chip ${isSel ? 'active' : ''}" data-ptype="${t}">
+                  <img src="${getTypeBerryIcon(t)}" class="meal-type-chip-ico" alt="${t}" />
+                  <span>${t}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${groupInsightData ? (() => {
+        const bp = groupInsightData.bestPure;
+        const b1 = groupInsightData.bestPlusOne;
+        const unlocksHigher = b1 && (!bp || b1.pwr > bp.pwr);
+        const offHelper = b1?.sim?.team?.find(s => s.isOffFilter);
+        const pDiff = (b1 && bp) ? (b1.pwr - bp.pwr) : (b1 ? b1.pwr : 0);
+        return `
+          <div class="meal-group-insight-banner">
+            <div class="meal-insight-card pure ${bp ? 'clickable' : ''}" ${bp ? `data-insight-recipe="${escapeHtml(bp.recipe.name)}" data-insight-off="0"` : ''}>
+              <div class="meal-insight-kicker">Pure ${escapeHtml(groupLabel)} Best (0 Off-Type)</div>
+              ${bp ? `
+                <div class="meal-insight-main">
+                  <img src="assets/dishes/${bp.recipe.image || `${recipeSlugify(bp.recipe.name)}.png`}" class="meal-insight-dish-img" alt="" onerror="this.style.display='none'"/>
+                  <div class="meal-insight-txt">
+                    <strong>${escapeHtml(bp.recipe.name)}</strong>
+                    <span>${bp.pwr.toLocaleString()} Str &bull; ${bp.sim.team.length}/5 Slots &bull; ${isFinite(bp.sim.metrics.farmingHours) ? `${bp.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
+                  </div>
+                </div>
+              ` : `<div class="meal-insight-empty">No 100% makeable dish with 0 off-type helpers.</div>`}
+            </div>
+            <div class="meal-insight-card plusone ${b1 ? 'clickable' : ''}" ${b1 ? `data-insight-recipe="${escapeHtml(b1.recipe.name)}" data-insight-off="1"` : ''}>
+              <div class="meal-insight-kicker">Unlocked with +1 Off-Type ${unlocksHigher && pDiff > 0 ? `<span class="meal-insight-gain">+${pDiff.toLocaleString()} Str</span>` : ''}</div>
+              ${b1 ? `
+                <div class="meal-insight-main">
+                  <img src="assets/dishes/${b1.recipe.image || `${recipeSlugify(b1.recipe.name)}.png`}" class="meal-insight-dish-img" alt="" onerror="this.style.display='none'"/>
+                  <div class="meal-insight-txt">
+                    <strong>${escapeHtml(b1.recipe.name)}</strong>
+                    <span>
+                      ${b1.pwr.toLocaleString()} Str &bull; ${b1.sim.team.length}/5 Slots
+                      ${offHelper ? ` &bull; via <img src="${getSpriteFromMonData(offHelper.mon)}" class="meal-insight-helper-ico" alt=""/> <strong>${escapeHtml(offHelper.mon.Nickname || offHelper.mon.Pokemon)}</strong>` : ' &bull; Pure Group'}
+                    </span>
+                  </div>
+                </div>
+              ` : `<div class="meal-insight-empty">No 100% makeable dish even with +1 off-type helper.</div>`}
+            </div>
+          </div>
+        `;
+      })() : ''}
 
       ${plannerState.pinnedMonIds.length > 0 ? (() => {
         const pinnedChips = plannerState.pinnedMonIds.map(pid => {
@@ -1463,21 +1647,37 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
 
   const covPct = Math.round(sim?.metrics?.coveragePct || 0);
   const potNeeded = sim?.metrics?.potNeededPerCook || 0;
+  const team = sim?.team || [];
+  const slotsUsed = team.length;
+  const flexSlots = Math.max(0, 5 - slotsUsed);
+  const powerVal = getDishPower(recipe);
+  const pwrPerSlot = slotsUsed > 0 ? Math.round(powerVal / slotsUsed) : 0;
+  const offCnt = sim?.metrics?.offFilterCount || 0;
+  const groupActive = isGroupFilterActive();
+
   let statusBadge = '';
   if (covPct >= 100) {
     const hours = (sim?.metrics?.farmingHours != null && isFinite(sim.metrics.farmingHours)) ? `${sim.metrics.farmingHours.toFixed(1)}h` : 'Ready';
-    statusBadge = `<span class="rec-status-pill green">100% Ready (${hours})</span>`;
+    statusBadge = `<span class="rec-status-pill green">100% &bull; ${hours}</span>`;
   } else if (covPct > 0) {
-    statusBadge = `<span class="rec-status-pill yellow">${covPct}% Covered</span>`;
+    statusBadge = `<span class="rec-status-pill yellow">${covPct}%</span>`;
   } else {
-    statusBadge = `<span class="rec-status-pill red">0% Covered</span>`;
+    statusBadge = `<span class="rec-status-pill red">0%</span>`;
+  }
+  if (slotsUsed > 0) {
+    statusBadge += ` <span class="rec-status-pill neutral" title="${slotsUsed} farming slots used (${flexSlots} open Flex Slots)">${slotsUsed}/5 Slots</span>`;
+  }
+  if (groupActive && covPct > 0) {
+    statusBadge += offCnt === 0
+      ? ` <span class="rec-status-pill pure">Pure ${escapeHtml(getActiveGroupLabel())}</span>`
+      : ` <span class="rec-status-pill offtype">+${offCnt} Off-Type</span>`;
+  }
+  if (plannerState.optimizationStrategy === 'efficiency' && pwrPerSlot > 0) {
+    statusBadge += ` <span class="rec-status-pill eff">${(pwrPerSlot / 1000).toFixed(1)}k/slot</span>`;
   }
   if (potNeeded > 0) {
     statusBadge += ` <span class="rec-status-pill yellow" title="Recipe requires ${recipe.potSize} pot slots vs ${sim?.metrics?.effectivePotCap || getEffectivePotCapacity()} effective pot cap">Pot +${potNeeded}</span>`;
   }
-
-  const team = sim?.team || [];
-  const powerVal = getDishPower(recipe);
 
   // Render team avatars directly onto card
   const avatarsHtml = team.map(slot => {
@@ -2361,14 +2561,78 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     });
   }
 
-  // Hybrid off-type bypass toggle
-  const bypassBtn = container.querySelector('#meal-bypass-toggle-btn');
-  if (bypassBtn) {
-    bypassBtn.addEventListener('click', () => {
-      plannerState.allowOffTypeBypass = !plannerState.allowOffTypeBypass;
+  // Group Focus Mode toggles (Full Box | Island Fav | Pick Type)
+  container.querySelectorAll('#meal-group-mode-toggles .meal-group-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const mode = e.currentTarget.dataset.gmode || 'all';
+      if (mode === 'types') {
+        plannerState.groupMode = 'types';
+        plannerState.typePopoverOpen = !plannerState.typePopoverOpen;
+      } else {
+        plannerState.groupMode = mode;
+        plannerState.typePopoverOpen = false;
+      }
+      persistentSimCache.clear();
       renderMealRecipePlannerTab();
     });
-  }
+  });
+
+  // 18-Type Picker Popover chips
+  container.querySelectorAll('#meal-type-picker-popover .meal-type-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      const t = e.currentTarget.dataset.ptype;
+      if (!t) return;
+      plannerState.groupMode = 'types';
+      if (plannerState.selectedTypes.includes(t)) {
+        plannerState.selectedTypes = plannerState.selectedTypes.filter(x => x !== t);
+      } else {
+        plannerState.selectedTypes = [...plannerState.selectedTypes, t];
+      }
+      if (plannerState.selectedTypes.length === 0) plannerState.groupMode = 'all';
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+    });
+  });
+  container.querySelector('#meal-type-pop-clear')?.addEventListener('click', () => {
+    plannerState.selectedTypes = [];
+    plannerState.groupMode = 'all';
+    persistentSimCache.clear();
+    renderMealRecipePlannerTab();
+  });
+  container.querySelector('#meal-type-pop-done')?.addEventListener('click', () => {
+    plannerState.typePopoverOpen = false;
+    renderMealRecipePlannerTab();
+  });
+
+  // Off-Type Allowance segmented pills (Pure 0 | +1 Off | +2 Off | Any)
+  container.querySelectorAll('#meal-offtype-cap-toggles .meal-offcap-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const cap = parseInt(e.currentTarget.dataset.offcap, 10);
+      plannerState.maxOffTypeAllowed = isNaN(cap) ? 1 : cap;
+      plannerState.allowOffTypeBypass = plannerState.maxOffTypeAllowed > 0;
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+    });
+  });
+
+  // Pure vs +1 Off-Type Insight Banner click -> jump directly to dish with that off-type cap
+  container.querySelectorAll('.meal-insight-card.clickable').forEach(card => {
+    card.addEventListener('click', (e) => {
+      const recName = e.currentTarget.dataset.insightRecipe;
+      const offCap = parseInt(e.currentTarget.dataset.insightOff, 10);
+      if (!recName) return;
+      if (!isNaN(offCap)) {
+        plannerState.maxOffTypeAllowed = offCap;
+        plannerState.allowOffTypeBypass = offCap > 0;
+      }
+      plannerState.solvePlannedMealsMode = false;
+      plannerState.selectedRecipeName = recName;
+      persistentSimCache.clear();
+      renderMealRecipePlannerTab();
+      const stage2 = document.getElementById('meal-stage-2-container');
+      if (stage2) stage2.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
 
   // Recipe category buttons
   container.querySelectorAll('.meal-cat-btn').forEach(btn => {
