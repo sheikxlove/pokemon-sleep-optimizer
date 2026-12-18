@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=274';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=274';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=274';
-import { BERRY_DATA } from './berryData.js?v=274';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=274';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=274';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=274';
-import { renderIcon } from './icons.js?v=274';
+} from './state.js?v=275';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=275';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=275';
+import { BERRY_DATA } from './berryData.js?v=275';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=275';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=275';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=275';
+import { renderIcon } from './icons.js?v=275';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -2132,7 +2132,7 @@ function renderCandidateRow(item) {
         ${leaderSpriteImg}
         <div class="inv-leader-ident-col">
           <div class="inv-leader-name-row">
-            <strong class="inv-leader-name">${escapeHtml(item.boxLeaderName)}</strong>
+            <strong class="inv-leader-name" title="${escapeHtml(item.boxLeaderName)}">${escapeHtml(item.boxLeaderName)}</strong>
             <span class="inv-ldr-lvl">Lv.${ldrLvl}</span>
             <span class="ta-nature-pill inv-ldr-nat" title="${ldrMinted ? 'Minted (Neutral)' : ldrNature}">${ldrMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Mint"/> ` : ''}${ldrNature}</span>
           </div>

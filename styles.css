@@ -34723,6 +34723,11 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
   font-size: 0.78rem;
   font-weight: 800;
   color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .inv-leader-pct-pill {
@@ -34733,6 +34738,8 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
   background: var(--bg-subtle);
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .inv-leader-pct-pill.pos {
@@ -34758,6 +34765,8 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 .inv-leader-val-row {
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: 4px;
   font-size: 0.8rem;
   color: var(--text-heading);
@@ -34817,20 +34826,32 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 .inv-leader-name-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .inv-ldr-lvl {
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .inv-ldr-nat {
   font-size: 0.65rem !important;
   padding: 0 5px !important;
   line-height: 1.45;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 769px) {
+  .inv-col-bench {
+    min-width: 230px;
+  }
 }
 
 .inv-ldr-spread {
