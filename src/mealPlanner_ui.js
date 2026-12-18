@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=286';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=286';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=286';
-import { getPokemonStats } from './pokemonData.js?v=286';
-import { BERRY_DATA } from './berryData.js?v=286';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=286';
+} from './state.js?v=287';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=287';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=287';
+import { getPokemonStats } from './pokemonData.js?v=287';
+import { BERRY_DATA } from './berryData.js?v=287';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=287';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=286';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=286';
-import { recipeSlugify, escapeHtml } from './ui.js?v=286';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=286';
-import { renderIcon } from './icons.js?v=286';
+} from './eventPlanner.js?v=287';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=287';
+import { recipeSlugify, escapeHtml } from './ui.js?v=287';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=287';
+import { renderIcon } from './icons.js?v=287';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=286';
+} from './rosterFilters.js?v=287';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -142,7 +142,7 @@ let plannerState = {
   targetFarmingWindow: 3, // 1 (1 Cook), 3 (3 Cooks / 1 Day), 21 (21 Cooks / 1 Week)
   optimizationStrategy: 'power', // 'power' | 'efficiency' (Str/Slot-Hr) | 'slots' (Str/Slot)
   showOnlyMakeable: false,
-  dishFitsPotOnly: false,
+  dishFitsPotOnly: true,
   dishMinPower: 0, // 0 | 30000 | 60000 | 100000
   dishFilterIngs: [], // array of ingredient names
   dishIngPopoverOpen: false,
@@ -1168,7 +1168,11 @@ export function renderMealRecipePlannerTab() {
   const groupLabel = getActiveGroupLabel();
   let groupInsightData = null;
   if (groupActive) {
-    const catPool = allRecipes.filter(r => plannerState.selectedCategory === 'ALL' || r.category === plannerState.selectedCategory);
+    const catPool = allRecipes.filter(r => {
+      if (plannerState.selectedCategory !== 'ALL' && r.category !== plannerState.selectedCategory) return false;
+      if (plannerState.dishFitsPotOnly && (r.potSize || 0) > effectivePot) return false;
+      return true;
+    });
     let bestPure = null;
     let bestPlusOne = null;
     catPool.forEach(r => {
@@ -1230,9 +1234,9 @@ export function renderMealRecipePlannerTab() {
     }
   }
 
-  // Ensure selected active recipe is valid
+  // Ensure selected active recipe is valid (and respects Fits Pot when active)
   let activeRecipe = allRecipes.find(r => r.name === plannerState.selectedRecipeName || r.name.replace(/[""''`]/g, '').toLowerCase() === (plannerState.selectedRecipeName || '').replace(/[""''`]/g, '').toLowerCase());
-  if (!activeRecipe) {
+  if (!activeRecipe || (plannerState.dishFitsPotOnly && (activeRecipe.potSize || 0) > effectivePot && visibleRecipes.length > 0)) {
     activeRecipe = visibleRecipes[0] || allRecipes[0];
     if (activeRecipe) plannerState.selectedRecipeName = activeRecipe.name;
   }
@@ -1642,7 +1646,7 @@ export function renderMealRecipePlannerTab() {
           <span>Makeable</span>
         </button>
 
-        ${(plannerState.dishFitsPotOnly || plannerState.dishMinPower > 0 || plannerState.dishFilterIngs.length > 0 || plannerState.showOnlyMakeable || plannerState.recipeSearchQuery) ? `
+        ${(!plannerState.dishFitsPotOnly || plannerState.dishMinPower > 0 || plannerState.dishFilterIngs.length > 0 || plannerState.showOnlyMakeable || plannerState.recipeSearchQuery) ? `
           <button type="button" id="meal-dish-filters-reset-btn" class="dashboard-reset-btn">Reset</button>
         ` : ''}
       </div>
@@ -2773,7 +2777,7 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
     renderMealRecipePlannerTab();
   });
   container.querySelector('#meal-dish-filters-reset-btn')?.addEventListener('click', () => {
-    plannerState.dishFitsPotOnly = false;
+    plannerState.dishFitsPotOnly = true;
     plannerState.dishMinPower = 0;
     plannerState.dishFilterIngs = [];
     plannerState.dishIngPopoverOpen = false;

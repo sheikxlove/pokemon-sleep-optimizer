@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=286';
+} from './comparison.js?v=287';
 
 import {
     globalData,
@@ -42,17 +42,17 @@ import {
     getHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=286';
+} from './state.js?v=287';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=286';
-import { renderIcon } from './icons.js?v=286';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=286';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=287';
+import { renderIcon } from './icons.js?v=287';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=287';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=286';
+} from './rosterFilters.js?v=287';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +62,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=286';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=286';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=286';
-import { openAddMonModalForSandbox } from './ui.js?v=286';
+} from './eventPlanner.js?v=287';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=287';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=287';
+import { openAddMonModalForSandbox } from './ui.js?v=287';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
