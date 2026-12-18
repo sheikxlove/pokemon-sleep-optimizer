@@ -37738,3 +37738,250 @@ html[data-theme="dark"] .meal-pinned-strip-lbl {
   color: #ffffff;
   border: 1px solid #b91c1c;
 }
+
+
+/* ============================================================================
+   v279: CANDY & ITEM BAG CLEAN REDESIGN, SNAPSHOTS POPUP & DATE IMPORT/EXPORT
+   ============================================================================ */
+.bag-modern-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+
+.bag-header-meta-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bag-active-date-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+html[data-theme="dark"] .bag-active-date-pill {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.bag-total-pill {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.bag-total-pill strong {
+  color: var(--text-heading);
+  font-weight: 900;
+}
+
+.bag-snaps-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.bag-snap-delta-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .bag-snap-delta-chip {
+  color: #4ade80;
+}
+
+.bag-reset-outline-btn {
+  border-color: #fca5a5 !important;
+  color: #dc2626 !important;
+  background: rgba(239, 68, 68, 0.06) !important;
+  font-weight: 700;
+}
+
+/* Unified Modern Toolbar (Matches Pokedex & Investment Optimizer) */
+.bag-unified-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+
+.bag-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bag-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bag-pill-search {
+  position: relative;
+  flex: 0 1 220px;
+  min-width: 165px;
+}
+
+.bag-pill-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.bag-pill-search input:focus {
+  border-color: #2563eb;
+  background: var(--bg-card);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.bag-unified-toolbar .toggle-btn {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+}
+
+.bag-pill-cnt {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 0.66rem;
+  opacity: 0.85;
+  font-weight: 800;
+}
+
+.bag-pill-cnt.highlight {
+  color: #d97706;
+}
+
+.bag-filter-pill.active .bag-pill-cnt.highlight {
+  color: #fde68a;
+}
+
+/* Snapshots & Analytics Pop-Up Window (Zero Inner Scrollbar on Chart) */
+.bag-snap-modal-card {
+  max-width: 860px !important;
+  width: 96vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.bag-snap-modal-timeline {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.bag-snap-modal-analytics {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.bag-modal-chart-body {
+  margin-top: 10px;
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+/* Date-Specific Export Pills inside Import/Export Modal */
+.bag-io-date-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bag-io-date-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bag-io-date-pill.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .bag-modern-header {
+    padding: 8px 10px;
+  }
+
+  .bag-unified-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .bag-toolbar-left,
+  .bag-toolbar-right {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .bag-pill-search {
+    flex: 1 1 100%;
+  }
+
+  .bag-unified-toolbar .toggle-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .bag-unified-toolbar .toggle-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

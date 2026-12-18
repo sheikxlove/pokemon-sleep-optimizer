@@ -263,7 +263,7 @@ const DEFAULT_CANDY_INVENTORY = [
   },
   {
     "dex": 200,
-    "species": "Misdreavus / Mismagius",
+    "species": "Misdreavus",
     "familyId": "misdreavus_family",
     "count": 844
   },
