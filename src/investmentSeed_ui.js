@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=299';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=299';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=299';
-import { BERRY_DATA } from './berryData.js?v=299';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=299';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=299';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=299';
-import { renderIcon } from './icons.js?v=299';
+} from './state.js?v=300';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=300';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=300';
+import { BERRY_DATA } from './berryData.js?v=300';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=300';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=300';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=300';
+import { renderIcon } from './icons.js?v=300';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -391,25 +391,26 @@ function getRawOptimalBenchmarkCap(mon, stats, currentFocus, focusIngredient) {
     const ingB = mon['Ingredient B'] || ingA;
     const ingC = mon['Ingredient C'] || ingA;
 
-    // Below Lv. 30: 2nd ingredient slot is locked
-    if (curLvl < 30) {
-      return {
-        targetLevel: 30,
-        badgeType: 'target',
-        badgeLabel: 'Milestone: Lv. 30',
-        reason: `Unlocks 2nd ingredient slot (${ingB || 'Slot B'}).`
-      };
-    }
-
     const isIngSub = (sub) => sub && /Ingredient Finder|Helping Speed|Helping Bonus|Skill Trigger|Inventory Up L/i.test(sub.name);
 
-    // Evaluate dilution at Lv. 60
+    // Evaluate dilution at Lv. 30 and Lv. 60
     const isAAB = ingA && ingB && ingC && ingA === ingB && ingB !== ingC;
     const isABB = ingA && ingB && ingC && ingA !== ingB && ingB === ingC;
     const isABC = ingA && ingB && ingC && ingA !== ingB && ingB !== ingC && ingA !== ingC;
 
     const isFocusA = focusIngredient && focusIngredient !== 'ALL' && focusIngredient === ingA;
     const isFocusB = focusIngredient && focusIngredient !== 'ALL' && focusIngredient === ingB;
+    const isFocusC = focusIngredient && focusIngredient !== 'ALL' && focusIngredient === ingC;
+
+    // If focusing strictly on Slot A while neither Slot B nor Slot C matches (ABB/ABC focusing A), stop before Lv. 30 dilution
+    if (curLvl < 30 && isFocusA && !isFocusB && !isFocusC) {
+      return {
+        targetLevel: Math.max(curLvl, 29),
+        badgeType: 'stop',
+        badgeLabel: 'Stop at Lv. 29 — Lv. 30 Dilutes Target',
+        reason: `Dilution Risk: Lv. 30 unlocks ${ingB} and reduces ${focusIngredient} drop rate.`
+      };
+    }
 
     const isDilutedAt60 = (isABB && isFocusA) ||
       (isAAB && (isFocusA || (currentFocus === 'ingredient' && focusIngredient === 'ALL'))) ||
