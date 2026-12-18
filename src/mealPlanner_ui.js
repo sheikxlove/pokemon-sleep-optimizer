@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=283';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=283';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=283';
-import { getPokemonStats } from './pokemonData.js?v=283';
-import { BERRY_DATA } from './berryData.js?v=283';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=283';
+} from './state.js?v=284';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=284';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=284';
+import { getPokemonStats } from './pokemonData.js?v=284';
+import { BERRY_DATA } from './berryData.js?v=284';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=284';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=283';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=283';
-import { recipeSlugify, escapeHtml } from './ui.js?v=283';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=283';
-import { renderIcon } from './icons.js?v=283';
+} from './eventPlanner.js?v=284';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=284';
+import { recipeSlugify, escapeHtml } from './ui.js?v=284';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=284';
+import { renderIcon } from './icons.js?v=284';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=283';
+} from './rosterFilters.js?v=284';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -1451,7 +1451,7 @@ export function renderMealRecipePlannerTab() {
             <div class="meal-insight-card pure ${bp ? 'clickable' : ''}" ${bp ? `data-insight-recipe="${escapeHtml(bp.recipe.name)}" data-insight-off="0"` : ''}>
               <div class="meal-insight-kicker">
                 <span>Pure ${escapeHtml(groupLabel)} Best (0 Off-Type)</span>
-                ${bp ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-mini-ico" alt=""/> ${bp.recipe.potSize}</span>` : ''}
+                ${bp ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-pot-ico" alt=""/> ${bp.recipe.potSize}</span>` : ''}
               </div>
               ${bp ? `
                 <div class="meal-insight-main">
@@ -1460,8 +1460,8 @@ export function renderMealRecipePlannerTab() {
                     <strong>${escapeHtml(bp.recipe.name)}</strong>
                     <div class="meal-insight-metrics">
                       <span class="meal-insight-m"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> <strong>${bp.pwr.toLocaleString()}</strong></span>
-                      <span class="meal-insight-m">${bp.sim.team.length}/5 Slots</span>
-                      <span class="meal-insight-m">${renderIcon('clock', { size: 12 })} ${isFinite(bp.sim.metrics.farmingHours) ? `${bp.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
+                      <span class="meal-insight-m">${renderIcon('users', { size: 13 })} ${bp.sim.team.length}/5</span>
+                      <span class="meal-insight-m">${renderIcon('clock', { size: 13 })} ${isFinite(bp.sim.metrics.farmingHours) ? `${bp.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
                     </div>
                   </div>
                 </div>
@@ -1471,8 +1471,8 @@ export function renderMealRecipePlannerTab() {
             <div class="meal-insight-card plusone ${b1 ? 'clickable' : ''}" ${b1 ? `data-insight-recipe="${escapeHtml(b1.recipe.name)}" data-insight-off="1"` : ''}>
               <div class="meal-insight-kicker">
                 <span>Unlocked with +1 Off-Type</span>
-                <div style="display:flex;align-items:center;gap:5px;">
-                  ${b1 ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-mini-ico" alt=""/> ${b1.recipe.potSize}</span>` : ''}
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${b1 ? `<span class="meal-insight-pot-pill"><img src="assets/icons/Sleep_Pot_Icon_S.png" class="meal-insight-pot-ico" alt=""/> ${b1.recipe.potSize}</span>` : ''}
                   ${unlocksHigher && pDiff > 0 ? `<span class="meal-insight-gain"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> +${pDiff.toLocaleString()}</span>` : ''}
                 </div>
               </div>
@@ -1483,8 +1483,9 @@ export function renderMealRecipePlannerTab() {
                     <strong>${escapeHtml(b1.recipe.name)}</strong>
                     <div class="meal-insight-metrics">
                       <span class="meal-insight-m"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="meal-insight-mini-ico" alt=""/> <strong>${b1.pwr.toLocaleString()}</strong></span>
-                      <span class="meal-insight-m">${b1.sim.team.length}/5 Slots</span>
-                      ${offHelper ? `<span class="meal-insight-m">via <img src="${getSpriteFromMonData(offHelper.mon)}" class="meal-insight-helper-ico" alt=""/> <strong>${escapeHtml(offHelper.mon.Nickname || offHelper.mon.Pokemon)}</strong></span>` : '<span class="meal-insight-m">Pure Group</span>'}
+                      <span class="meal-insight-m">${renderIcon('users', { size: 13 })} ${b1.sim.team.length}/5</span>
+                      <span class="meal-insight-m">${renderIcon('clock', { size: 13 })} ${isFinite(b1.sim.metrics.farmingHours) ? `${b1.sim.metrics.farmingHours.toFixed(1)}h` : 'Ready'}</span>
+                      ${offHelper ? `<span class="meal-insight-m"><img src="${getSpriteFromMonData(offHelper.mon)}" class="meal-insight-helper-ico" alt=""/> <strong>${escapeHtml(offHelper.mon.Nickname || offHelper.mon.Pokemon)}</strong></span>` : '<span class="meal-insight-m">Pure Group</span>'}
                     </div>
                   </div>
                 </div>
