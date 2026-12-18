@@ -20,14 +20,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=276';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=276';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=276';
-import { BERRY_DATA } from './berryData.js?v=276';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=276';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=276';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=276';
-import { renderIcon } from './icons.js?v=276';
+} from './state.js?v=277';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=277';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=277';
+import { BERRY_DATA } from './berryData.js?v=277';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=277';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=277';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=277';
+import { renderIcon } from './icons.js?v=277';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -2206,18 +2206,18 @@ function renderCandidateRow(item) {
           <img src="${sprite}" class="inv-table-sprite" alt="${escapeHtml(name)}" onerror="this.src='assets/pokemon/default.png'"/>
           <div class="inv-mon-meta">
             <div class="inv-mon-title">
-              <strong>${escapeHtml(name)}</strong>
-              ${showSpecSub ? `<span class="inv-spec-tag">${escapeHtml(spec)}</span>` : ''}
+              <strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
+              ${showSpecSub ? `<span class="inv-spec-tag" title="${escapeHtml(spec)}">${escapeHtml(spec)}</span>` : ''}
               <span class="inv-level-step-inline">Lv.${item.curLvl} <span class="inv-lvl-arrow">&rarr;</span> <strong>${item.targetLvl}</strong></span>
-              <span class="ta-nature-pill inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}</span>
             </div>
             <div class="inv-dash-meta-row">
               ${berryBadgeHtml}
               <div class="ta-ing-sub-chain inv-ing-chain">
                 ${ingChainHtml}
               </div>
-              ${mainSkillHtml}
+              <span class="ta-nature-pill inv-nature-pill" title="${isMinted ? 'Neutralizing Mint applied (treated as Neutral)' : nature}">${isMinted ? `<img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" /> ` : ''}${nature}</span>
             </div>
+            ${mainSkillHtml ? `<div class="inv-dash-skill-row">${mainSkillHtml}</div>` : ''}
             <div class="inv-sub-pills-row">
               ${subskillsHtml}
             </div>

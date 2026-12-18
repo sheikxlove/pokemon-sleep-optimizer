@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=276';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=276';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=276';
-import { getPokemonStats } from './pokemonData.js?v=276';
-import { BERRY_DATA } from './berryData.js?v=276';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=276';
+} from './state.js?v=277';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=277';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=277';
+import { getPokemonStats } from './pokemonData.js?v=277';
+import { BERRY_DATA } from './berryData.js?v=277';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=277';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=276';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=276';
-import { recipeSlugify, escapeHtml } from './ui.js?v=276';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=276';
-import { renderIcon } from './icons.js?v=276';
+} from './eventPlanner.js?v=277';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=277';
+import { recipeSlugify, escapeHtml } from './ui.js?v=277';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=277';
+import { renderIcon } from './icons.js?v=277';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=276';
+} from './rosterFilters.js?v=277';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY

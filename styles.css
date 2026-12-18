@@ -11933,24 +11933,40 @@ padding: 1px 5px;
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+  font-size: 0.90rem;
   color: var(--text-primary);
 }
 
+.inv-mon-title > strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
 .inv-spec-tag {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .inv-nature-pill {
   background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .inv-level-step {
@@ -34194,11 +34210,11 @@ html[data-theme="dark"] .inv-spot-val {
 
 .inv-bench-tag {
   display: inline-block;
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 5px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .inv-bench-tag.overtakes {
@@ -34574,10 +34590,11 @@ html[data-theme="dark"] .inv-seed-gain-pos {
 
 /* Visual Dashboard Pokémon Identity & Output Breakdown */
 .inv-level-step-inline {
-  font-size: 0.76rem;
+  font-size: 0.80rem;
   font-weight: 700;
   color: var(--text-secondary);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .inv-level-step-inline strong {
@@ -34592,9 +34609,15 @@ html[data-theme="dark"] .inv-level-step-inline strong {
 .inv-dash-meta-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  margin-top: 3px;
+  margin-top: 4px;
+}
+
+.inv-dash-skill-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
 }
 
 .inv-dash-berry-pill {
@@ -34720,7 +34743,7 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
 }
 
 .inv-leader-name {
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--text-heading);
   white-space: nowrap;
@@ -34731,9 +34754,9 @@ html[data-theme="dark"] .inv-dash-skill-chip strong {
 }
 
 .inv-leader-pct-pill {
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 900;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--bg-subtle);
   color: var(--text-secondary);
@@ -34767,14 +34790,14 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
   align-items: center;
   flex-wrap: nowrap;
   white-space: nowrap;
-  gap: 4px;
-  font-size: 0.8rem;
+  gap: 5px;
+  font-size: 0.88rem;
   color: var(--text-heading);
   margin-top: 2px;
 }
 
 .inv-ldr-lbl {
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: var(--text-muted);
 }
@@ -34833,7 +34856,7 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 }
 
 .inv-ldr-lvl {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
   color: var(--text-secondary);
   flex-shrink: 0;
@@ -34841,8 +34864,8 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 }
 
 .inv-ldr-nat {
-  font-size: 0.65rem !important;
-  padding: 0 5px !important;
+  font-size: 0.72rem !important;
+  padding: 1px 6px !important;
   line-height: 1.45;
   flex-shrink: 0;
   white-space: nowrap;
@@ -34850,7 +34873,7 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 
 @media (min-width: 769px) {
   .inv-col-bench {
-    min-width: 230px;
+    min-width: 248px;
   }
 }
 
@@ -34868,8 +34891,8 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 }
 
 .inv-ldr-spread .ta-ing-sub-item img {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .inv-ldr-spread .ta-ing-sub-item sub {
@@ -34883,8 +34906,8 @@ html[data-theme="dark"] .inv-leader-pct-pill.near {
 
 /* 1b. Consistent Subskills (Col 1 & Col 3), Main Skill Spacing & Subtle Blue Unlock Accent */
 .inv-dash-meta-row {
-  margin-bottom: 6px !important;
-  row-gap: 5px !important;
+  margin-bottom: 4px !important;
+  row-gap: 4px !important;
 }
 
 .inv-sub-pill-mini {
