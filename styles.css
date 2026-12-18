@@ -38409,3 +38409,34 @@ html[data-theme="dark"] .solver-cov-pill.warn {
     margin-left: 0;
   }
 }
+
+
+/* ============================================================================
+   v282: DEDICATED SQUAD & SCOPE BAR + DISH FILTERS (FITS POT, MIN STR, ING)
+   ============================================================================ */
+.meal-squad-scope-bar {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default);
+}
+
+.meal-dish-filters-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meal-dish-filters-bar .meal-rec-search-input-wrap {
+  flex: 1 1 180px;
+  min-width: 150px;
+}
+
+.meal-dish-ing-popover {
+  margin-bottom: 10px;
+}
+
+.meal-dish-ing-pop-ico {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}

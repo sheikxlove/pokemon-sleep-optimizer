@@ -32,30 +32,30 @@ import {
   getRecipeEffectivePower,
   getRecipeLevel,
   getBasePotCapacity
-} from './state.js?v=281';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=281';
-import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=281';
-import { getPokemonStats } from './pokemonData.js?v=281';
-import { BERRY_DATA } from './berryData.js?v=281';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=281';
+} from './state.js?v=282';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=282';
+import { calcProduction, isSubskillUnlocked, isMonMinted, resolveEffectiveNature } from './calculator.js?v=282';
+import { getPokemonStats } from './pokemonData.js?v=282';
+import { BERRY_DATA } from './berryData.js?v=282';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify, formatTime } from './excelParser.js?v=282';
 import {
   getEffectiveEventConfigForTab,
   resolveEffectiveBerriesAndExpert,
   computeCookingEventMetrics,
   subscribeGlobalEventChanges,
   getEventPresetDisplayName
-} from './eventPlanner.js?v=281';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=281';
-import { recipeSlugify, escapeHtml } from './ui.js?v=281';
-import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=281';
-import { renderIcon } from './icons.js?v=281';
+} from './eventPlanner.js?v=282';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=282';
+import { recipeSlugify, escapeHtml } from './ui.js?v=282';
+import { openSharedRosterPickerModal, loadGeneratedTeamIntoAnalysis } from './teamAnalysis_ui.js?v=282';
+import { renderIcon } from './icons.js?v=282';
 import {
   createUnifiedPickerState,
   filterRosterByUnifiedState,
   renderUnifiedRosterFilterBar,
   attachUnifiedRosterFilterListeners,
   renderUnifiedPickerCard
-} from './rosterFilters.js?v=281';
+} from './rosterFilters.js?v=282';
 
 // ============================================================================
 // 1. CONSTANTS & INGREDIENT REGISTRY
@@ -140,8 +140,12 @@ let plannerState = {
   selectedCategory: 'ALL', // 'ALL' | 'Curry' | 'Salad' | 'Dessert'
   potCapacity: 87, // Base Pot Capacity (21–87)
   targetFarmingWindow: 3, // 1 (1 Cook), 3 (3 Cooks / 1 Day), 21 (21 Cooks / 1 Week)
-  optimizationStrategy: 'power', // 'power' | 'speed' | 'slots' | 'efficiency'
+  optimizationStrategy: 'power', // 'power' | 'efficiency' (Str/Slot-Hr) | 'slots' (Str/Slot)
   showOnlyMakeable: false,
+  dishFitsPotOnly: false,
+  dishMinPower: 0, // 0 | 30000 | 60000 | 100000
+  dishFilterIngs: [], // array of ingredient names
+  dishIngPopoverOpen: false,
   recipeSearchQuery: '',
   filterTypeOrIsland: 'ALL',
   filterCustomTag: 'ALL',
@@ -1031,9 +1035,15 @@ export function renderMealRecipePlannerTab() {
   // 2. Filter and Sort Recipes
   const effectivePot = getEffectivePotCapacity();
 
-  // Category & Search Filter
+  // Category, Search, Fits Pot, Min Strength & Ingredient Filters
   let visibleRecipes = allRecipes.filter(r => {
     if (plannerState.selectedCategory !== 'ALL' && r.category !== plannerState.selectedCategory) return false;
+    if (plannerState.dishFitsPotOnly && (r.potSize || 0) > effectivePot) return false;
+    if (plannerState.dishMinPower > 0 && getDishPower(r) < plannerState.dishMinPower) return false;
+    if (plannerState.dishFilterIngs.length > 0) {
+      const rIngs = Object.keys(r.ingredients || {});
+      if (!plannerState.dishFilterIngs.every(reqIng => rIngs.includes(reqIng))) return false;
+    }
     if (plannerState.recipeSearchQuery) {
       const q = plannerState.recipeSearchQuery.toLowerCase().trim();
       const matchName = r.name.toLowerCase().includes(q);
@@ -1114,7 +1124,15 @@ export function renderMealRecipePlannerTab() {
     });
   }
 
-  // AUTO-SORT DISHES: 4 Clear Lenses (Power | Fastest | Fewest Slots | Efficiency Power/Slot)
+  // AUTO-SORT DISHES: 3 Value-Driven Lenses (Power | Efficiency Str/Slot-Hr | Str/Slot)
+  const cooksInWindow = Math.max(1, Number(plannerState.targetFarmingWindow) || 3);
+  const getEfficiencyStrPerSlotHr = (recipe, sim) => {
+    const pwr = getDishPower(recipe) * cooksInWindow;
+    const slots = Math.max(1, (sim?.team || []).length);
+    const hrs = (sim?.metrics?.farmingHours && isFinite(sim.metrics.farmingHours)) ? Math.max(0.5, sim.metrics.farmingHours) : Infinity;
+    return isFinite(hrs) ? (pwr / (slots * hrs)) : 0;
+  };
+
   visibleRecipes.sort((a, b) => {
     const simA = getCachedSim(a);
     const simB = getCachedSim(b);
@@ -1131,16 +1149,14 @@ export function renderMealRecipePlannerTab() {
     const sB = Math.max(1, (simB.team || []).length);
 
     // 2. Strategy sort
-    if (plannerState.optimizationStrategy === 'speed') {
-      const hA = simA.metrics.farmingHours || Infinity;
-      const hB = simB.metrics.farmingHours || Infinity;
-      if (Math.abs(hA - hB) > 0.05) return hA - hB;
+    if (plannerState.optimizationStrategy === 'efficiency') {
+      const eA = getEfficiencyStrPerSlotHr(a, simA);
+      const eB = getEfficiencyStrPerSlotHr(b, simB);
+      if (Math.abs(eB - eA) > 1) return eB - eA;
     } else if (plannerState.optimizationStrategy === 'slots') {
-      if (sA !== sB) return sA - sB;
-    } else if (plannerState.optimizationStrategy === 'efficiency') {
-      const effA = pA / sA;
-      const effB = pB / sB;
-      if (Math.abs(effB - effA) > 1) return effB - effA;
+      const psA = pA / sA;
+      const psB = pB / sB;
+      if (Math.abs(psB - psA) > 1) return psB - psA;
     }
 
     // Default tie-breaker: Highest Dish Power Descending
@@ -1335,10 +1351,7 @@ export function renderMealRecipePlannerTab() {
           <img src="assets/icons/Sleep_Pot_Icon_S.png" class="ta-dock-icon" alt="Pot" />
           <span>Pot: <strong>${plannerState.potCapacity}</strong>${effectivePot !== plannerState.potCapacity ? ` &rarr; <strong>${effectivePot}</strong>` : ''}</span>
         </button>
-      </div>
 
-      <!-- ROW 3: Cooking Parameters (Dish Type w/ Icons | Window | Rank) -->
-      <div class="meal-params-row">
         <div class="ctrl-subgroup" style="gap:6px;">
           <span class="ctrl-row-label">Dish Type:</span>
           <div class="toggle-group mini-toggles" id="meal-top-cat-toggles">
@@ -1348,28 +1361,28 @@ export function renderMealRecipePlannerTab() {
             <button type="button" class="toggle-btn meal-cat-btn ${plannerState.selectedCategory === 'Dessert' ? 'active' : ''}" data-cat="Dessert"><img src="assets/recipes/bigmalasada.png" class="ta-dock-icon" alt="" onerror="this.style.display='none'" /> Desserts</button>
           </div>
         </div>
-
-        <div class="ctrl-subgroup" style="gap:6px;">
-          <span class="ctrl-row-label">Window:</span>
-          <div class="toggle-group mini-toggles" id="farming-window-toggles">
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 1 ? 'active' : ''}" data-val="1">1 Cook</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 3 ? 'active' : ''}" data-val="3">1 Day</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 21 ? 'active' : ''}" data-val="21">1 Wk</button>
-          </div>
-        </div>
-
-        <div class="ctrl-subgroup" style="gap:6px;">
-          <span class="ctrl-row-label">Group:</span>
-          <div class="toggle-group mini-toggles" id="meal-group-mode-toggles">
-            <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'all' ? 'active' : ''}" data-gmode="all">Full Box</button>
-            <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'island' ? 'active' : ''}" data-gmode="island" title="Filter to Pokémon matching ${escapeHtml(currentIsland)}'s favored berries">Island Fav</button>
-          </div>
-        </div>
       </div>
 
-      <!-- COMPACT POOL FILTER, OFF-TYPE ALLOWANCE & PINNING TOOLBAR -->
-      <div class="meal-compact-filter-bar meal-group-bar">
+      <!-- DEDICATED SQUAD & SCOPE BAR (Window | Group | Off-Type | Filter | Pin | Exclude) -->
+      <div class="meal-compact-filter-bar meal-squad-scope-bar">
         <div class="meal-compact-filter-left">
+          <div class="ctrl-subgroup" style="gap:5px;">
+            <span class="ctrl-row-label">Window:</span>
+            <div class="toggle-group mini-toggles" id="farming-window-toggles">
+              <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 1 ? 'active' : ''}" data-val="1">1 Cook</button>
+              <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 3 ? 'active' : ''}" data-val="3">1 Day</button>
+              <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.targetFarmingWindow === 21 ? 'active' : ''}" data-val="21">1 Wk</button>
+            </div>
+          </div>
+
+          <div class="ctrl-subgroup" style="gap:5px;">
+            <span class="ctrl-row-label">Group:</span>
+            <div class="toggle-group mini-toggles" id="meal-group-mode-toggles">
+              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'all' ? 'active' : ''}" data-gmode="all">Full Box</button>
+              <button type="button" class="toggle-btn meal-group-btn ${plannerState.groupMode === 'island' ? 'active' : ''}" data-gmode="island" title="Filter to Pokémon matching ${escapeHtml(currentIsland)}'s favored berries">Island Fav</button>
+            </div>
+          </div>
+
           ${(() => {
             const fCount = getMealActiveFilterCount();
             return `
@@ -1523,24 +1536,71 @@ export function renderMealRecipePlannerTab() {
         <div class="meal-dishes-rank-bar">
           <span class="ctrl-row-label">Rank:</span>
           <div class="toggle-group mini-toggles" id="strategy-toggles">
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power" title="Highest Dish Power among makeable meals">Power</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'speed' ? 'active' : ''}" data-val="speed" title="Shortest farming hours to complete the target window">Fastest</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'slots' ? 'active' : ''}" data-val="slots" title="Fewest team slots needed (maximizes open Flex Slots)">Fewest Slots</button>
-            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency" title="Highest Dish Power per team slot used">Efficiency</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'power' ? 'active' : ''}" data-val="power" title="Strongest makeable dish overall">Power</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'efficiency' ? 'active' : ''}" data-val="efficiency" title="Highest Dish Strength per Team-Slot-Hour (rewards strong dishes that finish fast with fewer slots)">Efficiency (Str/Slot&middot;hr)</button>
+            <button type="button" class="toggle-btn meal-toggle-btn ${plannerState.optimizationStrategy === 'slots' ? 'active' : ''}" data-val="slots" title="Highest Dish Strength per Team Slot used (best for static teams with open Flex Slots)">Str / Slot</button>
           </div>
         </div>
       </div>
 
-      <!-- Search & Makeable Filter Strip -->
-      <div class="meal-rec-search-strip">
+      <!-- Search + Dish Filters (Fits Pot | Min Strength | Ingredient Filter | Makeable Only) -->
+      <div class="meal-rec-search-strip meal-dish-filters-bar">
         <div class="meal-rec-search-input-wrap">
-          <input type="text" id="recipe-search-input" class="meal-input" placeholder="Search dishes (e.g. Bounce Curry, Macarons, Corn, Leek)..." value="${escapeHtml(plannerState.recipeSearchQuery)}"/>
+          <input type="text" id="recipe-search-input" class="meal-input" placeholder="Search dishes..." value="${escapeHtml(plannerState.recipeSearchQuery)}"/>
         </div>
+
+        <button type="button" id="meal-dish-fitspot-btn" class="meal-action-pill ${plannerState.dishFitsPotOnly ? 'active' : ''}" title="Only show dishes that fit within your ${effectivePot} effective pot cap">
+          Fits Pot (&le;${effectivePot})
+        </button>
+
+        <div class="ctrl-subgroup" style="gap:4px;">
+          <span class="ctrl-row-label">Min Str:</span>
+          <div class="toggle-group mini-toggles" id="meal-dish-minstr-toggles">
+            ${[
+              { val: 0, lbl: 'All' },
+              { val: 30000, lbl: '30k+' },
+              { val: 60000, lbl: '60k+' },
+              { val: 100000, lbl: '100k+' }
+            ].map(opt => `<button type="button" class="toggle-btn meal-minstr-btn ${plannerState.dishMinPower === opt.val ? 'active' : ''}" data-minstr="${opt.val}">${opt.lbl}</button>`).join('')}
+          </div>
+        </div>
+
+        <button type="button" id="meal-dish-ing-filter-btn" class="meal-action-pill ${plannerState.dishFilterIngs.length > 0 ? 'active' : ''}" title="Filter dishes by required ingredients">
+          Ingredients${plannerState.dishFilterIngs.length > 0 ? ` (${plannerState.dishFilterIngs.length})` : ''}
+        </button>
+
         <label class="meal-makeable-toggle">
           <input type="checkbox" id="makeable-only-toggle" ${plannerState.showOnlyMakeable ? 'checked' : ''}/>
-          <span>Makeable Only</span>
+          <span>Makeable</span>
         </label>
+
+        ${(plannerState.dishFitsPotOnly || plannerState.dishMinPower > 0 || plannerState.dishFilterIngs.length > 0 || plannerState.showOnlyMakeable || plannerState.recipeSearchQuery) ? `
+          <button type="button" id="meal-dish-filters-reset-btn" class="dashboard-reset-btn">Reset</button>
+        ` : ''}
       </div>
+
+      ${plannerState.dishIngPopoverOpen ? `
+        <div class="meal-type-picker-popover meal-dish-ing-popover" id="meal-dish-ing-popover">
+          <div class="meal-type-pop-hdr">
+            <span>Show dishes containing selected ingredient(s):</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${plannerState.dishFilterIngs.length > 0 ? `<button type="button" id="meal-dish-ing-clear" class="meal-reset-link">Clear</button>` : ''}
+              <button type="button" id="meal-dish-ing-done" class="primary-btn" style="padding:2px 9px;font-size:0.72rem;">Done</button>
+            </div>
+          </div>
+          <div class="meal-type-pop-grid">
+            ${ALL_INGREDIENTS_LIST.map(ing => {
+              const isSel = plannerState.dishFilterIngs.includes(ing.name);
+              return `
+                <button type="button" class="meal-type-chip meal-dish-ing-chip ${isSel ? 'active' : ''}" data-ding="${escapeHtml(ing.name)}" title="${escapeHtml(ing.name)}">
+                  <img src="assets/ingredients/${ing.slug}.png" class="meal-dish-ing-pop-ico" alt="${escapeHtml(ing.name)}" onerror="this.style.display='none'"/>
+                  <span>${escapeHtml(ing.name.replace(/^(Fancy|Warming|Snoozy|Tasty|Soothing|Greengrass|Rousing|Glossy|Plump|Snackable|Moomoo|Soft|Fiery|Bean|Pure|Large|Slowpoke)\s+/i, ''))}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
 
       <!-- Recipes Grid: Clean 3-Column, No Inner Scrollbox Trap -->
       <div class="meal-recipes-grid">
@@ -1618,8 +1678,13 @@ function renderRecipeDiscoveryCard(recipe, currentRoster, sim) {
       ? ` <span class="rec-status-pill pure">Pure ${escapeHtml(getActiveGroupLabel())}</span>`
       : ` <span class="rec-status-pill offtype">+${offCnt} Off-Type</span>`;
   }
-  if (plannerState.optimizationStrategy === 'efficiency' && pwrPerSlot > 0) {
-    statusBadge += ` <span class="rec-status-pill eff">${(pwrPerSlot / 1000).toFixed(1)}k/slot</span>`;
+  const cooksInWin = Math.max(1, Number(plannerState.targetFarmingWindow) || 3);
+  const fHrs = (sim?.metrics?.farmingHours && isFinite(sim.metrics.farmingHours)) ? Math.max(0.5, sim.metrics.farmingHours) : Infinity;
+  const strPerSlotHr = (slotsUsed > 0 && isFinite(fHrs)) ? Math.round((powerVal * cooksInWin) / (slotsUsed * fHrs)) : 0;
+  if (plannerState.optimizationStrategy === 'efficiency' && strPerSlotHr > 0) {
+    statusBadge += ` <span class="rec-status-pill eff" title="Strength per Team-Slot-Hour">${(strPerSlotHr / 1000).toFixed(1)}k/slot&middot;hr</span>`;
+  } else if (plannerState.optimizationStrategy === 'slots' && pwrPerSlot > 0) {
+    statusBadge += ` <span class="rec-status-pill eff" title="Dish Power per Team Slot">${(pwrPerSlot / 1000).toFixed(1)}k/slot</span>`;
   }
   if (potNeeded > 0) {
     statusBadge += ` <span class="rec-status-pill yellow" title="Recipe requires ${recipe.potSize} pot slots vs ${sim?.metrics?.effectivePotCap || getEffectivePotCapacity()} effective pot cap">Pot +${potNeeded}</span>`;
@@ -2571,6 +2636,51 @@ function bindEvents(container, currentRoster, visibleRecipes = [], getCachedSim 
       }
     });
   }
+
+  // Dish Filters: Fits Pot, Min Strength, Ingredient Filter Popover & Reset
+  container.querySelector('#meal-dish-fitspot-btn')?.addEventListener('click', () => {
+    plannerState.dishFitsPotOnly = !plannerState.dishFitsPotOnly;
+    renderMealRecipePlannerTab();
+  });
+  container.querySelectorAll('#meal-dish-minstr-toggles .meal-minstr-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      plannerState.dishMinPower = parseInt(e.currentTarget.dataset.minstr, 10) || 0;
+      renderMealRecipePlannerTab();
+    });
+  });
+  container.querySelector('#meal-dish-ing-filter-btn')?.addEventListener('click', () => {
+    plannerState.dishIngPopoverOpen = !plannerState.dishIngPopoverOpen;
+    renderMealRecipePlannerTab();
+  });
+  container.querySelectorAll('#meal-dish-ing-popover .meal-dish-ing-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      const ing = e.currentTarget.dataset.ding;
+      if (!ing) return;
+      if (plannerState.dishFilterIngs.includes(ing)) {
+        plannerState.dishFilterIngs = plannerState.dishFilterIngs.filter(x => x !== ing);
+      } else {
+        plannerState.dishFilterIngs = [...plannerState.dishFilterIngs, ing];
+      }
+      renderMealRecipePlannerTab();
+    });
+  });
+  container.querySelector('#meal-dish-ing-clear')?.addEventListener('click', () => {
+    plannerState.dishFilterIngs = [];
+    renderMealRecipePlannerTab();
+  });
+  container.querySelector('#meal-dish-ing-done')?.addEventListener('click', () => {
+    plannerState.dishIngPopoverOpen = false;
+    renderMealRecipePlannerTab();
+  });
+  container.querySelector('#meal-dish-filters-reset-btn')?.addEventListener('click', () => {
+    plannerState.dishFitsPotOnly = false;
+    plannerState.dishMinPower = 0;
+    plannerState.dishFilterIngs = [];
+    plannerState.dishIngPopoverOpen = false;
+    plannerState.showOnlyMakeable = false;
+    plannerState.recipeSearchQuery = '';
+    renderMealRecipePlannerTab();
+  });
 
   // Makeable only checkbox
   const makeableToggle = container.querySelector('#makeable-only-toggle');
