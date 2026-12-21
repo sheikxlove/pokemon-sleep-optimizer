@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=302';
+import { simulateTeam } from './teamAnalysis.js?v=303';
 import {
   globalData,
   getAccountKey,
@@ -27,12 +27,13 @@ import {
   setIsGoodCampActive,
   setMaxSkillInvestment,
   setBenchmark,
+  setBasePotCapacity,
   getRecipeLevel
-} from './state.js?v=302';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=302';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=302';
-import { renderIcon } from './icons.js?v=302';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=302';
+} from './state.js?v=303';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=303';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=303';
+import { renderIcon } from './icons.js?v=303';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=303';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +56,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=302';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=302';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=302';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=302';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=302';
+} from './eventPlanner.js?v=303';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=303';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=303';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=303';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=303';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +74,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=302';
+} from './rosterFilters.js?v=303';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -931,6 +932,17 @@ function syncGlobalControlVisuals() {
   const maxEnBtn = document.getElementById('team-pill-max-energy');
   if (maxEnBtn) {
     maxEnBtn.classList.toggle('active', !!teamState.forceMaxEnergy);
+  }
+  const deskMaxSkillBtn = document.getElementById('team-pill-max-skills');
+  if (deskMaxSkillBtn) {
+    deskMaxSkillBtn.classList.toggle('active', !!isMaxSkillInvestment);
+    deskMaxSkillBtn.setAttribute('aria-pressed', isMaxSkillInvestment ? 'true' : 'false');
+  }
+  const deskGctBtn = document.getElementById('team-good-camp-btn');
+  if (deskGctBtn) {
+    const gctOn = !!getIsGoodCampActive();
+    deskGctBtn.classList.toggle('active', gctOn);
+    deskGctBtn.setAttribute('aria-pressed', gctOn ? 'true' : 'false');
   }
 
   document.querySelectorAll('#team-period-toggles .toggle-btn').forEach(b => {
@@ -3971,8 +3983,10 @@ export function loadTeamIntoSandbox(teamResult, extraSettings = null) {
     forceMaxEnergy: st?.forceMaxEnergy !== undefined ? !!st.forceMaxEnergy : !!teamState.forceMaxEnergy,
     morningTriggerBank: st?.morningTriggerBank !== undefined ? !!st.morningTriggerBank : !!teamState.morningTriggerBank,
     sleepSwapMode: st?.enforceBedtimeEnergy !== undefined ? !!st.enforceBedtimeEnergy : !!teamState.sleepSwapMode,
-    eventConfig: JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig())),
-    plannedMeals: [],
+    eventConfig: st?.eventConfig
+      ? JSON.parse(JSON.stringify(st.eventConfig))
+      : JSON.parse(JSON.stringify(teamState.eventConfig || createDefaultEventConfig())),
+    plannedMeals: Array.isArray(st?.plannedMeals) ? [...st.plannedMeals] : [],
     dailyIngredients: [],
     lastDailyStrength: 0,
     lastWeeklyStrength: 0,
@@ -3993,6 +4007,8 @@ export function loadTeamIntoSandbox(teamResult, extraSettings = null) {
   teamState.forceMaxEnergy = newSession.forceMaxEnergy;
   teamState.morningTriggerBank = newSession.morningTriggerBank;
   teamState.sleepSwapMode = newSession.sleepSwapMode;
+  teamState.eventConfig = JSON.parse(JSON.stringify(newSession.eventConfig));
+  teamState.plannedMeals = [...newSession.plannedMeals];
 
   if (st) {
     if (st.island && ISLAND_DB[st.island] && currentIsland !== st.island) {
@@ -4010,12 +4026,18 @@ export function loadTeamIntoSandbox(teamResult, extraSettings = null) {
     if (st.isMaxSkillInvestment !== undefined) {
       setMaxSkillInvestment(!!st.isMaxSkillInvestment);
     }
+    if (st.basePotSize !== undefined && Number.isFinite(Number(st.basePotSize))) {
+      setBasePotCapacity(newSession.basePotSize);
+    }
   }
 
   syncActiveSessionFromState();
   saveTeamState();
   syncGlobalControlVisuals();
   updateTeamIslandTriggerCard();
+  if (typeof window !== 'undefined' && typeof window.syncAllCompactControls === 'function') {
+    window.syncAllCompactControls();
+  }
   if (typeof window !== 'undefined' && typeof window.updateMealTriggerCard === 'function') {
     window.updateMealTriggerCard();
   }
@@ -4024,6 +4046,12 @@ export function loadTeamIntoSandbox(teamResult, extraSettings = null) {
   // Switch tab first so the user always lands on Team Analysis
   if (typeof window !== 'undefined' && typeof window.switchTab === 'function') {
     window.switchTab('team-analysis-tab');
+  }
+  // Re-sync after switchTab so desktop & mobile controls always reflect the loaded session
+  syncGlobalControlVisuals();
+  updateTeamIslandTriggerCard();
+  if (typeof window !== 'undefined' && typeof window.syncAllCompactControls === 'function') {
+    window.syncAllCompactControls();
   }
   try {
     renderTeamAnalysisTab();

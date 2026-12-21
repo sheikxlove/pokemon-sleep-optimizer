@@ -22,9 +22,9 @@ import {
   SECONDS_IN_DAY,
   isMonMinted,
   resolveEffectiveNature
-} from './calculator.js?v=302';
-import { getBerryStrength } from './berryData.js?v=302';
-import { simulateTeam } from './teamAnalysis.js?v=302';
+} from './calculator.js?v=303';
+import { getBerryStrength } from './berryData.js?v=303';
+import { simulateTeam } from './teamAnalysis.js?v=303';
 import {
   POKEMON_BASE_STATS,
   getPokemonStats,
@@ -33,14 +33,14 @@ import {
   getMewBaseSkillRate,
   getGoodNightRibbonBonus,
   getMonSleepHours
-} from './pokemonData.js?v=302';
-import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=302';
+} from './pokemonData.js?v=303';
+import { getIsGoodCampActive, getHBMode, getBenchmarkLevel, isCurrentBenchmark, getRecipeEffectivePower } from './state.js?v=303';
 import {
   evaluateMonEventModifiers,
   computeCookingEventMetrics,
   getComponentEffectMultiplier
-} from './eventPlanner.js?v=302';
-import { getVal } from './excelParser.js?v=302';
+} from './eventPlanner.js?v=303';
+import { getVal } from './excelParser.js?v=303';
 
 // ----------------------------------------------------------------------------
 // 1. SPECIAL / LEGENDARY POKÉMON DEFINITIONS & INTEGER FLAGS
@@ -3524,6 +3524,23 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
       pinnedIndices: fullBoxPinnedIndices
     };
     const stage1Result = runFullBoxDiscovery(eligiblePool, fullBoxCtx);
+    const stage1AllTopTeams = [...(stage1Result.topTeams || [])];
+
+    // v303: When Goal is 'total', also run fast Stage-1 discovery under 'berry_skill' (and 'cooking' if no target recipe)
+    // so strong Berry & Skill carry squads can NEVER be starved out of the Stage-2 pool or lose to 'berry_skill' mode!
+    if (objective === 'total') {
+      const auxObjectives = targetRecipe ? ['berry_skill'] : ['berry_skill', 'cooking'];
+      for (const auxObj of auxObjectives) {
+        const auxRes = runFullBoxDiscovery(eligiblePool, { ...fullBoxCtx, objective: auxObj });
+        stage1Result.checked += (auxRes.checked || 0);
+        if (auxRes.discoveredIds) {
+          auxRes.discoveredIds.forEach(id => stage1Result.discoveredIds.add(id));
+        }
+        if (Array.isArray(auxRes.topTeams)) {
+          auxRes.topTeams.forEach(t => stage1AllTopTeams.push(t));
+        }
+      }
+    }
 
     // ------------------------------------------------------------------------
     // STAGE 2: STRATIFIED GUARANTEED POOL + EXACT BRANCH-AND-BOUND WORKERS
@@ -3717,10 +3734,35 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
           allUniqueRaw.push(t);
         }
       }
-      // Exact Top-25 Finalist Re-Ranker (~12ms): eliminates any worker heuristic drift (e.g. Mimic/Nuzzle/Skillful Help)
+
+      // v303: Inject Stage-1 multi-archetype discoveries (total + berry_skill + cooking) directly into finalist pool
+      // so the Exact simulateTeam() Re-Ranker always evaluates them alongside Stage-2 worker winners.
+      if (stage1AllTopTeams.length > 0) {
+        const poolIdMap = new Map();
+        pool.forEach((m, idx) => { if (m && m.id) poolIdMap.set(m.id, idx); });
+        for (const st of stage1AllTopTeams) {
+          const mapped = [st.p1, st.p2, st.p3, st.p4, st.p5].map(eIdx => {
+            const m = eligiblePool[eIdx];
+            return (m && poolIdMap.has(m.id)) ? poolIdMap.get(m.id) : -1;
+          });
+          if (mapped.some(x => x < 0)) continue;
+          const key = [...mapped].sort((x, y) => x - y).join('_');
+          if (seenTeams.has(key)) continue;
+          seenTeams.add(key);
+          allUniqueRaw.push({
+            ...st,
+            p1: mapped[0], p2: mapped[1], p3: mapped[2], p4: mapped[3], p5: mapped[4],
+            score: st.totalStr || st.score || 0
+          });
+        }
+        allUniqueRaw.sort((a, b) => (b.score || 0) - (a.score || 0));
+      }
+
+      // Exact Top-35 Finalist Re-Ranker (~15ms): eliminates any worker heuristic drift (e.g. Mimic/Nuzzle/Skillful Help)
       // so #1..#5 ordering is 100% exact 1:1 with Team Analysis simulateTeam().
-      if (objective === 'total' && !targetRecipe && allUniqueRaw.length > 0) {
-        const topK = allUniqueRaw.slice(0, 25);
+      if ((objective === 'total' || objective === 'berry_skill') && !targetRecipe && allUniqueRaw.length > 0) {
+        const reRankCount = objective === 'total' ? 35 : 15;
+        const topK = allUniqueRaw.slice(0, reRankCount);
         const exactSimOpts = {
           island,
           favoriteBerries: params.favoriteBerries || [],
@@ -3747,6 +3789,9 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
             const sim = simulateTeam(members.map(m => ({ mon: m, overrideLevel: null })), exactSimOpts);
             const exactStr = Math.round(sim.dailyEquivalentStrength || 0);
             if (exactStr > 0) {
+              const exactBerryStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0));
+              const exactMealStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0));
+              const exactSkillStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0));
               t.totalStr = exactStr;
               let plannedBonus = 0;
               if (plannedRecipeNames.length > 0 && Array.isArray(sim.cookedRecipesList)) {
@@ -3756,10 +3801,15 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
                   if (idx >= 0) { remPlan.splice(idx, 1); plannedBonus += 1e9; }
                 });
               }
-              t.score = exactStr + plannedBonus;
-              t.berryStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.berryStrength || 0), 0));
-              t.mealStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.ingStrength || 0), 0));
-              t.skillStr = Math.round((sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0));
+              if (objective === 'berry_skill') {
+                const tastyCritEst = Math.round(t.tastyCritStr || 0);
+                t.score = exactBerryStr + Math.max(0, exactSkillStr - tastyCritEst) + (0.25 * exactMealStr) + plannedBonus;
+              } else {
+                t.score = exactStr + plannedBonus;
+              }
+              t.berryStr = exactBerryStr;
+              t.mealStr = exactMealStr;
+              t.skillStr = exactSkillStr;
             }
           } catch (e) {}
         }
@@ -3768,6 +3818,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
 
         // v136 Full-Box 1-Swap Exact Polish (~5ms): checks 100% of eligiblePool as single-slot upgrades
         // against the #1 Stage-2 finalist so no niche/off-rank specialist in the full Box is ever missed.
+        if (objective === 'total') {
         const pinnedSet = new Set(pinnedMonIds || []);
         const eligibleIdToIdx = new Map();
         eligiblePool.forEach((m, idx) => { if (m && m.id) eligibleIdToIdx.set(m.id, idx); });
@@ -3831,6 +3882,7 @@ export async function runExhaustiveTeamOptimizer(params = {}, callbacks = {}) {
             skillStr: Math.round((bestUpgrade.sim.members || []).reduce((s, m) => s + (m?.skillStrength || 0), 0))
           };
           allUniqueRaw.unshift(upRaw);
+        }
         }
       }
       const uniqueTopTeams = allUniqueRaw.slice(0, 5).map(t => formatWorkerTeam(t, pool, benchmarkLevel));

@@ -26513,6 +26513,16 @@ html[data-theme="dark"] .mobile-roster-drawer {
   transition: opacity 0.15s ease;
 }
 
+.mint-inline-icon {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  margin-right: 3px;
+  display: inline-block;
+}
+
 /* 2. Mobile Island Quick Button (Next to Helping Bonus) */
 .mob-island-quick-btn {
   display: inline-flex !important;
