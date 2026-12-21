@@ -22,7 +22,7 @@ import {
     extractFocusMetricValue,
     resolveSharedSkillMetricDescriptor,
     analyzeComparisonWorkspace
-} from './comparison.js?v=300';
+} from './comparison.js?v=301';
 
 import {
     globalData,
@@ -40,19 +40,20 @@ import {
     activeMealIngredients,
     pushStateToServer,
     getHBMode,
+    setHBMode,
     getTeammateHBStacks,
     setTeammateHBStacks
-} from './state.js?v=300';
+} from './state.js?v=301';
 
-import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=300';
-import { renderIcon } from './icons.js?v=300';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=300';
+import { slugify, getVal, getSpriteFromMonData, SPRITE_CACHE_V } from './excelParser.js?v=301';
+import { renderIcon } from './icons.js?v=301';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getMainSkillIconPath } from './pokemonData.js?v=301';
 import {
     createUnifiedPickerState,
     filterRosterByUnifiedState,
     renderUnifiedRosterFilterBar,
     attachUnifiedRosterFilterListeners
-} from './rosterFilters.js?v=300';
+} from './rosterFilters.js?v=301';
 import {
     TYPE_BERRY_LIST,
     BERRY_TO_TYPE,
@@ -62,10 +63,10 @@ import {
     resolveEffectiveBerriesAndExpert,
     getEffectiveEventConfigForTab,
     getGlobalEventConfig
-} from './eventPlanner.js?v=300';
-import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=300';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=300';
-import { openAddMonModalForSandbox } from './ui.js?v=300';
+} from './eventPlanner.js?v=301';
+import { openSharedRosterPickerModal } from './teamAnalysis_ui.js?v=301';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=301';
+import { openAddMonModalForSandbox } from './ui.js?v=301';
 
 const COMP_ISLAND_ART_MAP = {
     "Greengrass Isle": "assets/Islands/Greengrass_Isle.png",
@@ -701,7 +702,7 @@ function syncComparisonControlVisuals() {
     if (mobEnBtn) mobEnBtn.classList.toggle('active', isMaxEn);
     const mobEnLbl = document.getElementById('comp-mob-energy-lbl');
     if (mobEnLbl) mobEnLbl.textContent = isMaxEn ? '150%' : 'Curve';
-    const isHbFull = getHBMode() === 'full';
+    const isHbFull = getHBMode() === 'team';
     const hbStacks = getTeammateHBStacks() || 0;
     const deskHbBtn = document.getElementById('comp-hb-mode-btn');
     if (deskHbBtn) deskHbBtn.classList.toggle('active', isHbFull);
@@ -715,6 +716,10 @@ function syncComparisonControlVisuals() {
     if (mobHbLbl) mobHbLbl.textContent = isHbFull ? 'ON' : 'OFF';
     const mobHbVal = document.getElementById('comp-mob-hb-count-val');
     if (mobHbVal) mobHbVal.textContent = `+${hbStacks}`;
+    document.querySelectorAll('#comp-teammate-hb-pills, #comp-mob-hb-minus').forEach(el => {
+        const stepper = el.closest('.mob-hb-stepper') || el;
+        if (stepper) stepper.classList.toggle('hb-stepper-muted', !isHbFull);
+    });
     document.querySelectorAll('#comp-mob-benchmark-bar .opt-mob-lv-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.val === String(compState.benchmarkLevel));
     });
@@ -741,12 +746,13 @@ function setupComparisonControls() {
     const deskHbPlus = document.getElementById('comp-hb-plus');
     if (deskHbPlus) {
         deskHbPlus.addEventListener('click', () => {
+            if (getHBMode() !== 'team') setHBMode('team');
             const cur = getTeammateHBStacks() || 0;
             if (cur < 4) {
                 setTeammateHBStacks(cur + 1);
-                syncComparisonControlVisuals();
-                renderComparisonTab();
             }
+            syncComparisonControlVisuals();
+            renderComparisonTab();
         });
     }
     const newSessBtn = document.getElementById('comp-sessions-new-btn');
@@ -798,12 +804,13 @@ function setupComparisonControls() {
     const mobHbPlus = document.getElementById('comp-mob-hb-plus');
     if (mobHbPlus) {
         mobHbPlus.addEventListener('click', () => {
+            if (getHBMode() !== 'team') setHBMode('team');
             const cur = getTeammateHBStacks() || 0;
             if (cur < 4) {
                 setTeammateHBStacks(cur + 1);
-                syncComparisonControlVisuals();
-                renderComparisonTab();
             }
+            syncComparisonControlVisuals();
+            renderComparisonTab();
         });
     }
     document.querySelectorAll('#comp-mob-benchmark-bar .opt-mob-lv-btn').forEach(btn => {
@@ -1056,7 +1063,7 @@ export function renderComparisonTab() {
         ISLAND_DB,
         defaultFavBerries,
         isMaxSkillInvestment: getMaxSkillSeeds(),
-        externalHBStacks: getTeammateHBStacks(),
+        externalHBStacks: getHBMode() === 'team' ? getTeammateHBStacks() : 0,
         expertSettings: getExpertSettings(),
         expertBonus: expertWeeklyBonus || 'none',
         energyMode: activeEnergyMode,
@@ -3002,7 +3009,7 @@ function renderCompPickerGrid() {
         expertSettings: resolvedEnv.expertSettings,
         energyMode: getSoloEnergyMode() === 'decay' ? 'decay' : 'max',
         customEnergyMult: compState.customEnergyMult,
-        externalHBStacks: getTeammateHBStacks(),
+        externalHBStacks: getHBMode() === 'team' ? getTeammateHBStacks() : 0,
         isMaxSkillInvestment: getMaxSkillSeeds(),
         activeMealIngredients,
         eventConfig: effectiveEventConfig

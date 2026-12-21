@@ -26508,6 +26508,11 @@ html[data-theme="dark"] .mobile-roster-drawer {
   font-weight: 800;
 }
 
+.hb-stepper-muted {
+  opacity: 0.42;
+  transition: opacity 0.15s ease;
+}
+
 /* 2. Mobile Island Quick Button (Next to Helping Bonus) */
 .mob-island-quick-btn {
   display: inline-flex !important;

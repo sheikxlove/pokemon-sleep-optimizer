@@ -2,7 +2,7 @@
 // src/pokemonData.js
 // Sourced from Pokemon Information.js (Grok Data)
 // ============================================================================
-import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=300';
+import { MAIN_SKILLS_DATA, getSkillResonanceBonus, applySkillResonanceBonus } from './mainSkillsData.js?v=301';
 export { getSkillResonanceBonus, applySkillResonanceBonus };
 
 export const POKEMON_BASE_STATS = {
@@ -8732,6 +8732,63 @@ export const POKEMON_BASE_STATS = {
       ]
     }
   },
+  "riolu_holiday": {
+    "id": 447,
+    "dex": "447-holiday",
+    "name": "Riolu (Holiday)",
+    "species": "Riolu (Holiday)",
+    "classification": "Special Costume Pokémon",
+    "specialty": "Skills",
+    "berry": "Cheri",
+    "base_freq_s": 2900,
+    "base_ing_rate": 0.258,
+    "base_skill_rate": 0.045,
+    "base_inventory": 18,
+    "sleep_type": "Slumbering",
+    "pity_proc_count": 50,
+    "main_skill": "Skillful Help S",
+    "evo_stage": 1,
+    "stage_to_final": 0,
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 1,
+      "evolves_from": null,
+      "evolves_to": [],
+      "default_prior_evolutions": 0
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Snackable Nuts",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Snackable Nuts",
+          "count": 2
+        },
+        {
+          "name": "Soft Potato",
+          "count": 2
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Snackable Nuts",
+          "count": 4
+        },
+        {
+          "name": "Soft Potato",
+          "count": 3
+        },
+        {
+          "name": "Fancy Egg",
+          "count": 4
+        }
+      ]
+    }
+  },
   "lucario": {
     "id": 448,
     "dex": 448,
@@ -12154,6 +12211,116 @@ export const POKEMON_BASE_STATS = {
         }
       ]
     }
+  },
+  "snom": {
+    "id": 872,
+    "dex": 872,
+    "name": "Snom",
+    "specialty": "Skills",
+    "berry": "Rawst",
+    "base_freq_s": 5800,
+    "base_ing_rate": 0.154,
+    "base_skill_rate": 0.046,
+    "base_inventory": 8,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 25,
+    "main_skill": "Energy for Everyone S",
+    "evo_stage": 1,
+    "stage_to_final": 1,
+    "evolution_info": {
+      "stage": 1,
+      "max_stages": 2,
+      "evolves_from": null,
+      "evolves_to": ["Frosmoth"],
+      "default_prior_evolutions": 0
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Rousing Coffee",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Snackable Nuts",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        },
+        {
+          "name": "Snackable Nuts",
+          "count": 5
+        },
+        {
+          "name": "Honey",
+          "count": 5
+        }
+      ]
+    }
+  },
+  "frosmoth": {
+    "id": 873,
+    "dex": 873,
+    "name": "Frosmoth",
+    "specialty": "Skills",
+    "berry": "Rawst",
+    "base_freq_s": 3100,
+    "base_ing_rate": 0.176,
+    "base_skill_rate": 0.051,
+    "base_inventory": 21,
+    "sleep_type": "Dozing",
+    "pity_proc_count": 46,
+    "main_skill": "Energy for Everyone S",
+    "evo_stage": 2,
+    "stage_to_final": 0,
+    "evolution_info": {
+      "stage": 2,
+      "max_stages": 2,
+      "evolves_from": "Snom",
+      "evolves_to": [],
+      "default_prior_evolutions": 1
+    },
+    "ingredients": {
+      "lvl1": [
+        {
+          "name": "Rousing Coffee",
+          "count": 1
+        }
+      ],
+      "lvl30": [
+        {
+          "name": "Rousing Coffee",
+          "count": 2
+        },
+        {
+          "name": "Snackable Nuts",
+          "count": 3
+        }
+      ],
+      "lvl60": [
+        {
+          "name": "Rousing Coffee",
+          "count": 4
+        },
+        {
+          "name": "Snackable Nuts",
+          "count": 5
+        },
+        {
+          "name": "Honey",
+          "count": 5
+        }
+      ]
+    }
   }
 };
 
@@ -12326,7 +12493,7 @@ export function getMewVersatileCandiesPerProc(skillLevel) {
 const ONE_EVO_LEFT_SPECIES = new Set([
   'chansey', 'onix', 'houndour', 'shuppet', 'vigoroth', 'pikachu', 'eevee',
   'haunter', 'dragonair', 'pupitar', 'ivysaur', 'charmeleon', 'wartortle',
-  'sneasel', 'swablu', 'combusken', 'kirlia', 'sealeo', 'riolu', 'togetic',
+  'sneasel', 'swablu', 'combusken', 'kirlia', 'sealeo', 'riolu', 'snom', 'togetic',
   'magneton', 'lairon', 'shelgon', 'vibrava', 'graveler', 'weepinbell',
   'flaaffy', 'bayleef', 'quilava', 'croconaw', 'metapod', 'grotle',
   'monferno', 'prinplup', 'luxio', 'floragato', 'crocalor', 'quaxwell',
@@ -12419,7 +12586,7 @@ export function getGoodNightRibbonBonus(sleepHours, speciesName) {
 // ============================================================================
 // CANONICAL PRIOR EVOLUTIONS & MAIN SKILL ICON HELPERS (All 126 Species)
 // ============================================================================
-const MAX_PRIOR_EVOS_BY_SPECIES = {"abomasnow": 1, "absol": 0, "aggron": 2, "alolanninetales": 1, "altaria": 1, "amoonguss": 1, "ampharos": 2, "arbok": 1, "arcanine": 1, "banette": 1, "bewear": 1, "blastoise": 2, "blaziken": 2, "blissey": 2, "braviary": 1, "butterfree": 2, "cetitan": 1, "chansey": 1, "charizard": 2, "clefable": 2, "clodsire": 1, "comfey": 0, "cramorant": 0, "cresselia": 0, "crustle": 1, "darkrai": 0, "dedenne": 0, "delibird": 0, "ditto": 0, "dodrio": 1, "dragonite": 2, "drampa": 0, "drifblim": 1, "dugtrio": 1, "empoleon": 2, "entei": 0, "espeon": 1, "farfetch'd": 0, "feraligatr": 2, "flareon": 1, "flygon": 2, "gallade": 2, "gardevoir": 2, "gengar": 2, "glaceon": 1, "golduck": 1, "golem": 2, "gourgeist": 1, "hawlucha": 0, "heracross": 0, "honchkrow": 1, "houndoom": 1, "houndour": 0, "infernape": 2, "jolteon": 1, "kangaskhan": 0, "latias": 0, "latios": 0, "leafeon": 1, "lucario": 1, "luxray": 2, "magnezone": 2, "marowak": 1, "mawile": 0, "meganium": 2, "meowscarada": 2, "mew": 0, "mewtwo": 0, "mimikyu": 0, "minun": 0, "mismagius": 1, "mrmime": 1, "musharna": 1, "ninetales": 1, "noivern": 1, "onix": 0, "pawmot": 2, "persian": 1, "pinsir": 0, "plusle": 0, "primeape": 1, "quagsire": 1, "quaquaval": 2, "raichu": 2, "raikou": 0, "raticate": 1, "ribombee": 1, "sableye": 0, "salamence": 2, "sandslash": 1, "sceptile": 2, "shuckle": 0, "shuppet": 0, "skeledirge": 2, "slaking": 2, "slowbro": 1, "slowking": 1, "sphealholiday": 0, "spiritomb": 0, "steelix": 1, "sudowoodo": 1, "suicune": 0, "swalot": 1, "swampert": 2, "sylveon": 1, "tinkaton": 2, "togedemaru": 0, "togekiss": 2, "torterra": 2, "toxicroak": 1, "toxtricityamped": 1, "toxtricitylowkey": 1, "typhlosion": 2, "tyranitar": 2, "tyrantrum": 1, "umbreon": 1, "vaporeon": 1, "venusaur": 2, "victreebel": 2, "vikavolt": 2, "walrein": 2, "weavile": 1, "whimsicott": 1, "wigglytuff": 2, "wobbuffet": 1, "xatu": 1};
+const MAX_PRIOR_EVOS_BY_SPECIES = {"abomasnow": 1, "absol": 0, "aggron": 2, "alolanninetales": 1, "altaria": 1, "amoonguss": 1, "ampharos": 2, "arbok": 1, "arcanine": 1, "banette": 1, "bewear": 1, "blastoise": 2, "blaziken": 2, "blissey": 2, "braviary": 1, "butterfree": 2, "cetitan": 1, "chansey": 1, "charizard": 2, "clefable": 2, "clodsire": 1, "comfey": 0, "cramorant": 0, "cresselia": 0, "crustle": 1, "darkrai": 0, "dedenne": 0, "delibird": 0, "ditto": 0, "dodrio": 1, "dragonite": 2, "drampa": 0, "drifblim": 1, "dugtrio": 1, "empoleon": 2, "entei": 0, "espeon": 1, "farfetch'd": 0, "feraligatr": 2, "flareon": 1, "flygon": 2, "frosmoth": 1, "gallade": 2, "gardevoir": 2, "gengar": 2, "glaceon": 1, "golduck": 1, "golem": 2, "gourgeist": 1, "hawlucha": 0, "heracross": 0, "honchkrow": 1, "houndoom": 1, "houndour": 0, "infernape": 2, "jolteon": 1, "kangaskhan": 0, "latias": 0, "latios": 0, "leafeon": 1, "lucario": 1, "luxray": 2, "magnezone": 2, "marowak": 1, "mawile": 0, "meganium": 2, "meowscarada": 2, "mew": 0, "mewtwo": 0, "mimikyu": 0, "minun": 0, "mismagius": 1, "mrmime": 1, "musharna": 1, "ninetales": 1, "noivern": 1, "onix": 0, "pawmot": 2, "persian": 1, "pinsir": 0, "plusle": 0, "primeape": 1, "quagsire": 1, "quaquaval": 2, "raichu": 2, "raikou": 0, "raticate": 1, "ribombee": 1, "rioluholiday": 0, "sableye": 0, "salamence": 2, "sandslash": 1, "sceptile": 2, "shuckle": 0, "shuppet": 0, "skeledirge": 2, "slaking": 2, "slowbro": 1, "slowking": 1, "sphealholiday": 0, "spiritomb": 0, "steelix": 1, "sudowoodo": 1, "suicune": 0, "swalot": 1, "swampert": 2, "sylveon": 1, "tinkaton": 2, "togedemaru": 0, "togekiss": 2, "torterra": 2, "toxicroak": 1, "toxtricityamped": 1, "toxtricitylowkey": 1, "typhlosion": 2, "tyranitar": 2, "tyrantrum": 1, "umbreon": 1, "vaporeon": 1, "venusaur": 2, "victreebel": 2, "vikavolt": 2, "walrein": 2, "weavile": 1, "whimsicott": 1, "wigglytuff": 2, "wobbuffet": 1, "xatu": 1};
 
 export function getMaxPriorEvolutions(speciesName) {
   if (!speciesName) return 0;
