@@ -41006,7 +41006,7 @@ html[data-theme="dark"] .ta-ws-action-btn.active {
 }
 
 .ta-bento-grid {
-  display: grid !important;
+  display: grid;
   grid-template-columns: minmax(290px, 1.25fr) minmax(240px, 1.05fr) minmax(260px, 1.1fr);
   gap: 12px !important;
   align-items: stretch !important;
@@ -41155,12 +41155,6 @@ html[data-theme="dark"] .ta-bms-pill.skill strong { color: #60a5fa; }
 .team-member-col-card.ta-spec-all { border-top-color: #8b5cf6 !important; }
 
 .ta-modern-card .ta-slot-actions-row {
-  opacity: 0.65;
-  transition: opacity 0.15s ease;
-}
-
-.ta-modern-card:hover .ta-slot-actions-row,
-.ta-modern-card:focus-within .ta-slot-actions-row {
   opacity: 1;
 }
 
@@ -41392,30 +41386,69 @@ html[data-theme="dark"] .ta-bms-pill.skill strong { color: #60a5fa; }
 }
 
 .ta-icon-act-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
 
 .ta-icon-act-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-default);
-  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+  filter: brightness(0.97);
 }
 
-.ta-icon-act-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #dc2626;
+.ta-icon-act-btn.edit {
+  background: linear-gradient(135deg, #eff6ff, #bfdbfe);
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+
+.ta-icon-act-btn.swap {
+  background: linear-gradient(135deg, #ecfdf5, #a7f3d0);
+  border-color: #34d399;
+  color: #047857;
+}
+
+.ta-icon-act-btn.danger {
+  background: linear-gradient(135deg, #fff1f2, #fecdd3);
+  border-color: #fb7185;
+  color: #be123c;
+}
+
+html[data-theme="dark"] .ta-icon-act-btn.edit {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(59, 130, 246, 0.52));
+  border-color: rgba(96, 165, 250, 0.7);
+  color: #dbeafe;
+}
+
+html[data-theme="dark"] .ta-icon-act-btn.swap {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.32), rgba(16, 185, 129, 0.52));
+  border-color: rgba(52, 211, 153, 0.7);
+  color: #d1fae5;
+}
+
+html[data-theme="dark"] .ta-icon-act-btn.danger {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.32), rgba(244, 63, 94, 0.52));
+  border-color: rgba(251, 113, 133, 0.7);
+  color: #ffe4e6;
+}
+
+.ta-mob-energy-trigger {
+  cursor: pointer;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.14)) !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+  color: var(--text-primary) !important;
+  font-weight: 800 !important;
 }
 
 .ta-hero-ident {
@@ -41756,6 +41789,10 @@ html[data-theme="dark"] .ta-prod-val.val-ing { color: #fb923c; }
 
 /* Mobile Ingredient Basket & Summary Dock Strict Containment (<= 768px) */
 @media (max-width: 768px) {
+  .ta-desk-only.ta-bento-grid {
+    display: none !important;
+  }
+
   .ta-bento-dock {
     max-width: 100% !important;
     width: 100% !important;
@@ -41794,7 +41831,7 @@ html[data-theme="dark"] .ta-prod-val.val-ing { color: #fb923c; }
   }
 
   .ta-icon-act-btn {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 }
