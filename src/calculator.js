@@ -75,16 +75,16 @@ import {
   getMewBaseSkillRate,
   getMewVersatileCandiesPerProc,
   getGoodNightRibbonBonus
-} from './pokemonData.js?v=300';
-import { renderIcon } from './icons.js?v=300';
-import { getBerryStrength } from './berryData.js?v=300';
+} from './pokemonData.js?v=301';
+import { renderIcon } from './icons.js?v=301';
+import { getBerryStrength } from './berryData.js?v=301';
 import {
   evaluateMonEventModifiers,
   classifySkillComponentEffect,
   getComponentEffectMultiplier,
   computeCookingEventMetrics
-} from './eventPlanner.js?v=300';
-import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=300';
+} from './eventPlanner.js?v=301';
+import { getIsGoodCampActive, getHBMode, getTeammateHBStacks, getSoloEnergyMode } from './state.js?v=301';
 export { POKEMON_BASE_STATS, getPokemonStats };
 
 // Nature speed multipliers (applied to help frequency, lower is faster)
@@ -320,13 +320,13 @@ export function calcProduction(speciesName, level, natureName, subskills, ing30N
     ? !!eventConfig.isGoodCamp
     : (typeof getIsGoodCampActive === 'function' ? getIsGoodCampActive() : false);
 
-  const externalHBStacks = (eventConfig && typeof eventConfig._externalHBStacks === 'number')
-    ? eventConfig._externalHBStacks
-    : (typeof getTeammateHBStacks === 'function' ? getTeammateHBStacks() : 0);
-
   const activeHBMode = (eventConfig && eventConfig._hbMode)
     ? eventConfig._hbMode
     : (typeof getHBMode === 'function' ? getHBMode() : 'team');
+
+  const externalHBStacks = (eventConfig && typeof eventConfig._externalHBStacks === 'number')
+    ? eventConfig._externalHBStacks
+    : (activeHBMode === 'team' && typeof getTeammateHBStacks === 'function' ? getTeammateHBStacks() : 0);
 
   const ribbon = getGoodNightRibbonBonus(sleepHours, speciesName);
   const baseFrequency = calcFrequency(stats.base_freq_s, level, natureName, subskills, externalHBStacks, isGoodCamp);

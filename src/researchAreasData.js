@@ -1084,6 +1084,28 @@ export const RESEARCH_AREAS_DATA = {
             2,
             4
           ]
+        },
+        {
+          "key": "snom",
+          "name": "Snom",
+          "sprite": "assets/pokemon/872.png",
+          "stars": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "frosmoth",
+          "name": "Frosmoth",
+          "sprite": "assets/pokemon/873.png",
+          "stars": [
+            1,
+            2,
+            3,
+            4
+          ]
         }
       ],
       "Snoozing": [
@@ -2308,10 +2330,21 @@ export const RESEARCH_AREAS_DATA = {
             2,
             4
           ]
+        },
+        {
+          "key": "riolu_holiday",
+          "name": "Riolu (Holiday)",
+          "sprite": "assets/pokemon/447-holiday.png",
+          "stars": [
+            1,
+            2,
+            3,
+            4
+          ]
         }
       ]
     },
-    "totalAvailablePokemon": 185
+    "totalAvailablePokemon": 188
   },
   "Cyan Beach": {
     "name": "Cyan Beach",
@@ -4970,6 +5003,28 @@ export const RESEARCH_AREAS_DATA = {
           "key": "weavile",
           "name": "Weavile",
           "sprite": "assets/pokemon/461.png",
+          "stars": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "snom",
+          "name": "Snom",
+          "sprite": "assets/pokemon/872.png",
+          "stars": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "frosmoth",
+          "name": "Frosmoth",
+          "sprite": "assets/pokemon/873.png",
           "stars": [
             1,
             2,

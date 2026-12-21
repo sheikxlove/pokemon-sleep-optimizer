@@ -70,21 +70,21 @@ import {
   getRecipeLevel,
   getBasePotCapacity,
   setBasePotCapacity
-} from './state.js?v=300';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=300';
+} from './state.js?v=301';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=301';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=300';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=300";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=300";
-import { renderIcon } from './icons.js?v=300';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=300';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=300';
-import { renderComparisonTab } from './comparison_ui.js?v=300';
-import { renderPokedexTab } from './pokedex_ui.js?v=300';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=300';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=300';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=300';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=300';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=301';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=301";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=301";
+import { renderIcon } from './icons.js?v=301';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=301';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=301';
+import { renderComparisonTab } from './comparison_ui.js?v=301';
+import { renderPokedexTab } from './pokedex_ui.js?v=301';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=301';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=301';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=301';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=301';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -94,7 +94,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=300';
+} from './rosterFilters.js?v=301';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -326,7 +326,10 @@ export function syncAllCompactControls() {
 
   const stacks = getTeammateHBStacks();
   document.querySelectorAll('.teammate-hb-pills .hb-stack-btn, #global-teammate-hb-pills .hb-stack-btn').forEach(pill => {
-    pill.classList.toggle('active', parseInt(pill.dataset.stacks) === stacks);
+    pill.classList.toggle('active', mode === 'team' && parseInt(pill.dataset.stacks) === stacks);
+  });
+  document.querySelectorAll('.mob-hb-stepper, .hb-stepper-compact').forEach(stepper => {
+    stepper.classList.toggle('hb-stepper-muted', mode !== 'team');
   });
 
   ['mob-hb-status', 'desk-hb-status'].forEach(id => {
@@ -439,6 +442,9 @@ export function initGlobalBuffControls() {
       if (hbStackBtn) {
         e.preventDefault();
         const stacks = parseInt(hbStackBtn.dataset.stacks) || 0;
+        if (stacks > 0 && getHBMode() !== 'team') {
+          setHBMode('team');
+        }
         setTeammateHBStacks(stacks);
         syncAllCompactControls();
         refreshActiveTab();
@@ -458,6 +464,9 @@ export function initGlobalBuffControls() {
       const mobPlus = e.target.closest('#mob-hb-plus, #desk-hb-plus');
       if (mobPlus) {
         e.preventDefault();
+        if (getHBMode() !== 'team') {
+          setHBMode('team');
+        }
         const cur = getTeammateHBStacks();
         setTeammateHBStacks(Math.min(4, cur + 1));
         syncAllCompactControls();
