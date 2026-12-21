@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=301';
+import { simulateTeam } from './teamAnalysis.js?v=302';
 import {
   globalData,
   getAccountKey,
@@ -28,11 +28,11 @@ import {
   setMaxSkillInvestment,
   setBenchmark,
   getRecipeLevel
-} from './state.js?v=301';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=301';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=301';
-import { renderIcon } from './icons.js?v=301';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=301';
+} from './state.js?v=302';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=302';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=302';
+import { renderIcon } from './icons.js?v=302';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=302';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -55,11 +55,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=301';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=301';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=301';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=301';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=301';
+} from './eventPlanner.js?v=302';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=302';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=302';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=302';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=302';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -73,7 +73,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=301';
+} from './rosterFilters.js?v=302';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
