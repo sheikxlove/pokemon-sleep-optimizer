@@ -34637,16 +34637,24 @@ html[data-theme="dark"] .inv-seed-gain-pos {
 }
 
 .inv-ws-scope-group {
+  order: 2;
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 6px;
-  flex-wrap: wrap;
+}
+
+.inv-ws-scope-group .inv-scope-seg {
+  width: auto;
+  flex-wrap: nowrap;
 }
 
 .inv-scope-seg .inv-scope-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
   white-space: nowrap;
 }
 
@@ -34659,14 +34667,26 @@ html[data-theme="dark"] .inv-seed-gain-pos {
 
 @media (max-width: 768px) {
   .inv-ws-scope-group {
-    width: 100%;
+    order: 3;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
   }
-  .inv-scope-seg {
-    flex: 1;
-    display: flex;
+  .inv-ws-scope-group > .ctrl-row-label {
+    display: none !important;
   }
-  .inv-scope-seg .inv-scope-btn {
-    flex: 1;
+  .inv-ws-scope-group .inv-scope-seg {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    gap: 3px !important;
+    padding: 3px !important;
+  }
+  .inv-ws-scope-group .inv-scope-btn {
+    padding: 6px 8px !important;
+    font-size: 0.74rem !important;
     justify-content: center;
     min-height: 32px;
   }
@@ -35545,6 +35565,10 @@ html[data-theme="dark"] .inv-skill-modal-tile.active {
   align-items: center;
   flex-wrap: nowrap;
   gap: 6px;
+}
+
+.inv-ws-search-group {
+  order: 3;
 }
 
 .inv-ws-focus-group .inv-focus-seg {
