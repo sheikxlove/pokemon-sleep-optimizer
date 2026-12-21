@@ -40924,3 +40924,421 @@ html[data-theme="dark"] .ftu-tile-ico {
     text-align: center;
   }
 }
+
+
+/* ============================================================================
+   v305: TEAM ANALYSIS MODERN UI (PETAL & ORB 3-ZONE HERO BENTO + LAYERED CARDS)
+   ============================================================================ */
+
+/* 1. Upgraded Workspace Bar */
+.ta-modern-workspace-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 8px 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.ta-ws-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ta-ws-action-btn:hover {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--text-primary);
+}
+
+.ta-ws-action-btn.active {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.45);
+  color: #1d4ed8;
+}
+
+html[data-theme="dark"] .ta-ws-action-btn.active {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: #93c5fd;
+}
+
+.ta-modern-metrics-seg {
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  gap: 2px !important;
+}
+
+.ta-modern-metrics-seg .team-pill-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+
+.ta-modern-metrics-seg .team-pill-btn.active {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* 2. Modern 3-Zone Hero Bento Summary Dock */
+.ta-bento-dock {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-default) !important;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.ta-bento-grid {
+  display: grid !important;
+  grid-template-columns: minmax(290px, 1.25fr) minmax(240px, 1.05fr) minmax(260px, 1.1fr);
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+
+.ta-bento-zone {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ta-bento-hero-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.ta-bento-hero .team-dock-stat-main {
+  font-size: 1.08rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.ta-bento-hero .team-dock-stat-sub {
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.ta-bento-bms-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ta-bms-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.ta-bms-pill.berry strong { color: #15803d; }
+.ta-bms-pill.ing strong { color: #c2410c; }
+.ta-bms-pill.skill strong { color: #1d4ed8; }
+
+html[data-theme="dark"] .ta-bms-pill.berry strong { color: #4ade80; }
+html[data-theme="dark"] .ta-bms-pill.ing strong { color: #fb923c; }
+html[data-theme="dark"] .ta-bms-pill.skill strong { color: #60a5fa; }
+
+.ta-bms-pct {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ta-bento-share-bar {
+  height: 11px !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  display: flex;
+  background: var(--border-default);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.ta-bento-share-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px !important;
+  margin-top: 2px;
+}
+
+.ta-bento-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.ta-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ta-legend-avatar {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ta-legend-name {
+  font-weight: 600;
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ta-legend-pct {
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+/* 3. Clean Layered 5-Column Slot Cards */
+.team-member-col-card.ta-modern-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--border-default) !important;
+  border-top-width: 3px !important;
+  background: var(--bg-card) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.045) !important;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.team-member-col-card.ta-modern-card:hover {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+}
+
+.team-member-col-card.ta-spec-berry { border-top-color: #16a34a !important; }
+.team-member-col-card.ta-spec-ingredient { border-top-color: #f59e0b !important; }
+.team-member-col-card.ta-spec-skill { border-top-color: #3b82f6 !important; }
+.team-member-col-card.ta-spec-all { border-top-color: #8b5cf6 !important; }
+
+.ta-modern-card .ta-slot-actions-row {
+  opacity: 0.65;
+  transition: opacity 0.15s ease;
+}
+
+.ta-modern-card:hover .ta-slot-actions-row,
+.ta-modern-card:focus-within .ta-slot-actions-row {
+  opacity: 1;
+}
+
+.ta-modern-card .team-metric-block {
+  border-radius: 10px !important;
+}
+
+/* Collapsible Per-Card Details Drawer */
+.ta-card-details-wrap {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.ta-card-details-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ta-card-details-toggle:hover {
+  color: var(--text-primary);
+}
+
+.ta-details-mini-summary {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-details-chev {
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.ta-card-details-wrap.is-open .ta-details-chev {
+  transform: rotate(180deg);
+}
+
+.ta-card-details-body {
+  padding: 0 7px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border-default);
+  padding-top: 6px;
+}
+
+/* 4. Team Energy Curve Modal */
+.ta-energy-modal-body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ta-energy-modal-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ta-energy-kpi-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ta-energy-kpi-lbl {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.ta-energy-kpi-val {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-energy-chart-wrap {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.ta-energy-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ta-energy-modal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ta-energy-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  font-size: 0.74rem;
+}
+
+.ta-energy-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.ta-energy-legend-ico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.ta-energy-legend-meta {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-energy-modal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@media (max-width: 1100px) {
+  .ta-bento-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .ta-bento-share {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .ta-modern-workspace-bar {
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  .ta-ws-action-btn {
+    min-height: 32px;
+    font-size: 0.73rem;
+  }
+  .ta-modern-card .ta-slot-actions-row {
+    opacity: 1;
+  }
+  .ta-energy-modal-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

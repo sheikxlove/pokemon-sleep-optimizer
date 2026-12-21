@@ -21,11 +21,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=304" />
+  <link rel="stylesheet" href="styles.css?v=305" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=304"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=304"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=304"></script>
+  <script type="module" src="src/icons.js?v=305"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=305"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=305"></script>
 </head>
 
 <body>
@@ -776,7 +776,7 @@
         </div>
 
         <!-- Separate Team Sessions & Metrics Toolbar (Mirrors Visual Dashboard's Sort/Filter Bar) -->
-        <div id="team-workspace-bar" class="team-workspace-bar">
+        <div id="team-workspace-bar" class="team-workspace-bar ta-modern-workspace-bar">
           <div class="team-workspace-left">
             <span class="ctrl-row-label">Team:</span>
             <button type="button" id="team-open-sessions-modal-btn" class="team-sessions-open-btn"
@@ -785,11 +785,21 @@
               <span class="sessions-btn-str" id="team-active-session-str">0 Str/d</span>
               <span class="sessions-btn-count" id="team-sessions-count-badge">1</span>
             </button>
+            <button type="button" id="team-toggle-details-btn" class="ta-ws-action-btn"
+              title="Expand or collapse Frequency, Pack, Energy &amp; Team Support details on all 5 cards">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              <span id="team-toggle-details-lbl">Expand Details</span>
+            </button>
+            <button type="button" id="team-open-energy-modal-btn" class="ta-ws-action-btn ta-ws-energy-btn"
+              title="View 16h Team Energy Curve chart and energy strategy">
+              <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-metric-pill-ico" alt="" />
+              <span>Energy Curve</span>
+            </button>
           </div>
 
           <div class="team-workspace-right">
             <span class="ctrl-row-label">Metrics:</span>
-            <div class="team-metric-pills-bar" id="team-metric-pills-bar">
+            <div class="team-metric-pills-bar ta-modern-metrics-seg" id="team-metric-pills-bar">
               <button type="button" id="toggle-metric-total" class="team-pill-btn active"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-metric-pill-ico" alt=""/>Total</button>
               <button type="button" id="toggle-metric-berry" class="team-pill-btn active"><img src="assets/icons/Berry Icon.webp" class="ta-metric-pill-ico spec-badge-icon spec-berry" alt=""/>Berry</button>
               <button type="button" id="toggle-metric-ing" class="team-pill-btn active"><img src="assets/icons/Ingredient Icon.webp" class="ta-metric-pill-ico spec-badge-icon spec-ing" alt=""/>Ing</button>
@@ -901,17 +911,18 @@
           </div>
         </div>
 
-        <!-- Clean Light-Themed Inline Team Summary Card (Desktop) + Ultra-Compact Banner (< 768px Mobile) -->
-        <div id="team-aggregate-dock" class="team-aggregate-dock compact-dock">
+        <!-- Modern 3-Zone Hero Bento Team Summary Card (Desktop) + Collapsible Bento (< 768px Mobile) -->
+        <div id="team-aggregate-dock" class="team-aggregate-dock compact-dock ta-bento-dock">
           <div id="team-dock-mobile-compact" class="ta-mob-only ta-mob-summary"></div>
-          <div class="team-dock-content ta-desk-only">
-            <!-- Team Power Summary Banner -->
-            <div class="team-dock-power-box">
-              <div class="team-dock-strength-row">
+          <div class="team-dock-content ta-desk-only ta-bento-grid">
+            <!-- Zone 1: Hero Strength, Snorlax Rank, Berry/Meal/Skill Split & Status -->
+            <div class="team-dock-power-box ta-bento-zone ta-bento-hero">
+              <div class="team-dock-strength-row ta-bento-hero-top">
                 <div id="team-dock-daily-str" class="team-dock-stat-main">Daily: 0 Str</div>
                 <div id="team-dock-weekly-str" class="team-dock-stat-sub">Weekly: 0 Str</div>
               </div>
-              <div class="team-dock-meta-row">
+              <div id="team-dock-bms-strip" class="ta-bento-bms-strip"></div>
+              <div class="team-dock-meta-row ta-bento-meta-row">
                 <div id="team-dock-pot-summary" class="team-dock-pot-badge"></div>
                 <div id="team-dock-energy-sustainability" class="team-dock-energy-badge-wrap"></div>
               </div>
@@ -919,8 +930,8 @@
                 style="display:none; gap:4px; margin-top:2px; flex-wrap:wrap;"></div>
             </div>
 
-            <!-- Consolidated Ingredient Basket -->
-            <div class="team-dock-basket-box">
+            <!-- Zone 2: Visual Ingredient Basket (Icon-Only Chips with Meal-Match Rings) -->
+            <div class="team-dock-basket-box ta-bento-zone ta-bento-basket">
               <div class="team-dock-section-hdr">
                 <img src="assets/icons/Sleep_Ingredient_Icon_S.png" class="ta-dock-icon" alt="" /> Ingredient Basket
               </div>
@@ -929,8 +940,8 @@
               </div>
             </div>
 
-            <!-- Team Contribution Share Bar -->
-            <div class="team-dock-share-box">
+            <!-- Zone 3: Sleek Contribution Share Bar with Member Avatars -->
+            <div class="team-dock-share-box ta-bento-zone ta-bento-share">
               <div class="team-dock-section-hdr">
                 <svg class="lucide-icon w-3.5 h-3.5 inline-block align-middle icon-sky"
                   xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
@@ -940,11 +951,11 @@
                   <line x1="6" x2="6" y1="20" y2="16"></line>
                 </svg> Team Contribution Share
               </div>
-              <div id="team-dock-share-bar" class="team-dock-share-bar">
+              <div id="team-dock-share-bar" class="team-dock-share-bar ta-bento-share-bar">
                 <!-- Segments injected via JS -->
               </div>
-              <div id="team-dock-share-legend" class="team-dock-share-legend">
-                <!-- Legend items injected via JS -->
+              <div id="team-dock-share-legend" class="team-dock-share-legend ta-bento-share-legend">
+                <!-- Avatar Legend items injected via JS -->
               </div>
             </div>
           </div>
@@ -985,6 +996,24 @@
         </div>
         <div id="team-sessions-modal-list" class="team-sessions-modal-list">
           <!-- Session cards injected via teamAnalysis_ui.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Team 16h Energy Curve & Strategy Modal (v305) -->
+    <div id="team-energy-curve-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10001;">
+      <div class="modal-content bottom-sheet-content ta-energy-modal-dialog"
+        style="max-width: 780px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="bottom-sheet-drag-handle mob-only-block"></div>
+        <div class="modal-header ta-energy-modal-header">
+          <div>
+            <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800;">Team Energy Curve (16h Waking Day)</h3>
+            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; display: block; margin-top: 2px;">Simulated 10-minute energy trajectory with 3-meal recovery, speed brackets (80% / 60% / 40%), and team healing.</span>
+          </div>
+          <button type="button" id="team-energy-modal-close-btn" class="modal-close-btn">&times;</button>
+        </div>
+        <div id="team-energy-curve-modal-body" class="ta-energy-modal-body">
+          <!-- Interactive SVG Chart & Strategy Toggles injected via teamAnalysis_ui.js -->
         </div>
       </div>
     </div>
@@ -2371,9 +2400,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=304"></script>
-  <script src="candies.js?v=304"></script>
-  <script type="module" src="src/main.js?v=304"></script>
+  <script src="recipes.js?v=305"></script>
+  <script src="candies.js?v=305"></script>
+  <script type="module" src="src/main.js?v=305"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

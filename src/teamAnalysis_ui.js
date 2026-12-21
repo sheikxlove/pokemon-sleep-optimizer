@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=304';
+import { simulateTeam } from './teamAnalysis.js?v=305';
 import {
   globalData,
   getAccountKey,
@@ -29,11 +29,11 @@ import {
   setBenchmark,
   setBasePotCapacity,
   getRecipeLevel
-} from './state.js?v=304';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=304';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=304';
-import { renderIcon } from './icons.js?v=304';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=304';
+} from './state.js?v=305';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=305';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=305';
+import { renderIcon } from './icons.js?v=305';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=305';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -56,11 +56,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=304';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=304';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=304';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=304';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=304';
+} from './eventPlanner.js?v=305';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=305';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=305';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=305';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=305';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -74,7 +74,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=304';
+} from './rosterFilters.js?v=305';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -123,6 +123,7 @@ export let teamState = {
   forceMaxEnergy: false,
   basePotSize: 87,
   dishCategory: "ALL",
+  detailsExpanded: false,
   sectionVisibility: {
     totalStrength: true,
     berryStats: true,
@@ -1217,6 +1218,173 @@ function setupGlobalControls() {
     });
   });
 
+let lastTeamSimResult = null;
+let expandedDetailSlots = new Set();
+
+function syncDetailsToggleButtonUI() {
+  const btn = document.getElementById('team-toggle-details-btn');
+  const lbl = document.getElementById('team-toggle-details-lbl');
+  if (btn) btn.classList.toggle('active', !!teamState.detailsExpanded);
+  if (lbl) lbl.textContent = teamState.detailsExpanded ? 'Compact View' : 'Expand Details';
+}
+
+function renderTeamEnergyCurveModal() {
+  const body = document.getElementById('team-energy-curve-modal-body');
+  if (!body) return;
+  const sim = lastTeamSimResult;
+  if (!sim || !Array.isArray(sim.members) || !sim.members.some(Boolean)) {
+    body.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-weight:600;">Add at least one Pokémon to your team to view the 16-hour Energy Curve.</div>`;
+    return;
+  }
+
+  const slotColors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+  const steps = 96; // 16 waking hours in 10-min intervals
+  const bonusMealEnergy = !!(sim.cookingSummary && sim.cookingSummary.bonusMealEnergy);
+  const dailyHealBase = Number(sim.dailyHealPerMember || 0);
+  const hasBank = !!teamState.morningTriggerBank;
+  const forceMax = !!teamState.forceMaxEnergy;
+
+  // Build 16h trajectories for each active slot
+  const series = [];
+  sim.members.forEach((m, idx) => {
+    if (!m) return;
+    const pts = [];
+    if (forceMax) {
+      for (let s = 0; s <= steps; s++) pts.push(150);
+    } else {
+      const erbSelf = m.config?.subskills?.some(sk => (sk.name || '').toLowerCase() === 'energy recovery bonus' && sk.level <= m.level);
+      const natMult = Number(m.energyNatureMult || 1.0);
+      const teamErb = Number(sim.totalERBCount || 0);
+      let startE = 100 * natMult * (1 + teamErb * 0.14);
+      startE = Math.min(erbSelf ? 105 : 100, startE);
+      if (hasBank) startE = Math.min(150, startE + Math.min(36, dailyHealBase * 0.25));
+      const selfHeal = Number(m.personalEnergyHeal || 0);
+      const stepInflow = ((dailyHealBase * natMult) + (selfHeal * natMult)) / steps;
+      let e = startE;
+      pts.push(e);
+      for (let s = 0; s < steps; s++) {
+        if (s === 8 || s === 40 || s === 72) {
+          let mg = e >= 81 ? 1 : (e >= 61 ? 2 : (e >= 41 ? 3 : (e >= 21 ? 4 : 5)));
+          if (bonusMealEnergy) mg += 5;
+          e = Math.min(150, e + mg);
+        }
+        e = Math.min(150, Math.max(0, e + stepInflow - 1.0));
+        pts.push(e);
+      }
+    }
+    series.push({
+      idx,
+      color: slotColors[idx],
+      nick: m.config.nickname,
+      sprite: getSpriteFromMonData(m.config.mon),
+      bedtime: Math.round(pts[pts.length - 1]),
+      mult: Number(m.energyMultiplier || 1).toFixed(2),
+      pts
+    });
+  });
+
+  // SVG dimensions
+  const W = 680, H = 220, padL = 38, padR = 16, padT = 16, padB = 28;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xAt = (s) => padL + (s / steps) * plotW;
+  const yAt = (e) => padT + (1 - Math.min(150, Math.max(0, e)) / 150) * plotH;
+
+  const brackets = [
+    { e: 80, lbl: '80% (2.22x)', col: '#16a34a' },
+    { e: 60, lbl: '60% (1.92x)', col: '#eab308' },
+    { e: 40, lbl: '40% (1.72x)', col: '#f97316' }
+  ];
+  const meals = [
+    { s: 8, lbl: 'Breakfast' },
+    { s: 40, lbl: 'Lunch' },
+    { s: 72, lbl: 'Dinner' }
+  ];
+
+  const linesSvg = series.map(sr => {
+    const d = sr.pts.map((e, s) => `${s === 0 ? 'M' : 'L'}${xAt(s).toFixed(1)},${yAt(e).toFixed(1)}`).join(' ');
+    return `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="ta-energy-modal-kpis">
+      <div class="ta-energy-kpi-card">
+        <span class="ta-energy-kpi-lbl">Avg Speed Mult</span>
+        <strong class="ta-energy-kpi-val">${sim.teamEnergyMultiplier || '1.00'}x</strong>
+      </div>
+      <div class="ta-energy-kpi-card">
+        <span class="ta-energy-kpi-lbl">Team Heal / Day</span>
+        <strong class="ta-energy-kpi-val">+${Math.round(dailyHealBase)} En</strong>
+      </div>
+      <div class="ta-energy-kpi-card">
+        <span class="ta-energy-kpi-lbl">Bedtime Energy</span>
+        <strong class="ta-energy-kpi-val">${forceMax ? '150%' : `${Math.round(sim.bedtimeEndingEnergy || 0)}%`}</strong>
+      </div>
+      <div class="ta-energy-kpi-card">
+        <span class="ta-energy-kpi-lbl">Sleep Swap Ready</span>
+        <strong class="ta-energy-kpi-val">${sim.isReadyForSleepSwap ? 'Yes (130%+)' : 'No'}</strong>
+      </div>
+    </div>
+
+    <div class="ta-energy-chart-wrap">
+      <svg viewBox="0 0 ${W} ${H}" class="ta-energy-svg" role="img" aria-label="16-Hour Team Energy Curve">
+        <rect x="${padL}" y="${padT}" width="${plotW}" height="${yAt(80) - padT}" fill="rgba(22,163,74,0.06)"/>
+        <rect x="${padL}" y="${yAt(80)}" width="${plotW}" height="${yAt(60) - yAt(80)}" fill="rgba(234,179,8,0.05)"/>
+        <rect x="${padL}" y="${yAt(60)}" width="${plotW}" height="${yAt(40) - yAt(60)}" fill="rgba(249,115,22,0.05)"/>
+        ${brackets.map(b => `
+          <line x1="${padL}" y1="${yAt(b.e).toFixed(1)}" x2="${W - padR}" y2="${yAt(b.e).toFixed(1)}" stroke="${b.col}" stroke-dasharray="4 4" stroke-width="1" opacity="0.6"/>
+          <text x="${padL - 5}" y="${(yAt(b.e) + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-muted)" font-weight="700">${b.e}%</text>
+        `).join('')}
+        <text x="${padL - 5}" y="${(yAt(150) + 6).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-muted)" font-weight="700">150%</text>
+        <text x="${padL - 5}" y="${(yAt(0)).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-muted)" font-weight="700">0%</text>
+        ${meals.map(ml => `
+          <line x1="${xAt(ml.s).toFixed(1)}" y1="${padT}" x2="${xAt(ml.s).toFixed(1)}" y2="${H - padB}" stroke="#94a3b8" stroke-dasharray="2 3" stroke-width="1" opacity="0.5"/>
+          <text x="${xAt(ml.s).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9.5" fill="var(--text-muted)" font-weight="700">${ml.lbl}</text>
+        `).join('')}
+        <text x="${padL}" y="${H - 10}" text-anchor="start" font-size="9.5" fill="var(--text-muted)" font-weight="700">Wake (0h)</text>
+        <text x="${W - padR}" y="${H - 10}" text-anchor="end" font-size="9.5" fill="var(--text-muted)" font-weight="700">Bed (16h)</text>
+        ${linesSvg}
+      </svg>
+    </div>
+
+    <div class="ta-energy-modal-legend">
+      ${series.map(sr => `
+        <div class="ta-energy-legend-chip">
+          <span class="ta-energy-dot" style="background:${sr.color};"></span>
+          <img src="${sr.sprite}" class="ta-energy-legend-ico" alt="" onerror="this.style.display='none'"/>
+          <strong>${escapeSafeText(sr.nick)}</strong>
+          <span class="ta-energy-legend-meta">${sr.mult}x &middot; Bed ${sr.bedtime}%</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="ta-energy-modal-controls">
+      <button type="button" id="ta-modal-toggle-max-en" class="ta-ws-action-btn ${teamState.forceMaxEnergy ? 'active' : ''}">Max Energy (150%): ${teamState.forceMaxEnergy ? 'ON' : 'OFF'}</button>
+      <button type="button" id="ta-modal-toggle-bank" class="ta-ws-action-btn ${teamState.morningTriggerBank ? 'active' : ''}">Morning Bank: ${teamState.morningTriggerBank ? 'ON' : 'OFF'}</button>
+    </div>
+  `;
+
+  const maxBtn = body.querySelector('#ta-modal-toggle-max-en');
+  if (maxBtn) {
+    maxBtn.addEventListener('click', () => {
+      teamState.forceMaxEnergy = !teamState.forceMaxEnergy;
+      saveTeamState();
+      syncGlobalControlVisuals();
+      renderTeamAnalysisTab();
+      renderTeamEnergyCurveModal();
+    });
+  }
+  const bankBtn = body.querySelector('#ta-modal-toggle-bank');
+  if (bankBtn) {
+    bankBtn.addEventListener('click', () => {
+      teamState.morningTriggerBank = !teamState.morningTriggerBank;
+      saveTeamState();
+      renderTeamAnalysisTab();
+      renderTeamEnergyCurveModal();
+    });
+  }
+}
+
   // 5. Section Metric Visibility Toggles
   const metricMap = {
     'toggle-metric-total': 'totalStrength',
@@ -1233,12 +1401,49 @@ function setupGlobalControls() {
       el.addEventListener('click', () => {
         teamState.sectionVisibility[stateKey] = !teamState.sectionVisibility[stateKey];
         el.classList.toggle('active', teamState.sectionVisibility[stateKey]);
+        if ((stateKey === 'frequencyInventory' || stateKey === 'energyMultiplier') && teamState.sectionVisibility[stateKey] && !teamState.detailsExpanded) {
+          teamState.detailsExpanded = true;
+          syncDetailsToggleButtonUI();
+        }
         saveTeamState();
         renderTeamAnalysisTab();
       });
     }
   });
 
+  // 6. Expand All Details / Compact View toggle + Energy Curve Modal
+  const detailsToggleBtn = document.getElementById('team-toggle-details-btn');
+  if (detailsToggleBtn) {
+    detailsToggleBtn.addEventListener('click', () => {
+      teamState.detailsExpanded = !teamState.detailsExpanded;
+      expandedDetailSlots.clear();
+      syncDetailsToggleButtonUI();
+      saveTeamState();
+      renderTeamAnalysisTab();
+    });
+  }
+
+  const openEnergyBtn = document.getElementById('team-open-energy-modal-btn');
+  const energyModal = document.getElementById('team-energy-curve-modal');
+  const closeEnergyBtn = document.getElementById('team-energy-modal-close-btn');
+  if (openEnergyBtn && energyModal) {
+    openEnergyBtn.addEventListener('click', () => {
+      renderTeamEnergyCurveModal();
+      energyModal.style.display = 'flex';
+    });
+  }
+  if (closeEnergyBtn && energyModal) {
+    closeEnergyBtn.addEventListener('click', () => {
+      energyModal.style.display = 'none';
+    });
+  }
+  if (energyModal) {
+    energyModal.addEventListener('click', (e) => {
+      if (e.target === energyModal) energyModal.style.display = 'none';
+    });
+  }
+
+  syncDetailsToggleButtonUI();
   syncGlobalControlVisuals();
 }
 
@@ -3406,6 +3611,8 @@ export function renderTeamAnalysisTab() {
   });
 
   // Sync active session preview & strength
+  lastTeamSimResult = simResult;
+  syncDetailsToggleButtonUI();
   syncActiveSessionFromState(simResult);
   saveTeamState();
   renderTeamSessionsStrip();
@@ -3530,6 +3737,12 @@ export function renderTeamAnalysisTab() {
 
     const cfg = member.config;
     const stats = cfg.stats;
+    const specLower = String(stats.specialty || '').toLowerCase();
+    const specAccentCls = specLower.includes('berry') ? 'ta-spec-berry'
+      : (specLower.includes('ing') ? 'ta-spec-ingredient'
+        : (specLower.includes('all') ? 'ta-spec-all' : 'ta-spec-skill'));
+    card.classList.add('ta-modern-card', specAccentCls);
+    const isSlotDetailsOpen = !!teamState.detailsExpanded || expandedDetailSlots.has(i);
     const sprite = getSpriteFromMonData(cfg.mon);
     const berryName = stats.berry || 'Sitrus';
     const berrySlug = slugify(berryName);
@@ -3778,34 +3991,43 @@ export function renderTeamAnalysisTab() {
           </div>
         ` : ''}
 
-        <!-- 6. Bottom Team Support Attribution Panel (Above Team Share) -->
-        ${sp.incomingChipsHtml ? `
-          <div class="rx-synergy-attribution-panel">
-            <div class="ta-synergy-section-hdr">TEAM SUPPORT</div>
-            <div class="ta-synergy-chips-wrap">${sp.incomingChipsHtml}</div>
-          </div>
-        ` : ''}
-
-        <!-- 7. Bottom Footer: Frequency, Inventory Pack Time, Peak Speed Badge & Anchored TEAM SHARE -->
-        ${(vis.frequencyInventory || vis.energyMultiplier) ? `
-          <div class="team-metric-block freq-pack-block">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; line-height:1.2;">
-              <div>
-                <span style="color:#64748b;">Freq:</span> <strong style="color:#0f172a;">${member.frequencyFormatted}</strong> ${freqModHtml}
-                <span style="color:#94a3b8; font-size:0.62rem;">(${member.helpsPerDay}${pSuffix})</span>
-              </div>
-              <div title="Carry Limit: ${member.inventory} | Time to Full Pack: ~${member.timeToFullPackFormatted}">
-                <span style="color:#64748b;">Pack:</span> <strong style="color:#b45309;">${member.inventory} (~${member.timeToFullPackFormatted})</strong>
-              </div>
-            </div>
-            <div class="team-energy-band-row" title="${escapeSafeText(member.teamEnergyStatus || (member.energyMultiplier + 'x Speed'))}">
-              <span class="team-energy-pill ${member.energyMultiplier >= 2.2 ? 'band-peak' : (member.energyMultiplier >= 1.8 ? 'band-high' : 'band-normal')}">
-                <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="Energy" />
-                <strong>${member.energySpeedText || (Number(member.energyMultiplier || 1).toFixed(2) + 'x')}</strong>
-                <span class="energy-tier-sep">&middot;</span>
-                ${renderIcon('activity', { size: 11, className: 'energy-tier-icon' })}
-                <span class="energy-tier-lbl">${escapeSafeText(member.energyShortTier || (teamState.forceMaxEnergy ? 'Max' : '81%+'))}</span>
-              </span>
+        <!-- 6 & 7. Collapsible Deep-Dive Details Drawer (Team Support + Freq / Pack / Energy) -->
+        ${(sp.incomingChipsHtml || vis.frequencyInventory || vis.energyMultiplier) ? `
+          <div class="ta-card-details-wrap ${isSlotDetailsOpen ? 'is-open' : ''}">
+            <button type="button" class="ta-card-details-toggle" data-slot="${i}" aria-expanded="${isSlotDetailsOpen ? 'true' : 'false'}">
+              <span>${isSlotDetailsOpen ? 'Hide Details' : 'Freq, Energy & Support'}</span>
+              <span class="ta-details-mini-summary">${member.frequencyFormatted} &middot; ${member.energySpeedText || (Number(member.energyMultiplier || 1).toFixed(2) + 'x')}</span>
+              <svg class="ta-details-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="ta-card-details-body" style="${isSlotDetailsOpen ? '' : 'display:none;'}">
+              ${sp.incomingChipsHtml ? `
+                <div class="rx-synergy-attribution-panel">
+                  <div class="ta-synergy-section-hdr">TEAM SUPPORT</div>
+                  <div class="ta-synergy-chips-wrap">${sp.incomingChipsHtml}</div>
+                </div>
+              ` : ''}
+              ${(vis.frequencyInventory || vis.energyMultiplier) ? `
+                <div class="team-metric-block freq-pack-block">
+                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; line-height:1.2;">
+                    <div>
+                      <span style="color:#64748b;">Freq:</span> <strong style="color:#0f172a;">${member.frequencyFormatted}</strong> ${freqModHtml}
+                      <span style="color:#94a3b8; font-size:0.62rem;">(${member.helpsPerDay}${pSuffix})</span>
+                    </div>
+                    <div title="Carry Limit: ${member.inventory} | Time to Full Pack: ~${member.timeToFullPackFormatted}">
+                      <span style="color:#64748b;">Pack:</span> <strong style="color:#b45309;">${member.inventory} (~${member.timeToFullPackFormatted})</strong>
+                    </div>
+                  </div>
+                  <div class="team-energy-band-row" title="${escapeSafeText(member.teamEnergyStatus || (member.energyMultiplier + 'x Speed'))}">
+                    <span class="team-energy-pill ${member.energyMultiplier >= 2.2 ? 'band-peak' : (member.energyMultiplier >= 1.8 ? 'band-high' : 'band-normal')}">
+                      <img src="assets/icons/Sleep_Energy_Icon_S.png" class="ta-chip-icon" alt="Energy" />
+                      <strong>${member.energySpeedText || (Number(member.energyMultiplier || 1).toFixed(2) + 'x')}</strong>
+                      <span class="energy-tier-sep">&middot;</span>
+                      ${renderIcon('activity', { size: 11, className: 'energy-tier-icon' })}
+                      <span class="energy-tier-lbl">${escapeSafeText(member.energyShortTier || (teamState.forceMaxEnergy ? 'Max' : '81%+'))}</span>
+                    </span>
+                  </div>
+                </div>
+              ` : ''}
             </div>
           </div>
         ` : ''}
@@ -3859,6 +4081,22 @@ export function renderTeamAnalysisTab() {
         if (monId && typeof window.openEditMonModal === 'function') {
           window.openEditMonModal(monId);
         }
+      });
+    });
+    card.querySelectorAll('.ta-card-details-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wrap = btn.closest('.ta-card-details-wrap');
+        const bodyEl = wrap ? wrap.querySelector('.ta-card-details-body') : null;
+        if (!wrap || !bodyEl) return;
+        const willOpen = !wrap.classList.contains('is-open');
+        wrap.classList.toggle('is-open', willOpen);
+        bodyEl.style.display = willOpen ? '' : 'none';
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        const lblSpan = btn.querySelector('span');
+        if (lblSpan) lblSpan.textContent = willOpen ? 'Hide Details' : 'Freq, Energy & Support';
+        if (willOpen) expandedDetailSlots.add(i);
+        else expandedDetailSlots.delete(i);
       });
     });
     card.querySelectorAll('.team-clear-btn').forEach(btn => {
@@ -4232,6 +4470,34 @@ function updateTeamAggregateDock(sim) {
 
   if (dailyEl) dailyEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon-lg" alt="Str" /> Daily: ${sim.dailyEquivalentStrength.toLocaleString()}</span>`;
   if (weeklyEl) weeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()} ${rankBadgeHtml}</span>`;
+
+  // Modern 3-Pill Berry / Meal / Skill Breakdown Strip in Zone 1
+  const bmsEl = document.getElementById('team-dock-bms-strip');
+  if (bmsEl) {
+    const activeMembers = (sim.members || []).filter(Boolean);
+    const sumBerry = Math.round(activeMembers.reduce((s, m) => s + (m.berryStrength || 0), 0));
+    const sumIng = Math.round(activeMembers.reduce((s, m) => s + (m.ingStrength || 0), 0));
+    const sumSkill = Math.round(activeMembers.reduce((s, m) => s + (m.skillStrength || 0), 0));
+    const grand = Math.max(1, sumBerry + sumIng + sumSkill);
+    const pUnitShort = teamState.period === 'weekly' ? '/wk' : '/d';
+    bmsEl.innerHTML = `
+      <span class="ta-bms-pill berry" title="Total Berry Strength: ${sumBerry.toLocaleString()}${pUnitShort} (${Math.round((sumBerry / grand) * 100)}%)">
+        <img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" />
+        <strong>${sumBerry.toLocaleString()}</strong>
+        <span class="ta-bms-pct">${Math.round((sumBerry / grand) * 100)}%</span>
+      </span>
+      <span class="ta-bms-pill ing" title="Total Meal & Ingredient Strength: ${sumIng.toLocaleString()}${pUnitShort} (${Math.round((sumIng / grand) * 100)}%)">
+        <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" />
+        <strong>${sumIng.toLocaleString()}</strong>
+        <span class="ta-bms-pct">${Math.round((sumIng / grand) * 100)}%</span>
+      </span>
+      <span class="ta-bms-pill skill" title="Total Main Skill Strength: ${sumSkill.toLocaleString()}${pUnitShort} (${Math.round((sumSkill / grand) * 100)}%)">
+        <img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" />
+        <strong>${sumSkill.toLocaleString()}</strong>
+        <span class="ta-bms-pct">${Math.round((sumSkill / grand) * 100)}%</span>
+      </span>
+    `;
+  }
   if (mobDailyEl) mobDailyEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" /> Daily: ${sim.dailyEquivalentStrength.toLocaleString()}</span>`;
   if (mobWeeklyEl) mobWeeklyEl.innerHTML = `<span class="inline-flex items-center gap-1">Weekly: ${sim.weeklyEquivalentStrength.toLocaleString()} ${rankBadgeHtml}</span>`;
 
@@ -4347,16 +4613,15 @@ function updateTeamAggregateDock(sim) {
       seg.title = `${nick}: ${share.toFixed(1)}%`;
       shareBar.appendChild(seg);
 
-      // Legend Item
+      // Modern Avatar Legend Pill
       const leg = document.createElement('div');
-      leg.style.display = 'flex';
-      leg.style.alignItems = 'center';
-      leg.style.gap = '4px';
-      leg.style.fontSize = '0.75rem';
-      leg.style.color = '#334155';
+      leg.className = 'ta-bento-legend-pill';
+      const avSprite = m ? getSpriteFromMonData(m.config.mon) : '';
       leg.innerHTML = `
-        <span style="width:10px; height:10px; border-radius:2px; background:${col}; display:inline-block;"></span>
-        <span><strong>${nick}:</strong> ${share.toFixed(1)}%</span>
+        <span class="ta-legend-dot" style="background:${col};"></span>
+        ${avSprite ? `<img src="${avSprite}" class="ta-legend-avatar" alt="" onerror="this.style.display='none'"/>` : ''}
+        <span class="ta-legend-name">${escapeSafeText(nick)}</span>
+        <strong class="ta-legend-pct">${share.toFixed(1)}%</strong>
       `;
       shareLegend.appendChild(leg);
     });
