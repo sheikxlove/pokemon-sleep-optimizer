@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=306';
+import { simulateTeam } from './teamAnalysis.js?v=307';
 import {
   globalData,
   getAccountKey,
@@ -29,11 +29,11 @@ import {
   setBenchmark,
   setBasePotCapacity,
   getRecipeLevel
-} from './state.js?v=306';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=306';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=306';
-import { renderIcon } from './icons.js?v=306';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=306';
+} from './state.js?v=307';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=307';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=307';
+import { renderIcon } from './icons.js?v=307';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=307';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -56,11 +56,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=306';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=306';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=306';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=306';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=306';
+} from './eventPlanner.js?v=307';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=307';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=307';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=307';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=307';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -74,7 +74,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=306';
+} from './rosterFilters.js?v=307';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -2802,10 +2802,6 @@ function openTeamPicker(slotIndex) {
     clearSlotBtn.style.display = '';
   }
   if (search) search.value = '';
-  if (config.defaultSort) {
-    pickerState.sortKey = config.defaultSort;
-    pickerState.sortDir = 'desc';
-  }
 
   const sortPillsWrap = document.getElementById('team-picker-sort-pills');
   if (sortPillsWrap) {
@@ -2850,10 +2846,6 @@ export function openSharedRosterPickerModal(config) {
     clearSlotBtn.style.display = typeof config.onClearAll === 'function' ? '' : 'none';
   }
   if (search) search.value = '';
-  if (config.defaultSort) {
-    pickerState.sortKey = config.defaultSort;
-    pickerState.sortDir = 'desc';
-  }
 
   const sortPillsWrap = document.getElementById('team-picker-sort-pills');
   if (sortPillsWrap) {
@@ -3457,13 +3449,17 @@ function buildMobileTeamSlotHTML({
         <div class="ta-mob-ident">
           <div class="ta-mob-title-row">
             <strong class="ta-mob-nick">${cfg.nickname}</strong>
-            <div class="ta-mob-slot-actions species-actions-row">
-              <span class="ta-mob-slot-tag">SLOT ${slotIndex + 1}</span>
-              <button type="button" class="species-act-link edit team-edit-btn" data-mon-id="${escapeSafeText(cfg.mon?.id || '')}">Edit</button>
-              <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link duplicate team-swap-btn" data-slot="${slotIndex}">Swap</button>
-              <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link delete team-clear-btn clear-x-btn" data-slot="${slotIndex}" title="Clear Slot ${slotIndex + 1}" aria-label="Clear Slot ${slotIndex + 1}">&times;</button>
+            <div class="ta-mob-slot-actions ta-icon-actions-row">
+              <span class="ta-slot-num-pill">#${slotIndex + 1}</span>
+              <button type="button" class="ta-icon-act-btn team-edit-btn" data-mon-id="${escapeSafeText(cfg.mon?.id || '')}" title="Edit ${escapeSafeText(cfg.nickname)}" aria-label="Edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="ta-icon-act-btn team-swap-btn" data-slot="${slotIndex}" title="Swap Pokémon" aria-label="Swap">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+              <button type="button" class="ta-icon-act-btn danger team-clear-btn" data-slot="${slotIndex}" title="Clear Slot ${slotIndex + 1}" aria-label="Clear">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
           </div>
           <div class="ta-mob-subline">
@@ -3477,7 +3473,7 @@ function buildMobileTeamSlotHTML({
         </div>
       </div>
       ${eventBadgesHtml}
-      <div class="ta-dash-subskills-row ta-mob-subskills">${subHTML}</div>
+      <div class="ta-sub-grid-5 ta-mob-subskills">${subHTML}</div>
 
       <!-- 2. Consolidated Output Strip + 2px 3-Color Ratio Bar -->
       ${vis.totalStrength ? `
@@ -3873,125 +3869,133 @@ export function renderTeamAnalysisTab() {
       ? `<span class="ta-nature-pill is-minted" title="Neutralizing Mint Applied — ${escapeSafeText(cfg.nature)} treated as Neutral (1.0x)"><img src="${MINT_ICON_PATH}" class="mint-badge-ico" alt="Minted" />${escapeSafeText(cfg.nature)}</span>`
       : `<span class="ta-nature-pill">${escapeSafeText(cfg.nature)}</span>`;
 
+    const showSpeciesSub = cfg.nickname && stats.name && cfg.nickname.trim().toLowerCase() !== stats.name.trim().toLowerCase();
     const deskCardHtml = `
-      <div class="ta-desk-card-inner">
-        <!-- 1. Header -->
-        <div class="team-col-header">
-          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px; gap:4px;">
-            <span style="font-size:0.72rem; font-weight:800; color:#64748b; text-transform:uppercase;">SLOT ${i + 1}</span>
-            <div class="species-actions-row ta-slot-actions-row">
-              <button type="button" class="species-act-link edit team-edit-btn" data-mon-id="${escapeSafeText(cfg.mon?.id || '')}" title="Edit ${escapeSafeText(cfg.nickname)}">Edit</button>
-              <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link duplicate team-swap-btn" data-slot="${i}" title="Swap Pokémon in Slot ${i + 1}">Swap</button>
-              <span class="species-act-divider">|</span>
-              <button type="button" class="species-act-link delete team-clear-btn clear-x-btn" data-slot="${i}" title="Clear Slot ${i + 1}" aria-label="Clear Slot ${i + 1}">&times;</button>
+      <div class="ta-desk-card-inner ta-modern-inner">
+        <!-- 1. Modern Hero Identity Header -->
+        <div class="ta-hero-top">
+          <div class="ta-hero-meta-bar">
+            <span class="ta-slot-num-pill">#${i + 1}</span>
+            <div class="ta-icon-actions-row ta-slot-actions-row">
+              <button type="button" class="ta-icon-act-btn team-edit-btn" data-mon-id="${escapeSafeText(cfg.mon?.id || '')}" title="Edit ${escapeSafeText(cfg.nickname)}" aria-label="Edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="ta-icon-act-btn team-swap-btn" data-slot="${i}" title="Swap Pokémon in Slot ${i + 1}" aria-label="Swap">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+              <button type="button" class="ta-icon-act-btn danger team-clear-btn" data-slot="${i}" title="Clear Slot ${i + 1}" aria-label="Clear">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; width:100%;">
-            <img src="${sprite}" style="width:42px; height:42px; object-fit:contain; flex-shrink:0;" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
-            <div style="display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:0;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-                <strong style="font-size:0.9rem; color:#0f172a; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${cfg.nickname}</strong>
-              </div>
-              <div style="display:flex; align-items:center; gap:5px; font-size:0.72rem; color:#64748b; margin-bottom:3px; flex-wrap:wrap;">
-                <span>${member.level !== cfg.actualLevel ? `<span style="color:#2563eb; font-weight:700;">Lv.${cfg.actualLevel} &rarr; ${member.level}</span>` : `Lv.${member.level}`}</span>
+
+          <div class="ta-hero-ident">
+            <div class="ta-avatar-frame ${specAccentCls}">
+              <img src="${sprite}" alt="${escapeSafeText(cfg.nickname)}" onerror="this.onerror=null; this.src='assets/pokemon/default.png'">
+            </div>
+            <div class="ta-hero-text">
+              <strong class="ta-hero-nick" title="${escapeSafeText(cfg.nickname)}">${escapeSafeText(cfg.nickname)}</strong>
+              ${showSpeciesSub ? `<span class="ta-hero-species">${escapeSafeText(stats.name)}</span>` : ''}
+              <div class="ta-hero-badges-row">
+                <span class="ta-lv-pill ${member.level !== cfg.actualLevel ? 'is-bench' : ''}">${member.level !== cfg.actualLevel ? `Lv.${cfg.actualLevel}&rarr;${member.level}` : `Lv.${member.level}`}</span>
                 ${deskNatureHtml}
               </div>
-              <div class="ta-berry-ing-row">
-                <span class="team-header-berry-badge ${isFav ? 'fav-berry-glow' : ''}" title="${berryName} Berry (x${berryCount}/help)${isFav ? ` - Island Favorite (${berryMultiplier.toFixed(1)}x)!` : ''}">
-                  <img src="assets/berries/${berrySlug}.png" class="w-4 h-4 inline ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}">
-                  <span>x${berryCount}</span>
-                </span>
-                ${ingChainHTML}
-              </div>
             </div>
           </div>
+
+          <div class="ta-loadout-strip">
+            <span class="team-header-berry-badge ${isFav ? 'fav-berry-glow' : ''}" title="${berryName} Berry (x${berryCount}/help)${isFav ? ` - Island Favorite (${berryMultiplier.toFixed(1)}x)!` : ''}">
+              <img src="assets/berries/${berrySlug}.png" class="w-4 h-4 inline ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}">
+              <span>x${berryCount}</span>
+            </span>
+            ${ingChainHTML}
+          </div>
+
           ${eventBadgesHtml}
-          <div class="ta-dash-subskills-row" style="margin-top:5px;">
+          <div class="ta-sub-grid-5">
             ${subHTML}
           </div>
         </div>
 
-        <!-- 2. Total Output & Breakdown Bar -->
+        <!-- 2. Borderless Hero Strength KPI + Proportional Split Bar -->
         ${vis.totalStrength ? `
-          <div class="team-metric-block total-str-block">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:0.66rem; color:#64748b; font-weight:800; text-transform:uppercase;">TOTAL OUTPUT</span>
-              <span class="ta-str-readout" style="font-size:1.05rem; font-weight:900; color:#15803d;">
-                <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.totalStrength.toLocaleString()}<span style="font-size:0.66rem; font-weight:800;">${pSuffix}</span>
+          <div class="ta-kpi-surface">
+            <div class="ta-kpi-top">
+              <span class="ta-kpi-lbl">Output</span>
+              <span class="ta-kpi-val">
+                <img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.totalStrength.toLocaleString()}<span class="ta-kpi-unit">${pSuffix}</span>
               </span>
             </div>
-            <div class="team-contrib-bar" title="Berry: ${member.berryPct.toFixed(1)}% | Ing: ${member.ingPct.toFixed(1)}% | Skill: ${member.skillPct.toFixed(1)}%">
-              <div style="flex: 0 0 ${member.berryPct}%; height:100%; background:#16a34a; min-width:0;"></div>
-              <div style="flex: 0 0 ${member.ingPct}%; height:100%; background:#f97316; min-width:0;"></div>
-              <div style="flex: 0 0 ${member.skillPct}%; height:100%; background:#3b82f6; min-width:0;"></div>
+            <div class="ta-kpi-split-bar" title="Berry: ${member.berryPct.toFixed(1)}% | Ing: ${member.ingPct.toFixed(1)}% | Skill: ${member.skillPct.toFixed(1)}%">
+              <div style="flex: 0 0 ${member.berryPct}%; background:#16a34a;"></div>
+              <div style="flex: 0 0 ${member.ingPct}%; background:#f97316;"></div>
+              <div style="flex: 0 0 ${member.skillPct}%; background:#3b82f6;"></div>
             </div>
-            <div class="rx-ratio-row">
-              <span style="color:#16a34a;">${member.berryPct.toFixed(0)}% B</span>
-              <span>|</span>
-              <span style="color:#f97316;">${member.ingPct.toFixed(0)}% I</span>
-              <span>|</span>
-              <span style="color:#2563eb;">${member.skillPct.toFixed(0)}% S</span>
+            <div class="ta-kpi-ratio-row">
+              <span class="r-b">${member.berryPct.toFixed(0)}% Berry</span>
+              <span class="r-i">${member.ingPct.toFixed(0)}% Ing</span>
+              <span class="r-s">${member.skillPct.toFixed(0)}% Skill</span>
             </div>
           </div>
         ` : ''}
 
-        <!-- 3. Direct Berry Section -->
-        ${vis.berryStats ? `
-          <div class="team-metric-block rx-direct-berry-block ${isFav ? 'fav-berry-block-glow' : ''}">
-            <div class="berry-row flex items-center justify-center gap-2">
-              <img src="assets/berries/${berrySlug}.png" class="w-5 h-5 inline object-contain ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}" onerror="this.style.display='none'" />
-              <span class="font-bold">${member.dailyBerries}${pSuffix}</span>
-              <span class="text-gray-400">&middot;</span>
-              <span class="ta-str-readout font-bold text-green-600"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.berryStrength.toLocaleString()}</span>
-              ${berryModHtml}
-            </div>
-          </div>
-        ` : ''}
+        <!-- 3. Unified Hairline Production List (Berry / Ingredients / Main Skill) -->
+        ${(vis.berryStats || vis.ingredientStats || vis.skillStats) ? `
+          <div class="ta-prod-list">
+            ${vis.berryStats ? `
+              <div class="ta-prod-row ta-prod-berry ${isFav ? 'is-fav' : ''}">
+                <div class="ta-prod-row-left">
+                  <img src="assets/berries/${berrySlug}.png" class="ta-prod-ico ${isFav ? 'fav-berry-icon-glow' : ''}" alt="${berryName}" onerror="this.style.display='none'" />
+                  <span class="ta-prod-qty">${member.dailyBerries}${pSuffix}</span>
+                  ${berryModHtml}
+                </div>
+                <span class="ta-prod-val val-berry">+${member.berryStrength.toLocaleString()}</span>
+              </div>
+            ` : ''}
 
-        <!-- 4. Direct Ingredient Section -->
-        ${vis.ingredientStats ? `
-          <div class="team-metric-block rx-direct-ing-block">
-            <div class="rx-ing-header">
-              <span>INGREDIENTS (${dp.ingredient.count}${pSuffix}) ${ingModHtml}</span>
-              <strong class="ta-str-readout" style="color:#f97316;"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="ta-str-icon" alt="Str" />+${member.ingStrength.toLocaleString()}</strong>
-            </div>
-            <div class="rx-ing-chips-row">
-              ${member.ingYields.length > 0 ? member.ingYields.map(ing => {
+            ${vis.ingredientStats ? `
+              <div class="ta-prod-row ta-prod-ing">
+                <div class="ta-prod-ing-top">
+                  <div class="ta-prod-row-left">
+                    <img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" />
+                    <span class="ta-prod-qty">${dp.ingredient.count}${pSuffix}</span>
+                    ${ingModHtml}
+                  </div>
+                  <span class="ta-prod-val val-ing">+${member.ingStrength.toLocaleString()}</span>
+                </div>
+                <div class="ta-prod-ing-chips">
+                  ${member.ingYields.length > 0 ? member.ingYields.map(ing => {
       const isMatched = Boolean(activeMealIngredients && activeMealIngredients[ing.name]);
       return `
-                  <div class="ing-chip" title="${ing.name}: ${ing.amount.toFixed(1)}${pSuffix}${isMatched ? ' (Active Meal Match!)' : ''}">
-                    <img src="assets/ingredients/${slugify(ing.name)}.png" class="w-4 h-4" alt="${ing.name}" onerror="this.style.display='none'" />
-                    <span>${ing.amount.toFixed(1)}</span>
-                  </div>
-                `;
-    }).join('') : '<span style="font-size:0.68rem; color:#94a3b8;">0.0</span>'}
-            </div>
-          </div>
-        ` : ''}
-
-        <!-- 5. Direct Main Skill Box -->
-        ${vis.skillStats ? `
-          <div class="team-metric-block rx-direct-skill-block">
-            <div class="rx-skill-box-header">
-              <div style="display:flex; align-items:center; gap:5px; min-width:0;">
-                <img src="${skillIconUrl}" class="ta-main-skill-icon" alt="" />
-                <strong class="rx-skill-name">${sp.skillName}</strong>
+                    <span class="ta-prod-ing-chip ${isMatched ? 'meal-matched-glow' : ''}" title="${ing.name}: ${ing.amount.toFixed(1)}${pSuffix}${isMatched ? ' (Active Meal Match!)' : ''}">
+                      <img src="assets/ingredients/${slugify(ing.name)}.png" alt="${ing.name}" onerror="this.style.display='none'" />
+                      <strong>${ing.amount.toFixed(1)}</strong>
+                    </span>
+                  `;
+    }).join('') : '<span class="ta-prod-empty">0.0</span>'}
+                </div>
               </div>
-              <span class="rx-skill-meta">${sp.procsCount} procs (Lv. ${sp.skillLevel}) ${skillModHtml}</span>
-            </div>
-            <div class="rx-skill-base-vals">
-              ${sp.baseSkillChipsHtml || `<span class="rx-val-chip str"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Str" />+${(member.skillStrength || 0).toLocaleString()}</span>`}
-            </div>
-            ${sp.berryBurstStripHtml ? `
-              <div class="rx-berry-burst-strip">
-                ${sp.berryBurstStripHtml}
+            ` : ''}
+
+            ${vis.skillStats ? `
+              <div class="ta-prod-row ta-prod-skill">
+                <div class="ta-prod-skill-top">
+                  <div class="ta-prod-row-left" style="min-width:0;">
+                    <img src="${skillIconUrl}" class="ta-prod-ico" alt="" />
+                    <strong class="ta-prod-skill-name" title="${escapeSafeText(sp.skillName)}">${escapeSafeText(sp.skillName)}</strong>
+                  </div>
+                  <span class="ta-prod-skill-meta">Lv.${sp.skillLevel} &middot; ${sp.procsCount}/d ${skillModHtml}</span>
+                </div>
+                <div class="ta-prod-skill-chips">
+                  ${sp.baseSkillChipsHtml || `<span class="rx-val-chip str"><img src="assets/icons/Sleep_Strength_Icon_S.png" class="w-3.5 h-3.5 inline mr-0.5" alt="Str" />+${(member.skillStrength || 0).toLocaleString()}</span>`}
+                </div>
+                ${sp.berryBurstStripHtml ? `<div class="rx-berry-burst-strip">${sp.berryBurstStripHtml}</div>` : ''}
               </div>
             ` : ''}
           </div>
         ` : ''}
 
-        <!-- 6 & 7. Collapsible Deep-Dive Details Drawer (Team Support + Freq / Pack / Energy) -->
+        <!-- 4. Collapsible Deep-Dive Details Drawer (Team Support + Freq / Pack / Energy) -->
         ${(sp.incomingChipsHtml || vis.frequencyInventory || vis.energyMultiplier) ? `
           <div class="ta-card-details-wrap ${isSlotDetailsOpen ? 'is-open' : ''}">
             <button type="button" class="ta-card-details-toggle" data-slot="${i}" aria-expanded="${isSlotDetailsOpen ? 'true' : 'false'}">
@@ -4032,10 +4036,11 @@ export function renderTeamAnalysisTab() {
           </div>
         ` : ''}
 
-        <div class="team-share-footer" title="Team Contribution Share: ${(member.teamSharePct || 0).toFixed(1)}% of total team output">
-          <div class="team-share-row">
-            <span class="team-share-label">TEAM SHARE</span>
-            <strong class="team-share-val">${(member.teamSharePct || 0).toFixed(1)}%</strong>
+        <!-- 5. Slim Anchored Team Share Footer -->
+        <div class="ta-share-slim" title="Team Contribution Share: ${(member.teamSharePct || 0).toFixed(1)}% of total team output">
+          <div class="ta-share-slim-row">
+            <span>Share</span>
+            <strong>${(member.teamSharePct || 0).toFixed(1)}%</strong>
           </div>
           <div class="team-share-bar-track">
             <div class="team-share-bar-fill" style="width: ${Math.min(100, Math.max(0, member.teamSharePct || 0))}%;"></div>
