@@ -3,7 +3,7 @@
 // Dedicated Team Analysis Tab UI & Interaction Controller
 // ============================================================================
 
-import { simulateTeam } from './teamAnalysis.js?v=305';
+import { simulateTeam } from './teamAnalysis.js?v=306';
 import {
   globalData,
   getAccountKey,
@@ -29,11 +29,11 @@ import {
   setBenchmark,
   setBasePotCapacity,
   getRecipeLevel
-} from './state.js?v=305';
-import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=305';
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=305';
-import { renderIcon } from './icons.js?v=305';
-import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=305';
+} from './state.js?v=306';
+import { slugify, getVal, getSpriteFromMonData } from './excelParser.js?v=306';
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=306';
+import { renderIcon } from './icons.js?v=306';
+import { calcProduction, isMonMinted, MINT_ICON_PATH } from './calculator.js?v=306';
 import {
   TYPE_BERRY_LIST,
   TYPE_TO_BERRY,
@@ -56,11 +56,11 @@ import {
   getGlobalEventConfig,
   setGlobalEventConfig,
   subscribeGlobalEventChanges
-} from './eventPlanner.js?v=305';
-import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=305';
-import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=305';
-import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=305';
-import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=305';
+} from './eventPlanner.js?v=306';
+import { getActiveOfficialEvent } from './eventPlanner_ui.js?v=306';
+import { initTeamOptimizer, renderTeamOptimizer } from './teamOptimizer_ui.js?v=306';
+import { getSnorlaxRankForStrength, getSnorlaxRankIconPath } from './researchAreasData.js?v=306';
+import { getSpecialFlag, isLegalSpecialTeam } from './teamOptimizer.js?v=306';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -74,7 +74,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=305';
+} from './rosterFilters.js?v=306';
 
 const TEAM_STORAGE_KEY = 'team_analysis';
 
@@ -1218,6 +1218,68 @@ function setupGlobalControls() {
     });
   });
 
+  // 5. Section Metric Visibility Toggles
+  const metricMap = {
+    'toggle-metric-total': 'totalStrength',
+    'toggle-metric-berry': 'berryStats',
+    'toggle-metric-ing': 'ingredientStats',
+    'toggle-metric-skill': 'skillStats',
+    'toggle-metric-freq': 'frequencyInventory',
+    'toggle-metric-energy': 'energyMultiplier'
+  };
+
+  Object.entries(metricMap).forEach(([elemId, stateKey]) => {
+    const el = document.getElementById(elemId);
+    if (el) {
+      el.addEventListener('click', () => {
+        teamState.sectionVisibility[stateKey] = !teamState.sectionVisibility[stateKey];
+        el.classList.toggle('active', teamState.sectionVisibility[stateKey]);
+        if ((stateKey === 'frequencyInventory' || stateKey === 'energyMultiplier') && teamState.sectionVisibility[stateKey] && !teamState.detailsExpanded) {
+          teamState.detailsExpanded = true;
+          syncDetailsToggleButtonUI();
+        }
+        saveTeamState();
+        renderTeamAnalysisTab();
+      });
+    }
+  });
+
+  // 6. Expand All Details / Compact View toggle + Energy Curve Modal
+  const detailsToggleBtn = document.getElementById('team-toggle-details-btn');
+  if (detailsToggleBtn) {
+    detailsToggleBtn.addEventListener('click', () => {
+      teamState.detailsExpanded = !teamState.detailsExpanded;
+      expandedDetailSlots.clear();
+      syncDetailsToggleButtonUI();
+      saveTeamState();
+      renderTeamAnalysisTab();
+    });
+  }
+
+  const openEnergyBtn = document.getElementById('team-open-energy-modal-btn');
+  const energyModal = document.getElementById('team-energy-curve-modal');
+  const closeEnergyBtn = document.getElementById('team-energy-modal-close-btn');
+  if (openEnergyBtn && energyModal) {
+    openEnergyBtn.addEventListener('click', () => {
+      renderTeamEnergyCurveModal();
+      energyModal.style.display = 'flex';
+    });
+  }
+  if (closeEnergyBtn && energyModal) {
+    closeEnergyBtn.addEventListener('click', () => {
+      energyModal.style.display = 'none';
+    });
+  }
+  if (energyModal) {
+    energyModal.addEventListener('click', (e) => {
+      if (e.target === energyModal) energyModal.style.display = 'none';
+    });
+  }
+
+  syncDetailsToggleButtonUI();
+  syncGlobalControlVisuals();
+}
+
 let lastTeamSimResult = null;
 let expandedDetailSlots = new Set();
 
@@ -1383,68 +1445,6 @@ function renderTeamEnergyCurveModal() {
       renderTeamEnergyCurveModal();
     });
   }
-}
-
-  // 5. Section Metric Visibility Toggles
-  const metricMap = {
-    'toggle-metric-total': 'totalStrength',
-    'toggle-metric-berry': 'berryStats',
-    'toggle-metric-ing': 'ingredientStats',
-    'toggle-metric-skill': 'skillStats',
-    'toggle-metric-freq': 'frequencyInventory',
-    'toggle-metric-energy': 'energyMultiplier'
-  };
-
-  Object.entries(metricMap).forEach(([elemId, stateKey]) => {
-    const el = document.getElementById(elemId);
-    if (el) {
-      el.addEventListener('click', () => {
-        teamState.sectionVisibility[stateKey] = !teamState.sectionVisibility[stateKey];
-        el.classList.toggle('active', teamState.sectionVisibility[stateKey]);
-        if ((stateKey === 'frequencyInventory' || stateKey === 'energyMultiplier') && teamState.sectionVisibility[stateKey] && !teamState.detailsExpanded) {
-          teamState.detailsExpanded = true;
-          syncDetailsToggleButtonUI();
-        }
-        saveTeamState();
-        renderTeamAnalysisTab();
-      });
-    }
-  });
-
-  // 6. Expand All Details / Compact View toggle + Energy Curve Modal
-  const detailsToggleBtn = document.getElementById('team-toggle-details-btn');
-  if (detailsToggleBtn) {
-    detailsToggleBtn.addEventListener('click', () => {
-      teamState.detailsExpanded = !teamState.detailsExpanded;
-      expandedDetailSlots.clear();
-      syncDetailsToggleButtonUI();
-      saveTeamState();
-      renderTeamAnalysisTab();
-    });
-  }
-
-  const openEnergyBtn = document.getElementById('team-open-energy-modal-btn');
-  const energyModal = document.getElementById('team-energy-curve-modal');
-  const closeEnergyBtn = document.getElementById('team-energy-modal-close-btn');
-  if (openEnergyBtn && energyModal) {
-    openEnergyBtn.addEventListener('click', () => {
-      renderTeamEnergyCurveModal();
-      energyModal.style.display = 'flex';
-    });
-  }
-  if (closeEnergyBtn && energyModal) {
-    closeEnergyBtn.addEventListener('click', () => {
-      energyModal.style.display = 'none';
-    });
-  }
-  if (energyModal) {
-    energyModal.addEventListener('click', (e) => {
-      if (e.target === energyModal) energyModal.style.display = 'none';
-    });
-  }
-
-  syncDetailsToggleButtonUI();
-  syncGlobalControlVisuals();
 }
 
 // ============================================================================
