@@ -7,6 +7,7 @@
 
 import {
   globalData,
+  getAccountKey,
   currentIsland,
   ISLAND_DB,
   currentAreaBonus,
@@ -20,14 +21,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=301';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=301';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=301';
-import { BERRY_DATA } from './berryData.js?v=301';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=301';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=301';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=301';
-import { renderIcon } from './icons.js?v=301';
+} from './state.js?v=309';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=309';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=309';
+import { BERRY_DATA } from './berryData.js?v=309';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=309';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=309';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=309';
+import { renderIcon } from './icons.js?v=309';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -184,6 +185,30 @@ let optOnlyReadyCandies = false;
 let optShowLowGain = false;
 let optShowOutclassed = false;
 let optMaxLevelCap = 70; // Default to current in-game max level (Lv. 70); configurable 50/60/70/80
+let optSeedScope = 'levels_only'; // 'levels_only' (actual current Main Skill Lv.) | 'with_seeds' (Max Main Skill Seeds)
+let optSeedScopeLoadedAcct = null;
+
+function loadOptSeedScope() {
+  try {
+    const key = typeof getAccountKey === 'function' ? getAccountKey('inv_seed_scope') : 'inv_seed_scope';
+    if (optSeedScopeLoadedAcct === key) return optSeedScope;
+    optSeedScopeLoadedAcct = key;
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    optSeedScope = (saved === 'with_seeds') ? 'with_seeds' : 'levels_only';
+  } catch (e) {
+    optSeedScope = 'levels_only';
+  }
+  return optSeedScope;
+}
+
+function saveOptSeedScope(scope) {
+  optSeedScope = (scope === 'with_seeds') ? 'with_seeds' : 'levels_only';
+  try {
+    const key = typeof getAccountKey === 'function' ? getAccountKey('inv_seed_scope') : 'inv_seed_scope';
+    optSeedScopeLoadedAcct = key;
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, optSeedScope);
+  } catch (e) {}
+}
 
 // ============================================================================
 // 2. SKILL SUB-TYPE MAPPING (MULTI-MODE FOR HYBRIDS) & INGREDIENT POOL HELPERS
@@ -568,7 +593,7 @@ function simulateMonAtLevel(mon, targetLevel, extraSeeds = 0, islandContext = nu
   }
 
   const resolved = resolveEffectiveBerriesAndExpert(favBerries, expertSettings, eventCfg);
-  const useMaxSkill = overrideMaxSkill !== null ? !!overrideMaxSkill : isMaxSkillInvestment;
+  const useMaxSkill = overrideMaxSkill !== null ? !!overrideMaxSkill : (optSeedScope === 'with_seeds');
 
   return calcProduction(
     stats.name, targetLevel, nature, subskills, ingB, ingC,
@@ -1258,6 +1283,7 @@ export function renderInvestmentSeedTab() {
   const container = document.getElementById('investment-seed-container');
   if (!container) return;
 
+  loadOptSeedScope();
   const currentRoster = getCurrentRoster();
 
   if (!currentRoster || currentRoster.length === 0) {
@@ -1395,15 +1421,15 @@ export function renderInvestmentSeedTab() {
     const candyCost = Math.max(1, candyEval.candiesNeeded);
     const roiScore = deltaVal / candyCost;
 
-    // For Skills Mode Option A: evaluate potential at Max Seeds too so unseeded contenders are not misclassified as outclassed!
+    // For Skills Mode Option A: only project Max Seeds potential when Scope is '+ Max Seeds'
     let projectedSkillMaxVal = targetMetric.value;
-    if (optFocus === 'skill' && mainSeed && mainSeed.seedsNeeded > 0) {
+    if (optFocus === 'skill' && optSeedScope === 'with_seeds' && mainSeed && mainSeed.seedsNeeded > 0) {
       const simMaxSeed = simulateMonAtLevel(mon, targetLvl, mainSeed.seedsNeeded, simIslandArg, false);
       projectedSkillMaxVal = Math.max(targetMetric.value, extractFocusMetric(simMaxSeed, 'skill', optIngredient, optSkillSubMode, optEnergyRanking).value);
     }
 
     // Strict Contender (75% of Leader / Gap Filler) & Substantial Gain Gates
-    const effectiveTargetVal = optFocus === 'skill' ? projectedSkillMaxVal : targetMetric.value;
+    const effectiveTargetVal = (optFocus === 'skill' && optSeedScope === 'with_seeds') ? projectedSkillMaxVal : targetMetric.value;
     const isBoxGap = (optFocus === 'ingredient' && optIngredient !== 'ALL' && leaderCurrentMetricVal < 35)
       || (optFocus === 'berry' && leaderCurrentMetricVal < 25000)
       || (optFocus === 'skill' && leaderCurrentMetricVal <= 0);
@@ -1420,7 +1446,7 @@ export function renderInvestmentSeedTab() {
       passesSubstantial = deltaPct >= 15;
     } else if (optFocus === 'skill') {
       const needsLevel = deltaPct >= 15 && candyEval.candiesNeeded > 0;
-      const needsSeeds = Boolean(mainSeed && mainSeed.seedsNeeded > 0 && mainSeed.gainPerSeed > 0);
+      const needsSeeds = optSeedScope === 'with_seeds' && Boolean(mainSeed && mainSeed.seedsNeeded > 0 && mainSeed.gainPerSeed > 0);
       if (needsLevel) {
         passesSubstantial = true;
         skillStage = 'level_first';
@@ -1578,7 +1604,7 @@ export function renderInvestmentSeedTab() {
   `;
 
   let mainTablesHtml = '';
-  if (optFocus === 'skill') {
+  if (optFocus === 'skill' && optSeedScope === 'with_seeds') {
     mainTablesHtml = `
       <div class="inv-stage-section-hdr seed-now">
         <span>Stage 1: Ready for Main Skill Seeds Now (${skillSeedNowList.length})</span>
@@ -1666,6 +1692,14 @@ export function renderInvestmentSeedTab() {
             <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'berry' ? 'active' : ''}" data-focus="berry"><img src="assets/icons/Berry Icon.webp" class="spec-badge-icon spec-berry spec-size-xs" alt="" /> Berries</button>
             <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'ingredient' ? 'active' : ''}" data-focus="ingredient"><img src="assets/icons/Ingredient Icon.webp" class="spec-badge-icon spec-ing spec-size-xs" alt="" /> Ing</button>
             <button type="button" class="toggle-btn inv-focus-btn ${optFocus === 'skill' ? 'active' : ''}" data-focus="skill"><img src="assets/icons/Skill Icon.webp" class="spec-badge-icon spec-skill spec-size-xs" alt="" /> Skills</button>
+          </div>
+        </div>
+
+        <div class="inv-ws-scope-group">
+          <span class="ctrl-row-label">Scope:</span>
+          <div class="toggle-group mini-toggles inv-scope-seg" id="inv-seed-scope-toggle">
+            <button type="button" class="toggle-btn inv-scope-btn ${optSeedScope === 'levels_only' ? 'active' : ''}" data-scope="levels_only" title="Evaluate pure candy &amp; level gains using each Pokémon's actual current Main Skill Level (no Main Skill Seeds)"><img src="assets/items/handy_candy_s.png" class="inv-scope-ico" alt="" onerror="this.style.display='none'"/> Levels Only</button>
+            <button type="button" class="toggle-btn inv-scope-btn ${optSeedScope === 'with_seeds' ? 'active' : ''}" data-scope="with_seeds" title="Evaluate with Main Skill Seeds maxed to ceiling level"><img src="assets/main_skill_seed.png" class="inv-scope-ico" alt="" onerror="this.style.display='none'"/> + Max Seeds</button>
           </div>
         </div>
 
@@ -2295,6 +2329,17 @@ function bindEvents(container) {
           optBerryIsland = 'current';
           optBerryFilter = 'ALL';
         }
+        renderInvestmentSeedTab();
+      }
+    });
+  });
+
+  // Scope buttons (Levels Only vs. + Max Seeds)
+  container.querySelectorAll('.inv-scope-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const scope = e.currentTarget.dataset.scope;
+      if (scope && scope !== optSeedScope) {
+        saveOptSeedScope(scope);
         renderInvestmentSeedTab();
       }
     });

@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=301";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=301";
+import { calcProduction } from "./calculator.js?v=309";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=309";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1752,6 +1752,9 @@ export async function applyFullSyncBundle(bundle, pushBackToServer = false) {
 }
 
 export async function pushStateToServer() {
+  if (typeof window !== 'undefined' && typeof window.scheduleCloudSave === 'function') {
+    window.scheduleCloudSave();
+  }
   try {
     const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:1997';
     const bundle = buildFullSyncBundle();

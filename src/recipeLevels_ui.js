@@ -12,8 +12,8 @@ import {
   notifyRecipeLevelsChanged,
   getBasePotCapacity,
   setBasePotCapacity
-} from './state.js?v=301';
-import { slugify } from './excelParser.js?v=301';
+} from './state.js?v=309';
+import { slugify } from './excelParser.js?v=309';
 
 let rlCategoryFilter = 'ALL';
 let rlSearchQuery = '';
