@@ -1,10 +1,10 @@
 // ============================================================================
 // src/cloudSync.js
-// Google Sign-In & Automatic Cloud Save via Supabase (public.user_saves)
+// Google Sign-In & Seamless Cloud-First Auto-Sync via Supabase (public.user_saves)
 // Uses ONLY the public Project URL and Publishable Key with strict Postgres RLS.
 // ============================================================================
 
-import { buildFullSyncBundle, applyFullSyncBundle } from './state.js?v=309';
+import { buildFullSyncBundle, applyFullSyncBundle } from './state.js?v=310';
 
 const SUPABASE_URL = 'https://lkmuxkdqhgkwkcbetifj.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5sOjtiDMfDb1wI-oas-Jcg_r4j9LhI0';
@@ -16,7 +16,7 @@ let saveTimer = null;
 let isApplyingCloud = false;
 let cloudStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'error'
 let lastCloudSyncIso = null;
-let pendingConflict = null;
+let lastFocusCheckMs = 0;
 
 function getLastSyncKey(uid) {
   return `po_cloud_synced_at_${uid}`;
@@ -98,7 +98,7 @@ function updateCloudHeaderUI() {
   }
   if (popMeta) {
     popMeta.textContent = lastCloudSyncIso
-      ? `Last cloud save: ${formatShortTime(lastCloudSyncIso)}`
+      ? `Last synced: ${formatShortTime(lastCloudSyncIso)}`
       : 'Connected to Cloud Save';
   }
 }
@@ -116,27 +116,7 @@ function refreshAppAfterCloudRestore() {
   }
 }
 
-function showConflictModal(localBundle, cloudRow) {
-  pendingConflict = { localBundle, cloudRow };
-  const modal = document.getElementById('cloud-sync-conflict-modal');
-  const localMeta = document.getElementById('cloud-conflict-local-meta');
-  const cloudMeta = document.getElementById('cloud-conflict-cloud-meta');
-  if (localMeta) {
-    localMeta.textContent = `${countBundleMons(localBundle)} Pokémon on this device`;
-  }
-  if (cloudMeta) {
-    cloudMeta.textContent = `${countBundleMons(cloudRow.payload)} Pokémon · Saved ${formatShortTime(cloudRow.updated_at)}`;
-  }
-  if (modal) modal.style.display = 'flex';
-}
-
-function closeConflictModal() {
-  const modal = document.getElementById('cloud-sync-conflict-modal');
-  if (modal) modal.style.display = 'none';
-  pendingConflict = null;
-}
-
-export async function pushNowToCloud(silent = false) {
+export async function pushNowToCloud(silent = true) {
   if (!activeUser || isApplyingCloud) return false;
   const sb = await getSupabaseClient();
   if (!sb) return false;
@@ -158,22 +138,24 @@ export async function pushNowToCloud(silent = false) {
     cloudStatus = 'synced';
     updateCloudHeaderUI();
     if (!silent && typeof window.showAppToast === 'function') {
-      window.showAppToast('Saved to Cloud!', 'success');
+      window.showAppToast('Synced to Cloud', 'success');
     }
     return true;
   } catch (err) {
     console.error('[CloudSync] Push failed:', err);
     cloudStatus = 'error';
     updateCloudHeaderUI();
-    if (!silent && typeof window.showAppToast === 'function') {
-      window.showAppToast('Cloud save failed. Please try again.', 'error');
-    }
     return false;
   }
 }
 
-export async function pullNowFromCloud(forceApply = false) {
-  if (!activeUser) return false;
+/**
+ * Seamless Cloud-First Sync (zero conflict prompts):
+ * - If Cloud has a save and this device is behind (or first sign-in): automatically loads Cloud Save.
+ * - If Cloud is empty (brand-new Google account) and this device has Pokémon: automatically uploads Local Save.
+ */
+export async function syncWithCloud(forcePull = false, silent = true) {
+  if (!activeUser || isApplyingCloud) return false;
   const sb = await getSupabaseClient();
   if (!sb) return false;
 
@@ -192,7 +174,7 @@ export async function pullNowFromCloud(forceApply = false) {
     const localCount = countBundleMons(localBundle);
 
     if (!data || !data.payload) {
-      // Cloud is empty -> upload local data if any exists
+      // Brand-new Cloud account -> seed from local device if any data exists
       if (localCount > 0) {
         await pushNowToCloud(true);
       } else {
@@ -202,60 +184,34 @@ export async function pullNowFromCloud(forceApply = false) {
       return true;
     }
 
-    const cloudCount = countBundleMons(data.payload);
     lastCloudSyncIso = data.updated_at || null;
     const knownSyncIso = localStorage.getItem(getLastSyncKey(activeUser.id));
+    const cloudTs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+    const knownTs = knownSyncIso ? new Date(knownSyncIso).getTime() : 0;
+    const cloudIsNewer = !knownSyncIso || (cloudTs > knownTs + 1500);
 
-    if (forceApply || localCount === 0) {
+    if (forcePull || cloudIsNewer) {
       isApplyingCloud = true;
-      await applyFullSyncBundle(data.payload, { pushToServer: false });
+      await applyFullSyncBundle(data.payload, false);
       localStorage.setItem(getLastSyncKey(activeUser.id), data.updated_at || new Date().toISOString());
       isApplyingCloud = false;
       cloudStatus = 'synced';
       updateCloudHeaderUI();
-      if (typeof window.showAppToast === 'function') {
-        window.showAppToast(`Loaded ${cloudCount} Pokémon from Cloud Save`, 'success');
+      if (!silent && typeof window.showAppToast === 'function') {
+        window.showAppToast('Synced latest data from Cloud', 'success');
       }
       refreshAppAfterCloudRestore();
       return true;
     }
 
-    if (knownSyncIso && data.updated_at) {
-      const cloudTs = new Date(data.updated_at).getTime();
-      const knownTs = new Date(knownSyncIso).getTime();
-      if (cloudTs > knownTs + 2000) {
-        // Cloud has newer save from another device -> pull automatically
-        isApplyingCloud = true;
-        await applyFullSyncBundle(data.payload, { pushToServer: false });
-        localStorage.setItem(getLastSyncKey(activeUser.id), data.updated_at);
-        isApplyingCloud = false;
-        cloudStatus = 'synced';
-        updateCloudHeaderUI();
-        if (typeof window.showAppToast === 'function') {
-          window.showAppToast('Synced latest changes from Cloud', 'success');
-        }
-        refreshAppAfterCloudRestore();
-        return true;
-      }
-      // Already in sync with this device
-      cloudStatus = 'synced';
-      updateCloudHeaderUI();
-      return true;
-    }
-
-    // First sign-in on this device where BOTH local and cloud have Pokémon -> ask safely!
-    if (localCount > 0 && cloudCount > 0) {
-      cloudStatus = 'synced';
-      updateCloudHeaderUI();
-      showConflictModal(localBundle, data);
-      return true;
-    }
-
     cloudStatus = 'synced';
     updateCloudHeaderUI();
+    if (!silent && typeof window.showAppToast === 'function') {
+      window.showAppToast('Already up to date with Cloud', 'success');
+    }
     return true;
   } catch (err) {
-    console.error('[CloudSync] Pull failed:', err);
+    console.error('[CloudSync] Sync failed:', err);
     cloudStatus = 'error';
     updateCloudHeaderUI();
     return false;
@@ -270,7 +226,7 @@ export function scheduleCloudSave() {
   saveTimer = setTimeout(() => {
     saveTimer = null;
     pushNowToCloud(true);
-  }, 1500);
+  }, 1200);
 }
 
 export async function signInWithGoogle() {
@@ -306,12 +262,11 @@ export async function signOutCloud() {
   if (pop) pop.style.display = 'none';
   updateCloudHeaderUI();
   if (typeof window.showAppToast === 'function') {
-    window.showAppToast('Signed out (local data kept in Guest Mode)', 'info');
+    window.showAppToast('Signed out (Guest Mode active)', 'info');
   }
 }
 
 export async function initCloudAuth() {
-  // Bind UI buttons
   const signInBtn = document.getElementById('cloud-signin-btn');
   if (signInBtn) signInBtn.addEventListener('click', () => signInWithGoogle());
 
@@ -330,45 +285,32 @@ export async function initCloudAuth() {
     });
   }
 
-  const pullBtn = document.getElementById('cloud-pop-pull-btn');
-  if (pullBtn) pullBtn.addEventListener('click', () => {
+  const syncBtn = document.getElementById('cloud-pop-sync-btn');
+  if (syncBtn) syncBtn.addEventListener('click', () => {
     if (popover) popover.style.display = 'none';
-    pullNowFromCloud(true);
+    syncWithCloud(true, false);
   });
 
-  const pushBtn = document.getElementById('cloud-pop-push-btn');
-  if (pushBtn) pushBtn.addEventListener('click', () => {
+  const backupBtn = document.getElementById('cloud-pop-backup-btn');
+  if (backupBtn) backupBtn.addEventListener('click', () => {
     if (popover) popover.style.display = 'none';
-    pushNowToCloud(false);
+    if (typeof window.openSyncModal === 'function') window.openSyncModal();
   });
 
   const signOutBtn = document.getElementById('cloud-pop-signout-btn');
   if (signOutBtn) signOutBtn.addEventListener('click', () => signOutCloud());
 
-  // Bind Conflict Modal buttons
-  const useCloudBtn = document.getElementById('cloud-conflict-use-cloud');
-  if (useCloudBtn) {
-    useCloudBtn.addEventListener('click', async () => {
-      const row = pendingConflict?.cloudRow;
-      closeConflictModal();
-      if (row && row.payload) {
-        isApplyingCloud = true;
-        await applyFullSyncBundle(row.payload, { pushToServer: false });
-        localStorage.setItem(getLastSyncKey(activeUser.id), row.updated_at || new Date().toISOString());
-        isApplyingCloud = false;
-        refreshAppAfterCloudRestore();
-      }
-    });
-  }
-  const useLocalBtn = document.getElementById('cloud-conflict-use-local');
-  if (useLocalBtn) {
-    useLocalBtn.addEventListener('click', async () => {
-      closeConflictModal();
-      await pushNowToCloud(false);
-    });
-  }
-  const closeConfBtn = document.getElementById('cloud-conflict-close');
-  if (closeConfBtn) closeConfBtn.addEventListener('click', closeConflictModal);
+  // Automatically check for updates from other devices when returning to this tab
+  const handleFocusSync = () => {
+    if (!activeUser || isApplyingCloud || saveTimer) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    const now = Date.now();
+    if (now - lastFocusCheckMs < 10000) return;
+    lastFocusCheckMs = now;
+    syncWithCloud(false, true);
+  };
+  document.addEventListener('visibilitychange', handleFocusSync);
+  window.addEventListener('focus', handleFocusSync);
 
   if (typeof window !== 'undefined') {
     window.scheduleCloudSave = scheduleCloudSave;
@@ -383,7 +325,7 @@ export async function initCloudAuth() {
   if (session && session.user) {
     activeUser = session.user;
     updateCloudHeaderUI();
-    await pullNowFromCloud(false);
+    await syncWithCloud(false, true);
   } else {
     updateCloudHeaderUI();
   }
@@ -393,7 +335,7 @@ export async function initCloudAuth() {
     activeUser = nextSession?.user || null;
     updateCloudHeaderUI();
     if (event === 'SIGNED_IN' && activeUser && activeUser.id !== prevId) {
-      await pullNowFromCloud(false);
+      await syncWithCloud(false, true);
     }
   });
 }

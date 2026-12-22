@@ -21,14 +21,14 @@ import {
   getHBMode,
   getActiveSnapshot,
   getRecipeLevel
-} from './state.js?v=309';
-import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=309';
-import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=309';
-import { BERRY_DATA } from './berryData.js?v=309';
-import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=309';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=309';
-import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=309';
-import { renderIcon } from './icons.js?v=309';
+} from './state.js?v=310';
+import { calcProduction, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from './calculator.js?v=310';
+import { getPokemonStats, MAIN_SKILLS_DB, getMainSkillIconPath } from './pokemonData.js?v=310';
+import { BERRY_DATA } from './berryData.js?v=310';
+import { getCurrentRoster, getVal, getSpriteFromMonData, slugify } from './excelParser.js?v=310';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert } from './eventPlanner.js?v=310';
+import { renderAllEventStatusBanners } from './eventPlanner_ui.js?v=310';
+import { renderIcon } from './icons.js?v=310';
 
 const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -195,10 +195,35 @@ function loadOptSeedScope() {
     optSeedScopeLoadedAcct = key;
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
     optSeedScope = (saved === 'with_seeds') ? 'with_seeds' : 'levels_only';
+    const prefKey = typeof getAccountKey === 'function' ? getAccountKey('inv_ui_prefs') : 'inv_ui_prefs_main';
+    const rawPrefs = typeof localStorage !== 'undefined' ? localStorage.getItem(prefKey) : null;
+    if (rawPrefs) {
+      const p = JSON.parse(rawPrefs);
+      if (['strength', 'ingredient', 'berry', 'skill'].includes(p.optFocus)) optFocus = p.optFocus;
+      if (typeof p.optIngredient === 'string') optIngredient = p.optIngredient;
+      if (typeof p.optSkillSubMode === 'string') optSkillSubMode = p.optSkillSubMode;
+      if (['roi', 'delta', 'output', 'shortfall', 'level'].includes(p.optSortBy)) optSortBy = p.optSortBy;
+      if (typeof p.optOnlyReadyCandies === 'boolean') optOnlyReadyCandies = p.optOnlyReadyCandies;
+      if ([25, 30, 50, 60, 70, 80].includes(Number(p.optMaxLevelCap))) optMaxLevelCap = Number(p.optMaxLevelCap);
+    }
   } catch (e) {
     optSeedScope = 'levels_only';
   }
   return optSeedScope;
+}
+
+function saveInvUIPrefs() {
+  try {
+    const prefKey = typeof getAccountKey === 'function' ? getAccountKey('inv_ui_prefs') : 'inv_ui_prefs_main';
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(prefKey, JSON.stringify({
+        optFocus, optIngredient, optSkillSubMode, optSortBy, optOnlyReadyCandies, optMaxLevelCap
+      }));
+    }
+    if (typeof window !== 'undefined' && typeof window.scheduleCloudSave === 'function') {
+      window.scheduleCloudSave();
+    }
+  } catch (e) {}
 }
 
 function saveOptSeedScope(scope) {
@@ -207,6 +232,9 @@ function saveOptSeedScope(scope) {
     const key = typeof getAccountKey === 'function' ? getAccountKey('inv_seed_scope') : 'inv_seed_scope';
     optSeedScopeLoadedAcct = key;
     if (typeof localStorage !== 'undefined') localStorage.setItem(key, optSeedScope);
+    if (typeof window !== 'undefined' && typeof window.scheduleCloudSave === 'function') {
+      window.scheduleCloudSave();
+    }
   } catch (e) {}
 }
 
@@ -1284,6 +1312,7 @@ export function renderInvestmentSeedTab() {
   if (!container) return;
 
   loadOptSeedScope();
+  saveInvUIPrefs();
   const currentRoster = getCurrentRoster();
 
   if (!currentRoster || currentRoster.length === 0) {

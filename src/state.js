@@ -1,5 +1,5 @@
-import { calcProduction } from "./calculator.js?v=309";
-import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=309";
+import { calcProduction } from "./calculator.js?v=310";
+import { getPokemonStats, POKEMON_BASE_STATS } from "./pokemonData.js?v=310";
 // ============================================================================
 // src/state.js
 // 1. EVOLUTION FAMILY LOOKUP DICTIONARY & CONFIG
@@ -1650,6 +1650,13 @@ export const SYNC_STORAGE_KEYS = [
   'teammate_hb_stacks_f2p',
   'solo_energy_mode_main',
   'solo_energy_mode_f2p',
+  'dashboard_ui_prefs_main',
+  'dashboard_ui_prefs_f2p',
+  'inv_ui_prefs_main',
+  'inv_ui_prefs_f2p',
+  'inv_seed_scope_main',
+  'inv_seed_scope_f2p',
+  'po_active_tab',
   'planned_meals_main',
   'planned_meals_f2p',
   'recipe_levels_main',
