@@ -26372,6 +26372,7 @@ html[data-theme="dark"] .mobile-roster-drawer {
   }
 
   .header-actions-bar #account-switcher {
+... [truncated for diff preview]
     margin-right: 2px !important;
   }
 
@@ -41833,5 +41834,140 @@ html[data-theme="dark"] .ta-prod-val.val-ing { color: #fb923c; }
   .ta-icon-act-btn {
     width: 30px;
     height: 30px;
+  }
+}
+
+
+/* ============================================================================
+   v309: GOOGLE SIGN-IN & CLOUD SAVE HEADER UI
+   ============================================================================ */
+
+.cloud-auth-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+}
+
+.cloud-auth-header-btn:hover {
+  border-color: #4285f4;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(66, 133, 244, 0.14);
+}
+
+.cloud-user-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cloud-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  cursor: pointer;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cloud-user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.cloud-sync-status.status-synced { color: #15803d; }
+.cloud-sync-status.status-syncing { color: #2563eb; }
+.cloud-sync-status.status-error { color: #dc2626; }
+html[data-theme="dark"] .cloud-sync-status.status-synced { color: #4ade80; }
+html[data-theme="dark"] .cloud-sync-status.status-syncing { color: #60a5fa; }
+html[data-theme="dark"] .cloud-sync-status.status-error { color: #f87171; }
+
+.cloud-account-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 225px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+  z-index: 9500;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cloud-pop-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px 8px;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 4px;
+}
+
+.cloud-pop-header strong {
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cloud-pop-header span {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.cloud-pop-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cloud-pop-item:hover {
+  background: var(--bg-subtle);
+}
+
+.cloud-pop-item.danger {
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .cloud-pop-item.danger {
+  color: #f87171;
+}
+
+@media (max-width: 640px) {
+  .cloud-signin-label {
+    display: none;
+  }
+  .cloud-auth-header-btn {
+    padding: 0 9px;
   }
 }
