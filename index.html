@@ -21,11 +21,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=309" />
+  <link rel="stylesheet" href="styles.css?v=310" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script type="module" src="src/icons.js?v=309"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=309"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=309"></script>
+  <script type="module" src="src/icons.js?v=310"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js?v=310"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js?v=310"></script>
 </head>
 
 <body>
@@ -63,17 +63,6 @@
           <span class="desk-only-inline">Event Planner</span>
           <span id="header-event-badge" class="header-event-badge" style="display:none;"></span>
         </button>
-        <button id="open-sync-modal-btn" class="sync-header-btn" onclick="window.openSyncModal()"
-          title="Transfer your Pokémon Box &amp; settings to another device">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M17 2l4 4-4 4" />
-            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-            <path d="M7 22l-4-4 4-4" />
-            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-          </svg>
-          <span class="transfer-btn-label">Transfer</span>
-        </button>
         <button id="cloud-signin-btn" type="button" class="cloud-auth-header-btn"
           title="Sign in with Google to save and sync your Pokémon across devices">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -94,8 +83,8 @@
               <strong id="cloud-pop-email">Google Account</strong>
               <span id="cloud-pop-meta">Connected to Cloud Save</span>
             </div>
-            <button type="button" id="cloud-pop-push-btn" class="cloud-pop-item">Save This Device to Cloud</button>
-            <button type="button" id="cloud-pop-pull-btn" class="cloud-pop-item">Load Latest from Cloud</button>
+            <button type="button" id="cloud-pop-sync-btn" class="cloud-pop-item">Sync Now</button>
+            <button type="button" id="cloud-pop-backup-btn" class="cloud-pop-item">Offline Backup (.json)</button>
             <button type="button" id="cloud-pop-signout-btn" class="cloud-pop-item danger">Sign Out</button>
           </div>
         </div>
@@ -1039,29 +1028,6 @@
         </div>
         <div id="team-energy-curve-modal-body" class="ta-energy-modal-body">
           <!-- Interactive SVG Chart & Strategy Toggles injected via teamAnalysis_ui.js -->
-        </div>
-      </div>
-    </div>
-
-    <!-- Cloud Sync First-Sign-In Conflict Choice Modal (v309) -->
-    <div id="cloud-sync-conflict-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10050;">
-      <div class="modal-content bottom-sheet-content" style="max-width: 460px; width: 92%; padding: 20px;">
-        <div class="modal-header" style="padding: 0 0 12px 0; border-bottom: 1px solid var(--border-default);">
-          <div>
-            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800;">Choose Which Save to Keep</h3>
-            <span style="font-size: 0.76rem; color: var(--text-muted); display: block; margin-top: 3px;">Both this device and your Google Cloud account have saved Pokémon.</span>
-          </div>
-          <button type="button" id="cloud-conflict-close" class="modal-close-btn">&times;</button>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-          <button type="button" id="cloud-conflict-use-cloud" class="sync-tile-btn primary" style="width:100%; text-align:left;">
-            <strong>Load Cloud Save</strong>
-            <span id="cloud-conflict-cloud-meta" style="display:block; font-size:0.74rem; opacity:0.85; margin-top:2px;">0 Pokémon</span>
-          </button>
-          <button type="button" id="cloud-conflict-use-local" class="sync-tile-btn" style="width:100%; text-align:left;">
-            <strong>Upload This Device to Cloud</strong>
-            <span id="cloud-conflict-local-meta" style="display:block; font-size:0.74rem; opacity:0.85; margin-top:2px;">0 Pokémon</span>
-          </button>
         </div>
       </div>
     </div>
@@ -2448,9 +2414,9 @@
     </button>
   </nav>
 
-  <script src="recipes.js?v=309"></script>
-  <script src="candies.js?v=309"></script>
-  <script type="module" src="src/main.js?v=309"></script>
+  <script src="recipes.js?v=310"></script>
+  <script src="candies.js?v=310"></script>
+  <script type="module" src="src/main.js?v=310"></script>
   <!-- GLOBAL MODALS (top-level so they open from ANY tab, not only the Visual Dashboard) -->
   <!-- Shared Global Roster/Slot Picker Modal (Team Analysis, Auto Team Generator, Comparison & Evaluator) -->
     <div id="team-picker-modal" class="modal-overlay bottom-sheet-overlay" style="display: none; z-index: 10000;">

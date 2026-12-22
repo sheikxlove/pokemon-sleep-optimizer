@@ -70,21 +70,21 @@ import {
   getRecipeLevel,
   getBasePotCapacity,
   setBasePotCapacity
-} from './state.js?v=309';
-import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=309';
+} from './state.js?v=310';
+import { renderCandyBagTab, updateDraftStatusBanner } from './candyBag_ui.js?v=310';
 
-import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=309';
-import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=309";
-import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=309";
-import { renderIcon } from './icons.js?v=309';
-import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=309';
-import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=309';
-import { renderComparisonTab } from './comparison_ui.js?v=309';
-import { renderPokedexTab } from './pokedex_ui.js?v=309';
-import { renderEvaluatorTab } from './evaluator_ui.js?v=309';
-import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=309';
-import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=309';
-import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=309';
+import { slugify, getVal, getSpriteFromMonData, getCurrentRoster, SPRITE_CACHE_V } from './excelParser.js?v=310';
+import { calcProduction, INGREDIENT_BASE_STRENGTH, isMonMinted, resolveEffectiveNature, MINT_ICON_PATH } from "./calculator.js?v=310";
+import { POKEMON_BASE_STATS, getPokemonStats, MAIN_SKILLS_DB, MEW_VERSATILE_SKILLS, getGoodNightRibbonBonus, getMonSleepHours, getMaxPriorEvolutions, getMainSkillIconPath } from "./pokemonData.js?v=310";
+import { renderIcon } from './icons.js?v=310';
+import { renderTeamAnalysisTab } from './teamAnalysis_ui.js?v=310';
+import { renderTeamOptimizerTab } from './teamOptimizer_ui.js?v=310';
+import { renderComparisonTab } from './comparison_ui.js?v=310';
+import { renderPokedexTab } from './pokedex_ui.js?v=310';
+import { renderEvaluatorTab } from './evaluator_ui.js?v=310';
+import { renderInvestmentSeedTab } from './investmentSeed_ui.js?v=310';
+import { renderMealRecipePlannerTab } from './mealPlanner_ui.js?v=310';
+import { getEffectiveEventConfigForTab, resolveEffectiveBerriesAndExpert, isEventActive } from './eventPlanner.js?v=310';
 import {
   ALL_BERRIES_LIST,
   SKILL_FILTER_CATEGORIES,
@@ -94,7 +94,7 @@ import {
   parseMonSubskillNames,
   parseMonTags,
   matchesMultiFactorFilters
-} from './rosterFilters.js?v=309';
+} from './rosterFilters.js?v=310';
 export {
   SKILL_FILTER_CATEGORIES,
   SUBSKILL_FILTER_TIERS,
@@ -1813,6 +1813,11 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 
 export function switchTab(targetId) {
   const resolvedId = (targetId && TAB_MAP[targetId]) ? TAB_MAP[targetId] : (targetId || 'dashboard-tab');
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('po_active_tab', resolvedId);
+    }
+  } catch (e) {}
 
   // 1. Update Desktop Navigation Buttons
   document.querySelectorAll('.tab-btn').forEach(b => {
@@ -2381,6 +2386,8 @@ export function renderRosterTable(data) {
     return;
   }
 
+  loadDashboardFilters(false);
+  renderActiveFilterBadges();
   let baseFiltered = data;
   if (activeHighlights.size > 0) baseFiltered = data.filter(mon => activeHighlights.has(getVal(mon, 'Ingredient A')) || activeHighlights.has(getVal(mon, 'Ingredient B')) || activeHighlights.has(getVal(mon, 'Ingredient C')));
 
@@ -3454,6 +3461,53 @@ const BERRY_SLEEP_TYPE = {
 
 let activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
 let externalFilterContext = null;
+let loadedDashFilterAcctKey = null;
+
+function saveDashboardFilters(triggerSync = true) {
+  try {
+    const key = typeof getAccountKey === 'function' ? getAccountKey('dashboard_ui_prefs') : 'dashboard_ui_prefs_main';
+    loadedDashFilterAcctKey = key;
+    const payload = {
+      ingredients: Array.from(activeFilters.ingredients || []),
+      ingredientMatchMode: activeFilters.ingredientMatchMode || 'OR',
+      skills: Array.from(activeFilters.skills || []),
+      types: Array.from(activeFilters.types || []),
+      specialties: Array.from(activeFilters.specialties || []),
+      subskills: Array.from(activeFilters.subskills || []),
+      tags: Array.from(activeFilters.tags || [])
+    };
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, JSON.stringify(payload));
+    }
+    if (triggerSync && typeof pushStateToServer === 'function') {
+      pushStateToServer();
+    }
+  } catch (e) {}
+}
+
+export function loadDashboardFilters(force = false) {
+  try {
+    const key = typeof getAccountKey === 'function' ? getAccountKey('dashboard_ui_prefs') : 'dashboard_ui_prefs_main';
+    if (!force && loadedDashFilterAcctKey === key) return;
+    loadedDashFilterAcctKey = key;
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    if (!raw) {
+      activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    activeFilters = {
+      ingredients: new Set(Array.isArray(parsed.ingredients) ? parsed.ingredients : []),
+      ingredientMatchMode: parsed.ingredientMatchMode === 'AND' ? 'AND' : 'OR',
+      skills: new Set(Array.isArray(parsed.skills) ? parsed.skills : []),
+      types: new Set(Array.isArray(parsed.types) ? parsed.types : []),
+      specialties: new Set(Array.isArray(parsed.specialties) ? parsed.specialties : []),
+      subskills: new Set(Array.isArray(parsed.subskills) ? parsed.subskills : []),
+      tags: new Set(Array.isArray(parsed.tags) ? parsed.tags : [])
+    };
+  } catch (e) {}
+}
+if (typeof window !== 'undefined') window.loadDashboardFilters = loadDashboardFilters;
 
 function getModalFilterTarget() {
   return (externalFilterContext && externalFilterContext.filters) ? externalFilterContext.filters : activeFilters;
@@ -3633,6 +3687,7 @@ export function toggleFilter(category, value, el) {
 }
 
 export function applyFilters() {
+  saveDashboardFilters(true);
   renderActiveFilterBadges();
   renderApp();
 }
@@ -3651,6 +3706,7 @@ export function resetAllFilters() {
     return;
   }
   activeFilters = { ingredients: new Set(), ingredientMatchMode: 'OR', skills: new Set(), types: new Set(), specialties: new Set(), subskills: new Set(), tags: new Set() };
+  saveDashboardFilters(true);
   mobileRosterSearchQuery = '';
   mobileQuickSpecialty = 'ALL';
   const searchInp = document.getElementById('roster-search-input');
